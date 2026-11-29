@@ -1411,10 +1411,11 @@ function AddObject(h)
 
     -- Register player-team spawns immediately for PlayerPilotMode. Team 5
     -- waves remain outside full aiCore ownership, but receive the reusable
-    -- aiSpecial combat layer.
+    -- aiSpecial combat layer. Outro props (built once the player reaches the
+    -- pad) are scripted actors: the layer would fire their thumpers mid-film.
     if team == 1 then
         PlayerPilotMode.AddObject(h)
-    elseif team == ENEMY_TEAM then
+    elseif team == ENEMY_TEAM and not M.final_objective then
         aiCore.AddSpecialObject(h)
     end
 end
@@ -2546,7 +2547,9 @@ if ((!help_spawn) && (support_time < Get_Time()))
 
     -- Preserve the stock mission failure if the evacuation launch pad is destroyed.
     -- (the launch film is the only thing that needs the pad after the evacuation)
-    if not M.lost and not M.launchPhase and not IsAlive(M.launch) then
+    -- Not once the player has reached the pad: the outro's scripted tanks wreck
+    -- the base, and BeginRocketLaunch already ends in success without a pad.
+    if not M.lost and not M.launchPhase and not M.final_objective and not IsAlive(M.launch) then
         FailMission(GetTime() + 1.0)
         M.lost = true
     end
