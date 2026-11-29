@@ -7,8 +7,8 @@
 // (Surveyor) and regolith kicked up in 1/6 g: a thin, slow, pale grey-blue mist
 // lying on the ground, and impact dust that flies parabolas in 1/6 g.
 //
-// Every material below already exists in CR_reactive.material (CR_FX/Haze,
-// CR_FX/KickRegolith), so this file adds templates only -- no new art, no new materials.
+// Every material below already exists in CR_reactive.material (CR_FX/Haze, CR_FX/KickPuff,
+// CR_FX/KickRegolithA..D), so this file adds templates only -- no new materials.
 //
 // Ground mist uses flat (horizontal) cards, the same trick as CR/VenusGroundHaze:
 // billboard_type perpendicular_common with common_direction 0 1 0 lays each card
@@ -345,23 +345,183 @@ particle_system CR/Moon/LocalMist
 // Kick dust -- regolith thrown up by an impact; flies a parabola, then fades
 // =============================================================================
 
-// A pooled one-shot: the director moves a parked system to the impact, raises the
-// emission rate for about a fifth of a second and parks it again. Vacuum physics
-// (the same rule as the CRWake kickup): no Scaler growth, LinearForce = lunar
-// gravity (1.62), alpha held until the last 0.6 s then faded, so the grains
-// fly parabolas and vanish instead of hanging. A grain launched at v lands
-// after 2 v / g (1 m/s: 1.2 s, 4.5 m/s: 5.5 s); TTL covers most of that spread.
+// A pooled one-shot: the director moves a parked set of four systems to the impact, raises their
+// emission rate for about a fifth of a second and parks them again. Ogre cannot pick a sheet cell per
+// particle, so the burst is four one-emitter systems (KickDust_A..D), each on its own single-rock sprite
+// (CR_FX/KickRegolithA..D, cut from the cr_kick_regolith sheet by Build-KickupTextures.py --cut-regolith);
+// the director splits ImpactRate evenly over them and creates, moves and destroys them together. Keep the
+// four identical apart from the material. Vacuum physics (the same rule as the CRWake kickup): no Scaler
+// growth, LinearForce = lunar gravity (1.62), alpha held until the last 0.6 s then faded, so the grains
+// fly parabolas and vanish instead of hanging. A grain launched at v lands after 2 v / g (1 m/s: 1.2 s,
+// 4.5 m/s: 5.5 s); TTL covers most of that spread. Quads are 0.45 m: a rock fills ~1/4 of its 128 px
+// canvas (~0.1 m, as on the old 0.9 m sheet).
 //
 //   emitter 0  Point burst (rate driven by the director)
 //   affector 0 ColourFader2
 //   affector 1 Rotator
 //   affector 2 LinearForce
-particle_system CR/Moon/KickDust
+particle_system CR/Moon/KickDust_A
 {
-    material            CR_FX/KickRegolith
-    particle_width      0.9
-    particle_height     0.9
-    quota               70
+    material            CR_FX/KickRegolithA
+    particle_width      0.45
+    particle_height     0.45
+    quota               18
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Point
+    {
+        angle               58
+        emission_rate       0
+        time_to_live_min    1.2
+        time_to_live_max    4.0
+        direction           0 1 0
+        velocity_min        1.0
+        velocity_max        4.5
+        colour_range_start  0.60 0.60 0.58 0.60
+        colour_range_end    0.52 0.52 0.51 0.55
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.6
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.0
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CR/Moon/KickDust_B
+{
+    material            CR_FX/KickRegolithB
+    particle_width      0.45
+    particle_height     0.45
+    quota               18
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Point
+    {
+        angle               58
+        emission_rate       0
+        time_to_live_min    1.2
+        time_to_live_max    4.0
+        direction           0 1 0
+        velocity_min        1.0
+        velocity_max        4.5
+        colour_range_start  0.60 0.60 0.58 0.60
+        colour_range_end    0.52 0.52 0.51 0.55
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.6
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.0
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CR/Moon/KickDust_C
+{
+    material            CR_FX/KickRegolithC
+    particle_width      0.45
+    particle_height     0.45
+    quota               18
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Point
+    {
+        angle               58
+        emission_rate       0
+        time_to_live_min    1.2
+        time_to_live_max    4.0
+        direction           0 1 0
+        velocity_min        1.0
+        velocity_max        4.5
+        colour_range_start  0.60 0.60 0.58 0.60
+        colour_range_end    0.52 0.52 0.51 0.55
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.6
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.0
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CR/Moon/KickDust_D
+{
+    material            CR_FX/KickRegolithD
+    particle_width      0.45
+    particle_height     0.45
+    quota               18
     cull_each           true
     sorted              false
     local_space         false
@@ -413,19 +573,22 @@ particle_system CR/Moon/KickDust
 // =============================================================================
 
 // One system per tracked craft or pilot, parked on the ground under it (CRWake). Vacuum: no growth,
-// LinearForce = lunar gravity (1.62), alpha held then faded, grains fly parabolas. CRWake aims both
-// emitters and sets their velocity and TTL per mover; the values here are only the defaults.
+// LinearForce = lunar gravity (1.62), alpha held then faded, grains fly parabolas. CRWake aims the emitter
+// and sets its velocity and TTL per mover; the values here are only the defaults. The rock chips are four
+// one-emitter companion systems (CRWake/RegolithChips_A..D, one single-rock sprite each, CR_FX/KickRegolithA..D),
+// listed in the CRWake `regolith` profile and driven with the main system; keep the four identical apart
+// from the material. They live in this payload because the Moon director only loads cr_moon. The main system
+// keeps the dust sheet only, on the puff sprite tinted to the grey regolith.
 //
 //   emitter 0  Box 3 x 0.3 x 3: dust sheet
-//   emitter 1  Box 2 x 0.2 x 2: rock chips
 //   affector 0 ColourFader2
 //   affector 1 Rotator
 //   affector 2 LinearForce
 particle_system CR/Moon/HoverDust
 {
-    material            CR_FX/KickRegolith
-    particle_width      0.8
-    particle_height     0.8
+    material            CR_FX/KickPuff
+    particle_width      0.7
+    particle_height     0.7
     quota               100
     cull_each           true
     sorted              false
@@ -447,6 +610,210 @@ particle_system CR/Moon/HoverDust
         height              0.3
         depth               3
     }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/RegolithChips_A
+{
+    material            CR_FX/KickRegolithA
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.42 0.41 0.85
+        colour_range_end    0.36 0.36 0.35 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/RegolithChips_B
+{
+    material            CR_FX/KickRegolithB
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.42 0.41 0.85
+        colour_range_end    0.36 0.36 0.35 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/RegolithChips_C
+{
+    material            CR_FX/KickRegolithC
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.42 0.41 0.85
+        colour_range_end    0.36 0.36 0.35 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.62 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/RegolithChips_D
+{
+    material            CR_FX/KickRegolithD
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
 
     emitter Box
     {

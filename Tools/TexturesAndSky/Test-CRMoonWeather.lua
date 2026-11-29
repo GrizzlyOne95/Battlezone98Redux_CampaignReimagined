@@ -681,13 +681,26 @@ do
     peer.Hit(2040.0, g + 0.3, 98240.0)
     check(#previousCalls == 1 and previousCalls[1][1] == "ordnance" and previousCalls[1][2] == 2001
         and previousCalls[1][3] == 2002 and previousCalls[1][5] == 3001, "the previous BulletHit handler runs first, with the same arguments")
-    local kicks = peer.Systems("CR/Moon/KickDust")
-    check(#kicks == 1, "a ground strike kicks up dust")
-    check(near(kicks[1].s.position.y, g + peer.Moon.ImpactLift, 1e-6) and near(kicks[1].s.position.x, 2040.0, 1e-6),
-        "the puff sits on the ground at the strike")
-    check(near(kicks[1].s.rates[0], peer.Moon.ImpactRate, 1e-6), "the burst starts at ImpactRate")
+    -- A burst is four one-emitter systems, one single-rock sprite each, handled as one pool entry.
+    local kicks = {}
+    for _, letter in ipairs({ "A", "B", "C", "D" }) do
+        local one = peer.Systems("CR/Moon/KickDust_" .. letter)
+        check(#one == 1, "a ground strike kicks up dust: one KickDust_" .. letter .. " system")
+        kicks[#kicks + 1] = one[1]
+    end
+    check(#peer.Systems() == 4 + #peer.Systems("CR/Moon/GroundMist") + #peer.Systems("CR/Moon/LocalMist"), "the burst is exactly four systems")
+    local rateSum = 0.0
+    for _, k in ipairs(kicks) do
+        check(near(k.s.position.y, g + peer.Moon.ImpactLift, 1e-6) and near(k.s.position.x, 2040.0, 1e-6),
+            "the puff sits on the ground at the strike")
+        rateSum = rateSum + k.s.rates[0]
+    end
+    check(near(rateSum, peer.Moon.ImpactRate, 1e-6), "the burst starts at ImpactRate, split over the four rocks")
+    check(near(kicks[1].s.rates[0], peer.Moon.ImpactRate / 4.0, 1e-6), "each rock system takes a quarter")
     peer.Run(0.5)
-    check(kicks[1].s.rates[0] == 0.0, "the burst parks after ImpactBurstSeconds (the particles keep falling)")
+    for _, k in ipairs(kicks) do
+        check(k.s.rates[0] == 0.0, "the burst parks after ImpactBurstSeconds (the particles keep falling)")
+    end
 
     local n = peer.Moon.GetStats().impacts
     peer.Hit(2040.0, g + 30.0, 98240.0)
@@ -709,7 +722,9 @@ do
         peer.Step(0.07)
         peak = math.max(peak, peer.Moon.GetSystemCount())
     end
-    check(#peer.Systems("CR/Moon/KickDust") <= peer.Moon.MaxImpactSystems, "never more kick systems than MaxImpactSystems")
+    check(#peer.Systems("CR/Moon/KickDust_A") <= peer.Moon.MaxImpactSystems, "never more kick bursts than MaxImpactSystems")
+    check(#peer.Systems("CR/Moon/KickDust_A") == #peer.Systems("CR/Moon/KickDust_D")
+        and #peer.Systems("CR/Moon/KickDust_B") == #peer.Systems("CR/Moon/KickDust_C"), "the four rock systems are pooled together")
     check(peak <= peer.Moon.MaxSystems, "a firefight stays inside MaxSystems (" .. peak .. ")")
 
     peer.Moon.Shutdown()
@@ -729,7 +744,7 @@ do
     check(peer2.exu.BulletHit == onTop, "a handler chained on top of ours is left in place")
     SetPlayer(peer2, 2000.0, 98200.0, 2.0)
     peer2.Hit(2000.0, SyntheticHeight(2000.0, 98200.0), 98200.0)
-    check(#peer2.Systems("CR/Moon/KickDust") == 0, "and our wrapper does nothing once shut down")
+    check(#peer2.Systems("CR/Moon/KickDust_A") == 0, "and our wrapper does nothing once shut down")
 end
 
 -- =============================================================================

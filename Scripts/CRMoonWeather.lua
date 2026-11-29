@@ -104,7 +104,7 @@ V.AllowHoverDust       = true    -- dust under low, moving craft
 V.AllowEnvironmentGlow = true    -- tiny ambient lift via Environment (only if it is loaded)
 
 -- Hard budgets. These are caps, not targets.
-V.MaxSystems           = 24      -- every particle system this module owns, at once
+V.MaxSystems           = 42      -- every particle system this module owns, at once (an impact slot is 4)
 V.MaxLivePools         = 5
 V.MaxImpactSystems     = 6
 V.MaxHoverSystems      = 4
@@ -172,7 +172,7 @@ V.GlowColorEpsilon     = 0.04    -- rewrite the card colours only when the glow 
 -- ---- Impact dust -----------------------------------------------------------------
 V.ImpactMaxHeight      = 4.5     -- a strike this far above the ground (or less) kicks dust
 V.ImpactRange          = 420.0   -- ... if it is this close to the local player
-V.ImpactRate           = 150.0   -- burst emission, particles/second
+V.ImpactRate           = 150.0   -- burst emission, particles/second (split evenly over the four rock systems)
 V.ImpactBurstSeconds   = 0.18
 V.ImpactMinInterval    = 0.12    -- global spacing between puffs
 V.ImpactSpotRadius     = 3.0     -- no second puff this close to a recent one ...
@@ -239,7 +239,8 @@ V.LastStateKey     = nil
 V.Pools            = {}          -- map data (sorted as generated)
 V.PoolLive         = {}          -- pool index -> record
 V.LocalLayer       = nil         -- { name, rates, patches }
-V.ImpactPool       = {}          -- slot index -> { name, busyUntil, created }
+V.ImpactPool       = {}          -- slot index -> { names = { 4 systems, one rock sprite each }, busyUntil, created }
+V.ImpactTemplates  = { "CR/Moon/KickDust_A", "CR/Moon/KickDust_B", "CR/Moon/KickDust_C", "CR/Moon/KickDust_D" }
 V.ImpactCursor     = 1
 V.LastImpactAt     = -100.0
 V.RecentImpacts    = {}          -- { x, z, at }
@@ -772,14 +773,26 @@ function V.NotifyImpact(x, y, z)
         V.ImpactPool[index] = slot
     end
     if not slot.created then
-        local name = Fx_Create("kick", "CR/Moon/KickDust", x, ground + V.ImpactLift, z)
-        if name == nil then return false end
-        slot.name = name
+        -- Ogre cannot pick a sheet cell per particle, so a burst is four one-emitter systems, one rock
+        -- sprite each. All or nothing: a partial burst would show one rock shape only.
+        local names = {}
+        for i = 1, #V.ImpactTemplates do
+            local name = Fx_Create("kick", V.ImpactTemplates[i], x, ground + V.ImpactLift, z)
+            if name == nil then
+                for j = 1, #names do Fx_Destroy(names[j]) end
+                return false
+            end
+            names[i] = name
+        end
+        slot.names = names
         slot.created = true
     end
 
-    Call("SetParticleSystemPosition", slot.name, Vec(x, ground + V.ImpactLift, z))
-    Call("SetParticleEmitterEmissionRate", slot.name, 0, V.ImpactRate * V.Quality)
+    local each = V.ImpactRate * V.Quality / #slot.names
+    for i = 1, #slot.names do
+        Call("SetParticleSystemPosition", slot.names[i], Vec(x, ground + V.ImpactLift, z))
+        Call("SetParticleEmitterEmissionRate", slot.names[i], 0, each)
+    end
     slot.busyUntil = V.Clock + V.ImpactBurstSeconds
     slot.firing = true
     V.LastImpactAt = V.Clock
@@ -793,7 +806,7 @@ local function UpdateImpactPool()
         local slot = V.ImpactPool[i]
         if slot ~= nil and slot.created and slot.firing and slot.busyUntil <= V.Clock then
             slot.firing = false
-            Call("SetParticleEmitterEmissionRate", slot.name, 0, 0.0)
+            for n = 1, #slot.names do Call("SetParticleEmitterEmissionRate", slot.names[n], 0, 0.0) end
         end
     end
 end

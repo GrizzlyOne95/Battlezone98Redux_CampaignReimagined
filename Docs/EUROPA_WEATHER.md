@@ -25,7 +25,7 @@ subset of an allowlist (details under "Gameplay-effect statement").
 | `Tools/Terrain/Build-EuropaSites.py` | Regenerates a `CREuropaSites<NN>.lua` from a mission's `.trn`, `.mat`, `.bzn` (and optionally the map worker's geysers JSON). |
 | `Materials/cr_europa.particle.payload` | Five particle templates on the `CREuropa/*` materials. Loaded through `CRParticleTemplates.EnsureExtra("cr_europa")`. |
 | `Materials/crart_europa.material` | The `CREuropa/*` particle materials: existing `CR_FX` art on the RGBA-order `CRWX_FX` vertex program plus `CR_Effect_fragment`, so DX11 draws the pass natively. On the `CR_FX/*` originals DX11 swapped red and blue, so the cold blue-white plumes, ice and frost drew a warm peach. |
-| `Materials/cr_weather.particle.payload` | `CR/Europa/Glitter`, the presets' ice glitter: `CR/Weather/SnowLight` on `CREuropa/Snow`. It lives in the base payload so the presets work without the opt-in `cr_europa` one. |
+| `Materials/cr_weather.particle.payload` | `CR/Europa/Glitter_A..D`, the presets' ice glitter: four copies of `CR/Weather/SnowLight` on `CREuropa/SnowA..D` (one single-flake sprite each, cut from `cr_snow.dds`; the presets list them as four sibling layers `cr_wx_europa_ice_a..d`, splitting the quota and rate four ways). `CR/Europa/IceFall_A..D` and `QuakeIce_A..D` (in the `cr_europa` payload) are the same four-way split and are created, driven and destroyed together by the director. It lives in the base payload so the presets work without the opt-in `cr_europa` one. |
 | `Tools/TexturesAndSky/Test-CREuropaWeather.lua` | Isolated-peer tests against an exu / BZ mock. |
 
 No shared file was edited for the feature. The five `Europa*` presets are registered into

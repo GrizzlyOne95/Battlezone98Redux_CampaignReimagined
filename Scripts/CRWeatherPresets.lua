@@ -1630,6 +1630,46 @@ function CRWeatherPresets.Get(name)
     return nil
 end
 
+-- Snow templates draw one flake each: Ogre cannot pick a sheet cell per particle, and the old cr_snow sheet put
+-- about 15 flakes in every particle. A snow layer is therefore four sibling layers (<system>_a.._d on
+-- <template>_A.._D, one single-flake material each) that split its quota and emitter rates four ways, so
+-- the total emission is unchanged and CRWeather needs no change (each sibling is an ordinary layer).
+local function CopyTable(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for k, v in pairs(value) do copy[k] = CopyTable(v) end
+    return copy
+end
+
+function CRWeatherPresets.SplitSnowLayer(spec)
+    local layers = {}
+    for _, letter in ipairs({ "A", "B", "C", "D" }) do
+        local layer = CopyTable(spec)
+        layer.system = spec.system .. "_" .. string.lower(letter)
+        layer.template = spec.template .. "_" .. letter
+        if layer.quota ~= nil then layer.quota = math.max(1, math.floor(layer.quota / 4)) end
+        for _, emitter in pairs(layer.emitters or {}) do
+            if emitter.rate ~= nil then emitter.rate = emitter.rate / 4.0 end
+        end
+        layers[#layers + 1] = layer
+    end
+    return layers
+end
+
+function CRWeatherPresets.SplitSnowPrecipitation(precipitation)
+    local out = {}
+    for _, spec in ipairs(precipitation) do
+        local layers = CRWeatherPresets.SplitSnowLayer(spec)
+        for i = 1, #layers do out[#out + 1] = layers[i] end
+    end
+    return out
+end
+
+for _, name in ipairs({ "LunaLightSnow", "EuropaBlizzard" }) do
+    local preset = CRWeatherPresets.Presets[name]
+    preset.precipitation = CRWeatherPresets.SplitSnowPrecipitation(preset.precipitation)
+end
+
 function CRWeatherPresets.Names()
     local names = {}
     for key in pairs(CRWeatherPresets.Presets) do

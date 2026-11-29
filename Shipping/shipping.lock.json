@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6401,
+  "count": 6416,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -6399,6 +6399,22 @@
       "runtime": "cr_kick_clod.dds"
     },
     {
+      "source": "Assets\\Textures\\cr_kick_clod_a.dds",
+      "runtime": "cr_kick_clod_a.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_clod_b.dds",
+      "runtime": "cr_kick_clod_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_clod_c.dds",
+      "runtime": "cr_kick_clod_c.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_clod_d.dds",
+      "runtime": "cr_kick_clod_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\cr_kick_ice.dds",
       "runtime": "cr_kick_ice.dds"
     },
@@ -6423,8 +6439,36 @@
       "runtime": "cr_kick_puff.dds"
     },
     {
+      "source": "Assets\\Textures\\cr_kick_puff_b.dds",
+      "runtime": "cr_kick_puff_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_puff_c.dds",
+      "runtime": "cr_kick_puff_c.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_puff_d.dds",
+      "runtime": "cr_kick_puff_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\cr_kick_regolith.dds",
       "runtime": "cr_kick_regolith.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_regolith_a.dds",
+      "runtime": "cr_kick_regolith_a.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_regolith_b.dds",
+      "runtime": "cr_kick_regolith_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_regolith_c.dds",
+      "runtime": "cr_kick_regolith_c.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_kick_regolith_d.dds",
+      "runtime": "cr_kick_regolith_d.dds"
     },
     {
       "source": "Assets\\Textures\\cr_leaf.png",
@@ -6469,6 +6513,22 @@
     {
       "source": "Assets\\Textures\\cr_snow.dds",
       "runtime": "cr_snow.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_snow_a.dds",
+      "runtime": "cr_snow_a.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_snow_b.dds",
+      "runtime": "cr_snow_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_snow_c.dds",
+      "runtime": "cr_snow_c.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_snow_d.dds",
+      "runtime": "cr_snow_d.dds"
     },
     {
       "source": "Assets\\Textures\\cr_spark.dds",

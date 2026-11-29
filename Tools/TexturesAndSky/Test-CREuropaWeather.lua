@@ -529,9 +529,15 @@ do
             presetName .. " has no horizontal wind")
         check(preset.windSpeed == 1.0, presetName .. " uses the unit wind speed")
         check(preset.gusts == nil, presetName .. " has no gusts")
-        check(#preset.precipitation == 1, presetName .. " carries exactly one precipitation layer")
+        -- One glitter layer, as four sibling layers: one single-flake template each (Ogre has no per-particle sprite cell).
+        check(#preset.precipitation == 4, presetName .. " carries one glitter layer split into four flake systems")
         local layer = preset.precipitation[1]
-        check(layer.template == "CR/Europa/Glitter", presetName .. " uses the DX11-safe Europa glitter template")
+        for n, letter in ipairs({ "A", "B", "C", "D" }) do
+            local sibling = preset.precipitation[n]
+            check(sibling.template == "CR/Europa/Glitter_" .. letter, presetName .. " uses the DX11-safe Europa glitter template " .. letter)
+            check(sibling.system == "cr_wx_europa_ice_" .. string.lower(letter) and sibling.quota == layer.quota
+                and near(sibling.emitters[0].rate, layer.emitters[0].rate, 1e-9), presetName .. " siblings share quota and rate evenly")
+        end
         check(string.find(layer.system, "cr_wx_europa_", 1, true) == 1, "Europa layers use cr_wx_europa_ system names")
         check(layer.emitters[0].angle <= 8.0, presetName .. " ice falls near-vertically, not in a blown cone")
         check(layer.emitters[0].velocity[2] <= 3.0, presetName .. " ice falls slowly (low gravity)")
@@ -548,15 +554,18 @@ do
 
     -- And what is actually sent to the ice-glitter emitter is vertical.
     peer.run(40.0)
-    local sys = peer.rec.systems["cr_wx_europa_ice"]
+    local sys = peer.rec.systems["cr_wx_europa_ice_a"]
     check(sys ~= nil and (sys.rates[0] or 0) > 0, "the ice glitter layer is created and emitting")
-    local dir = peer.rec.directions["cr_wx_europa_ice"] and peer.rec.directions["cr_wx_europa_ice"][0]
+    for _, letter in ipairs({ "b", "c", "d" }) do
+        check(peer.rec.systems["cr_wx_europa_ice_" .. letter] ~= nil, "and so is its sibling flake system " .. letter)
+    end
+    local dir = peer.rec.directions["cr_wx_europa_ice_a"] and peer.rec.directions["cr_wx_europa_ice_a"][0]
     check(dir ~= nil and near(dir.x, 0.0, 1e-9) and near(dir.z, 0.0, 1e-9) and dir.y < 0.0,
         "the ice glitter emitter points straight down: no wind drift")
     -- And it is not nudged sideways later, even deep into the busiest level.
     peer.Eu.ForceLevel(5, 500.0, 1.0)
     peer.run(120.0)
-    dir = peer.rec.directions["cr_wx_europa_ice"][0]
+    dir = peer.rec.directions["cr_wx_europa_ice_a"][0]
     check(near(dir.x, 0.0, 1e-9) and near(dir.z, 0.0, 1e-9), "the ice still falls straight down at perijove")
     peer.Eu.Shutdown()
 end
@@ -667,7 +676,7 @@ do
             if (peer2.Eu.Clock - e.start) < e.duration then n = n + 1 end
         end
         maxActive = math.max(maxActive, n)
-        maxFall = math.max(maxFall, #SystemsOfTemplate(peer2, "CR/Europa/IceFall"))
+        maxFall = math.max(maxFall, #SystemsOfTemplate(peer2, "CR/Europa/IceFall_A"))
     end
     local events = peer2.events("EuropaPlume")
     check(#events >= 40, "an hour of venting makes plenty of plumes, saw " .. #events)
@@ -711,7 +720,7 @@ do
     lone.playerPos = { x = cs.x + 20, y = SHELF, z = cs.z + 20 }
     for i = 1, #L.VentTimers do L.VentTimers[i] = 1e9 end
     lone.run(5.0)
-    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall") == 0, "no ice fall before any plume")
+    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_A") == 0, "no ice fall before any plume")
     check(L.GetFallout() == 0 and near(lone.CRWeather.PrecipitationScale, L.GlitterBase, 1e-9),
         "with no fallout the glitter runs at its sparse base")
     check(L.TriggerPlume(ci, 1.0), "the host can trigger a plume on cue")
@@ -725,16 +734,23 @@ do
         if near(pos.x, cs.x, 0.01) and near(pos.z, cs.z, 0.01) then plumeName = name end
     end
     check(plumeName ~= nil and (lone.rec.systems[plumeName].peaks[1] or 0) > 20, "the column emitter is driven up by the plume")
-    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall") == 0, "the crystals have not reached the ground yet")
+    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_A") == 0, "the crystals have not reached the ground yet")
     lone.run(L.FallDelay + L.FallRise + 4.0)
-    local fallName = SystemsOfTemplate(lone, "CR/Europa/IceFall")[1]
+    local fallName = SystemsOfTemplate(lone, "CR/Europa/IceFall_A")[1]
     check(fallName ~= nil, "ice then falls around the vent")
-    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall") == 1, "and only around the one erupting vent")
+    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_A") == 1, "and only around the one erupting vent")
+    for _, letter in ipairs({ "B", "C", "D" }) do
+        check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_" .. letter) == 1, "the ice fall is a set: IceFall_" .. letter .. " too")
+    end
     if fallName then
         local fs = lone.rec.systems[fallName]
         check(near(fs.position.x, cs.x, 0.01) and near(fs.position.z, cs.z, 0.01), "ice falls over the vent")
         check(near(fs.position.y, SHELF + L.FallHeight, 0.01), "the footprint sits over the real ground")
-        check((fs.rates[0] or 0) > 20, "ice is emitted")
+        local total = 0.0
+        for _, letter in ipairs({ "A", "B", "C", "D" }) do
+            total = total + (lone.rec.systems[SystemsOfTemplate(lone, "CR/Europa/IceFall_" .. letter)[1]].rates[0] or 0)
+        end
+        check(total > 20 and near(fs.rates[0] * 4.0, total, 1e-6), "ice is emitted, the rate split evenly over the four flake systems")
     end
     local haze = L.GetVentHaze()
     check(haze > 0.05, "the player beside the vent is in its frost haze, haze=" .. haze)
@@ -747,9 +763,10 @@ do
     lone.run(duration)
     local colRate = plumeName and lone.rec.systems[plumeName] and lone.rec.systems[plumeName].rates[1]
     check(colRate ~= nil and colRate < 1.0, "the column has stopped after its duration")
-    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall") == 1, "but the ice is still falling after the column ends")
+    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_A") == 1, "but the ice is still falling after the column ends")
     lone.run(L.FallLinger + 10.0)
-    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall") == 0, "the ice system is destroyed once the fallout is over")
+    check(#SystemsOfTemplate(lone, "CR/Europa/IceFall_A") == 0 and #SystemsOfTemplate(lone, "CR/Europa/IceFall_D") == 0,
+        "the ice set is destroyed once the fallout is over")
     check(#L.GetActivePlumes() == 0, "the plume is retired")
     check(L.GetVentHaze() < 0.001, "the haze clears")
     check(L.GetFallout() == 0 and near(lone.CRWeather.PrecipitationScale, L.GlitterBase, 1e-9), "and the glitter thins back")
@@ -889,11 +906,13 @@ do
     -- Ice shaken loose rides the envelope and lingers briefly.
     EU.Quake(1.0, 6.0)
     peer.run(3.0)
-    check(#SystemsOfTemplate(peer, "CR/Europa/QuakeIce") == 1, "frost shaken loose appears during a quake")
-    local qs = peer.rec.systems[SystemsOfTemplate(peer, "CR/Europa/QuakeIce")[1]]
+    check(#SystemsOfTemplate(peer, "CR/Europa/QuakeIce_A") == 1, "frost shaken loose appears during a quake")
+    local qs = peer.rec.systems[SystemsOfTemplate(peer, "CR/Europa/QuakeIce_A")[1]]
     check(qs.camera ~= nil, "and it is camera-attached")
+    check(#SystemsOfTemplate(peer, "CR/Europa/QuakeIce_D") == 1, "as a set of four flake systems")
     peer.run(15.0)
-    check(#SystemsOfTemplate(peer, "CR/Europa/QuakeIce") == 0, "and is cleaned up after the quake")
+    check(#SystemsOfTemplate(peer, "CR/Europa/QuakeIce_A") == 0 and #SystemsOfTemplate(peer, "CR/Europa/QuakeIce_D") == 0,
+        "and is cleaned up after the quake")
 
     -- Ranges.
     peer.quakeCalls = {}
