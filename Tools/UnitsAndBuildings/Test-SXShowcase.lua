@@ -478,7 +478,7 @@ Check(world[99999].health == 3000 and world[99999].ammo == 1200 and world[99999]
     "live player meters and radar ranges restore")
 Check(OwnedCount() == 10 and next(x.tuning) == nil and next(x.callbacks) == nil and wx.weather == nil and not x.sky.enabled,
     "full tour removes range actors, tuning, callbacks, weather and the storm sky")
-Check(wx.strikes == 4 and wx.precip.snow == 1 and wx.precip.dust == 1 and x.sky.material == "CR_Sky/MarsStorm",
+Check(wx.strikes == 4 and wx.precip.snow == 1 and wx.precip.dust == 1 and x.sky.material == "SX_Sky/Dust",
     "weather bay strikes four times, runs snow and dust at full strength under the storm sky")
 Check(#selected == 1 and selected[1] == 99998, "original selected unit is restored")
 
