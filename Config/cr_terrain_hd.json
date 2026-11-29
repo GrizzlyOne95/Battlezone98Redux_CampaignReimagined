@@ -2132,6 +2132,21 @@
           1.0,
           0.7
         ],
+        "iceLayers": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0.5,
+          0,
+          0
+        ],
+        "parallax": [
+          1,
+          30,
+          12
+        ],
         "live": {
           "schema": "bzr-openshim-terrain-autopaint-v1",
           "material": "EU_DETAIL_ATLAS",
@@ -2375,6 +2390,7 @@
           "layers": [
             {
               "name": "Thin ice",
+              "ice": 1,
               "detile": true,
               "repeatMeters": 24,
               "archive": "icelandic_glacier_vf0nbbtn_8k.zip",
@@ -2402,6 +2418,7 @@
             },
             {
               "name": "Glacial",
+              "ice": 1,
               "detile": true,
               "repeatMeters": 48,
               "archive": "icelandic_glacier_vf0nbbtn_8k.zip",
@@ -2424,6 +2441,7 @@
             },
             {
               "name": "Frost crust",
+              "ice": 0.5,
               "detile": true,
               "repeatMeters": 18,
               "archive": "marble_rock_02_8k.zip",
@@ -2462,6 +2480,11 @@
             }
           ],
           "heightBlend": 0.5,
+          "parallax": {
+            "scale": 1,
+            "fadeMeters": 30,
+            "steps": 12
+          },
           "far": {
             "scale": 5,
             "startMeters": 40,
@@ -3688,6 +3711,21 @@
           0.3,
           0.6
         ],
+        "iceLayers": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "parallax": [
+          1,
+          30,
+          12
+        ],
         "detail": [
           60,
           1.5,
@@ -4024,6 +4062,7 @@
             },
             {
               "name": "Ice",
+              "ice": 1,
               "detile": true,
               "repeatMeters": 18,
               "archive": "icelandic_glacier_vf0nbbtn_8k.zip",
@@ -4101,6 +4140,11 @@
             }
           ],
           "heightBlend": 0.5,
+          "parallax": {
+            "scale": 1,
+            "fadeMeters": 30,
+            "steps": 12
+          },
           "far": {
             "scale": 5,
             "startMeters": 40,
