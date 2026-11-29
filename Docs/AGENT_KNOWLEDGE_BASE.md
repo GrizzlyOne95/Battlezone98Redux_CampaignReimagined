@@ -1871,7 +1871,7 @@ to the ordinary GOG development mod.
   per-barrel shotDelay = stock delay x B (B = barrels). The group fires one slot every
   shotDelay/B, so total rate and DPS equal one stock gun. At stock delay per barrel the
   shots land ~50 ms apart and read as one volley (user-observed), so do not do that.
-  cvturr is 250 dps by design (gmgrcv1 0.8 s x 4). Evidence: ini keys are FNV-1a 32 of the
+  cvturr is 250 dps by design (gmgrcv1 0.4 s per barrel x 4 = CR gminigrn 0.1 s). Evidence: ini keys are FNV-1a 32 of the
   lowercased name (FUN_00481440 l.13-16); the regroup FUN_004d9970 links slots whose class
   pointers are identical, and FUN_00611e30 is find-or-create by ODF name, so only same-named
   ODFs alternate; the cannon update FUN_0048efe0 l.39-64 fires one slot per turn and charges

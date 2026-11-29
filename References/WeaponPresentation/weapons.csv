@@ -55,7 +55,7 @@ gmcurmin,dispenser,M-Curtain,,,CR override,SPEC,,other producer pending,,mine de
 gmdmgun,detonator,MDM Mortar,bouncebm,,CR override,MORT,2.0,other producer pending,mortar,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gmgasv3,machinegun,Minigun,bullet1a,gminigun,CR,CANN,1.2,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gmgnbv4,machinegun,Minigun,bullet1,,CR,CANN,0.8,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
-gmgrcv1,machinegun,Minigun,bullet1g,,CR,CANN,0.8,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
+gmgrcv1,machinegun,Minigun,bullet1g,,CR,CANN,0.4,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminigna,machinegun,Minigun,bullet1a,gminigun,CR override,CANN,0.40,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminignb,machinegun,Minigun,bullet1b,gminigun,CR override,CANN,0.40,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminignc,machinegun,Minigun,bullet1a,gminigun,CR override,CANN,0.15,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
