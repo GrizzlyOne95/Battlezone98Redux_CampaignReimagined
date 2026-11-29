@@ -3704,11 +3704,6 @@
           0.4,
           0.5
         ],
-        "parallax": [
-          1,
-          30,
-          12
-        ],
         "live": {
           "schema": "bzr-openshim-terrain-autopaint-v1",
           "material": "GA_DETAIL_ATLAS",
@@ -4122,11 +4117,6 @@
             "heightMeters": 1.5,
             "octaves": 4,
             "damping": 1
-          },
-          "parallax": {
-            "scale": 1,
-            "fadeMeters": 30,
-            "steps": 12
           }
         }
       }
