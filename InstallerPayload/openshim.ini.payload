@@ -57,8 +57,9 @@ CustomBindsUi = 1
 ; is how a player reaches every other switch in this file without editing it
 ; by hand; the settings it exposes remain OFF until turned on there.
 SettingsUi = 1
-; Destruction chunks (visual only): the Options row "Destruction Chunks" sets this and
-; FractureOnePiece together.
+; Destruction chunks (visual only): the Options row "Destruction Chunks"
+; (Off / Stock / Whole Hull / Per Part) sets this, FractureOnePiece and
+; FracturePerPart together.
 ChunkMeshes = 1
 ; Generated chunk mesh cache (openshim/cache/chunks) is pruned at startup.
 ; Size cap in MB (0 = no cap) and days unused before a model folder expires (0 = never).
@@ -75,6 +76,9 @@ SkinnedGibsDrawDistance = 150
 ; One-piece craft and buildings cut into capped pieces on death (visual
 ; only). ON in this preset, together with ChunkMeshes.
 FractureOnePiece = 1
+; Parts a craft sheds before it dies cut on their own (visual only, never in
+; multiplayer). An enhancement, so OFF in this preset and when the key is absent.
+FracturePerPart = 0
 ; Brass casings ejected by cannon-like weapons (visual only). An
 ; enhancement, so OFF in this preset and when the key is absent.
 ShellCasings = 0
@@ -442,6 +446,10 @@ TerrainHdEnabled = 1
 ; DX11 Enhanced only; visual only. Off by default. Restart required.
 ; OPENSHIM_TERRAIN_PAINT_LIVE, when set, overrides this key.
 TerrainPaintLive = 0
+; Ice Depth: parallax on HD terrain ice layers only (packs mark them with iceLayers),
+; with the ground seen through clear ice. DX11 Enhanced; visual only; single player only.
+; Off by default. Restart required. OPENSHIM_TERRAIN_ICE_PARALLAX, when set, overrides this key.
+TerrainIceParallax = 0
 ; "auto" finds the separately installed HD terrain pack (terrain_hd_tiles.json or
 ; cr_terrain_hd.json in the game folder, mods\, addon\, packaged_mods\ or a
 ; Workshop item) and mounts its textures. An explicit path overrides discovery.
@@ -571,6 +579,12 @@ DamageIndicatorDuration = 600
 ; hit is the one that destroys a non-allied unit or building. Visual only;
 ; runs in all content and in network games. Applies live.
 KillTicker = 0
+; FPS overlay: a small top-right HUD line, refreshed twice a second, e.g.
+; "FPS 56  avg 54  1% low 31  worst 44 ms  hitches 12/min". avg, 1% low (fps of
+; the 99th-percentile frame), worst and hitches/min cover the last 10 seconds.
+; A hitch is a frame over 2x the window median and over 33 ms. Display only;
+; also online. Reads the frame clock of PerfTelemetry but writes no file. Restart required.
+FpsOverlay = 0
 ; Default follows Stock/Legacy colors without changing its layout or plates.
 ScrapHudColor = Default
 PilotHudColor = Default
@@ -653,6 +667,7 @@ CrashMinidumps = 1
 EnhancedLightSelectionTrace = 0
 TraceHookHits = 0
 TraceSkinnedGibs = 0
+ProfileSkinnedGibs = 0
 TraceShellCasings = 0
 TraceLaserSight = 0
 
@@ -673,6 +688,13 @@ SoakGpuStallMs = 1000
 ; WARNING: an "[FPTRAP] WARNING ... SKIPPED" line means an x87 instruction was
 ; skipped and game state changed; restart before trusting that session.
 FpTrapLog = 0
+; Frame-time recording to logs\openshim_frames_*.bin plus [Frames] lines in
+; openshim.log; see openshim.ini.example. Env: OPENSHIM_PERF_TELEMETRY wins.
+PerfTelemetry = 0
+; Hitch logging: PerfTelemetry plus the native CPU sampler (250 Hz) for the whole
+; session, so each hitch can be traced to what the game was doing; see
+; openshim.ini.example. Env vars still win. Restart required.
+HitchLog = 0
 
 ; Explain a "Not Ready" multiplayer entry on the main menu. The stock shell has
 ; no way to say why: its readiness getter returns only ready/not-ready, so the

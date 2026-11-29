@@ -240,6 +240,43 @@ float PCF_Filter(
     uv.z = min(uv.z - depthBias, 1.0);
     invMapSize = max(invMapSize, float2(1e-8, 1e-8));
 
+#if defined(PCF_SIZE) && PCF_SIZE == 1
+    return step(uv.z, map.SampleLevel(sam, uv.xy, 0).x);
+#elif defined(PCF_SIZE) && PCF_SIZE < 4
+    // At PCF_SIZE=3, these nine depths are shared by the four bilinear taps.
+    // Loading the union once preserves their weighting without duplicate reads.
+    float2 pixel = uv.xy / invMapSize - float2(float(PCF_SIZE - 1) * 0.5, float(PCF_SIZE - 1) * 0.5);
+    float2 c = floor(pixel);
+    float2 f = frac(pixel);
+
+    float kernel[PCF_SIZE * PCF_SIZE];
+    {
+        [unroll] for (int y = 0; y < PCF_SIZE; ++y)
+        {
+            [unroll] for (int x = 0; x < PCF_SIZE; ++x)
+            {
+                int i = y * PCF_SIZE + x;
+                float2 sampleUv = (c + float2(x, y) + 0.5) * invMapSize;
+                kernel[i] = step(uv.z, map.SampleLevel(sam, sampleUv, 0).x);
+            }
+        }
+    }
+
+    float4 sum = float4(0.0, 0.0, 0.0, 0.0);
+    {
+        [unroll] for (int y = 0; y < PCF_SIZE - 1; ++y)
+        {
+            [unroll] for (int x = 0; x < PCF_SIZE - 1; ++x)
+            {
+                int i = y * PCF_SIZE + x;
+                sum += float4(kernel[i], kernel[i + 1], kernel[i + PCF_SIZE], kernel[i + PCF_SIZE + 1]);
+            }
+        }
+    }
+
+    return lerp(lerp(sum.x, sum.y, f.x), lerp(sum.z, sum.w, f.x), f.y)
+        / float((PCF_SIZE - 1) * (PCF_SIZE - 1));
+#else
     float2 halfTexel = invMapSize * 0.5;
     float result = 0.0;
     result += PCF_CompareBilinear(map, sam, uv.xy + float2(-halfTexel.x, -halfTexel.y), uv.z, invMapSize);
@@ -247,6 +284,7 @@ float PCF_Filter(
     result += PCF_CompareBilinear(map, sam, uv.xy + float2(-halfTexel.x,  halfTexel.y), uv.z, invMapSize);
     result += PCF_CompareBilinear(map, sam, uv.xy + float2( halfTexel.x,  halfTexel.y), uv.z, invMapSize);
     return result * 0.25;
+#endif
 }
 #else
 float PCF_Filter(
@@ -399,27 +437,22 @@ static const float OSE_TERRAIN_DETAIL_NORMAL_STRENGTH = 2.2;
 // ground turning to gravel.
 static const float OSE_TERRAIN_DETAIL_NORMAL_NEAR_SCALE = 0.55;
 
-float3 detail_normal_from_luminance(Texture2D tex, SamplerState sam,
-                                    float2 uv, float strength)
+float2 detail_gradient_from_luminance(Texture2D tex, SamplerState sam,
+                                      float2 uv, float strength)
 {
     float2 e = float2(OSE_TERRAIN_DETAIL_TEXEL, 0.0);
     float hl = luminance_legacy(tex.Sample(sam, uv - e.xy).xyz);
     float hr = luminance_legacy(tex.Sample(sam, uv + e.xy).xyz);
     float hd = luminance_legacy(tex.Sample(sam, uv - e.yx).xyz);
     float hu = luminance_legacy(tex.Sample(sam, uv + e.yx).xyz);
-    // Central differences give the surface gradient. Scaling xy rather than the
-    // whole vector scales the SLOPE and keeps the result a unit normal, the same
-    // reason sharpen_terrain_normal divides z instead of multiplying xy.
-    return safe_normalize(float3((hl - hr) * strength, (hd - hu) * strength, 1.0));
+    return float2((hl - hr) * strength, (hd - hu) * strength);
 }
 
-// Whiteout blend: sums surface gradients rather than the vectors themselves, so
-// the base shape survives instead of being averaged toward flat. Adding and
-// renormalising two normals destroys exactly the relief this is meant to add.
-float3 blend_detail_normal(float3 base, float3 detail)
+// Whiteout blending adds slopes (xy / z), so accumulate detail gradients and
+// normalize only once instead of normalizing each detail layer and blend.
+float3 blend_detail_gradients(float3 base, float2 gradient)
 {
-    return safe_normalize(float3(base.xy * detail.z + detail.xy * base.z,
-                                 base.z * detail.z));
+    return safe_normalize(float3(base.xy + gradient * base.z, base.z));
 }
 
 #if OSE_LINEAR_LIGHT_ACTIVE
@@ -1566,6 +1599,8 @@ void terrain_fragment(
     float terrainHollow = 0.0;
     float terrainRidge = 0.0;
     float2 iceOffset = float2(0.0, 0.0);
+    // Paint ice (iceLayers): world-metre shift of the refracted under-ice sample.
+    float2 iceDeepXZ = float2(0.0, 0.0);
     float4 iceLayers = float4(1.0, 1.0, 1.0, 0.0);
     float iceLineae = 0.0;
 #endif
@@ -1601,15 +1636,13 @@ void terrain_fragment(
     // to the detail gradient as well would steepen normals the calibration never
     // accounted for and re-manufacture the terminator shadow it was tuned to
     // avoid.
-    shapedNormalTex = blend_detail_normal(
-        shapedNormalTex,
-        detail_normal_from_luminance(detailMap, detailSam, vTexCoord * 8.0,
-                                     OSE_TERRAIN_DETAIL_NORMAL_STRENGTH));
-    shapedNormalTex = blend_detail_normal(
-        shapedNormalTex,
-        detail_normal_from_luminance(detailMap, detailSam, vTexCoord * 32.0,
-                                     OSE_TERRAIN_DETAIL_NORMAL_STRENGTH
-                                         * OSE_TERRAIN_DETAIL_NORMAL_NEAR_SCALE));
+    float2 detailGradient =
+        detail_gradient_from_luminance(detailMap, detailSam, vTexCoord * 8.0,
+                                       OSE_TERRAIN_DETAIL_NORMAL_STRENGTH)
+        + detail_gradient_from_luminance(
+            detailMap, detailSam, vTexCoord * 32.0,
+            OSE_TERRAIN_DETAIL_NORMAL_STRENGTH * OSE_TERRAIN_DETAIL_NORMAL_NEAR_SCALE);
+    shapedNormalTex = blend_detail_gradients(shapedNormalTex, detailGradient);
 #endif
 #endif
 
@@ -1732,7 +1765,12 @@ void terrain_fragment(
         // world XZ, so the stock-UV probe and resample do not exist there:
         // the albedo stage takes the mask from the final HD colour, and the
         // gloss lift (needed before lighting) is skipped.
+#if defined(OPENSHIM_PAINT_ICE) && OPENSHIM_PAINT_ICE
+        // The paint pack names its ice layers: only those take the reaction.
+        iceMask = OpenShimPaintIceShare(diffuseMap, diffuseSam, OPENSHIM_PAINT_GEO) * (1.0 - iceSnowCover);
+#else
         iceMask = 1.0 - iceSnowCover;
+#endif
 #else
         iceOffset = ose_ice_parallax_uv(iceGeometric, viewPos, vTexCoord, surfaceSnow.w);
         float3 iceProbe = diffuseMap.SampleGrad(diffuseSam, vTexCoord, ddx(vTexCoord), ddy(vTexCoord)).xyz;
@@ -1748,6 +1786,13 @@ void terrain_fragment(
             float3 iceN = safe_normalize(mul(inverseViewMatrix, float4(iceGeometric, 0.0)).xyz);
             iceLayers = ose_ice_depth_layers(iceWorld, iceV, iceN, surfaceSnow.w, footprint);
             iceLineae = ose_ice_lineae(iceWorld.xz, iceN, footprint);
+#if defined(OPENSHIM_PAINT_ICE) && OPENSHIM_PAINT_ICE
+            // Refract into the ice (n = 1.31) and sample the ice layers one
+            // depth down along that ray: the floor slides against the surface.
+            float3 iceR = refract(-iceV, iceN, 1.0 / 1.31);
+            float iceCos = max(dot(-iceR, iceN), 0.35);
+            iceDeepXZ = iceR.xz * (surfaceSnow.w / iceCos);
+#endif
         }
     }
 #endif
@@ -2073,7 +2118,13 @@ void terrain_fragment(
         // the detail multiply below scratches over them.
         float2 iceDx = ddx(vTexCoord);
         float2 iceDy = ddy(vTexCoord);
-#if defined(OPENSHIM_TERRAIN_HD)
+#if defined(OPENSHIM_TERRAIN_HD) && defined(OPENSHIM_PAINT_ICE) && OPENSHIM_PAINT_ICE
+        // The mask already came from the pack's ice layers.
+        float3 iceNear = OpenShimPaintIceDeep(diffuseMap, diffuseSam, OPENSHIM_PAINT_GEO, iceDeepXZ);
+#if OSE_LINEAR_LIGHT_ACTIVE
+        iceNear = srgb_to_linear(iceNear);
+#endif
+#elif defined(OPENSHIM_TERRAIN_HD)
         float3 iceNear = diffuseTex.xyz;
 #if OSE_LINEAR_LIGHT_ACTIVE
         iceMask *= ose_ice_mask(sqrt(iceNear));
