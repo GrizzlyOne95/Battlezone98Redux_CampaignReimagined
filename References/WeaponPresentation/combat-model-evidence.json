@@ -19,7 +19,7 @@
     "mesh_source": "Assets/ModelFixes/avartl.mesh",
     "skeleton_source": null,
     "native_source": "Assets/ModelFixes/avartl.vdf",
-    "mesh_sha256": "9fe135ecbfd306bbfabd2dfdda00d7df42f954c87f5de85c8b945e1c1b1d5de1",
+    "mesh_sha256": "c4726a9d4a2aa0b06e85e0d1c4c600a4629ab16ebe8bb4a5b36e6d0b548970c9",
     "skeleton_sha256": "53e440408fbf94d62e1d34d43e537ce6d5b2d7f003a08ab27d10f33964011c7c",
     "native_sha256": "7b8bcae1abad686f07b3b77108a39262578d20dc341fa028578c8c2ff7a1df41",
     "nodes": {
@@ -91,7 +91,7 @@
     "mesh_source": "Assets/ModelFixes/avturr.mesh",
     "skeleton_source": "Assets/ModelFixes/avturr.skeleton",
     "native_source": "Assets/ModelFixes/avturr.vdf",
-    "mesh_sha256": "8a10d78154e8afc2a53cb77980efd123e7fbc993275f408286acaafd1fea604b",
+    "mesh_sha256": "dfe22240ab899d8bd9056bc1e5761c3cded889f22bc244222cc6b112869d0207",
     "skeleton_sha256": "9661a7fd935c9bfab94358b085466e7c5b65b976c84e234396610d49717d95e7",
     "native_sha256": "3d4b0b0c5d93f7ae30218685a161f0b4d7d9574d4c439665ef7a4535839edebd",
     "nodes": {
@@ -141,7 +141,7 @@
     "mesh_source": "Assets/ModelFixes/bvartl.mesh",
     "skeleton_source": null,
     "native_source": "Assets/ModelFixes/bvartl.vdf",
-    "mesh_sha256": "e6b1845bf5dc340f7dcc371152574ed87083fe70e30536f242ce6b53ddb233d8",
+    "mesh_sha256": "9ca2380a6fe57316313a29a361e3601bdf7d5e59b08365172e9ac891e270c374",
     "skeleton_sha256": "3b3e2d05696a90b7c6fff26b1797b03737fd24b3c80b7cb2e40628f2b60b0df6",
     "native_sha256": "1c10ef182d415af6d8ebab63e6ebd099476978d981050c6f436d428006d8c06d",
     "nodes": {
@@ -195,7 +195,7 @@
     "mesh_source": "Assets/ModelFixes/bvturr.mesh",
     "skeleton_source": "Assets/ModelFixes/bvturr.skeleton",
     "native_source": "Assets/ModelFixes/bvturr.vdf",
-    "mesh_sha256": "737045570ad53e1f3ca88a4f6081d4d936fe84b9e91a4e407900cf24c5d1a8c9",
+    "mesh_sha256": "d3e6f38bcaa3573f35c92c18b31001eb088449a976fd41c09c779e5c518a832c",
     "skeleton_sha256": "d51f725c325d6fbb60b2b9c3dbf741fa8de8e378a60d4293459b6ab97979fb02",
     "native_sha256": "e9fed9b1292a9cbd857069f3eb855c577311b8ea0990215a6d359a7db4723066",
     "nodes": {
@@ -267,7 +267,7 @@
     "mesh_source": "Assets/ModelFixes/sbtowe.mesh",
     "skeleton_source": null,
     "native_source": null,
-    "mesh_sha256": "2efacf236f39c60aac1b3a5bf06b0e89c31019dfb437bf7ac50e39d5e4e349d0",
+    "mesh_sha256": "affb0b3dc82729990aa883d7fb455a9a9fe055dad9c4d372b81e7ea7c37a59fc",
     "skeleton_sha256": "53d7d5b1e61ecd6a7af6fbcd0d0e8e17d8ceffdd1bf7dbfefd44b3842771a5e6",
     "native_sha256": "45b819ee2875a598423472bb90cfd1231f12b939fc624799fc9a035720fc67ce",
     "nodes": {
