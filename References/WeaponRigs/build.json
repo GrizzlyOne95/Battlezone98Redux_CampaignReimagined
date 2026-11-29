@@ -1544,7 +1544,7 @@
     },
     "outputs": {
       "Assets/Models/avtest_recoil.skeleton": "692b000ac35251a11b9030659a195a07a714f1cba9a6f1fa2f25354bb29c7a14",
-      "Assets/ModelFixes/avtest.mesh": "01e6d0a0fc121d850f925d38283ed9c0ad61da18abff83e77e125f8578bac134"
+      "Assets/ModelFixes/avtest.mesh": "15606f77ca9029ca964c0496aa9e18a26b93bdb3d782458fb0ec180ebeef9f8c"
     }
   },
   "avwalk": {
@@ -2992,7 +2992,7 @@
     },
     "outputs": {
       "Assets/Models/avfigh_recoil.skeleton": "6a6954d995373b7120d66cbefdc463188f377975ffbb47ed4504fa6d1e9b4e06",
-      "Assets/ModelFixes/avfigh.mesh": "3927bdadca1420e6ab84edbc68dc29c547bb1274d814558dce7d6947b3cd55a0",
+      "Assets/ModelFixes/avfigh.mesh": "1d9d93dc991972668d016dccd1b8bc4850f31c867315ca5d37c82641c3bb7c4d",
       "Assets/Models/avfigh_cockpit.mesh": "592ab108c0f20b4980254856ec8bfc1116dbf835b0f000c147ee70279ef2857b",
       "Assets/Models/avfigh_cockpit_recoil.skeleton": "0499d6c887b47eda519568bc549d1475e5e26c0f34b6b374d3f8105d72f35e8d"
     },
@@ -3551,7 +3551,7 @@
     },
     "outputs": {
       "Assets/Models/bvraz_recoil.skeleton": "089c4d371310b5654c2d474000d996408a5a54a5f98530ec64da4eb77d78e45c",
-      "Assets/ModelFixes/bvraz.mesh": "6144090286af22fd86ee6f7d66fb79f87530047e8eb607eee618bdbc382e6ed3",
+      "Assets/ModelFixes/bvraz.mesh": "b06ff9763cb28d816b490891f66bf8c37c6d0811835cfe0ed0cb46a003b11038",
       "Assets/Models/bvraz_cockpit.mesh": "d6794dacaeb0fe3f10cd79888d9c81572277359577a46128d54a9e5a4aee4494",
       "Assets/Models/bvraz_cockpit_recoil.skeleton": "7c13dc1fbc4cf02965860a0700b07a5bd051e0ebae31a383f6e29b408381c6f5"
     }
@@ -3830,7 +3830,7 @@
     },
     "outputs": {
       "Assets/Models/bvrckt_recoil.skeleton": "71e5afc446dc4731966326ff7c01607143e6b9893a0cfa49e09f4d2dbd72e28e",
-      "Assets/ModelFixes/bvrckt.mesh": "e7d3a18618fc6ab888a35edc0d5ccefe63a7d44e223e92596e6751ac7094cd8c"
+      "Assets/ModelFixes/bvrckt.mesh": "828adb723010df8e254a100f087425069e5fdac360e70fec833d15e6b3cf7d4d"
     }
   },
   "bvwalk": {
@@ -5262,7 +5262,7 @@
     },
     "outputs": {
       "Assets/Models/cvartl_recoil.skeleton": "a7428edc1c112c64150f09f84835db1a3677e584a3560f12f0be5ad19e04d618",
-      "Assets/ModelFixes/cvartl.mesh": "bbfac72962c0f1c573085d7df60dfa3800be5aa91a50fee14d01640e18089f17"
+      "Assets/ModelFixes/cvartl.mesh": "abc95ed3de07cbbc5791e61e1be6f6f104016717ef8d521cf1fe5bd926da8e57"
     }
   },
   "cvfigh": {
@@ -9371,8 +9371,8 @@
     },
     "outputs": {
       "Assets/Models/svartl_recoil.skeleton": "de6888698169a4f6766e983cf2790b93224ef31e453132f09cfc31cc017ed72c",
-      "Assets/ModelFixes/svartl.mesh": "7224fba563651f042d9f3e1ad945a17e243f5f81e5b6c862ebfd88fd803c5fb5",
-      "Assets/ModelFixes/svartl_c.mesh": "bf3b5067428d53d66933bd5f30b83c0dad81c8d93be6ed2c8ae926bef2a74016",
+      "Assets/ModelFixes/svartl.mesh": "b848704741c6e3f57067761c215aa782d1bd96fdcbd1c3ea8c28ea25ac68a083",
+      "Assets/ModelFixes/svartl_c.mesh": "8c32f20ff5c4e76b2821948ad4a77079debf771745dff2ddb6808637bc584372",
       "Assets/Models/svartl_cockpit_recoil.skeleton": "422399fca6520df4fdcf435bc5f4cc1c92dbfa4f360067c1ebc8c42ddb8cb1cb"
     }
   },
@@ -11566,7 +11566,7 @@
     },
     "outputs": {
       "Assets/Models/svrckt_recoil.skeleton": "c31ddc9f4f6098b01a750d10ef07785d7231e1d26c8d7b7ccfa073ff6e195c0f",
-      "Assets/ModelFixes/svrckt.mesh": "2592346e87cf9336dba6ebe6b164a19440249c294c044fd4cef1ce381c8663bc"
+      "Assets/ModelFixes/svrckt.mesh": "a929d88a879a6090cce2ed4cc80bfc5f735a5fcfdace5f21c268ccf40275e666"
     },
     "hardpoints": {
       "srt11GR1": {
@@ -13214,7 +13214,7 @@
     },
     "outputs": {
       "Assets/Models/svturr_recoil.skeleton": "6f8ea4aa119e4945172e8a97080e97513d60eaaeb0aff7c60ef4d2450f905e80",
-      "Assets/ModelFixes/svturr.mesh": "15258a6609e99b33793e971ef360f3f1623c30ba73efbc7d76308b6a57477407",
+      "Assets/ModelFixes/svturr.mesh": "230a5d00573fc9adef01bab56b0058591851beaaf5819cf83839a1beaba2c6b4",
       "Assets/ModelFixes/svturr_c.mesh": "0196dcfff6b6cef3b07c58a4b0c61d2856ca62cd7c9b953869bb943dfcc42500",
       "Assets/Models/svturr_cockpit_recoil.skeleton": "ae3b6ac5f153f3539564e461bbbb459fd8c4ce90ada10e0420251922a468d924"
     },
