@@ -374,13 +374,35 @@ jobs:
           "$LUA" Tools/UnitsAndBuildings/Test-PlayerPilotMode.lua
           python Tools/MissionTests/Test-Misn05CoopContract.py
 
-      - name: Test N64 Pilot Mode branches (misn05-10)
+      - name: Test N64 Pilot Mode branches (misn05-18)
         shell: bash
         run: |
           set -euo pipefail
           LUA="$(command -v lua5.1 || command -v lua)"
-          for n in 05 06 07 08 09 10; do
+          for n in 05 06 07 08 09 10 11 12 13 14 15 16 17 18; do
             "$LUA" "Tools/MissionTests/Test-Misn${n}PilotMode.lua"
+          done
+
+      - name: Test N64 Pilot Mode branches (misns1-8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/MissionTests/Test-CCARuntimePilotMode.lua
+          for n in 1 2 3 4 5 6 7 8; do
+            "$LUA" "Tools/MissionTests/Test-Misns${n}PilotMode.lua"
+          done
+
+      - name: Audit Pilot Mode win paths (static audit and win-path sims)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python Tools/MissionTests/Audit-PilotMode.py
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/MissionTests/Test-CRPilotBranch.lua
+          for f in Tools/MissionTests/Test-*PilotSim.lua; do
+            echo "== $f"
+            "$LUA" "$f"
           done
 
       - name: Test weather
