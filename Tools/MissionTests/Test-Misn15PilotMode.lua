@@ -46,6 +46,10 @@ env.AddPilot = function(_, n) pilots = pilots + n end
 env.GetHealth = function() return health end
 env.GetAmmo = function() return ammo end
 env.GetCurrentCommand = function(h) return objs[h].cmd end
+env.GetDistance = function(a, b)
+    local dx, dz = objs[a].x - objs[b].x, objs[a].z - objs[b].z
+    return math.sqrt(dx * dx + dz * dz)
+end
 env.GetCurrentWho = function() return nil end
 env.AllCraft = function() return function() return nil end end
 env.AllObjects = function()
@@ -151,14 +155,14 @@ check(count("follow", rec, player) == 3, "no more regroup follows after the resc
 objs[rec].deployed = true; objs[rec].cmd = 0; objs[rec].busy = false
 health = 0.5
 step(1)
-check(builds("aprepa@" .. rec) == 1, "repair pod built when health is below 75 percent")
+check(builds("naprepa@" .. rec) == 1, "repair pod built when health is below 75 percent")
 objs[rec].busy = false; step(1)
-check(builds("aprepa@" .. rec) == 1, "no second pod while the first is requested")
-spawn("pod1", "aprepa", 1)
+check(builds("naprepa@" .. rec) == 1, "no second pod while the first is requested")
+spawn("pod1", "naprepa", 1)
 health = 1; ammo = 0.5; objs[rec].busy = false
 step(1)
-check(builds("apammo@" .. rec) == 1, "ammo pod built when ammo is below 75 percent")
-spawn("pod2", "apammo", 1); ammo = 1; objs[rec].busy = false
+check(builds("napammo@" .. rec) == 1, "ammo pod built when ammo is below 75 percent")
+spawn("pod2", "napammo", 1); ammo = 1; objs[rec].busy = false
 
 -- Silos: constructor builds two, dropped at the N64 spots (the first silo was
 -- queued as soon as the pod requests were served).
@@ -179,7 +183,13 @@ d = orders[#orders]
 check(d[1] == "dropoff" and d[3].x == 4057 and d[3].z == 100180, "second silo dropped at (4057, 100180)")
 spawn("silo2", "absilo", 1); objs[cons].busy = false
 step(1); step(1)
-check(builds("absilo@" .. cons) == 2, "no third silo")
+-- CR adaptation: a third silo (recycler 30 + 3 x 20 = 90 >= the 75 scrap the win needs; two silos give 70).
+check(builds("absilo@" .. cons) == 3, "third silo built once the second stands")
+d = orders[#orders]
+check(d[1] == "dropoff" and d[3].x == 4110 and d[3].z == 100223, "third silo dropped at (4110, 100223)")
+spawn("silo3", "absilo", 1); objs[cons].busy = false
+step(1); step(1)
+check(builds("absilo@" .. cons) == 3, "no fourth silo")
 
 -- RECYCLE: the rescued APC and the CCA APC recycle themselves, once each.
 check(count("cmd", nwApc, 18) == 1 and count("cmd", apc, 18) == 1, "both APCs ordered to RECYCLE once")
@@ -199,7 +209,17 @@ step(1)
 check(count("go_to", rec, cam5) == 1 and count("target", cam5) == 1, "withdraw sends the recycler to the Supply beacon")
 objs[rec].deployed = false; objs[rec].cmd = 0
 step(1); step(10)
-check(count("go_to", rec, cam5) == 1 and count("go_to", rec, geyser) == 2, "no geyser re-send after withdraw")
+-- CR adaptation: the withdraw order is re-sent after 10 s (idle and far), so cam5 now has two orders.
+check(count("go_to", rec, cam5) == 2 and count("go_to", rec, geyser) == 2, "no geyser re-send after withdraw; withdraw re-sent once")
+-- Not while GO, not inside 10 s, not when within 200 m.
+objs[rec].cmd = 3; step(10)
+check(count("go_to", rec, cam5) == 2, "no withdraw resend while the recycler is on its way (GO)")
+objs[rec].cmd = 0; step(5)
+check(count("go_to", rec, cam5) == 2, "no withdraw resend inside 10 s")
+step(5)
+check(count("go_to", rec, cam5) == 3, "withdraw re-sent when idle and far")
+objs[rec].cmd = 0; objs[rec].x, objs[rec].z = objs[cam5].x + 150, objs[cam5].z; step(10)
+check(count("go_to", rec, cam5) == 3, "no withdraw resend within 200 m")
 
 -- Disable/enable cycles issue no duplicate placement orders.
 check(adapter and adapter.enable and adapter.disable, "adapter has enable/disable hooks")

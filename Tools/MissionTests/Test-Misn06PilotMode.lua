@@ -55,7 +55,20 @@ env.Follow = function(h, t) orders[#orders + 1] = { "follow", h, t } end
 env.Build = function(h, odf) built[#built + 1] = odf; objs[h].busy = true end
 local adapter
 env.PlayerPilotMode = { IsEnabled = function() return enabled end, Initialize = function(a) adapter = a end }
-env.PilotBranch = assert(loadfile("Scripts/CRPilotBranch.lua"))()
+-- Spot orders (PilotBranch.KeepSpots/KeepGoto) measure the distance to a vector: from the object's x/z when it has them, else far away.
+do
+    local baseDistance = env.GetDistance
+    env.GetDistance = function(a, b)
+        if type(b) == "table" then
+            local o = objs[a]
+            if o and o.x and o.z then return math.sqrt((o.x - b.x) ^ 2 + (o.z - b.z) ^ 2) end
+            return 1e9
+        end
+        if baseDistance then return baseDistance(a, b) end
+        return 1e9
+    end
+end
+env.PilotBranch = setfenv(assert(loadfile("Scripts/CRPilotBranch.lua")), env)()
 for _, f in ipairs({ "Lock", "Ready", "Resend", "TryBuild", "alive", "Adopt" }) do setfenv(env.PilotBranch[f], env) end
 local chunk = assert(loadstring("local M, PlayerPilotMode, PilotBranch = M, PlayerPilotMode, PilotBranch\n" .. block ..
     "\nreturn { update = PilotUpdate, add = PilotAddObject, init = InitializePilotMode }"))
@@ -145,6 +158,18 @@ check(orders[#orders - 1][1] == "target" and orders[#orders - 1][2] == "dust", "
 check(gotoTo(#orders) == "dust", "recycler goes on to the dust-off beacon")
 n = #orders; now = now + 1; api.update()
 check(#orders == n, "convoy finished")
+-- CR adaptation: dust-off resend every 10 s while idle and far; not while GO or near.
+n = #orders; now = now + 11; api.update()
+check(#orders == n, "no dust-off resend while the recycler is on its way (GO)")
+objs[rec].cmd = 0; now = now + 10; api.update()
+check(#orders == n + 1 and gotoTo(#orders) == "dust", "dust-off re-sent 10 s on when idle and far")
+objs[rec].cmd = 0; now = now + 5; api.update()
+check(#orders == n + 1, "no dust-off resend inside 10 s")
+objs[rec].cmd = 0; now = now + 6; api.update()
+check(#orders == n + 2, "dust-off re-sent again after another 10 s")
+objs[rec].cmd = 0; objs[rec].x, objs[rec].z = 3380, 99483; objs["dust"].x, objs["dust"].z = 3400, 99483
+now = now + 11; api.update()
+check(#orders == n + 2, "no dust-off resend when within 100 m")
 
 -- Adoption: a fighter that exists before the mode is on follows the recycler
 -- once the adapter's enable runs, and only once.
