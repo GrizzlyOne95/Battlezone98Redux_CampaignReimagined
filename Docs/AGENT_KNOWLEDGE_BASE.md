@@ -1865,19 +1865,18 @@ to the ordinary GOG development mod.
   `Tools/Weapons/Build-CombatPresentation.py --verify-models` to re-pin the receipts it checks.
   `Tools/Weapons/Test-WeaponPresentation.py` holds literal flash offsets (avtank) that move with them.
 - Extra turret barrels (avturr/bvturr GC3/GC4, svturr GC3, cvturr 4x) alternate instead of
-  volleying (`shotAlternate` is a Redux-only key; 1.5 has none). Give each barrel the same
-  weapon ODF with `shotAlternate = 1` under `[WeaponClass]` (not `[CannonClass]`), keep the
-  stock per-gun shotDelay (minigun 0.2, chaingun 0.3) and give it a CR round with 1/B of the
-  stock damage and ammoCost 1 (bltmg4/bltmgc4 12.5 for 4 miniguns, bltcg3 23.3 for 3
-  chainguns): the group fires B times as often for one stock gun's damage/s. Raise maxAmmo so
-  time-to-empty matches stock (4-barrel 4000, svturr 3000). cvturr's stock 4x gtminisa volley
-  (~417 dps) drops to 250 by design. Shipping-exe evidence: ini keys
-  are FNV-1a 32 of the lowercased name (FUN_00481440 l.13-16; shotAlternate = 0xACE3380D);
-  the WeaponClass ctor FUN_00611aa0 l.111 reads it into +0x78; the regroup FUN_004d9970
-  links slots whose class pointers are identical, and FUN_00611e30 is find-or-create by
-  ODF name, so only same-named ODFs alternate; the cannon update FUN_0048efe0 l.39-64 fires
-  one slot per turn every P/B and charges ammo per shot. The AI enables the whole mask
-  (FUN_004da0b0 l.225-227), so this holds for AI turrets too. Live behaviour UNVERIFIED.
+  volleying. Give each barrel the same weapon ODF with `shotAlternate = 1` under
+  `[WeaponClass]` (not `[CannonClass]`; shipping exe FUN_00611aa0 l.221 reads it with section
+  hash 0xACDA90AB = FNV-1a "weaponclass", same as ordName), keep the stock ordnance, and set
+  per-barrel shotDelay = stock delay x B (B = barrels). The group fires one slot every
+  shotDelay/B, so total rate and DPS equal one stock gun. At stock delay per barrel the
+  shots land ~50 ms apart and read as one volley (user-observed), so do not do that.
+  cvturr is 250 dps by design (gmgrcv1 0.8 s x 4). Evidence: ini keys are FNV-1a 32 of the
+  lowercased name (FUN_00481440 l.13-16); the regroup FUN_004d9970 links slots whose class
+  pointers are identical, and FUN_00611e30 is find-or-create by ODF name, so only same-named
+  ODFs alternate; the cannon update FUN_0048efe0 l.39-64 fires one slot per turn and charges
+  ammo per shot. The AI enables the whole mask (FUN_004da0b0 l.225-227), so AI turrets
+  alternate too. Live behaviour UNVERIFIED.
 - A `baseName`-only child ODF silently inherits the parent's extra weapon slots (svtump got
   svturr's GC3). Give such children explicit slots; inventories that read only the child
   file (armed_units) skip them.
