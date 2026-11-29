@@ -55,7 +55,7 @@ gmcurmin,dispenser,M-Curtain,,,CR override,SPEC,,other producer pending,,mine de
 gmdmgun,detonator,MDM Mortar,bouncebm,,CR override,MORT,2.0,other producer pending,mortar,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gmgasv3,machinegun,Minigun,bullet1a,gminigun,CR,CANN,1.2,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gmgnbv4,machinegun,Minigun,bullet1,,CR,CANN,0.8,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
-gmgrcv1,machinegun,Minigun,bltmgc4,,CR,CANN,0.2,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
+gmgrcv1,machinegun,Minigun,bullet1g,,CR,CANN,0.4,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminigna,machinegun,Minigun,bullet1a,gminigun,CR override,CANN,0.40,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminignb,machinegun,Minigun,bullet1b,gminigun,CR override,CANN,0.40,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gminignc,machinegun,Minigun,bullet1a,gminigun,CR override,CANN,0.15,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
@@ -99,14 +99,14 @@ gstlock,cannon,CCA Steering Lock,stlock,,CR,SPEC,1.50,cannon factory,,"control p
 gtaggun,targeting,TAG Cannon,swarmer,,CR override,ROCK,,other producer pending,rocket,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gtechno,machinegun,RAVE GUN!,plasma,,CR override,CANN,0.4,machinegun factory (companion OpenShim change; live pending),plasmablue,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gtmgav2,machinegun,Minigun,bullet5,,CR,CANN,0.4,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
-gtmgav4,machinegun,Minigun,bltmg4,,CR,CANN,0.2,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
-gtmgbv4,machinegun,Minigun,bltmg4,,CR,CANN,0.2,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
+gtmgav4,machinegun,Minigun,bullet5,,CR,CANN,0.8,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
+gtmgbv4,machinegun,Minigun,bullet5,,CR,CANN,0.8,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtminig,machinegun,Minigun,bullet5,,CR override,CANN,0.20,machinegun factory (companion OpenShim change; live pending),minigun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtminis,machinegun,Chaingun,bullet6,,CR override,CANN,0.30,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtminis2,machinegun,Chaingun,bullet6,,CR,CANN,0.30,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtminisa,machinegun,Chaingun,bullet6a,gtminis,CR override,CANN,0.48,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtmssv15,machinegun,Chaingun,bullet6,,CR,CANN,0.45,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
-gtmssv3,machinegun,Chaingun,bltcg3,,CR,CANN,0.3,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
+gtmssv3,machinegun,Chaingun,bullet6,,CR,CANN,0.9,machinegun factory (companion OpenShim change; live pending),chaingun,authored flash,small,Ballistic small brass; local cosmetic only.
 gtsmoke,mortar,Tactical Smoke,tsmkshl,,CR,MORT,4.0,cannon factory,,"smoke launch, keep smoke effect distinct",none,"Energy, launcher, explosive or utility: no ejected brass."
 gwasp,dispenser,WASP,,,CR override,SPEC,,other producer pending,,mine deployment,none,"Energy, launcher, explosive or utility: no ejected brass."
 handgun,cannon,Plasma Rifle,tracer,,CR override,CANN,0.3,cannon factory,plasmablue,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."

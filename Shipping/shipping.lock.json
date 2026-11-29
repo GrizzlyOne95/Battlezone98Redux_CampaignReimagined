@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6432,
+  "count": 6429,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -16371,20 +16371,8 @@
       "runtime": "blasth.odf"
     },
     {
-      "source": "ODF\\bltcg3.odf",
-      "runtime": "bltcg3.odf"
-    },
-    {
-      "source": "ODF\\bltmg4.odf",
-      "runtime": "bltmg4.odf"
-    },
-    {
       "source": "ODF\\bltmga3.odf",
       "runtime": "bltmga3.odf"
-    },
-    {
-      "source": "ODF\\bltmgc4.odf",
-      "runtime": "bltmgc4.odf"
     },
     {
       "source": "ODF\\bolt.odf",
