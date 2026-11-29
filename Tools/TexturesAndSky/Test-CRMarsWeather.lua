@@ -115,9 +115,9 @@ exu.SetParticleEmitterEmissionRate = function(name, i, r)
     if rec.systems[name] then rec.systems[name].rates[i] = r end
     return true
 end
-rec.devil = {}   -- systemName -> { dirs = {[emitter] = vec}, colours = {[emitter] = alphas}, dirChanges = n }
+rec.devil = {}   -- systemName -> { dirs, positions, colours = {[emitter] = ...}, dirChanges = n, lean = string }
 local function devilRec(name)
-    local r = rec.devil[name] or { dirs = {}, colours = {}, dirChanges = 0 }
+    local r = rec.devil[name] or { dirs = {}, positions = {}, colours = {}, dirChanges = 0 }
     rec.devil[name] = r
     return r
 end
@@ -130,6 +130,39 @@ exu.SetParticleEmitterDirection = function(name, i, d)
         return true
     end
     rec.windDirs[name] = d
+    return true
+end
+exu.SetParticleEmitterPosition = function(name, i, p)
+    if string.find(name, "cr_wx_devil_", 1, true) == 1 then
+        local r = devilRec(name)
+        local prev = r.positions[i]
+        local d = r.dirs[i]
+        -- Spin sense: the swirl must throw along the way the orbit is moving.
+        if i == 2 and prev ~= nil and d ~= nil then
+            local along = (d.x * (p.x - prev.x)) + (d.z * (p.z - prev.z))
+            if along > 1e-9 then r.withSpin = (r.withSpin or 0) + 1 end
+            if along < -1e-9 then r.againstSpin = (r.againstSpin or 0) + 1 end
+        end
+        r.positions[i] = { x = p.x, y = p.y, z = p.z }
+    end
+    return true
+end
+exu.SetParticleAffectorParameter = function(name, i, key, value)
+    if string.find(name, "cr_wx_devil_", 1, true) == 1 and i == 0 and key == "force_vector" then
+        local r = devilRec(name)
+        r.lean = value
+        -- Lean must point downwind: compare with the director's wind vector.
+        local lx, lz = string.match(value, "^(%-?%d+%.%d+) 0 (%-?%d+%.%d+)$")
+        local w = package.loaded["CRMarsWeather"].GetWind()
+        lx, lz = tonumber(lx), tonumber(lz)
+        if lx ~= nil and w ~= nil and ((lx * lx) + (lz * lz)) > 1e-4 then
+            if (lx * w.x) + (lz * w.z) > 0.0 then
+                r.leanDownwind = (r.leanDownwind or 0) + 1
+            else
+                r.leanUpwind = (r.leanUpwind or 0) + 1
+            end
+        end
+    end
     return true
 end
 exu.SetParticleEmitterVelocity = function() return true end
@@ -309,24 +342,39 @@ end
 check(maxDevilsSeen > 0, "dust devils should have appeared in the calm half of the ladder")
 check(maxDevilsSeen <= CRMarsWeather.MaxDevils,
     "dust devils exceeded the cap: " .. tostring(maxDevilsSeen))
--- The vortex is faked by sweeping two point emitters round a cone; prove it
--- actually turns, that the strands are opposed, and that the funnel is a cone.
+-- The vortex is two swirl sources orbiting the axis; prove they keep turning,
+-- sit half a turn apart inside the column, throw along the tangent and up, and
+-- that the column leans with the wind.
 do
     local checked = 0
     for name, r in pairs(rec.devil) do
-        if r.dirs[1] ~= nil and r.dirs[2] ~= nil then
+        local a, b = r.positions[2], r.positions[3]
+        if a ~= nil and b ~= nil and r.dirs[2] ~= nil then
             checked = checked + 1
-            check(r.dirChanges > 20, name .. " helix emitters should keep sweeping, saw " .. tostring(r.dirChanges))
-            local a, b = r.dirs[1], r.dirs[2]
+            check(r.dirChanges > 20, name .. " swirl emitters should keep orbiting, saw " .. tostring(r.dirChanges))
             check(math.abs(a.x + b.x) < 1e-6 and math.abs(a.z + b.z) < 1e-6,
-                name .. " strands should be half a turn apart")
-            check(a.y == 1.0 and (a.x * a.x + a.z * a.z) < 0.30 * 0.30,
-                name .. " funnel tilt should stay a narrow cone")
-            check(r.colours[1] ~= nil and r.colours[1].start <= 0.30 + 1e-6 and r.colours[1].finish >= 0.0,
+                name .. " swirl bands should be half a turn apart")
+            local radius = math.sqrt(a.x * a.x + a.z * a.z)
+            check(radius >= CRMarsWeather.DevilRadius[1] - 1e-6 and radius <= CRMarsWeather.DevilRadius[2] + 1e-6,
+                name .. " swirl orbit radius out of range: " .. tostring(radius))
+            check(a.y < b.y, name .. " swirl bands should sit at two heights")
+            local d = r.dirs[2]
+            check(d.y == 1.0 and math.abs(d.x * a.x + d.z * a.z) < 1e-6,
+                name .. " swirl should throw along the orbit tangent and upward")
+            check(type(r.lean) == "string" and string.find(r.lean, "^%-?%d+%.%d+ 0 %-?%d+%.%d+$") ~= nil,
+                name .. " should send a downwind lean, got " .. tostring(r.lean))
+            check((r.withSpin or 0) > 10 and (r.againstSpin or 0) == 0,
+                name .. " swirl should throw with the orbit, with=" .. tostring(r.withSpin) ..
+                " against=" .. tostring(r.againstSpin))
+            check((r.leanDownwind or 0) > 0 and (r.leanUpwind or 0) == 0,
+                name .. " lean should point downwind, down=" .. tostring(r.leanDownwind) ..
+                " up=" .. tostring(r.leanUpwind))
+            check(r.colours[1] ~= nil and r.colours[1].start <= 0.28 + 1e-6 and r.colours[1].finish >= 0.0,
                 name .. " fade should only ever scale the authored alpha down")
+            check(r.colours[3] ~= nil, name .. " all four emitters should be faded")
         end
     end
-    check(checked > 0, "no dust devil received helix directions")
+    check(checked > 0, "no dust devil received swirl orbits")
 end
 
 for level in pairs(devilLevels) do
