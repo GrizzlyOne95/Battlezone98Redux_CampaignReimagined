@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6416,
+  "count": 6432,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -16371,6 +16371,22 @@
       "runtime": "blasth.odf"
     },
     {
+      "source": "ODF\\bltcg3.odf",
+      "runtime": "bltcg3.odf"
+    },
+    {
+      "source": "ODF\\bltmg4.odf",
+      "runtime": "bltmg4.odf"
+    },
+    {
+      "source": "ODF\\bltmga3.odf",
+      "runtime": "bltmga3.odf"
+    },
+    {
+      "source": "ODF\\bltmgc4.odf",
+      "runtime": "bltmgc4.odf"
+    },
+    {
       "source": "ODF\\bolt.odf",
       "runtime": "bolt.odf"
     },
@@ -18603,12 +18619,48 @@
       "runtime": "hspstb.odf"
     },
     {
+      "source": "ODF\\hspstb2.odf",
+      "runtime": "hspstb2.odf"
+    },
+    {
+      "source": "ODF\\hspstb3.odf",
+      "runtime": "hspstb3.odf"
+    },
+    {
+      "source": "ODF\\hspstb4.odf",
+      "runtime": "hspstb4.odf"
+    },
+    {
       "source": "ODF\\hspstg.odf",
       "runtime": "hspstg.odf"
     },
     {
+      "source": "ODF\\hspstg2.odf",
+      "runtime": "hspstg2.odf"
+    },
+    {
+      "source": "ODF\\hspstg3.odf",
+      "runtime": "hspstg3.odf"
+    },
+    {
+      "source": "ODF\\hspstg4.odf",
+      "runtime": "hspstg4.odf"
+    },
+    {
       "source": "ODF\\hspstv.odf",
       "runtime": "hspstv.odf"
+    },
+    {
+      "source": "ODF\\hspstv2.odf",
+      "runtime": "hspstv2.odf"
+    },
+    {
+      "source": "ODF\\hspstv3.odf",
+      "runtime": "hspstv3.odf"
+    },
+    {
+      "source": "ODF\\hspstv4.odf",
+      "runtime": "hspstv4.odf"
     },
     {
       "source": "ODF\\htagb.odf",
@@ -18881,6 +18933,18 @@
     {
       "source": "ODF\\repamine.odf",
       "runtime": "repamine.odf"
+    },
+    {
+      "source": "ODF\\rkt3bc4.odf",
+      "runtime": "rkt3bc4.odf"
+    },
+    {
+      "source": "ODF\\rkt3cc4.odf",
+      "runtime": "rkt3cc4.odf"
+    },
+    {
+      "source": "ODF\\rkt3sv3.odf",
+      "runtime": "rkt3sv3.odf"
     },
     {
       "source": "ODF\\rocket.odf",
