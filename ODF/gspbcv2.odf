@@ -1,5 +1,5 @@
 // CR turret barrel variant: gspstabb firing in turn across 4 barrels (stock turret had 2)
-// shotAlternate rotates the 4 slots; shotDelay 0.6 x 4/2 = 1.2 keeps shots/s and ammo/s stock.
+// shotAlternate rotates the barrels; 4 barrels each at stock gspstabb 0.6 s, 1/2-damage round: same dps/ammo as the stock 2 gspstabb.
 [WeaponClass] // TRO Green SP Stab.
 // CR WEAPON FLASH BEGIN
 // Authored spstab: shape/colour/timing in References/WeaponPresentation/profiles.json.
@@ -23,7 +23,7 @@ recoilKick = 1.0
 // CR WEAPON RECOIL END
 baseName = "gatstab"
 classLabel = "cannon"
-ordName = "rocket3b"
+ordName = "rkt3bc4"
 shotAlternate = 1
 wpnName = "SP-Stabber"
 fireSound = "gmagg03.wav"
@@ -32,5 +32,5 @@ wpnPriority = 5
 wpnCategory = "CANN"
 
 [CannonClass]
-shotDelay = 1.2
+shotDelay = 0.6
 

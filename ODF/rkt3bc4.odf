@@ -1,0 +1,39 @@
+// CR turret barrel round: rocket3b scaled x0.5 (4 barrels each at stock gspstabb 0.6 s, 1/2-damage round: same dps/ammo as the stock 2 gspstabb)
+[OrdnanceClass] // TRO, Green SP Stab.
+classLabel = "rocket"
+
+// stock shotGeometry: gspst00.geo
+shotGeometry = "crordsps.mesh"
+shotSound = "Ordin_b.wav"
+
+// CR HIT FX begin (was xmslgnd/xmslcar/xmslbld)
+xplGround = "hspstg2"
+xplVehicle = "hspstv2"
+xplBuilding = "hspstb2"
+// CR HIT FX end
+
+renderName = "rocket3b.Light"
+
+ammoCost = 6
+lifeSpan = 1.5
+shotSpeed = 130.0
+damageBallistic = 90
+damageConcussion = 25
+damageFlame = 0
+damageImpact = 0
+
+[RocketClass]
+flameLength = 0.3
+smokeRadius = 0.5
+smokeDelay = 0.015
+smokePause = 0.005
+smokeTexture = "gpuff.0"
+smokeFrames = 16
+
+
+[Light]
+renderBase = "draw_light"
+startColor = "150 255 50 255"
+finishColor = "150 255 50 255"
+startRadius = 30.0
+finishRadius = 30.0
