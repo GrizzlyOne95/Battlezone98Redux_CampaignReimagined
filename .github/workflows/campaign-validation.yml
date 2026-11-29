@@ -118,6 +118,9 @@ jobs:
       - name: Test emissive pulse reaches live surface clones
         run: lua5.1 Tools/TexturesAndSky/Test-EmissivePulse.lua
 
+      - name: Test producers light only when deployed
+        run: lua5.1 Tools/TexturesAndSky/Test-ProducerDeployEmissive.lua
+
       - name: Test surface effects and muzzle heat
         run: |
           lua5.1 Tools/TexturesAndSky/Test-SurfaceEffects.lua
