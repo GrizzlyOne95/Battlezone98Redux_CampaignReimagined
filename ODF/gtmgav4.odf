@@ -1,5 +1,5 @@
-// CR turret barrel variant: gtminig firing in turn across 4 barrels (stock turret had 1)
-// shotAlternate rotates the 4 slots; shotDelay 0.2 x 4/1 = 0.8 keeps shots/s and ammo/s stock.
+// CR turret barrel variant: 4 gtminig-rate barrels firing in turn (stock turret had 1 gun)
+// shotAlternate rotates the 4 slots; each barrel fires every 0.2 s (stock rate) with a 1/4-damage round: 4 x 12.5 / 0.2 = 250 dps, one stock minigun.
 [WeaponClass]
 // CR WEAPON FLASH BEGIN
 // Authored minigun: shape/colour/timing in References/WeaponPresentation/profiles.json.
@@ -17,7 +17,7 @@ casingType = "small"
 casingMesh = "cr_casing_bullet.mesh"
 // CR WEAPON CASING END
 classLabel = "machinegun"
-ordName = "bullet5"
+ordName = "bltmg4"
 shotAlternate = 1
 wpnName = "Minigun"
 fireSound = "gmini00.wav"
@@ -26,4 +26,4 @@ wpnPriority = 1
 wpnCategory = "CANN"
 
 [CannonClass]
-shotDelay = 0.8
+shotDelay = 0.2
