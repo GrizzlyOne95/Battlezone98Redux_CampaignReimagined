@@ -73,15 +73,24 @@ drifting downwind at 30% of wind speed, re-sampling terrain height as they go.
 They spin up and spin down through their emission rate rather than popping in
 and out.
 
-The shape is built, not drawn: many small soft `cr_dust.dds` puffs (not the old
-whole-column photograph, which stacked into a dark lump). Two point emitters at
-the foot are swept round a cone by the director (`SetParticleEmitterDirection`
-every frame, half a turn apart), which lays two interleaved helices that are
-narrow at the base and widen with height; a third emitter throws a low ground
-debris skirt. Colour lightens and alpha drains towards the top. Alpha and
-emission also fade with distance against the live visibility
-(`DevilFadeStart/End`, fractions of fog end). Knobs: `DevilSpin`, `DevilTilt`,
-`DevilFadeStart`, `DevilFadeEnd`, and the template's emitter/affector values.
+The shape is a volume of many small soft `cr_dust.dds` puffs, not strands. (The
+previous build swept two point jets from the foot round a cone; it read as two
+small geysers.) The template has four emitters and a downwind force:
+
+- **Skirt** — a wide, low ring of darker grit kicked out round the foot.
+- **Column** — a hollow ring tube over the lower 16 m; the puffs drift up, grow
+  and pale, so the column flares and thins towards the top.
+- **Swirl bands** — two small sources the director orbits round the axis
+  (`SetParticleEmitterPosition` every frame) at 2.5 m and 9 m, half a turn
+  apart, throwing puffs along the tangent and upward. This is the visible spin.
+- **Lean** — a `LinearForce` the director points downwind at
+  `WindSpeed × DevilLean`, so the higher (older) dust trails off downwind.
+
+The swirl orbit tightens in the spin-up/down envelope, so a forming or dying
+devil is a thin rope. Alpha and emission also fade with distance against the
+live visibility (`DevilFadeStart/End`, fractions of fog end). Knobs:
+`DevilSpin`, `DevilRadius`, `DevilSwirl`, `DevilLean`, `DevilFadeStart`,
+`DevilFadeEnd`, and the template's emitter/affector values.
 
 They only occur on the **calmer half** of the ladder. That is physical, not a
 budget dodge: a dust devil needs a convective boundary layer to form, and inside

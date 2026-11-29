@@ -380,100 +380,146 @@ particle_system CR/Weather/DustSheet
 // downwind, so local_space is true and the whole column travels intact, which
 // is how a real devil behaves.
 //
-// It is built from many SMALL, soft, light puffs (cr_dust.dds, the same soft
-// disc the ground dust uses). The first version stamped a whole 876x572 column
-// photograph on every particle; stacked, those read as a dark lumpy smoke plume
-// with visible sprite edges and no vortex.
+// It is built from many soft, light puffs (cr_dust.dds, the same soft disc the
+// ground dust uses), stacked into a VOLUME rather than drawn as strands. The
+// previous version swept two narrow point jets from the foot round a cone; each
+// particle flew straight, so on screen it read as two small geysers, not a
+// vortex. A real devil is a tube of dust: densest and widest-skirted at the
+// ground, a fairly even column above, paling and spreading as it climbs, and
+// leaning downwind with height.
 //
-// The funnel and the spin both come from CRMarsWeather, because Ogre has no
-// rotational affector. Emitters 1 and 2 are point sources at the foot that the
-// director sweeps round a cone every frame (SetParticleEmitterDirection). A
-// particle flies straight along the direction it was born with, so the sweep
-// leaves two interleaved helical strands: narrow at the base, wider with height
-// (a funnel), turning at the devil's spin rate. Emitter 0 is the ground debris
-// skirt, swept the same way at the foot. Emitter rates, directions and colours
-// are all director-driven (spin up/down, cone tilt, distance and fog fade).
+// Emitter 0  ground skirt. A wide, low annulus of darker grit kicked out round
+//            the foot (Ring area: with direction 0 1 0 width/height are the
+//            horizontal plane and depth is vertical).
+// Emitter 1  the column. A hollow Ring tube 16 m deep, centred 8 m up, whose
+//            puffs drift slowly upward and grow; overlapping, they read as one
+//            soft cylinder that flares and thins towards the top.
+// Emitters 2/3  swirl bands. Small Box sources that the director ORBITS round
+//            the axis (SetParticleEmitterPosition) at two heights, half a turn
+//            apart, throwing puffs along the tangent and upward. They lay
+//            rotating spiral bands on the column's surface, which is what sells
+//            the spin. Ogre has no vortex affector, so this is the vortex.
+// Affector 0 LinearForce. The director points it downwind at a strength set by
+//            the live wind, so older (higher) puffs drift further: the column
+//            leans and the top trails off downwind.
 //
-// ColourFader lifts the colour a little as it climbs and drains alpha to zero,
-// so the top of the column is paler and more transparent than its base.
+// Emitter rates, colours, the swirl orbit and the lean are director-driven
+// (spin up/down, distance and fog fade). Keep emitter/affector ORDER in step
+// with UpdateDevils and DEVIL_COLOURS in Scripts/CRMarsWeather.lua.
 particle_system CR/Weather/DustDevil
 {
     material            CR_FX/DustDevil
-    particle_width      2.4
-    particle_height     2.4
-    quota               560
+    particle_width      3.2
+    particle_height     3.2
+    quota               960
     cull_each           true
     sorted              false
     local_space         true
     billboard_type      point
 
-    // Ground debris skirt: a low, tight, dirtier ring of grit kicked outward.
+    // Ground skirt.
     emitter Ring
     {
-        angle               75
-        emission_rate       60
-        time_to_live_min    1.0
-        time_to_live_max    1.8
-        direction           1 0.18 0
+        angle               70
+        emission_rate       90
+        time_to_live_min    1.4
+        time_to_live_max    2.4
+        direction           0 1 0
+        position            0 0.6 0
+        velocity_min        1.5
+        velocity_max        4
+        colour_range_start  0.66 0.46 0.29 0.34
+        colour_range_end    0.56 0.38 0.24 0.24
+        width               16
+        height              16
+        depth               1.2
+        inner_width         0.35
+        inner_height        0.35
+    }
+
+    // Column: a hollow tube, born over its lower 16 m, rising and growing.
+    emitter Ring
+    {
+        angle               6
+        emission_rate       70
+        time_to_live_min    4.5
+        time_to_live_max    6.5
+        direction           0 1 0
+        position            0 8 0
         velocity_min        3
+        velocity_max        6
+        colour_range_start  0.76 0.55 0.36 0.28
+        colour_range_end    0.68 0.48 0.31 0.20
+        width               6
+        height              6
+        depth               16
+        inner_width         0.50
+        inner_height        0.50
+    }
+
+    // Swirl band A (low). Position and direction are set every frame.
+    emitter Box
+    {
+        angle               10
+        emission_rate       38
+        time_to_live_min    2.4
+        time_to_live_max    3.4
+        direction           0 1 0
+        position            3 2.5 0
+        velocity_min        5
         velocity_max        7
-        colour_range_start  0.72 0.55 0.38 0.34
-        colour_range_end    0.62 0.46 0.31 0.22
-        width               5
-        height              1
-        depth               5
-        inner_width         0.55
-        inner_height        0.55
+        colour_range_start  0.80 0.58 0.38 0.30
+        colour_range_end    0.72 0.51 0.33 0.22
+        width               2.5
+        height              2.5
+        depth               2.5
     }
 
-    // Helix strand A.
-    emitter Point
+    // Swirl band B (higher), half a turn behind A.
+    emitter Box
     {
-        angle               3
-        emission_rate       55
-        time_to_live_min    3.4
-        time_to_live_max    4.6
-        direction           0.2 1 0
-        velocity_min        9
-        velocity_max        13
-        colour_range_start  0.90 0.75 0.58 0.30
-        colour_range_end    0.84 0.69 0.52 0.22
+        angle               10
+        emission_rate       38
+        time_to_live_min    2.4
+        time_to_live_max    3.4
+        direction           0 1 0
+        position            -3 9 0
+        velocity_min        5
+        velocity_max        7
+        colour_range_start  0.80 0.58 0.38 0.30
+        colour_range_end    0.72 0.51 0.33 0.22
+        width               2.5
+        height              2.5
+        depth               2.5
     }
 
-    // Helix strand B, half a turn behind A (the director sets the phase).
-    emitter Point
+    // Downwind lean (affector 0). The director writes force_vector.
+    affector LinearForce
     {
-        angle               3
-        emission_rate       55
-        time_to_live_min    3.4
-        time_to_live_max    4.6
-        direction           -0.2 1 0
-        velocity_min        9
-        velocity_max        13
-        colour_range_start  0.90 0.75 0.58 0.30
-        colour_range_end    0.84 0.69 0.52 0.22
+        force_vector        0 0 0
+        force_application   add
     }
 
     affector ColourFader
     {
-        red     0.018
-        green   0.018
-        blue    0.018
-        alpha  -0.085
+        red     0.016
+        green   0.016
+        blue    0.016
+        alpha  -0.055
     }
 
     affector Rotator
     {
-        rotation_speed_range_start  -45
-        rotation_speed_range_end     45
+        rotation_speed_range_start  -40
+        rotation_speed_range_end     40
         rotation_range_start          0
         rotation_range_end          360
     }
 
-    // Puffs grow as they rise: ~2.4 m at birth, ~8 m at the end of life.
+    // Puffs grow as they rise: ~3 m at birth, ~10 m at the end of life.
     affector Scaler
     {
-        rate 1.3
+        rate 0.8
     }
 }
 

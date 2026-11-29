@@ -91,8 +91,11 @@ CRMarsWeather.DevilLife            = { 26.0, 58.0 }
 CRMarsWeather.DevilSpinUp          = 6.0
 CRMarsWeather.DevilSpinDown        = 9.0
 CRMarsWeather.DevilDriftFraction   = 0.30    -- of wind speed
-CRMarsWeather.DevilSpin            = 2.4     -- rad/s the helix is swept round
-CRMarsWeather.DevilTilt            = { 0.10, 0.26 }  -- cone slope: thin rope -> full funnel
+CRMarsWeather.DevilSpin            = 2.4     -- rad/s the swirl bands orbit the axis
+CRMarsWeather.DevilRadius          = { 1.4, 3.2 }    -- swirl orbit radius (m): thin rope -> full column
+CRMarsWeather.DevilSwirl           = 0.60    -- swirl puffs: tangential share vs upward
+CRMarsWeather.DevilLean            = 0.03    -- downwind push per m/s of wind (m/s^2); it accumulates, so ~7 m of lean at the top in a 15 m/s breeze
+CRMarsWeather.DevilLeanStep        = 0.10    -- re-send the lean only when it moved this much
 CRMarsWeather.DevilFadeStart       = 0.55    -- of visibility: distance fade begins
 CRMarsWeather.DevilFadeEnd         = 0.95    -- of visibility: fully faded out
 CRMarsWeather.DevilFadeStep        = 0.06    -- re-colour only when fade moved this much
@@ -790,11 +793,13 @@ local function SpawnDevil(player)
         z       = z,
         born    = CRMarsWeather.Clock,
         life    = RandomRange(CRMarsWeather.DevilLife[1], CRMarsWeather.DevilLife[2]),
-        skirt   = 60.0,   -- authored emitter 0 rate (ground debris)
-        column  = 55.0,   -- authored emitter 1 AND 2 rate (the two helix strands)
+        skirt   = 90.0,   -- authored emitter 0 rate (ground skirt)
+        column  = 70.0,   -- authored emitter 1 rate (the dust tube)
+        swirl   = 38.0,   -- authored emitter 2 AND 3 rate (the two swirl bands)
         phase   = RandomRange(0.0, 6.2831853),
         spin    = CRMarsWeather.DevilSpin * RandomRange(0.85, 1.2) * ((math.random() < 0.5) and -1.0 or 1.0),
         fade    = nil,    -- last distance/fog fade pushed to the emitter colours
+        lean    = nil,    -- last downwind force pushed to affector 0 { x, z }
     }
 
     Log("dust devil " .. systemName .. " at " .. string.format("%.0f, %.0f", x, z))
@@ -803,10 +808,14 @@ end
 
 -- Authored emitter colours (see CR/Weather/DustDevil), scaled in alpha only.
 local DEVIL_COLOURS = {
-    [0] = { { 0.72, 0.55, 0.38, 0.34 }, { 0.62, 0.46, 0.31, 0.22 } },
-    [1] = { { 0.90, 0.75, 0.58, 0.30 }, { 0.84, 0.69, 0.52, 0.22 } },
-    [2] = { { 0.90, 0.75, 0.58, 0.30 }, { 0.84, 0.69, 0.52, 0.22 } },
+    [0] = { { 0.66, 0.46, 0.29, 0.34 }, { 0.56, 0.38, 0.24, 0.24 } },
+    [1] = { { 0.76, 0.55, 0.36, 0.28 }, { 0.68, 0.48, 0.31, 0.20 } },
+    [2] = { { 0.80, 0.58, 0.38, 0.30 }, { 0.72, 0.51, 0.33, 0.22 } },
+    [3] = { { 0.80, 0.58, 0.38, 0.30 }, { 0.72, 0.51, 0.33, 0.22 } },
 }
+
+-- Heights (m above the foot) of the two swirl bands, emitters 2 and 3.
+local DEVIL_SWIRL_HEIGHTS = { [2] = 2.5, [3] = 9.0 }
 
 -- 1 near the player, 0 at the edge of what the fog lets through. Driven by the
 -- live visibility (the fog end Environment.lua is using), so a devil dissolves
@@ -822,7 +831,7 @@ local function DevilVisibilityFade(distance)
 end
 
 local function PushDevilColours(systemName, fade)
-    for index = 0, 2 do
+    for index = 0, 3 do
         local c = DEVIL_COLOURS[index]
         Call("SetParticleEmitterColor", systemName, index,
             { r = c[1][1], g = c[1][2], b = c[1][3], a = c[1][4] * fade },
@@ -891,23 +900,37 @@ local function UpdateDevils(dt, player)
 
             Call("SetParticleEmitterEmissionRate", systemName, 0, devil.skirt * thin)
             Call("SetParticleEmitterEmissionRate", systemName, 1, devil.column * thin)
-            Call("SetParticleEmitterEmissionRate", systemName, 2, devil.column * thin)
+            Call("SetParticleEmitterEmissionRate", systemName, 2, devil.swirl * thin)
+            Call("SetParticleEmitterEmissionRate", systemName, 3, devil.swirl * thin)
 
-            -- The vortex. Two point emitters at the foot are swept round a cone,
-            -- half a turn apart; each particle then flies straight along the
-            -- direction it was born with, which draws two interleaved helices
-            -- that are narrow at the base and widen with height. The funnel
-            -- tightens in the spin-up/down envelope so a forming or dying devil
-            -- is a thin rope rather than a full column.
+            -- The vortex. The skirt and the tube are static volumes; the spin
+            -- comes from two small sources ORBITING the axis at two heights,
+            -- half a turn apart, each throwing puffs along its tangent and
+            -- upward. That lays rotating spiral bands on the column's surface
+            -- instead of jets from a point. The orbit tightens in the
+            -- spin-up/down envelope so a forming or dying devil is a thin rope.
             devil.phase = devil.phase + (devil.spin * dt)
-            local tilt = Lerp(CRMarsWeather.DevilTilt[1], CRMarsWeather.DevilTilt[2], envelope)
-            local c1, s1 = math.cos(devil.phase), math.sin(devil.phase)
-            local c2, s2 = math.cos(devil.phase + math.pi), math.sin(devil.phase + math.pi)
-            Call("SetParticleEmitterDirection", systemName, 1, SetVector(c1 * tilt, 1.0, s1 * tilt))
-            Call("SetParticleEmitterDirection", systemName, 2, SetVector(c2 * tilt, 1.0, s2 * tilt))
-            -- Ground debris is flung out nearly flat, a quarter turn ahead.
-            local cs, ss = math.cos(devil.phase + 1.5708), math.sin(devil.phase + 1.5708)
-            Call("SetParticleEmitterDirection", systemName, 0, SetVector(cs, 0.18, ss))
+            local radius = Lerp(CRMarsWeather.DevilRadius[1], CRMarsWeather.DevilRadius[2], envelope)
+            local sense = (devil.spin < 0.0) and -1.0 or 1.0
+            local swirl = CRMarsWeather.DevilSwirl
+            for index = 2, 3 do
+                local phase = devil.phase + ((index == 3) and math.pi or 0.0)
+                local c, s = math.cos(phase), math.sin(phase)
+                Call("SetParticleEmitterPosition", systemName, index,
+                    SetVector(c * radius, DEVIL_SWIRL_HEIGHTS[index], s * radius))
+                Call("SetParticleEmitterDirection", systemName, index,
+                    SetVector(-s * sense * swirl, 1.0, c * sense * swirl))
+            end
+
+            -- Lean: push every puff downwind in proportion to the live wind,
+            -- so the higher (older) part of the column trails off downwind.
+            local push = CRMarsWeather.WindSpeed * CRMarsWeather.DevilLean
+            local lx, lz = direction.x * push, direction.z * push
+            if devil.lean == nil or math.abs(lx - devil.lean.x) + math.abs(lz - devil.lean.z) >= CRMarsWeather.DevilLeanStep then
+                devil.lean = { x = lx, z = lz }
+                Call("SetParticleAffectorParameter", systemName, 0, "force_vector",
+                    string.format("%.3f 0 %.3f", lx, lz))
+            end
         end
     end
 
