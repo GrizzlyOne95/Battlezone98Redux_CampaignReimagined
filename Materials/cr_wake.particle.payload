@@ -36,6 +36,19 @@
 // each on its own single-shard material (CR_FX/KickIceA..D), that CRWake creates and drives alongside
 // the main (dust-only) system. Keep the four of a world identical apart from the material.
 // Quads are 0.35 m: a shard fills ~1/3 of its 128 px canvas (~0.12 m, as on the old 0.7 m sheet).
+//
+// Io is the same: SulfurDust keeps only the sulfur dust sheet (KickPuff) and SulfurChips_A..D carry the
+// crust flecks on single-rock sprites (CR_FX/KickRegolithA..D, 0.4 m quads). The Moon's RegolithChips_A..D
+// are the same four systems in cr_moon.particle.payload (the Moon director loads only cr_moon).
+//
+// Mars and Venus: one puff shape made every dust particle look alike, so MarsDust / AshDust each have three
+// full copies (_B.._D) on procedurally generated puff variants (CR_FX/KickPuffB..D, Build-KickupTextures.py
+// --make-puff-variants). CRWake splits the rate evenly over the four and aims them together; each has a quarter
+// of the original quota. Keep the four identical apart from the material. Europa and Ganymede keep the single puff.
+//
+// Mud and grass are the same again: MudClods / GrassBits keep their first emitter on the puff sprite, and
+// MudChips_A..D / GrassChips_A..D throw the old emitter 1 on four single-clod sprites (CR_FX/KickClodA..D, 0.35 m
+// quads). The clod sheet's green blades fuse with clods at every alpha threshold, so grass uses clods too.
 
 // =============================================================================
 // Mars -- red-ochre dust and rock chips (thin air: a little billow)
@@ -48,7 +61,232 @@ particle_system CRWake/MarsDust
     material            CR_FX/KickPuff
     particle_width      0.9
     particle_height     0.9
-    quota               80
+    quota               20
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.6
+        time_to_live_max    2.8
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.74 0.46 0.28 0.00
+        colour_range_end    0.68 0.40 0.24 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.9
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.26 0.18 0.00
+        colour_range_end    0.34 0.20 0.14 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.74 0.46 0.28 0.50
+        time1   0.30
+        colour1 0.72 0.44 0.27 0.45
+        time2   0.70
+        colour2 0.68 0.42 0.26 0.30
+        time3   1.00
+        colour3 0.62 0.38 0.24 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.35
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3.71 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MarsDust_B
+{
+    material            CR_FX/KickPuffB
+    particle_width      0.9
+    particle_height     0.9
+    quota               20
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.6
+        time_to_live_max    2.8
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.74 0.46 0.28 0.00
+        colour_range_end    0.68 0.40 0.24 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.9
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.26 0.18 0.00
+        colour_range_end    0.34 0.20 0.14 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.74 0.46 0.28 0.50
+        time1   0.30
+        colour1 0.72 0.44 0.27 0.45
+        time2   0.70
+        colour2 0.68 0.42 0.26 0.30
+        time3   1.00
+        colour3 0.62 0.38 0.24 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.35
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3.71 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MarsDust_C
+{
+    material            CR_FX/KickPuffC
+    particle_width      0.9
+    particle_height     0.9
+    quota               20
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.6
+        time_to_live_max    2.8
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.74 0.46 0.28 0.00
+        colour_range_end    0.68 0.40 0.24 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.9
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.42 0.26 0.18 0.00
+        colour_range_end    0.34 0.20 0.14 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.74 0.46 0.28 0.50
+        time1   0.30
+        colour1 0.72 0.44 0.27 0.45
+        time2   0.70
+        colour2 0.68 0.42 0.26 0.30
+        time3   1.00
+        colour3 0.62 0.38 0.24 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.35
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3.71 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MarsDust_D
+{
+    material            CR_FX/KickPuffD
+    particle_width      0.9
+    particle_height     0.9
+    quota               20
     cull_each           true
     sorted              false
     local_space         false
@@ -793,11 +1031,10 @@ particle_system CRWake/WaterRing
 // Grass -- clippings and clods
 // =============================================================================
 
-//   emitter 0  Box: turf bits
-//   emitter 1  Box: leaf bits thrown higher
+//   emitter 0  Box: turf dust sheet (KickPuff); the thrown bits are GrassChips_A..D below
 particle_system CRWake/GrassBits
 {
-    material            CR_FX/KickClod
+    material            CR_FX/KickPuff
     particle_width      0.7
     particle_height     0.7
     quota               56
@@ -821,6 +1058,226 @@ particle_system CRWake/GrassBits
         height              0.3
         depth               3
     }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.90 0.95 0.80 0.70
+        time1   0.30
+        colour1 0.88 0.93 0.78 0.65
+        time2   0.70
+        colour2 0.86 0.91 0.76 0.40
+        time3   1.00
+        colour3 0.84 0.89 0.74 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.10
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -6.0 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/GrassChips_A
+{
+    material            CR_FX/KickClodA
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.4
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.80 0.90 0.65 0.00
+        colour_range_end    0.75 0.85 0.60 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.90 0.95 0.80 0.70
+        time1   0.30
+        colour1 0.88 0.93 0.78 0.65
+        time2   0.70
+        colour2 0.86 0.91 0.76 0.40
+        time3   1.00
+        colour3 0.84 0.89 0.74 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.10
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -6.0 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/GrassChips_B
+{
+    material            CR_FX/KickClodB
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.4
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.80 0.90 0.65 0.00
+        colour_range_end    0.75 0.85 0.60 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.90 0.95 0.80 0.70
+        time1   0.30
+        colour1 0.88 0.93 0.78 0.65
+        time2   0.70
+        colour2 0.86 0.91 0.76 0.40
+        time3   1.00
+        colour3 0.84 0.89 0.74 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.10
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -6.0 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/GrassChips_C
+{
+    material            CR_FX/KickClodC
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.4
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.80 0.90 0.65 0.00
+        colour_range_end    0.75 0.85 0.60 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.90 0.95 0.80 0.70
+        time1   0.30
+        colour1 0.88 0.93 0.78 0.65
+        time2   0.70
+        colour2 0.86 0.91 0.76 0.40
+        time3   1.00
+        colour3 0.84 0.89 0.74 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.10
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -6.0 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/GrassChips_D
+{
+    material            CR_FX/KickClodD
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
 
     emitter Box
     {
@@ -875,12 +1332,12 @@ particle_system CRWake/GrassBits
 // =============================================================================
 
 //   emitter 0  Box: dust sheet
-//   emitter 1  Box: crust flecks
+//   (the crust flecks are SulfurChips_A..D below)
 particle_system CRWake/SulfurDust
 {
-    material            CR_FX/KickRegolith
-    particle_width      0.8
-    particle_height     0.8
+    material            CR_FX/KickPuff
+    particle_width      0.7
+    particle_height     0.7
     quota               100
     cull_each           true
     sorted              false
@@ -902,6 +1359,210 @@ particle_system CRWake/SulfurDust
         height              0.3
         depth               3
     }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.80 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/SulfurChips_A
+{
+    material            CR_FX/KickRegolithA
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.70 0.58 0.22 0.85
+        colour_range_end    0.60 0.48 0.18 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.80 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/SulfurChips_B
+{
+    material            CR_FX/KickRegolithB
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.70 0.58 0.22 0.85
+        colour_range_end    0.60 0.48 0.18 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.80 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/SulfurChips_C
+{
+    material            CR_FX/KickRegolithC
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    1.0
+        time_to_live_max    1.8
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.70 0.58 0.22 0.85
+        colour_range_end    0.60 0.48 0.18 0.80
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourFader2
+    {
+        red1 0
+        green1 0
+        blue1 0
+        alpha1 0
+        state_change 0.35
+        red2 0
+        green2 0
+        blue2 0
+        alpha2 -1.6
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -1.80 0
+        force_application   add
+    }
+}
+
+particle_system CRWake/SulfurChips_D
+{
+    material            CR_FX/KickRegolithD
+    particle_width      0.4
+    particle_height     0.4
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
 
     emitter Box
     {
@@ -958,7 +1619,232 @@ particle_system CRWake/AshDust
     material            CR_FX/KickPuff
     particle_width      1.0
     particle_height     1.0
-    quota               64
+    quota               16
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.0
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.30 0.28 0.26 0.00
+        colour_range_end    0.24 0.22 0.20 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.6
+        time_to_live_max    1.1
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.18 0.16 0.15 0.00
+        colour_range_end    0.14 0.12 0.11 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.30 0.28 0.26 0.30
+        time1   0.30
+        colour1 0.28 0.26 0.24 0.24
+        time2   0.70
+        colour2 0.24 0.22 0.20 0.12
+        time3   1.00
+        colour3 0.20 0.18 0.17 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.4 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/AshDust_B
+{
+    material            CR_FX/KickPuffB
+    particle_width      1.0
+    particle_height     1.0
+    quota               16
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.0
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.30 0.28 0.26 0.00
+        colour_range_end    0.24 0.22 0.20 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.6
+        time_to_live_max    1.1
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.18 0.16 0.15 0.00
+        colour_range_end    0.14 0.12 0.11 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.30 0.28 0.26 0.30
+        time1   0.30
+        colour1 0.28 0.26 0.24 0.24
+        time2   0.70
+        colour2 0.24 0.22 0.20 0.12
+        time3   1.00
+        colour3 0.20 0.18 0.17 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.4 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/AshDust_C
+{
+    material            CR_FX/KickPuffC
+    particle_width      1.0
+    particle_height     1.0
+    quota               16
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.0
+        direction           1 0.35 0
+        velocity_min        2
+        velocity_max        6
+        colour_range_start  0.30 0.28 0.26 0.00
+        colour_range_end    0.24 0.22 0.20 0.00
+        width               3
+        height              0.3
+        depth               3
+    }
+
+    emitter Box
+    {
+        angle               22
+        emission_rate       0
+        time_to_live_min    0.6
+        time_to_live_max    1.1
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.18 0.16 0.15 0.00
+        colour_range_end    0.14 0.12 0.11 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.30 0.28 0.26 0.30
+        time1   0.30
+        colour1 0.28 0.26 0.24 0.24
+        time2   0.70
+        colour2 0.24 0.22 0.20 0.12
+        time3   1.00
+        colour3 0.20 0.18 0.17 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.4 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/AshDust_D
+{
+    material            CR_FX/KickPuffD
+    particle_width      1.0
+    particle_height     1.0
+    quota               16
     cull_each           true
     sorted              false
     local_space         false
@@ -1030,10 +1916,10 @@ particle_system CRWake/AshDust
 
 // Mission 18's scorched, storm-soaked ground (CRStorm18Water's resolver): dark wet dirt
 // thrown up and heavy clods that fall back fast.
-//   emitter 0  wet dirt spray        emitter 1  clods
+//   emitter 0  wet dirt spray (KickPuff); the clods are MudChips_A..D below
 particle_system CRWake/MudClods
 {
-    material            CR_FX/KickClod
+    material            CR_FX/KickPuff
     particle_width      0.7
     particle_height     0.7
     quota               56
@@ -1057,6 +1943,226 @@ particle_system CRWake/MudClods
         height              0.3
         depth               3
     }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.62 0.56 0.50 0.85
+        time1   0.30
+        colour1 0.60 0.54 0.48 0.80
+        time2   0.70
+        colour2 0.55 0.50 0.45 0.50
+        time3   1.00
+        colour3 0.50 0.45 0.40 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.05
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.81 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MudChips_A
+{
+    material            CR_FX/KickClodA
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    1.2
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.50 0.45 0.40 0.00
+        colour_range_end    0.45 0.40 0.36 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.62 0.56 0.50 0.85
+        time1   0.30
+        colour1 0.60 0.54 0.48 0.80
+        time2   0.70
+        colour2 0.55 0.50 0.45 0.50
+        time3   1.00
+        colour3 0.50 0.45 0.40 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.05
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.81 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MudChips_B
+{
+    material            CR_FX/KickClodB
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    1.2
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.50 0.45 0.40 0.00
+        colour_range_end    0.45 0.40 0.36 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.62 0.56 0.50 0.85
+        time1   0.30
+        colour1 0.60 0.54 0.48 0.80
+        time2   0.70
+        colour2 0.55 0.50 0.45 0.50
+        time3   1.00
+        colour3 0.50 0.45 0.40 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.05
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.81 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MudChips_C
+{
+    material            CR_FX/KickClodC
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               20
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    1.2
+        direction           0.6 1 0
+        velocity_min        2.5
+        velocity_max        8
+        colour_range_start  0.50 0.45 0.40 0.00
+        colour_range_end    0.45 0.40 0.36 0.00
+        width               2
+        height              0.2
+        depth               2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.00
+        colour0 0.62 0.56 0.50 0.85
+        time1   0.30
+        colour1 0.60 0.54 0.48 0.80
+        time2   0.70
+        colour2 0.55 0.50 0.45 0.50
+        time3   1.00
+        colour3 0.50 0.45 0.40 0.00
+    }
+
+    affector Scaler
+    {
+        rate 0.05
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.81 0
+        force_application   add
+    }
+
+    affector Rotator
+    {
+        rotation_speed_range_start  -40
+        rotation_speed_range_end    40
+        rotation_range_start        0
+        rotation_range_end          360
+    }
+}
+
+particle_system CRWake/MudChips_D
+{
+    material            CR_FX/KickClodD
+    particle_width      0.35
+    particle_height     0.35
+    quota               24
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
 
     emitter Box
     {

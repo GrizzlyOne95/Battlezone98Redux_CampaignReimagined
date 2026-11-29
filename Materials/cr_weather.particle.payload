@@ -737,12 +737,12 @@ particle_system CR/Weather/OrographicVeil
 // Snow
 // =============================================================================
 
-particle_system CR/Weather/SnowLight
+particle_system CR/Weather/SnowLight_A
 {
-    material            CR_FX/Snow
-    particle_width      0.7
-    particle_height     0.7
-    quota               1400
+    material            CR_FX/SnowA
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
     cull_each           true
     sorted              true
     local_space         false
@@ -751,7 +751,7 @@ particle_system CR/Weather/SnowLight
     emitter Box
     {
         angle               32
-        emission_rate       55
+        emission_rate       13.75
         time_to_live_min    7
         time_to_live_max    11
         direction           0 -1 0
@@ -772,12 +772,117 @@ particle_system CR/Weather/SnowLight
     }
 }
 
-particle_system CR/Weather/SnowHeavy
+particle_system CR/Weather/SnowLight_B
 {
-    material            CR_FX/Snow
-    particle_width      0.9
-    particle_height     0.9
-    quota               3200
+    material            CR_FX/SnowB
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowLight_C
+{
+    material            CR_FX/SnowC
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowLight_D
+{
+    material            CR_FX/SnowD
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowHeavy_A
+{
+    material            CR_FX/SnowA
+    particle_width      0.6
+    particle_height     0.6
+    quota               800
     cull_each           true
     sorted              false
     local_space         false
@@ -786,7 +891,112 @@ particle_system CR/Weather/SnowHeavy
     emitter Box
     {
         angle               26
-        emission_rate       320
+        emission_rate       80
+        time_to_live_min    2.6
+        time_to_live_max    4.2
+        direction           0.7 -0.62 -0.35
+        velocity_min        18
+        velocity_max        30
+        colour_range_start  0.86 0.90 0.98 0.85
+        colour_range_end    0.74 0.80 0.92 0.50
+        width               220
+        height              70
+        depth               220
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      9
+        scope           0.4
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowHeavy_B
+{
+    material            CR_FX/SnowB
+    particle_width      0.6
+    particle_height     0.6
+    quota               800
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               26
+        emission_rate       80
+        time_to_live_min    2.6
+        time_to_live_max    4.2
+        direction           0.7 -0.62 -0.35
+        velocity_min        18
+        velocity_max        30
+        colour_range_start  0.86 0.90 0.98 0.85
+        colour_range_end    0.74 0.80 0.92 0.50
+        width               220
+        height              70
+        depth               220
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      9
+        scope           0.4
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowHeavy_C
+{
+    material            CR_FX/SnowC
+    particle_width      0.6
+    particle_height     0.6
+    quota               800
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               26
+        emission_rate       80
+        time_to_live_min    2.6
+        time_to_live_max    4.2
+        direction           0.7 -0.62 -0.35
+        velocity_min        18
+        velocity_max        30
+        colour_range_start  0.86 0.90 0.98 0.85
+        colour_range_end    0.74 0.80 0.92 0.50
+        width               220
+        height              70
+        depth               220
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      9
+        scope           0.4
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Weather/SnowHeavy_D
+{
+    material            CR_FX/SnowD
+    particle_width      0.6
+    particle_height     0.6
+    quota               800
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               26
+        emission_rate       80
         time_to_live_min    2.6
         time_to_live_max    4.2
         direction           0.7 -0.62 -0.35
@@ -1131,12 +1341,12 @@ particle_system CR/Io/AshFall
 // warm peach. Here rather than in the opt-in cr_europa payload because the
 // Europa presets must work without it. CREuropaWeather overrides the colours.
 
-particle_system CR/Europa/Glitter
+particle_system CR/Europa/Glitter_A
 {
-    material            CREuropa/Snow
-    particle_width      0.7
-    particle_height     0.7
-    quota               1400
+    material            CREuropa/SnowA
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
     cull_each           true
     sorted              true
     local_space         false
@@ -1145,7 +1355,112 @@ particle_system CR/Europa/Glitter
     emitter Box
     {
         angle               32
-        emission_rate       55
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Europa/Glitter_B
+{
+    material            CREuropa/SnowB
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Europa/Glitter_C
+{
+    material            CREuropa/SnowC
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
+        time_to_live_min    7
+        time_to_live_max    11
+        direction           0 -1 0
+        velocity_min        3
+        velocity_max        7
+        colour_range_start  0.88 0.92 1.00 0.70
+        colour_range_end    0.80 0.86 1.00 0.45
+        width               200
+        height              30
+        depth               200
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      3
+        scope           0.6
+        keep_velocity   true
+    }
+}
+
+particle_system CR/Europa/Glitter_D
+{
+    material            CREuropa/SnowD
+    particle_width      0.5
+    particle_height     0.5
+    quota               350
+    cull_each           true
+    sorted              true
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               32
+        emission_rate       13.75
         time_to_live_min    7
         time_to_live_max    11
         direction           0 -1 0

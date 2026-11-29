@@ -25,13 +25,13 @@ sites module is named `CRGanymedeSites*` (or the mission's `weather.wakeSurface`
 
 | Surface | g (m/s^2) | Vacuum | Sprite | TTL |
 | --- | --- | --- | --- | --- |
-| `regolith` (Moon) | 1.62 | yes | `CR_FX/KickRegolith` 0.8 m | ballistic |
+| `regolith` (Moon) | 1.62 | yes | `CR_FX/KickPuff` 0.7 m dust sheet (grey) + 4 `CR_FX/KickRegolithA..D` chip systems 0.4 m | ballistic |
 | `ganymede` | 1.43 | yes | `CR_FX/KickPuff` 0.7 m dust sheet (dirty) + 4 `CR_FX/KickIceA..D` chip systems 0.35 m | ballistic |
 | `ice` (Europa) | 1.31 | yes | `CR_FX/KickPuff` 0.7 m dust sheet (whiter) + 4 `CR_FX/KickIceA..D` chip systems 0.35 m | ballistic |
-| `sulfur` (Io) | 1.80 | yes | `CR_FX/KickRegolith` 0.8 m | ballistic |
-| `mars` | 3.71 | no (thin air, modest billow) | `CR_FX/KickPuff` 0.9 m | template |
-| `ash` (Venus) | 8.87 | no (dense air, drag-softened fall 2.4) | `CR_FX/KickPuff` 1.0 m | template |
-| `grass` / `mud` | 9.81 | no | `CR_FX/KickClod` 0.7 m | template |
+| `sulfur` (Io) | 1.80 | yes | `CR_FX/KickPuff` 0.7 m dust sheet (sulfur) + 4 `CR_FX/KickRegolithA..D` chip systems 0.4 m | ballistic |
+| `mars` | 3.71 | no (thin air, modest billow) | `CR_FX/KickPuff` + `KickPuffB..D` 0.9 m (four generated puff shapes, one system each) | template |
+| `ash` (Venus) | 8.87 | no (dense air, drag-softened fall 2.4) | `CR_FX/KickPuff` + `KickPuffB..D` 1.0 m (four generated puff shapes, one system each) | template |
+| `grass` / `mud` | 9.81 | no | `CR_FX/KickPuff` 0.7 m dust sheet + 4 `CR_FX/KickClodA..D` clod systems 0.35 m | template |
 | `water` | 9.81 | no | `CR_FX/RainSplash` 1.1 m (not re-aimed) | template |
 
 - Vacuum templates have no Scaler growth, `LinearForce` = the real g, alpha held until the last 0.6 s (`ColourFader2`),
@@ -55,7 +55,25 @@ sites module is named `CRGanymedeSites*` (or the mission's `weather.wakeSurface`
   old emitter-1 share) split evenly. The companions belong to their main system: created, positioned, aimed (as chips),
   rate-scaled (Quality, distance fade) and destroyed with it, and pooled with it. They do not count against `MaxSystems`
   (the cap counts vehicles; an ice vehicle is 5 engine systems). A companion that fails to create is skipped.
-- Sprites are CR's own art (cr_kick_regolith / ice / clod / puff, 256 px DXT5; ice_a..d are single-shard cuts of ice) converted by `Tools/TexturesAndSky/Build-KickupTextures.py`; the clod art is already brown with grass blades, so mud and grass tint it near neutral.
+- The same split for the regolith sheet (`cr_kick_regolith.dds`, about 15 rocks around a faint haze): the Moon and Io keep
+  only the dust sheet (`KickPuff`, tinted grey / sulfur) in the main system, and the rock chips are four systems per world
+  (`CRWake/RegolithChips_A..D` in `cr_moon.particle.payload`, because the Moon director loads only cr_moon;
+  `CRWake/SulfurChips_A..D` in `cr_wake`), on `CR_FX/KickRegolithA..D` (`cr_kick_regolith_a..d.dds`, 128 px, the four largest
+  rocks, cut by `Build-KickupTextures.py --cut-regolith`). `chipShare` is 0.35 (Moon) / 0.40 (Io), the old emitter-1 share.
+  The Moon's impact burst (`CR/Moon/KickDust`) is split the same way, see `MOON_WEATHER.md`.
+- Clods: `cr_kick_clod.dds` (about 10 dirt clods and 6 green blades) is split the same way by
+  `Build-KickupTextures.py --cut-clod` into `cr_kick_clod_a..d.dds` (the four largest compact brown clods). `CRWake/MudClods`
+  and `CRWake/GrassBits` keep their first emitter on `KickPuff` and throw the old emitter 1 from `CRWake/MudChips_A..D` /
+  `GrassChips_A..D` on `CR_FX/KickClodA..D` (`chipShare` 0.50 / 0.40). The blades fuse with clods or each other at every
+  alpha threshold and carry stray pixels, so they are not cut: grass uses clods too.
+- Puff variants (Mars and Venus): `cr_kick_puff.dds` is one cloud, so every particle had the same shape. `Build-KickupTextures.py
+  --make-puff-variants` generates `cr_kick_puff_b..d.dds` procedurally (domain-warped fBm in a lumpy silhouette, own streak
+  direction, fixed seeds, alpha rank-matched to the original so coverage, mean alpha and histogram are identical). The original
+  stays variant A. `CRWake/MarsDust` and `AshDust` each have three full copies (`_B.._D`, materials `CR_FX/KickPuffB..D`, a
+  quarter of the quota each); the profile lists them as `variants = { ... }`. CRWake splits the rate evenly over the main
+  system and its variants and aims and moves them together (4 systems per Mars or Venus vehicle, not counted against
+  `MaxSystems`). Europa and Ganymede keep the single puff.
+- Sprites are CR's own art (cr_kick_regolith / ice / clod / puff, 256 px DXT5; ice_a..d and regolith_a..d are single-shard cuts of ice and regolith) converted by `Tools/TexturesAndSky/Build-KickupTextures.py`; the clod art is already brown with grass blades, so mud and grass tint it near neutral.
 
 ## Load budget
 
@@ -96,8 +114,8 @@ the carved bed; pools sit up to 2 m above it).
 
 `CRStorm18Water.WakeSurface(x, z)`: `water` (lift 0.5 m) on a cell of the generated misn18 water mask
 (`CRStorm18Sites.watermask`, same format as above, built by `Tools/MissionBuild/Build-Misn18Water.py`), otherwise `mud`, at
-a rate of 0.6 + 0.4 x the storm's mud amount. `CRWake/MudClods` is two emitters of `CR_FX/KickClod`: dark wet dirt and
-heavier clods (gravity -9.81), quota 56, a four-stage ColourInterpolator, silent until driven.
+a rate of 0.6 + 0.4 x the storm's mud amount. `CRWake/MudClods` is the dark wet dirt spray (`CR_FX/KickPuff`), with the heavier clods thrown from four
+`CRWake/MudChips_A..D` systems on single-clod sprites (gravity -9.81, quota 56 / 24 each, a four-stage ColourInterpolator, silent until driven).
 See `MISN18_STORM.md` (Water and landscaping).
 
 ## Validation

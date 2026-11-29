@@ -54,6 +54,13 @@ local GROUND = 100.0
 --   options.noExu        exu lacks the particle API
 --   options.noPayload    CRParticleTemplates.EnsureExtra fails
 --   options.camera       { x, z, fx, fz } -> exu.GetCameraTransformMatrix
+-- The real surface profiles (not the test-only "generic" one).
+local function RealProfiles(w)
+    local real = {}
+    for name, profile in pairs(w.Wake.Profiles) do if name ~= "generic" then real[name] = profile end end
+    return real
+end
+
 local function NewWorld(options)
     options = options or {}
     local w = { now = 0.0, objects = {}, order = {}, systems = {}, created = 0, destroyed = 0,
@@ -168,6 +175,12 @@ local function NewWorld(options)
     setfenv(chunk, env)
     w.Wake = chunk("CRWake")
     w.env = env
+    -- "generic": Mars' two-emitter template with no puff variants, for the pool, cap, cull and aim tests that are
+    -- about the module's mechanics and count systems per vehicle.
+    local generic = {}
+    for k, v in pairs(w.Wake.Profiles.mars) do generic[k] = v end
+    generic.variants = nil
+    w.Wake.Profiles.generic = generic
 
     w.objects.player = { x = 0.0, y = GROUND + 2.0, z = 0.0, vx = 0.0, vz = 0.0 }
     w.order[1] = "player"
@@ -223,7 +236,7 @@ local function Surface(name) return function() return name, 1.0, 0.0 end end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("near", 60.0, 0.0, 20.0, 0.0)
     w.Add("far", 500.0, 0.0, 20.0, 0.0)
     w.Add("edge_out", 141.0, 0.0, 20.0, 0.0)
@@ -243,14 +256,14 @@ do
 
     -- Configurable range.
     local w2 = NewWorld()
-    w2.Wake.Init({ surface = "mars", trackRange = 200.0 })
+    w2.Wake.Init({ surface = "generic", trackRange = 200.0 })
     w2.Add("c", 180.0, 0.0, 20.0, 0.0)
     w2.Run(2.0)
     check(w2.Live() == 1, "trackRange is configurable")
 
     -- Every craft far away: nothing is ever created, and no terrain work happens.
     local w3 = NewWorld()
-    w3.Wake.Init({ surface = "mars" })
+    w3.Wake.Init({ surface = "generic" })
     for i = 1, 10 do w3.Add("f" .. i, 300.0 + i * 20.0, 0.0, 20.0, 0.0) end
     w3.Run(5.0)
     check(w3.created == 0, "ten distant craft create nothing")
@@ -262,7 +275,7 @@ end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     for i = 1, 10 do w.Add("t" .. i, 10.0 + i * 8.0, 0.0, 22.0, 0.0) end
     w.Run(3.0)
     check(w.Live() == 4, "ten nearby craft hold exactly the default cap of 4 systems (" .. w.Live() .. ")")
@@ -303,12 +316,12 @@ end
 do
     -- The cap is clamped to the hard maximum of 6.
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars", maxSystems = 50 })
+    w.Wake.Init({ surface = "generic", maxSystems = 50 })
     for i = 1, 12 do w.Add("t" .. i, 10.0 + i * 5.0, 0.0, 22.0, 0.0) end
     w.Run(3.0)
     check(w.Live() == 6, "maxSystems is clamped to 6 (" .. w.Live() .. ")")
     local w0 = NewWorld()
-    w0.Wake.Init({ surface = "mars", maxSystems = 0 })
+    w0.Wake.Init({ surface = "generic", maxSystems = 0 })
     w0.Add("a", 20.0, 0.0, 22.0, 0.0)
     w0.Run(2.0)
     check(w0.Live() == 1, "maxSystems is clamped to at least 1")
@@ -320,7 +333,7 @@ end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars", tuning = { interval = 0.01 } })
+    w.Wake.Init({ surface = "generic", tuning = { interval = 0.01 } })
     w.Add("a", 20.0, 0.0, 22.0, 0.0)
     w.Run(10.0)
     check(w.allCraftCalls <= 41, "the craft list is walked at most 4 times a second (" .. w.allCraftCalls .. " in 10 s)")
@@ -333,7 +346,7 @@ end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("m", 30.0, 0.0, 20.0, 0.0)
     w.Add("hi", 40.0, 0.0, 30.0, 0.0, 60.0)        -- a flyer 60 above the ground
     w.Add("turret", 50.0, 0.0, 0.0, 0.0)           -- never moved
@@ -416,7 +429,7 @@ do
     w3.objects.amph.x = 90.0
     w3.Run(1.5)
     check(w3.Live("CRWake/GrassBits") == 1, "leaving the water swaps to the grass wake")
-    check(w3.Live("CRWake/WaterSpray") <= 1 and w3.Live() <= 4, "the old surface's system is only lingering")
+    check(w3.Live("CRWake/WaterSpray") <= 1 and w3.Live() <= 7, "the old surface's system is only lingering")
     w3.Run(8.0)
     check(w3.Live("CRWake/WaterSpray") == 0 and w3.Live("CRWake/WaterRing") == 0, "and is destroyed after the linger")
 
@@ -448,7 +461,7 @@ do
     w.Wake.Stop()
 
     -- Re-Init after Stop works (a new mission in the same state).
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Run(2.0)
     check(w.Live() >= 1, "Init after Stop starts again")
     w.Wake.SetEnabled(false)
@@ -469,20 +482,20 @@ end
 
 do
     local w = NewWorld({ noExu = true })
-    local usable = w.Wake.Init({ surface = "mars" })
+    local usable = w.Wake.Init({ surface = "generic" })
     w.Add("a", 30.0, 0.0, 20.0, 0.0)
     w.Run(3.0)
     check(usable == false and w.created == 0 and w.allCraftCalls == 0, "without the EXU particle API it does nothing at all")
     w.Wake.Stop()
 
     local off = NewWorld()
-    off.Wake.Init({ surface = "mars", enabled = false })
+    off.Wake.Init({ surface = "generic", enabled = false })
     off.Add("a", 30.0, 0.0, 20.0, 0.0)
     off.Run(3.0)
     check(off.created == 0 and off.allCraftCalls == 0, "enabled=false never scans or creates")
 
     local q0 = NewWorld()
-    q0.Wake.Init({ surface = "mars", quality = 0 })
+    q0.Wake.Init({ surface = "generic", quality = 0 })
     q0.Add("a", 30.0, 0.0, 20.0, 0.0)
     q0.Run(3.0)
     check(q0.created == 0, "quality 0 creates nothing")
@@ -491,7 +504,7 @@ do
     check(q0.created == 1, "SetQuality restores it")
 
     local np = NewWorld({ noPayload = true })
-    local ready = np.Wake.Init({ surface = "mars" })
+    local ready = np.Wake.Init({ surface = "generic" })
     np.Add("a", 30.0, 0.0, 20.0, 0.0)
     np.Run(3.0)
     check(ready == false and np.created == 0, "a missing payload fails closed")
@@ -503,12 +516,19 @@ do
     rg.Add("a", 30.0, 0.0, 20.0, 0.0)
     rg.Run(2.0)
     check(rg.Live("CR/Moon/HoverDust") == 1, "regolith uses the Moon's existing template")
-    local rs = rg.systems[next(rg.systems)]
-    check(rs.rates[0] and rs.rates[1] and rs.rates[1] > 0 and rs.rates[1] < rs.rates[0], "regolith drives the chip emitter (1) below the dust emitter (0)")
+    check(rg.Live() == 5 and rg.Live("CRWake/RegolithChips_A") == 1 and rg.Live("CRWake/RegolithChips_D") == 1,
+        "regolith: the dust system plus four single-rock companions")
+    local rs, rc
+    for _, sy in pairs(rg.systems) do
+        if sy.template == "CR/Moon/HoverDust" then rs = sy elseif sy.template == "CRWake/RegolithChips_A" then rc = sy end
+    end
+    check(rs and rc and rs.rates[0] and rc.rates[0] and rc.rates[0] > 0 and rc.rates[0] < rs.rates[0],
+        "regolith drives each chip system below the dust emitter")
+    check(rs and rc and math.abs(rc.rates[0] * 4.0 - rs.rates[0] * 0.35) < 1e-6, "the four chip systems share the old emitter-1 rate (0.35)")
 
     -- No player: nothing to measure from.
     local nop = NewWorld()
-    nop.Wake.Init({ surface = "mars" })
+    nop.Wake.Init({ surface = "generic" })
     nop.env.GetPlayerHandle = function() return nil end
     nop.Add("a", 30.0, 0.0, 20.0, 0.0)
     nop.Run(2.0)
@@ -521,11 +541,11 @@ end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("a", 30.0, 0.0, 20.0, 0.0)
     w.Run(1.0)
     check(w.Live() == 1, "a wake is live before the fault")
-    w.Wake.Profiles.mars.shares = nil     -- the next new system's rate write raises
+    w.Wake.Profiles.generic.shares = nil     -- the next new system's rate write raises
     w.Add("b", 40.0, 5.0, 20.0, 0.0)
     w.Run(1.0)
     check(not w.Wake.IsActive(), "an error disables the module")
@@ -542,7 +562,7 @@ end
 do
     -- Camera at the origin looking down +z: a craft at z=+80 is in front, z=-80 behind.
     local w = NewWorld({ camera = { x = 0.0, z = 0.0, fx = 0.0, fz = 1.0 } })
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("front", 0.0, 80.0, 0.0, 20.0)
     w.Add("behind", 0.0, -80.0, 0.0, 20.0)
     w.Add("closeBehind", 0.0, -10.0, 0.0, 20.0)
@@ -559,7 +579,7 @@ do
 
     -- Same scene without a camera facing: distance only.
     local w2 = NewWorld()
-    w2.Wake.Init({ surface = "mars" })
+    w2.Wake.Init({ surface = "generic" })
     w2.Add("front", 0.0, 80.0, 0.0, 20.0)
     w2.Add("behind", 0.0, -80.0, 0.0, 20.0)
     w2.Run(2.0)
@@ -567,7 +587,7 @@ do
 
     -- cullBehind = false keeps everyone in range.
     local w3 = NewWorld({ camera = { x = 0.0, z = 0.0, fx = 0.0, fz = 1.0 } })
-    w3.Wake.Init({ surface = "mars", tuning = { cullBehind = false } })
+    w3.Wake.Init({ surface = "generic", tuning = { cullBehind = false } })
     w3.Add("front", 0.0, 80.0, 0.0, 20.0)
     w3.Add("behind", 0.0, -80.0, 0.0, 20.0)
     w3.Run(2.0)
@@ -575,7 +595,7 @@ do
 
     -- The range is measured from the camera, not the player, when it reports one.
     local w4 = NewWorld({ camera = { x = 300.0, z = 0.0, fx = 1.0, fz = 0.0 } })
-    w4.Wake.Init({ surface = "mars", tuning = { maxCameraOffset = 600 } })
+    w4.Wake.Init({ surface = "generic", tuning = { maxCameraOffset = 600 } })
     w4.Add("nearCam", 380.0, 0.0, 20.0, 0.0)
     w4.Add("nearPlayer", 40.0, 0.0, 20.0, 0.0)
     w4.Run(2.0)
@@ -593,7 +613,7 @@ end
 
 do
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("nearc", 20.0, 0.0, 25.0, 0.0)
     w.Add("farc", 135.0, 0.0, 25.0, 0.0)
     w.Run(2.0)
@@ -705,7 +725,7 @@ do
             check(emitters >= 1, name .. " has an emitter")
         end
         local w = NewWorld()
-        for surface, profile in pairs(w.Wake.Profiles) do
+        for surface, profile in pairs(RealProfiles(w)) do
             if profile.payload then
                 check(declared[profile.template] ~= nil, surface .. " template " .. profile.template .. " is in the payload")
                 if profile.accent then
@@ -730,20 +750,20 @@ do
                 check(fy and mars and fy > mars, "lunar gravity pull is weaker than Mars'")
             end
         end
-        -- Mission 18's mud: dark wet dirt (emitter 0) and clods (emitter 1) on an existing material,
+        -- Mission 18's mud: dark wet dirt (emitter 0, puff sprite) and clods (MudChips_A..D companions),
         -- heavier than the grass bits, with a complete interpolator (Ogre fills missing stages with black).
         local mud = declared["CRWake/MudClods"]
         check(mud ~= nil and w.Wake.Profiles.mud and w.Wake.Profiles.mud.template == "CRWake/MudClods", "mud profile and its template exist")
         if mud then
             local _, mudEmitters = mud:gsub("emitter%s+%a+", "")
-            check(mudEmitters == 2 and #w.Wake.Profiles.mud.shares == 2, "mud has a dirt emitter and a clod emitter")
-            check(mud:match("material%s+(%S+)") == "CR_FX/KickClod", "mud uses the clod sprite")
+            check(mudEmitters == 1 and #w.Wake.Profiles.mud.shares == 1, "mud's main system holds only the dirt spray")
+            check(mud:match("material%s+(%S+)") == "CR_FX/KickPuff", "mud's dirt spray uses the puff sprite")
             for i = 0, 3 do check(mud:find("time" .. i, 1, true) and mud:find("colour" .. i, 1, true), "mud states interpolator stage " .. i) end
             local fy = tonumber(mud:match("force_vector%s+%S+%s+(%S+)"))
             local gy = tonumber(declared["CRWake/GrassBits"]:match("force_vector%s+%S+%s+(%S+)"))
             check(fy and gy and fy < gy, "clods fall harder than grass bits (drag-softened)")
             local r, g, bl = mud:match("colour_range_start%s+(%S+)%s+(%S+)%s+(%S+)")
-            check(tonumber(r) <= 0.7 and tonumber(r) >= tonumber(bl), "mud tints the brown clod sprite warm and darker than grass")
+            check(tonumber(r) <= 0.7 and tonumber(r) >= tonumber(bl), "mud tints the sprite warm and darker than grass")
             local mudQuota = tonumber(mud:match("quota%s+(%d+)"))
             check(mudQuota and mudQuota <= 72, "mud quota is within the load budget (" .. tostring(mudQuota) .. ")")
         end
@@ -774,6 +794,14 @@ end
 
 local function norm(d) return math.sqrt((d.x * d.x) + (d.y * d.y) + (d.z * d.z)) end
 local function only(w) return w.systems[next(w.systems)] end
+-- The main system of a world with companions, and its first companion (template ending in Chips_A).
+local function mainAndChip(w)
+    local main, chip
+    for _, sy in pairs(w.systems) do
+        if sy.template:find("Chips_A$") then chip = sy elseif not sy.template:find("Chips_%u$") then main = sy end
+    end
+    return main, chip
+end
 
 do
     -- Moon craft at 20 m/s along +x: the sheet and chips trail behind (-x), not straight up.
@@ -781,9 +809,9 @@ do
     w.Wake.Init({ surface = "regolith" })
     w.Add("c", 30.0, 0.0, 20.0, 0.0)
     w.Run(1.0)
-    local s = only(w)
-    local d0, d1 = s.dirs[0], s.dirs[1]
-    check(d0 ~= nil and d1 ~= nil, "both emitters are aimed")
+    local s, chip = mainAndChip(w)
+    local d0, d1 = s.dirs[0], chip.dirs[0]
+    check(d0 ~= nil and d1 ~= nil, "the dust emitter and the chip system are aimed")
     if d0 and d1 then
         check(math.abs(norm(d0) - 1.0) < 1e-6 and math.abs(norm(d1) - 1.0) < 1e-6, "directions are unit vectors")
         check(d0.x < 0 and math.abs(d0.z) < 1e-9 and d0.y > 0, "the sheet leaves up and BACK, opposite the velocity")
@@ -792,7 +820,7 @@ do
         check(d1.y > d0.y, "the chips leave steeper than the sheet")
     end
     -- Launch speed: sheet clamp(2 + 0.35 v, 2, 12) = 9, chips clamp(2.5 + 0.25 v, 2.5, 9) = 7.5, +/- 30 %.
-    local v0, v1 = s.vel[0], s.vel[1]
+    local v0, v1 = s.vel[0], chip.vel[0]
     check(v0 and math.abs(v0[1] - 6.3) < 1e-6 and math.abs(v0[2] - 11.7) < 1e-6, "sheet speed range is 9 +/- 30 %")
     check(v1 and math.abs(v1[1] - 5.25) < 1e-6 and math.abs(v1[2] - 9.75) < 1e-6, "chip speed range is 7.5 +/- 30 %")
     -- Vacuum TTL = 2 v sin(el) / g, set +/- 20 % around it.
@@ -807,7 +835,7 @@ do
     w.objects.c.vx, w.objects.c.vz = 0.0, 20.0
     w.Run(1.0)
     check(w.aimCalls > before, "a turn of 90 degrees re-aims")
-    check(only(w).dirs[0].z < 0 and math.abs(only(w).dirs[0].x) < 1e-9, "the spray now trails behind along -z")
+    check(mainAndChip(w).dirs[0].z < 0 and math.abs(mainAndChip(w).dirs[0].x) < 1e-9, "the spray now trails behind along -z")
     w.objects.c.vx, w.objects.c.vz = 0.0, 5.0
     local steady = w.aimCalls
     w.Run(1.0)
@@ -815,7 +843,7 @@ do
     -- Slower than MinSpeed (idle share): the last heading is kept.
     w.objects.c.vx, w.objects.c.vz = 1.0, 0.0
     w.Run(1.0)
-    check(only(w).dirs[0].z < 0, "below MinSpeed the previous heading is kept")
+    check(mainAndChip(w).dirs[0].z < 0, "below MinSpeed the previous heading is kept")
 end
 
 do
@@ -824,8 +852,8 @@ do
     w.Wake.Init({ surface = "regolith" })
     w.Add("c", 30.0, 0.0, 40.0, 0.0)
     w.Run(1.0)
-    local s = only(w)
-    check(s.ttl[1] and math.abs(s.ttl[1][1] - 3.2) < 1e-6 and math.abs(s.ttl[1][2] - 4.8) < 1e-6, "TTL is clamped at 4 s")
+    local _, chip = mainAndChip(w)
+    check(chip.ttl[0] and math.abs(chip.ttl[0][1] - 3.2) < 1e-6 and math.abs(chip.ttl[0][2] - 4.8) < 1e-6, "TTL is clamped at 4 s")
     -- Air profiles keep their template TTL: no TTL setter for a vehicle on Mars, but aim and speed are set.
     local m = NewWorld()
     m.Wake.Init({ surface = "mars" })
@@ -845,7 +873,7 @@ do
     na.Wake.Init({ surface = "regolith" })
     na.Add("c", 30.0, 0.0, 20.0, 0.0)
     na.Run(1.0)
-    check(na.Live("CR/Moon/HoverDust") == 1 and #na.Emitting() == 1, "a missing aim API is a no-op, the wake still emits")
+    check(na.Live("CR/Moon/HoverDust") == 1 and #na.Emitting() == 5, "a missing aim API is a no-op, the wake still emits")
 end
 
 -- =============================================================================
@@ -857,7 +885,7 @@ do
                      water = 9.81, mud = 9.81, grass = 9.81 }
     local function expectedFall(profile) return profile.fall or profile.g end
     local names = {}
-    for name in pairs(NewWorld().Wake.Profiles) do names[#names + 1] = name end
+    for name in pairs(RealProfiles(NewWorld())) do names[#names + 1] = name end
     table.sort(names)
     check(#names == 9, "nine surfaces: " .. table.concat(names, ","))
     for _, name in ipairs(names) do
@@ -873,7 +901,7 @@ do
         -- Walking.
         w.objects.pilot.vx = 5.0
         w.Run(1.0)
-        local nSys = 1 + (profile.chips and #profile.chips or 0)
+        local nSys = 1 + (profile.chips and #profile.chips or 0) + (profile.variants and #profile.variants or 0)
         check(w.Live() == nSys and #w.Emitting() == nSys, name .. ": a walking pilot emits (main + " .. (nSys - 1) .. " companions)")
         local s = w.systems[next(w.systems)]
         for _, sy in pairs(w.systems) do if sy.template == profile.template then s = sy end end
@@ -890,9 +918,15 @@ do
         local emitters = {}
         for i = 0, #profile.shares - 1 do emitters[#emitters + 1] = { sy = s, i = i } end
         for _, sy in pairs(w.systems) do
-            if sy ~= s then emitters[#emitters + 1] = { sy = sy, i = 0 } end
+            if sy ~= s then
+                local isVariant = false
+                for _, vt in ipairs(profile.variants or {}) do if vt == sy.template then isVariant = true end end
+                -- A variant is a full copy of the main system (every emitter); a chip companion has one.
+                for i = 0, (isVariant and #profile.shares or 1) - 1 do emitters[#emitters + 1] = { sy = sy, i = i } end
+            end
         end
-        check(#emitters == #profile.shares + (profile.chips and #profile.chips or 0), name .. ": every emitter is accounted for")
+        check(#emitters == #profile.shares * (1 + (profile.variants and #profile.variants or 0)) + (profile.chips and #profile.chips or 0),
+            name .. ": every emitter is accounted for")
         for n, e in ipairs(emitters) do
             local i = n - 1
             local d, v = e.sy.dirs[e.i], e.sy.vel[e.i]
@@ -918,7 +952,7 @@ do
     end
     -- A vehicle on the same world is not a pilot: it keeps the full-size template.
     local w = NewWorld()
-    w.Wake.Init({ surface = "regolith" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("c", 30.0, 0.0, 20.0, 0.0)
     w.Run(1.0)
     check(only(w).dims == nil, "a vehicle keeps the template sprite size")
@@ -927,7 +961,7 @@ end
 do
     -- Pool reuse needs the same template AND mode.
     local w = NewWorld()
-    w.Wake.Init({ surface = "regolith" })
+    w.Wake.Init({ surface = "generic" })
     w.Add("craft", 30.0, 0.0, 20.0, 0.0)
     w.Run(1.0)
     check(w.created == 1, "one vehicle system")
@@ -954,7 +988,7 @@ end
 do
     -- Persons count toward the system cap.
     local w = NewWorld()
-    w.Wake.Init({ surface = "mars", maxSystems = 3 })
+    w.Wake.Init({ surface = "generic", maxSystems = 3 })
     for i = 1, 3 do w.AddPerson("p" .. i, 10.0 + i, 0.0, 5.0, 0.0) end
     for i = 1, 3 do w.Add("c" .. i, 60.0 + i, 0.0, 20.0, 0.0) end
     w.Run(2.0)
@@ -962,7 +996,7 @@ do
 
     -- The local player's own pilot outranks nearer vehicles when the camera is elsewhere.
     local c = NewWorld({ camera = { x = 100.0, z = 0.0, fx = 1.0, fz = 0.0 } })
-    c.Wake.Init({ surface = "regolith", maxSystems = 2, tuning = { cullBehind = false } })
+    c.Wake.Init({ surface = "generic", maxSystems = 2, tuning = { cullBehind = false } })
     c.persons.player = true
     c.objects.player.y, c.objects.player.vx = GROUND, 5.0
     c.Add("n1", 98.0, 0.0, 20.0, 0.0)
@@ -1009,12 +1043,12 @@ do
     local reactive = readAll(scriptDir .. "/../Materials/CR_reactive.material") or ""
     local bodies = {}
     for name, body in wake:gmatch("particle_system%s+([^%s{]+)%s*(%b{})") do bodies[name] = body end
-    bodies["CR/Moon/HoverDust"] = moon:match("particle_system%s+CR/Moon/HoverDust%s*(%b{})")
+    for name, body in moon:gmatch("particle_system%s+([^%s{]+)%s*(%b{})") do bodies[name] = body end
 
-    local kickMaterial = { regolith = "CR_FX/KickRegolith", ganymede = "CR_FX/KickPuff", ice = "CR_FX/KickPuff",
-                           sulfur = "CR_FX/KickRegolith", mars = "CR_FX/KickPuff", ash = "CR_FX/KickPuff", grass = "CR_FX/KickClod",
-                           mud = "CR_FX/KickClod" }
-    for name, profile in pairs(w.Wake.Profiles) do
+    local kickMaterial = { regolith = "CR_FX/KickPuff", ganymede = "CR_FX/KickPuff", ice = "CR_FX/KickPuff",
+                           sulfur = "CR_FX/KickPuff", mars = "CR_FX/KickPuff", ash = "CR_FX/KickPuff", grass = "CR_FX/KickPuff",
+                           mud = "CR_FX/KickPuff" }
+    for name, profile in pairs(RealProfiles(w)) do
         local body = bodies[profile.template]
         check(body ~= nil, name .. " template exists")
         if body then
@@ -1036,23 +1070,33 @@ do
         end
     end
     for _, m in ipairs({ "CR_FX/KickRegolith", "CR_FX/KickIce", "CR_FX/KickClod", "CR_FX/KickPuff",
-                         "CR_FX/KickIceA", "CR_FX/KickIceB", "CR_FX/KickIceC", "CR_FX/KickIceD" }) do
+                         "CR_FX/KickIceA", "CR_FX/KickIceB", "CR_FX/KickIceC", "CR_FX/KickIceD",
+                         "CR_FX/KickRegolithA", "CR_FX/KickRegolithB", "CR_FX/KickRegolithC", "CR_FX/KickRegolithD",
+                         "CR_FX/KickClodA", "CR_FX/KickClodB", "CR_FX/KickClodC", "CR_FX/KickClodD",
+                         "CR_FX/KickPuffB", "CR_FX/KickPuffC", "CR_FX/KickPuffD",
+                         "CR_FX/SnowA", "CR_FX/SnowB", "CR_FX/SnowC", "CR_FX/SnowD" }) do
         check(reactive:find("material%s+" .. m .. "%s*:%s*BZSprite/AlphaBlend") ~= nil, m .. " is an AlphaBlend sprite material")
     end
     for _, tex in ipairs({ "cr_kick_regolith.dds", "cr_kick_ice.dds", "cr_kick_clod.dds", "cr_kick_puff.dds",
-                           "cr_kick_ice_a.dds", "cr_kick_ice_b.dds", "cr_kick_ice_c.dds", "cr_kick_ice_d.dds" }) do
+                           "cr_kick_ice_a.dds", "cr_kick_ice_b.dds", "cr_kick_ice_c.dds", "cr_kick_ice_d.dds",
+                           "cr_kick_puff_b.dds", "cr_kick_puff_c.dds", "cr_kick_puff_d.dds",
+                           "cr_snow_a.dds", "cr_snow_b.dds", "cr_snow_c.dds", "cr_snow_d.dds",
+                           "cr_kick_clod_a.dds", "cr_kick_clod_b.dds", "cr_kick_clod_c.dds", "cr_kick_clod_d.dds",
+                           "cr_kick_regolith_a.dds", "cr_kick_regolith_b.dds", "cr_kick_regolith_c.dds", "cr_kick_regolith_d.dds" }) do
         check(reactive:find(tex, 1, true) ~= nil, tex .. " is named by a material")
         local f = io.open(scriptDir .. "/../Assets/Textures/" .. tex, "rb")
         check(f ~= nil, tex .. " ships in Assets/Textures")
         if f then f:close() end
     end
     for _, v in ipairs({ "A", "B", "C", "D" }) do
-        local mbody = reactive:match("material%s+CR_FX/KickIce" .. v .. "%s*:%s*BZSprite/AlphaBlend%s*(%b{})")
-        check(mbody ~= nil and mbody:find("cr_kick_ice_" .. v:lower() .. ".dds", 1, true) ~= nil,
-            "CR_FX/KickIce" .. v .. " is one texture, cr_kick_ice_" .. v:lower() .. ".dds")
+        for _, sheet in ipairs({ "Ice", "Regolith", "Clod" }) do
+            local mbody = reactive:match("material%s+CR_FX/Kick" .. sheet .. v .. "%s*:%s*BZSprite/AlphaBlend%s*(%b{})")
+            check(mbody ~= nil and mbody:find("cr_kick_" .. sheet:lower() .. "_" .. v:lower() .. ".dds", 1, true) ~= nil,
+                "CR_FX/Kick" .. sheet .. v .. " is one texture, cr_kick_" .. sheet:lower() .. "_" .. v:lower() .. ".dds")
+        end
     end
     -- Companion chip templates: one emitter each, on their own variant material, identical apart from it.
-    for name, profile in pairs(w.Wake.Profiles) do
+    for name, profile in pairs(RealProfiles(w)) do
         if profile.chips then
             local reference
             for n, tpl in ipairs(profile.chips) do
@@ -1061,11 +1105,13 @@ do
                 if cb then
                     local _, emitters = cb:gsub("emitter%s+%a+", "")
                     check(emitters == 1, tpl .. " has exactly one emitter")
-                    check(cb:match("material%s+(%S+)") == "CR_FX/KickIce" .. string.char(64 + n), tpl .. " uses its own variant material")
-                    check(cb:find("emission_rate%s+0") ~= nil and cb:find("affector%s+ColourFader2") ~= nil
+                    check(cb:match("material%s+(%S+)") == (({ regolith = "CR_FX/KickRegolith", sulfur = "CR_FX/KickRegolith", mud = "CR_FX/KickClod",
+                        grass = "CR_FX/KickClod" })[name] or "CR_FX/KickIce") .. string.char(64 + n),
+                        tpl .. " uses its own variant material")
+                    check(cb:find("emission_rate%s+0") ~= nil and (cb:find("affector%s+ColourFader2") ~= nil or cb:find("affector%s+ColourInterpolator") ~= nil)
                         and cb:find("affector%s+Rotator") ~= nil and cb:find("affector%s+LinearForce") ~= nil, tpl .. " keeps the fader, Rotator and gravity")
                     local fy = tonumber(cb:match("force_vector%s+%S+%s+(%S+)"))
-                    check(fy and math.abs(fy + profile.g) < 1e-9, tpl .. " gravity matches the profile")
+                    check(fy and math.abs(fy + (profile.fall or profile.g)) < 1e-9, tpl .. " gravity matches the profile")
                     local size = tonumber(cb:match("particle_width%s+(%S+)"))
                     check(size and size >= 0.15 and size <= 0.4, tpl .. " is a small single-shard quad (" .. tostring(size) .. " m)")
                     local quota = tonumber(cb:match("quota%s+(%d+)"))
@@ -1074,7 +1120,7 @@ do
                     reference = reference or neutral
                     check(neutral == reference, tpl .. " is identical to its siblings apart from the material")
                     local first = cb:match("colour_range_start%s+(%S+)%s+%S+%s+%S+")
-                    check(tonumber(first) and tonumber(first) > 0.6, tpl .. " is bright")
+                    if name == "ganymede" or name == "ice" then check(tonumber(first) and tonumber(first) > 0.6, tpl .. " is bright") end
                 end
             end
         end
@@ -1236,7 +1282,7 @@ do
     w.Run(1.0)
     which = "mars"
     w.Run(7.0)
-    check(w.Live("CRWake/MarsDust") == 1 and w.Live("CRWake/IceChips_A") == 0 and w.Live() == 1,
+    check(w.Live("CRWake/MarsDust") == 1 and w.Live("CRWake/IceChips_A") == 0 and w.Live() == 4,
         "driving from ice onto mars drops the companions and gains none")
 
     -- Pooled reuse: a pooled main keeps its companions for the same template.
@@ -1262,8 +1308,71 @@ do
     check(w.Live("CRWake/IceSpray") == 1 and w.Live("CRWake/IceChips_A") == 1 and w.Live("CRWake/IceChips_B") == 0
         and w.Live() == 4, "a failing companion template is skipped; the rest still run")
 
+    -- The Moon and Io: a dust-only main system plus four single-rock companions, the old emitter-1 share.
+    for world, share in pairs({ regolith = 0.35, sulfur = 0.40, mud = 0.50, grass = 0.40 }) do
+        local profile = NewWorld().Wake.Profiles[world]
+        check(#profile.shares == 1 and profile.chips ~= nil and #profile.chips == 4 and profile.chipShare == share,
+            world .. " lists four companions with the old emitter-1 share")
+        local wd = NewWorld()
+        wd.Wake.Init({ surface = world })
+        wd.Add("a", 30.0, 0.0, 15.0, 0.0)
+        wd.Run(1.0)
+        check(wd.Live() == 5, world .. ": one dust system plus four companions per vehicle (" .. wd.Live() .. ")")
+        local main, chip = mainAndChip(wd)
+        check(main ~= nil and chip ~= nil and chip.rates[0] > 0 and math.abs(chip.rates[0] * 4.0 - main.rates[0] * share) < 1e-6,
+            world .. ": the companions split the old chip share")
+        local payloadText = ""
+        for _, file in ipairs({ "cr_wake", "cr_moon" }) do
+            local f = io.open(scriptDir .. "/../Materials/" .. file .. ".particle.payload", "rb")
+            if f then payloadText = payloadText .. f:read("*a"); f:close() end
+        end
+        local body = payloadText:match("particle_system%s+" .. profile.template:gsub("%p", "%%%0") .. "%s*(%b{})") or ""
+        local _, emitters = body:gsub("emitter%s+%a+", "")
+        check(emitters == 1 and body:match("material%s+(%S+)") == "CR_FX/KickPuff", world .. ": the main system is one dust emitter on the puff sprite")
+        wd.Wake.Stop()
+        check(wd.Live() == 0, world .. ": companions are destroyed with the main system")
+    end
+
+    -- Mars and Venus: the main system plus three full copies on the generated puff variants, the rate split evenly.
+    local function near(a, b, e) return math.abs(a - b) <= e end
+    for world, template in pairs({ mars = "CRWake/MarsDust", ash = "CRWake/AshDust" }) do
+        local profile = NewWorld().Wake.Profiles[world]
+        check(profile.chips == nil and #profile.shares == 2 and profile.variants ~= nil and #profile.variants == 3,
+            world .. " keeps its two emitter shares and lists three puff variants")
+        local wd = NewWorld()
+        wd.Wake.Init({ surface = world })
+        wd.Add("a", 30.0, 0.0, 15.0, 0.0)
+        wd.Run(1.0)
+        check(wd.Live() == 4, world .. ": the main system plus three variants per vehicle (" .. wd.Live() .. ")")
+        local total = { 0.0, 0.0 }
+        local aimed = true
+        for _, sy in pairs(wd.systems) do
+            check(sy.rates[0] ~= nil and sy.rates[1] ~= nil and sy.rates[0] > 0 and sy.rates[1] > 0, world .. ": every variant drives both emitters")
+            check(near(sy.rates[0], wd.systems[next(wd.systems)].rates[0], 1e-9), world .. ": variants emit equal rates")
+            total[1], total[2] = total[1] + sy.rates[0], total[2] + sy.rates[1]
+            aimed = aimed and sy.dirs[0] ~= nil and sy.dirs[1] ~= nil
+        end
+        check(aimed, world .. ": every variant is aimed like the main system")
+        check(near(total[2] / total[1], profile.shares[2] / profile.shares[1], 1e-9), world .. ": the emitter ratio is unchanged")
+        local text = ""
+        for _, file in ipairs({ "cr_wake" }) do
+            local f = io.open(scriptDir .. "/../Materials/" .. file .. ".particle.payload", "rb")
+            if f then text = text .. f:read("*a"); f:close() end
+        end
+        local function body(tpl) return text:match("particle_system%s+" .. tpl:gsub("%p", "%%%0") .. "%s*(%b{})") or "" end
+        local reference = body(template):gsub("material%s+%S+", "material X")
+        for n, tpl in ipairs(profile.variants) do
+            local vb = body(tpl)
+            check(vb ~= "" and vb:match("material%s+(%S+)") == "CR_FX/KickPuff" .. string.char(65 + n), tpl .. " uses its own puff variant material")
+            check((vb:gsub("material%s+%S+", "material X")) == reference, tpl .. " is identical to the main template apart from the material")
+        end
+        check(body(template):match("material%s+(%S+)") == "CR_FX/KickPuff", template .. " stays on the original puff")
+        wd.Wake.Stop()
+        check(wd.Live() == 0, world .. ": variants are destroyed with the main system")
+    end
+
     -- Profiles without companions are unchanged: one system per vehicle, two emitter shares.
-    for _, world in ipairs({ "regolith", "sulfur", "mars", "ash", "water", "mud", "grass" }) do
+    for _, world in ipairs({ "water" }) do
         local profile = NewWorld().Wake.Profiles[world]
         check(profile.chips == nil and profile.chipShare == nil, world .. " has no companions")
         check(#profile.shares == 2 and profile.shares[1] == 1.0, world .. " keeps its two emitter shares")

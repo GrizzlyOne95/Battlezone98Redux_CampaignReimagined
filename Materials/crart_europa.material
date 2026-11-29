@@ -45,6 +45,27 @@ material CREuropa/Snow : CREuropa/ParticleAlphaBlend
 	set_texture_alias DiffuseMap cr_snow.dds
 }
 
+// Single flakes cut from cr_snow (Build-KickupTextures.py --cut-snow): one per CR/Europa/Glitter, IceFall and QuakeIce _A..D system.
+material CREuropa/SnowA : CREuropa/ParticleAlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_a.dds
+}
+
+material CREuropa/SnowB : CREuropa/ParticleAlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_b.dds
+}
+
+material CREuropa/SnowC : CREuropa/ParticleAlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_c.dds
+}
+
+material CREuropa/SnowD : CREuropa/ParticleAlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_d.dds
+}
+
 material CREuropa/Haze : CREuropa/ParticleAlphaBlend
 {
 	set_texture_alias DiffuseMap cr_haze.dds

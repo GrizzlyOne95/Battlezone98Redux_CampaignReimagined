@@ -44,6 +44,27 @@ material CR_FX/Snow : BZSprite/AlphaBlend
 	set_texture_alias DiffuseMap cr_snow.dds
 }
 
+// Single flakes cut from cr_snow (Build-KickupTextures.py --cut-snow): one per CR/Weather/Snow*_A..D system.
+material CR_FX/SnowA : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_a.dds
+}
+
+material CR_FX/SnowB : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_b.dds
+}
+
+material CR_FX/SnowC : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_c.dds
+}
+
+material CR_FX/SnowD : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_snow_d.dds
+}
+
 // Kenshi PSO art (SCARaw, CC-BY-SA 4.0) -- see Docs/WEATHER_ART_CREDITS.md
 material CR_FX/Dust : BZSprite/AlphaBlend
 {
@@ -91,6 +112,50 @@ material CR_FX/KickIceD : BZSprite/AlphaBlend
 	set_texture_alias DiffuseMap cr_kick_ice_d.dds
 }
 
+// Single rocks cut from the cr_kick_regolith sheet (Tools/TexturesAndSky/Build-KickupTextures.py --cut-regolith):
+// one per CRWake/RegolithChips_A..D, SulfurChips_A..D and CR/Moon/KickDust_A..D system.
+material CR_FX/KickRegolithA : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_regolith_a.dds
+}
+
+material CR_FX/KickRegolithB : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_regolith_b.dds
+}
+
+material CR_FX/KickRegolithC : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_regolith_c.dds
+}
+
+material CR_FX/KickRegolithD : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_regolith_d.dds
+}
+
+// Single dirt clods cut from the cr_kick_clod sheet (Build-KickupTextures.py --cut-clod): one per
+// CRWake/MudChips_A..D and GrassChips_A..D system.
+material CR_FX/KickClodA : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_clod_a.dds
+}
+
+material CR_FX/KickClodB : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_clod_b.dds
+}
+
+material CR_FX/KickClodC : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_clod_c.dds
+}
+
+material CR_FX/KickClodD : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_clod_d.dds
+}
+
 material CR_FX/KickClod : BZSprite/AlphaBlend
 {
 	set_texture_alias DiffuseMap cr_kick_clod.dds
@@ -99,6 +164,23 @@ material CR_FX/KickClod : BZSprite/AlphaBlend
 material CR_FX/KickPuff : BZSprite/AlphaBlend
 {
 	set_texture_alias DiffuseMap cr_kick_puff.dds
+}
+
+// Procedurally generated shape variants of the puff (Build-KickupTextures.py --make-puff-variants): CRWake/MarsDust_B..D
+// and AshDust_B..D, so Mars and Venus dust is not one repeated cloud.
+material CR_FX/KickPuffB : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_puff_b.dds
+}
+
+material CR_FX/KickPuffC : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_puff_c.dds
+}
+
+material CR_FX/KickPuffD : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap cr_kick_puff_d.dds
 }
 
 // Kenshi PSO art (SCARaw, CC-BY-SA 4.0) -- see Docs/WEATHER_ART_CREDITS.md

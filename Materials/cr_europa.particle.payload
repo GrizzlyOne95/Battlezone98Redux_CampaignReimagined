@@ -92,12 +92,129 @@ particle_system CR/Europa/Plume
 //   emitter 0  Box fallout footprint
 //   affector 0 LinearForce          (gravity)
 //   affector 1 ColourFader
-particle_system CR/Europa/IceFall
+particle_system CR/Europa/IceFall_A
 {
-    material            CREuropa/Snow
-    particle_width      0.7
-    particle_height     0.7
-    quota               500
+    material            CREuropa/SnowA
+    particle_width      0.5
+    particle_height     0.5
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               4
+        emission_rate       0
+        time_to_live_min    5.0
+        time_to_live_max    8.0
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        3.5
+        colour_range_start  0.90 0.95 1.00 0.80
+        colour_range_end    0.80 0.88 1.00 0.50
+        width               110
+        height              110
+        depth               6
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.5 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.04
+    }
+}
+
+particle_system CR/Europa/IceFall_B
+{
+    material            CREuropa/SnowB
+    particle_width      0.5
+    particle_height     0.5
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               4
+        emission_rate       0
+        time_to_live_min    5.0
+        time_to_live_max    8.0
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        3.5
+        colour_range_start  0.90 0.95 1.00 0.80
+        colour_range_end    0.80 0.88 1.00 0.50
+        width               110
+        height              110
+        depth               6
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.5 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.04
+    }
+}
+
+particle_system CR/Europa/IceFall_C
+{
+    material            CREuropa/SnowC
+    particle_width      0.5
+    particle_height     0.5
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               4
+        emission_rate       0
+        time_to_live_min    5.0
+        time_to_live_max    8.0
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        3.5
+        colour_range_start  0.90 0.95 1.00 0.80
+        colour_range_end    0.80 0.88 1.00 0.50
+        width               110
+        height              110
+        depth               6
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -2.5 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.04
+    }
+}
+
+particle_system CR/Europa/IceFall_D
+{
+    material            CREuropa/SnowD
+    particle_width      0.5
+    particle_height     0.5
+    quota               125
     cull_each           true
     sorted              false
     local_space         false
@@ -204,12 +321,129 @@ particle_system CR/Europa/FrostHaze
 
 // Rides the quake envelope. Camera-attached, so it is the director's one
 // per-peer system for quakes (the shake itself is the engine's native).
-particle_system CR/Europa/QuakeIce
+particle_system CR/Europa/QuakeIce_A
 {
-    material            CREuropa/Snow
-    particle_width      1.6
-    particle_height     1.6
-    quota               500
+    material            CREuropa/SnowA
+    particle_width      1.1
+    particle_height     1.1
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               14
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.6
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        5
+        colour_range_start  0.88 0.93 1.00 0.60
+        colour_range_end    0.78 0.86 1.00 0.30
+        width               130
+        height              130
+        depth               30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.12
+    }
+}
+
+particle_system CR/Europa/QuakeIce_B
+{
+    material            CREuropa/SnowB
+    particle_width      1.1
+    particle_height     1.1
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               14
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.6
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        5
+        colour_range_start  0.88 0.93 1.00 0.60
+        colour_range_end    0.78 0.86 1.00 0.30
+        width               130
+        height              130
+        depth               30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.12
+    }
+}
+
+particle_system CR/Europa/QuakeIce_C
+{
+    material            CREuropa/SnowC
+    particle_width      1.1
+    particle_height     1.1
+    quota               125
+    cull_each           true
+    sorted              false
+    local_space         false
+    billboard_type      point
+
+    emitter Box
+    {
+        angle               14
+        emission_rate       0
+        time_to_live_min    1.8
+        time_to_live_max    3.6
+        direction           0 -1 0
+        velocity_min        1.5
+        velocity_max        5
+        colour_range_start  0.88 0.93 1.00 0.60
+        colour_range_end    0.78 0.86 1.00 0.30
+        width               130
+        height              130
+        depth               30
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -3 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha -0.12
+    }
+}
+
+particle_system CR/Europa/QuakeIce_D
+{
+    material            CREuropa/SnowD
+    particle_width      1.1
+    particle_height     1.1
+    quota               125
     cull_each           true
     sorted              false
     local_space         false

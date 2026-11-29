@@ -118,7 +118,7 @@ V.AllowSounds          = true    -- local 2D rumble / crackle (never positional 
 V.AllowGlassSnow       = true    -- frost and ice grains on the cockpit glass (CRWetGlass.Weather "frost"; name kept from the old snow flakes)
 
 -- Hard budgets. These are caps, not targets.
-V.MaxSystems           = 28      -- every particle system this module owns, at once
+V.MaxSystems           = 44      -- every particle system this module owns, at once (an ice-fall or quake set is 4)
 V.MaxLiveFrost         = 6
 V.MaxLivePlumes        = 8
 V.MaxLiveFall          = 4       -- plumes that may carry an ice-fall system at once
@@ -297,7 +297,7 @@ local PRESET_ROWS = {
 local function BuildPreset(row)
     return {
         name          = row.name,
-        precipitation = {
+        precipitation = CRWeatherPresets.SplitSnowPrecipitation({
             {
                 system   = "cr_wx_europa_ice",
                 template = "CR/Europa/Glitter",
@@ -316,7 +316,7 @@ local function BuildPreset(row)
                     },
                 },
             },
-        },
+        }),
         sky           = nil,
         fog           = { r = row.fog[1], g = row.fog[2], b = row.fog[3], fogStart = row.fog[4], fogEnd = row.fog[5] },
         ambient       = nil,
@@ -584,6 +584,34 @@ local function Fx_Destroy(name)
     V.SystemCount = V.SystemCount - 1
 end
 
+-- Ogre cannot pick a sheet cell per particle, so the ice-fall and quake dust are four one-emitter systems
+-- (<template>_A.._D, one single-flake sprite each) handled as one set: all or nothing, driven together, with the
+-- rate split four ways so the total is unchanged.
+local SET_LETTERS = { "A", "B", "C", "D" }
+
+local function Fx_CreateSet(kind, template, x, y, z)
+    local names = {}
+    for i = 1, #SET_LETTERS do
+        local name = Fx_Create(kind, template .. "_" .. SET_LETTERS[i], x, y, z)
+        if name == nil then
+            for j = 1, #names do Fx_Destroy(names[j]) end
+            return nil
+        end
+        names[i] = name
+    end
+    return names
+end
+
+local function Fx_DestroySet(names)
+    for i = 1, #names do Fx_Destroy(names[i]) end
+end
+
+local function Fx_SetSetRate(names, rate)
+    for i = 1, #names do
+        Call("SetParticleEmitterEmissionRate", names[i], 0, rate / #names)
+    end
+end
+
 local function Fx_DestroyAll()
     local names = {}
     for name in pairs(V.Systems) do names[#names + 1] = name end
@@ -828,7 +856,7 @@ local function PlumeCreate(index, site)
 end
 
 local function DestroyFall(record)
-    if record.fall ~= nil then Fx_Destroy(record.fall); record.fall = nil end
+    if record.fall ~= nil then Fx_DestroySet(record.fall); record.fall = nil end
 end
 
 local function PlumeDestroy(_, record)
@@ -926,10 +954,10 @@ local function UpdatePlumes()
             Call("SetParticleEmitterEmissionRate", record.name, 0, PlumeWisp(site) * (1.0 + (2.0 * column)))
 
             if V.AllowIceFall and fall > 0.02 and record.fall == nil and FallCount() < V.MaxLiveFall then
-                record.fall = Fx_Create("fall", "CR/Europa/IceFall", site.x, record.y + V.FallHeight, site.z)
+                record.fall = Fx_CreateSet("fall", "CR/Europa/IceFall", site.x, record.y + V.FallHeight, site.z)
             end
             if record.fall ~= nil then
-                Call("SetParticleEmitterEmissionRate", record.fall, 0, V.FallRate * e.power * fall)
+                Fx_SetSetRate(record.fall, V.FallRate * e.power * fall)
             end
             if over then
                 Call("SetParticleEmitterEmissionRate", record.name, 1, 0.0)
@@ -1096,7 +1124,7 @@ end
 
 local function DestroyQuakeFx()
     if V.QuakeFx ~= nil then
-        Fx_Destroy(V.QuakeFx.name)
+        Fx_DestroySet(V.QuakeFx.names)
         V.QuakeFx = nil
     end
 end
@@ -1204,7 +1232,7 @@ local function UpdateQuake()
         V.Quake_ = nil
         V.LastQuakeEndAt = V.Clock
         if V.QuakeFx ~= nil then
-            Call("SetParticleEmitterEmissionRate", V.QuakeFx.name, 0, 0.0)
+            Fx_SetSetRate(V.QuakeFx.names, 0.0)
             V.QuakeFx.until_ = V.Clock + V.QuakeIceLinger
         end
         return
@@ -1223,12 +1251,14 @@ local function UpdateQuake()
     -- Frost shaken loose rides the same envelope.
     if V.AllowQuakeIce and V.TemplatesReady then
         if V.QuakeFx == nil then
-            local name = Fx_Create("quakeice", "CR/Europa/QuakeIce", 0.0, 0.0, 0.0)
-            if name ~= nil then
-                Call("AttachParticleSystemToCamera", name, Vec(0.0, 22.0, 0.0))
-                -- Idle until a quake; a timeout would leave it culled for good.
-                Call("SetParticleSystemNonVisibleUpdateTimeout", name, 0)
-                V.QuakeFx = { name = name, rate = -1.0, until_ = math.huge }
+            local names = Fx_CreateSet("quakeice", "CR/Europa/QuakeIce", 0.0, 0.0, 0.0)
+            if names ~= nil then
+                for i = 1, #names do
+                    Call("AttachParticleSystemToCamera", names[i], Vec(0.0, 22.0, 0.0))
+                    -- Idle until a quake; a timeout would leave it culled for good.
+                    Call("SetParticleSystemNonVisibleUpdateTimeout", names[i], 0)
+                end
+                V.QuakeFx = { name = names[1], names = names, rate = -1.0, until_ = math.huge }
             end
         end
         if V.QuakeFx ~= nil then
@@ -1236,7 +1266,7 @@ local function UpdateQuake()
             local rate = V.QuakeIceRate * intensity
             if math.abs(rate - V.QuakeFx.rate) > 5.0 then
                 V.QuakeFx.rate = rate
-                Call("SetParticleEmitterEmissionRate", V.QuakeFx.name, 0, rate)
+                Fx_SetSetRate(V.QuakeFx.names, rate)
             end
         end
     end

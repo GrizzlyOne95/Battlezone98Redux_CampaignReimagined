@@ -130,9 +130,11 @@ seed (no random draws), and `SetDensity(0..2)` to thin or thicken the mist for a
 `exu.BulletHit` is a single global that `PhysicsImpact` and `CRReactive` also use, so the director **chains**:
 whatever was installed runs first, unchanged, in a `pcall`; ours runs after. A strike whose position is within
 `ImpactMaxHeight` (4.5) of the ground and within `ImpactRange` (420) of the player puts a pooled
-`CR/Moon/KickDust` system (a Point burst for `ImpactBurstSeconds` 0.18 s at `ImpactRate` 150/s, particles
+`CR/Moon/KickDust_A..D` set (four Point-burst systems, one single-rock sprite each, `CR_FX/KickRegolithA..D`, because Ogre
+cannot pick a sheet cell per particle; created, moved, rate-driven, parked and destroyed together, all or nothing; a burst
+for `ImpactBurstSeconds` 0.18 s at `ImpactRate` 150/s split evenly over the four, particles
 ejected in a 58 degree cone at 0.7-3.4 units/s with a gentle -0.45 force so they hang, 6-10 s lifetime) on the
-ground at the strike. At most `MaxImpactSystems` (6) systems, `ImpactMinInterval` 0.12 s between puffs,
+ground at the strike. At most `MaxImpactSystems` (6) sets, `ImpactMinInterval` 0.12 s between puffs,
 no second puff within 3 units / 0.4 s. On `Shutdown` the previous handler is restored if ours is still on top;
 if something chained on top of us the wrapper goes inert instead of ripping their handler out.
 
@@ -151,7 +153,7 @@ Every `HoverInterval` (0.25 s) the director looks at craft within `HoverTrackRan
 tracks the nearest `MaxHoverSystems` (4) that qualify: below `HoverMaxHeight` (7) and moving faster than
 `HoverMinSpeed` (2.5), or (for `HoverIdleGrace` 6 s after they last moved) hovering within
 `HoverIdleMaxHeight` (3) at `HoverIdleShare` of the rate. A craft that has never moved (a gun tower that
-counts as a craft) emits nothing. `CR/Moon/HoverDust` is parked on the ground under each (now through `CRWake`, see
+counts as a craft) emits nothing. `CR/Moon/HoverDust` (dust sheet on `KickPuff`) plus its four `CRWake/RegolithChips_A..D` rock systems are parked on the ground under each (now through `CRWake`, see
 `VEHICLE_WAKES.md`: aimed behind the craft, lunar gravity, ballistic lifetime, no growth). The player's own craft counts. A craft that stops qualifying goes quiet and loses its
 system after `HoverLinger` (4 s).
 
@@ -232,7 +234,7 @@ Host / offline unless noted; a guest's call is ignored.
 | Group | Names |
 | --- | --- |
 | Switches | `AllowGroundMist`, `AllowLocalMist`, `AllowGlow`, `AllowRandomGlow`, `AllowImpactDust`, `AllowHoverDust`, `AllowEnvironmentGlow` (also `Init` options), `Quality` |
-| Budgets | `MaxSystems` 24, `MaxLivePools` 5, `MaxImpactSystems` 6, `MaxHoverSystems` 4, `PoolStreamIn/Out` 330 / 430 |
+| Budgets | `MaxSystems` 42 (an impact set is 4 systems), `MaxLivePools` 5, `MaxImpactSystems` 6, `MaxHoverSystems` 4, `PoolStreamIn/Out` 330 / 430 |
 | Mist | `MistHeight`, `MistColor`, `MistAlphaA`, `MistAlphaB`, `PoolRate`, `PoolWeightPower`, `LocalRate`, `LocalInnerRadius`, `LocalOuterRadius`, `LocalOuterRateScale`, `LocalInterval`, `LocalBaseWeight`, `LocalReferenceRadius`, `LocalDepthForFull`, `LocalSlopeStart`, `LocalSlopeEnd` |
 | Density | `DensityDefault`, `DensityLimit`, `DensityRate`, `BreathDepth`, `BreathPeriod` |
 | Glow | `GlowFirst`, `GlowGap`, `GlowRise`, `GlowHold`, `GlowFall`, `GlowStrength`, `GlowLookahead`, `GlowRateBoost`, `GlowAlphaLift`, `GlowColor`, `GlowColorMix`, `GlowAmbient`, `GlowScriptedDefault`, `GlowDurationLimit` |
