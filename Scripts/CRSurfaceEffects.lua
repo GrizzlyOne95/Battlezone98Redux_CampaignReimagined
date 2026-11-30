@@ -481,7 +481,8 @@ local function dustScan(dt)
     for i = 1, n do
         local r, d = near[i], dists[i]
         near[i] = nil
-        if dustSpeed(r.handle) < S.DustStill then r.coat = math.min(1, (r.coat or 0) + dt / S.DustGrow)
+        local still = dustSpeed(r.handle) < S.DustStill
+        if still then r.coat = math.min(1, (r.coat or 0) + dt / S.DustGrow)
         else
             r.coat = (r.coat or 0) * math.exp(-dt)
             if r.coat < 0.01 then r.coat = 0 end
@@ -489,14 +490,14 @@ local function dustScan(dt)
         local edge = d <= S.DustFade and 1 or clamp((S.DustRange - d) / (S.DustRange - S.DustFade), 0, 1)
         local v = math.floor(r.coat * edge * 32 + 0.5) / 32
         setCoat(r, v)
-        r.dustOn = true
-        if v > 0 then live = true end
-        activate(r, true)
+        -- Keep a clone only while it shows a coat or is growing one.
+        r.dustOn = v > 0 or still
+        if r.dustOn then live = true; activate(r, true) end
     end
     if S.dustLive then
         for _, h in ipairs(S.order) do
             local r = S.records[h]
-            if r and r.dustId ~= id and (r.dustOut or 0) > 0 then
+            if r and r.dustId ~= id and ((r.dustOut or 0) > 0 or r.dustOn) then
                 r.coat = 0
                 local v = 0
                 if world then v = math.floor(r.dustOut * math.exp(-dt) * 32) / 32 end

@@ -95,6 +95,15 @@ assert(coat(2) > 0.2, "regrows after standing still: " .. coat(2))
 dist[2] = 300; run(8)
 assert(coat(2) == 0, "unit out of range decays to 0: " .. coat(2))
 
+-- A moving unit in range gets no clone; a still one that leaves range
+-- gets its clone released once its coat has faded.
+dist[4], vel[4] = 50, 8; run(5)
+assert(objects[4].material == "mat4", "moving unit with no coat gets no clone: " .. objects[4].material)
+vel[4], dist[4] = 0, 200
+dist[3] = 300; run(8)
+assert(objects[3].material == "mat3", "faded unit's clone is released: " .. objects[3].material)
+dist[3] = 135
+
 -- Turning the setting off writes 0 to every slot that had a coat.
 dist[2] = 50; run(40)
 assert(coat(2) > 0.5, "coat before off")
