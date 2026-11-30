@@ -548,6 +548,19 @@ local function SupportsPilotVehicleVisuals(h)
     return true
 end
 
+-- Producers light up when deployed and go dark when packed. The engine may
+-- report a deployed Recycler as a craft or a building, so key on class label.
+local DEPLOY_LIGHT_CLASSES = { recycler = true, factory = true, armory = true }
+
+local function SupportsProducerDeployVisuals(h)
+    if not h or not IsValid(h) or type(IsDeployed) ~= "function" or type(GetClassLabel) ~= "function" then
+        return false
+    end
+
+    local ok, label = pcall(GetClassLabel, h)
+    return ok and type(label) == "string" and DEPLOY_LIGHT_CLASSES[label:lower()] == true
+end
+
 local function RegisterPulseMaterial(materialName, baseMaterialName, profile)
     if not materialName or not baseMaterialName then
         return
@@ -588,8 +601,10 @@ local function RegisterHandle(h)
     SurfaceEffects.Register(h)
 
     local profile = RuntimeEnhancements.TeamProfiles[GetTeamNum(h)]
-    local supportsPilot = SupportsPilotVehicleVisuals(h)
-    if not profile and not supportsPilot then
+    -- A packed producer is a craft that cannot build, so check deploy first.
+    local supportsDeploy = SupportsProducerDeployVisuals(h)
+    local supportsPilot = not supportsDeploy and SupportsPilotVehicleVisuals(h)
+    if not profile and not supportsPilot and not supportsDeploy then
         return
     end
 
@@ -603,7 +618,8 @@ local function RegisterHandle(h)
     if not state then
         state = { handle = h }
         RuntimeEnhancements.ObjectStates[h] = state
-    elseif state.profile ~= profile or state.supportsPilot ~= supportsPilot then
+    elseif state.profile ~= profile or state.supportsPilot ~= supportsPilot
+        or state.supportsDeploy ~= supportsDeploy then
         state.prepared = false
         state.materials = nil
         state.visualMode = nil
@@ -612,6 +628,7 @@ local function RegisterHandle(h)
 
     state.profile = profile
     state.supportsPilot = supportsPilot
+    state.supportsDeploy = supportsDeploy
     state.prepared = state.prepared or false
 end
 
@@ -666,7 +683,7 @@ local function PrepareState(state)
             index = materialBase.index,
             base = materialBase.base,
             occupied = occupiedMaterial,
-            empty = state.supportsPilot and EnsureMaterialVariant(materialBase.base, state.profile, false) or nil,
+            empty = (state.supportsPilot or state.supportsDeploy) and EnsureMaterialVariant(materialBase.base, state.profile, false) or nil,
         }
     end
 
@@ -697,15 +714,38 @@ local function ApplyStateVisuals(state)
         -- collapse the call to its first value and turn a legitimate false
         -- occupancy result into the true fallback.
         occupied, alive, aliveAndPilot = GetPilotVehicleOccupancy(state.handle)
-    end
-    if not RuntimeEnhancements.PilotVisualsEnabled then
-        -- Keep the normal emissive variant on every craft when the PDA option
-        -- allows empty-craft running lights.
-        occupied = true
+        if not RuntimeEnhancements.PilotVisualsEnabled then
+            -- Keep the normal emissive variant on every craft when the PDA option
+            -- allows empty-craft running lights.
+            occupied = true
+        end
+    elseif state.supportsDeploy then
+        -- Deploy state is not the pilot option: packed stays dark either way.
+        -- A producer the engine reports as a building is deployed.
+        local okDeployed, deployed = pcall(IsDeployed, state.handle)
+        occupied = (okDeployed and deployed == true) or IsBuilding(state.handle) == true
     end
     local desiredMode = occupied and "occupied" or "empty"
     if state.visualMode == desiredMode then
-        return
+        -- Deploying can make the engine swap in its own material, which would
+        -- leave the cached mode stale; re-apply when the readback disagrees.
+        local first = state.supportsDeploy and state.materials[1]
+        local expected = first and (occupied and first.occupied or first.empty or first.occupied)
+        -- GPU skinning reads back as "OpenShim/GpuSkin/.../<name>".
+        if not expected then
+            return
+        end
+        local current = ReadbackMaterialName(state.handle, first.index)
+        if type(current) == "string"
+            and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected) then
+            return
+        end
+        -- Something else keeps re-binding: re-apply at most once a second.
+        if state.nextDriftAt and now < state.nextDriftAt then
+            return
+        end
+        state.nextDriftAt = now + 1.0
+        DebugVisualLog("apply-drift " .. DescribeHandle(state.handle) .. " expected=" .. tostring(expected) .. " current=" .. tostring(current))
     end
 
     DebugVisualLog("apply-begin " .. DescribeHandle(state.handle) .. string.format(" supportsPilot=%s occupied=%s alive=%s aliveAndPilot=%s previous=%s desired=%s materials=%d", tostring(state.supportsPilot), tostring(occupied), tostring(alive), tostring(aliveAndPilot), tostring(state.visualMode), tostring(desiredMode), #(state.materials or {})))
