@@ -197,6 +197,9 @@ try {
     if (-not $NoDeploy) {
         # Serialize native and campaign deployment against other harness launches.
         # Import lock helpers without changing ogre.cfg during a deployment-only run.
+        # BZRHarness.ps1 is written for non-strict callers; under this script's StrictMode its
+        # auto-lock reads $script:BZRGameRoot before setting it and throws. Load and use it non-strict.
+        Set-StrictMode -Off
         $GameRoot=$null
         . (Join-Path $shim 'reverse_engineering\BZRHarness.ps1')
         try {
@@ -209,6 +212,7 @@ try {
             # Child smoke processes must acquire their own lock after deployment.
             [Environment]::SetEnvironmentVariable('BZR_LAUNCH_LOCK_HELD',$null)
         }
+        Set-StrictMode -Version Latest
     }
     if (-not $NoSmoke) {
         foreach ($renderer in @('dx9','dx11')) {
