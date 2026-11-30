@@ -16,7 +16,8 @@ flashOffset = "0 0 0"
 casingType = "small"
 casingMesh = "cr_casing_bullet.mesh"
 // CR WEAPON CASING END
-classLabel = "machinegun"
+// cannon, not machinegun: only Cannon::Simulate rotates shotAlternate slots
+classLabel = "cannon"
 ordName = "bullet5"
 shotAlternate = 1
 wpnName = "Minigun"

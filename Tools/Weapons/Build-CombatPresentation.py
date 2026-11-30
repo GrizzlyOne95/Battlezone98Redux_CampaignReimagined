@@ -98,11 +98,11 @@ def selected_bindings(unit, docs, policy, choices):
             mg_kick = binding.get('machinegun_kick', True)
             # Same rule for the shared animation: no kick means no recoil animation either
             # (casing/flash stay), so cannons on the same model binding still animate.
-            if weapon.get('classlabel') == 'machinegun' and not mg_kick:
+            if builder.is_machinegun(weapon) and not mg_kick:
                 selected[n]['presentation_only'] = True
             selected[n]['kick'] = (None if float(weapon.get('recoilkick', 0)) > 0 else
-                                   None if weapon.get('classlabel') == 'machinegun' and not mg_kick else
-                                   .25 if weapon.get('classlabel') == 'machinegun' else binding['kick_without_weapon'])
+                                   None if builder.is_machinegun(weapon) and not mg_kick else
+                                   .25 if builder.is_machinegun(weapon) else binding['kick_without_weapon'])
     return selected
 
 

@@ -25,7 +25,8 @@ casingMesh = "cr_casing_bullet.mesh"
 // Existing per-weapon mesh materials are used; this does not change flashMesh.
 // For CR regeneration, set this weapon casing_mesh in References/WeaponPresentation/profiles.json.
 // CR WEAPON CASING END
-classLabel = "machinegun"
+// cannon, not machinegun: only Cannon::Simulate rotates shotAlternate slots
+classLabel = "cannon"
 ordName = "bullet1"
 shotAlternate = 1
 wpnName = "Minigun"

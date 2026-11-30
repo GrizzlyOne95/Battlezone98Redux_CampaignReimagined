@@ -102,9 +102,9 @@ class WeaponContentTests(unittest.TestCase):
             weapon=inventory.parse(text).get('weaponclass')
             if not weapon: continue
             with self.subTest(weapon=path.stem):
-                if weapon.get('classlabel','').lower()=='machinegun':
+                if builder.is_machinegun(weapon):
                     self.assertNotIn('recoilkick',weapon,'no machinegun or minigun kicks')
-                if weapon.get('wpncategory','').upper()=='CANN' and weapon.get('classlabel','').lower()!='machinegun':
+                if weapon.get('wpncategory','').upper()=='CANN' and not builder.is_machinegun(weapon):
                     self.assertEqual(weapon.get('recoilkick'),builder.CANNON_KICK,'every cannon-category weapon kicks')
                     self.assertEqual(text.count(builder.RECOIL_BEGIN),1)
                     kicked.add(path.stem.lower())
@@ -138,7 +138,7 @@ class WeaponContentTests(unittest.TestCase):
                     unit=armed.get(path.stem.lower())
                     slot=unit and unit['slots'].get(n)
                     binding=slot and policy['models'][unit['model']]['bindings'].get(slot['hardpoint'].upper(),{})
-                    if binding and binding.get('machinegun_kick') is False and wclass.get('classlabel')=='machinegun':
+                    if binding and binding.get('machinegun_kick') is False and builder.is_machinegun(wclass):
                         # Reviewed opt-out: a coax chaingun leaves the cannon barrel still.
                         self.assertIsNone(kick); continue
                     self.assertGreater(float(kick or 0),0,'recoil slot default weapon has a positive kick')
