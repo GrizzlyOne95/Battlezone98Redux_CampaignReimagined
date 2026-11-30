@@ -179,7 +179,7 @@ def instruments(c, faction):
                 for i in range(6):
                     for j in range(3):
                         colour = p['lamp'] if (i + j) % 3 else p['lamp2']
-                        lamp(c, name, x, y, w * (.38 + .06 * i), h * (.24 + .21 * j), h * .04, colour)
+                        lamp(c, name, x, y, w * (.35 + .06 * i), h * (.24 + .21 * j), h * .04, colour)
                 paint(c, name, rect(x, y, w * .12, h * .84, w * .88, h * .92), p['dark'], -.6)
         elif name == 'switch':
             if analog:

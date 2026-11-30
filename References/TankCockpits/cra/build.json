@@ -7,9 +7,9 @@
   "outputs": {
     "Assets/Models/cvtnk_cockpit.mesh": "49023094f7eb17c0cd1c4a5b71094dd821be666b1ed74ba5a73d7c4583d45d5c",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
-    "Assets/Textures/crvctkp_d.dds": "d0024d0cb9ee3fa0e0034f928575485c682d6ee3298e2588bd1cc995dc42a93c",
-    "Assets/Textures/crvctkp_e.dds": "77a21ec4568be33e633d8f5543919efe93f151c1b764ae94362b39ec7d1b79b0",
-    "Assets/Textures/crvctkp_N.dds": "f69788b2d47ac45563fcdf0d61cffae362380ac5f8d59b94bfe4ecea92837213",
+    "Assets/Textures/crvctkp_d.dds": "16a2e434fc71e23432228667f089040402236275aa951feed7fe56eda94ae936",
+    "Assets/Textures/crvctkp_e.dds": "6820cf4e220bbdfe6541a0c1c4c532f86eb2fc8bf78b6233ef213aaa877e3940",
+    "Assets/Textures/crvctkp_N.dds": "f474353d7e0c494a919be4582cb5cf0032a6bdcb548f5f035c7ba076d92670ef",
     "Materials/CR_cvtnk_cockpit.material": "bc00e7ec2f26b0c3164da885c29e25eda46cccabbd26d2bf5d7987aa2ea855e7"
   },
   "alignment": {
