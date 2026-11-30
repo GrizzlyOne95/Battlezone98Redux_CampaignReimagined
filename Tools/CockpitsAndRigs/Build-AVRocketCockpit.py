@@ -8,6 +8,7 @@ from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from bcdds import save_bc
 import avrcktcockpit as cp
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/AVRocketCockpit'
 def sha(path):
     data=path.read_bytes()
@@ -34,7 +35,7 @@ AMBER_LENSES=[(48,154,72,185),(85,318,102,345),(166,377,202,405),
               (699,571,736,611),(1107,386,1131,415)]
 AMBER_LENSES += [(x0,y0,x1,y1) for x0,x1 in [(707,742),(784,818),(859,893),(938,973),(1013,1047)] for y0,y1 in [(115,189),(276,350)]]
 def build(game):
-    source=ROOT/'Assets/ModelFixes/avrckt.mesh';skel=Path(game)/'BZ_ASSETS/common/models/avrckt.skeleton'
+    source=base_asset_path(ROOT/'Assets/ModelFixes/avrckt.mesh');skel=Path(game)/'BZ_ASSETS/common/models/avrckt.skeleton'
     parts,s,world,eye,shell,meta=cp.geometry(source,skel)
     model,glass=cp.shared.mesh_bytes(parts,s,world,eye,shell,skeleton_name='avrckt_cockpit.skeleton');outputs={}
     for path,content in [(ROOT/'Assets/Models/avrckt_cockpit.mesh',model),(ROOT/'Assets/Models/avrckt_cockpit.skeleton',skel.read_bytes())]:path.write_bytes(content);outputs[path.relative_to(ROOT).as_posix()]=sha(path)

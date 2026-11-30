@@ -8,6 +8,7 @@ import numpy as np
 import lightwalkercockpits as cp
 import cockpitglass as cg
 from bzmodellibs import legacy_port
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/LightWalkerCockpits'
 
 
@@ -18,7 +19,7 @@ def sha(path):
 def build(game):
     src=cg.Sources(game=str(game),cr=str(ROOT));native_source=legacy_port.AssetSource(folders=[ROOT/'Assets/ModelFixes',ROOT/'Assets/Models'],archives=[game/'bzone.zfs',game/'tro_cam.zfs'])
     for base,cfg in cp.CONFIG.items():
-        ref=REF/base;ref.mkdir(parents=True,exist_ok=True);source=Path(src.model(base+'.mesh')[0]);full=cp.shared.read_mesh(source);fullrig=Path(src.model(full.skeleton_name)[0]);rig=fullrig if base=='cvltnk' else Path(src.model(base+'_c.skeleton')[0]);native=native_source(base+'.vdf')
+        ref=REF/base;ref.mkdir(parents=True,exist_ok=True);source=base_asset_path(src.model(base+'.mesh')[0]);full=cp.shared.read_mesh(source);fullrig=Path(src.model(full.skeleton_name)[0]);rig=fullrig if base=='cvltnk' else Path(src.model(base+'_c.skeleton')[0]);native=native_source(base+'.vdf')
         # Keep immutable source cockpit/rig snapshots so rebuilds and tests do
         # not feed the generated _c output back into the source audit.
         if not (ref/'source-cockpit.mesh').exists():(ref/'source-cockpit.mesh').write_bytes(Path(cg.cockpit_mesh(src,base)[0]).read_bytes())
