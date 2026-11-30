@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Re-pinned OpenShim to release v1.0.0.83 (ac8399862): new `casingLength` ODF key for shell-casing size (#1034), machinegun Cannon parameters and a `dryFireSound` key (#1035), new Options rows (#1031), save slot labels (#1030), and a DXBC seed pack that includes CR's terrain shaders, so first loads compile fewer shaders (#1032). Version now reads 1.0.0.83. EXU and bzfile unchanged.
+
 - Loading screens: NSDF Mission 3 (The Relic Discovered) plays the stock `misn0435` retrospective again. The `misn0426` line, unused in stock, (the relic spewing out Latin, the Olympians of Icarus) now narrates the end-of-mission camera orbit of the Face, which runs slower to match it. Not yet heard in game.
 - Eagle's Nest (misn03): the Recycler now packs up and follows the transports to the launch pad during the evacuation. It was sent an UNDEPLOY command the engine does not have, so it stayed deployed; it is now packed with `Deploy` (the deploy key, which packs a deployed craft). Not yet seen in game.
 - The Relic Discovered (misn04): the CCA factory now keeps six combat units (tanks, fighters, a light tank) before its turrets, so the base AI fields its own attack, flank and pincer squads alongside the scripted waves. Its scrap boost starts after 150 s instead of 300 s. Not yet seen in game.
