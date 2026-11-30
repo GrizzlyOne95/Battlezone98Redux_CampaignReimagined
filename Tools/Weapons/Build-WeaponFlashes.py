@@ -145,10 +145,26 @@ def strip_recoil(text):
     return text
 
 
+# Multi-barrel turret miniguns are classLabel "cannon" only so their shotAlternate barrels
+# fire in turn: Cannon::Simulate (GOG exe FUN_0048efe0 l.48-61) rotates the group, while
+# MachineGun::Simulate (FUN_0050b960) never reads it and fires every barrel together.
+# Present them as machineguns (no kick); they are known by the minigun fire loop.
+MINIGUN_FIRE_SOUNDS = frozenset({"gmini00.wav", "gmsov00.wav"})
+
+
+def is_machinegun(weapon):
+    """True for a classLabel machinegun, or an alternating cannon-class turret minigun."""
+    label = weapon.get("classlabel", "").lower()
+    if label == "machinegun":
+        return True
+    return (label == "cannon" and weapon.get("shotalternate", "").strip() == "1"
+            and weapon.get("firesound", "").strip('"').lower() in MINIGUN_FIRE_SOUNDS)
+
+
 def wants_kick(text):
-    """True for a cannon-category weapon; machineguns/miniguns (classLabel machinegun) never kick."""
+    """True for a cannon-category weapon; machineguns/miniguns (is_machinegun) never kick."""
     weapon = odf_lines(text).get("weaponclass", {})
-    return weapon.get("wpncategory", "").upper() == "CANN" and weapon.get("classlabel", "").lower() != "machinegun"
+    return weapon.get("wpncategory", "").upper() == "CANN" and not is_machinegun(weapon)
 
 
 def with_recoil(text):

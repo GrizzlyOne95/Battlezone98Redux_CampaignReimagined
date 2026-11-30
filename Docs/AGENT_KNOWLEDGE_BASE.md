@@ -1866,17 +1866,29 @@ to the ordinary GOG development mod.
   `Tools/Weapons/Test-WeaponPresentation.py` holds literal flash offsets (avtank) that move with them.
 - Extra turret barrels (avturr/bvturr GC3/GC4, svturr GC3, cvturr 4x) alternate instead of
   volleying. Give each barrel the same weapon ODF with `shotAlternate = 1` under
-  `[WeaponClass]` (not `[CannonClass]`; shipping exe FUN_00611aa0 l.221 reads it with section
+  `[WeaponClass]` (not `[CannonClass]`; shipping exe FUN_00611aa0 l.111 reads it with section
   hash 0xACDA90AB = FNV-1a "weaponclass", same as ordName), keep the stock ordnance, and set
-  per-barrel shotDelay = stock delay x B (B = barrels). The group fires one slot every
-  shotDelay/B, so total rate and DPS equal one stock gun. At stock delay per barrel the
-  shots land ~50 ms apart and read as one volley (user-observed), so do not do that.
+  per-barrel shotDelay = stock delay x B (B = barrels). The weapon must be `classLabel =
+  "cannon"`, even for a minigun: only Cannon::Simulate FUN_0048efe0 alternates (l.48 fires
+  only when the turn counter +0xD0 equals the slot's group index +0xB4; l.54-61 subtract
+  shotDelay/B and advance the counter). MachineGun::Simulate FUN_0050b960 never reads the
+  group fields (l.42-169; only the timer +0xC0 and class shotDelay +0x80), so a
+  `machinegun` with shotAlternate fires every barrel together once per shotDelay: the
+  4-shot volleys every 0.8 s in the 2026-11-29 avturr clip. The CR turret miniguns
+  (gtmgav2/4, gtmgbv4, gmgnbv4, gmgrcv1, gmgasv3, gtmssv3/15) are cannon-class for that
+  reason; Build-WeaponFlashes.py `is_machinegun` still presents them as miniguns (no kick).
+  Cannon plays fireSound once per shot rather than looping it, so the minigun loop sample
+  overlaps. weaponMask plays no part: the regroup FUN_004d9970 l.16-41 links slots by
+  shotAlternate (class +0x78) and identical class pointer without reading any mask, and the
+  default mask is 11111 (FUN_004e0190 l.67). The AI triggers every masked slot each frame
+  (FUN_00511fc0), so AI turrets alternate through the same Cannon path.
+  Live GOG 2026-11-29 (OpenShim casing trace, team-1 avturr+svturr vs a scav): machinegun
+  control = gtmgav4 4 shots in one frame every 0.80 s, gtmssv3 3 every 0.90 s; adding weaponMask
+  01111/00111 changed nothing; cannon fix = one shot every 0.20 s / 0.30 s, cycling barrels,
+  same shot totals (136 / 91-93).
   cvturr is 250 dps by design (gmgrcv1 0.4 s per barrel x 4 = CR gminigrn 0.1 s). Evidence: ini keys are FNV-1a 32 of the
-  lowercased name (FUN_00481440 l.13-16); the regroup FUN_004d9970 links slots whose class
-  pointers are identical, and FUN_00611e30 is find-or-create by ODF name, so only same-named
-  ODFs alternate; the cannon update FUN_0048efe0 l.39-64 fires one slot per turn and charges
-  ammo per shot. The AI enables the whole mask (FUN_004da0b0 l.225-227), so AI turrets
-  alternate too. Live behaviour UNVERIFIED.
+  lowercased name (FUN_00481440 l.13-16); FUN_00611e30 is find-or-create by ODF name, so only
+  same-named ODFs alternate; Cannon charges ammo per shot.
 - A `baseName`-only child ODF silently inherits the parent's extra weapon slots (svtump got
   svturr's GC3). Give such children explicit slots; inventories that read only the child
   file (armed_units) skip them.
