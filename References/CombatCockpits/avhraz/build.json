@@ -6,7 +6,7 @@
     "skeletonSha256": "df84e7b1798bfc4caafa08a085e36c9d990d8bd7b1622a33171353b357a4508b"
   },
   "outputs": {
-    "Assets/Models/avhraz_cockpit.mesh": "af0fee8c8e69e63276f2c80cdf5bf2e4a2e14cde0e513b1b99f9b305df66b529",
+    "Assets/Models/avhraz_cockpit.mesh": "1d5fb50d19a673b8ee9fb59edfc1281051ebd22c7ad7aa56747dbcf41e924265",
     "Assets/Models/avhraz_cockpit.skeleton": "df84e7b1798bfc4caafa08a085e36c9d990d8bd7b1622a33171353b357a4508b",
     "Materials/CR_avhraz_cockpit.material": "e85c26febfcf499bef054cb42bc715604d542bea1b1213d0003a61fddb356a2d"
   },
@@ -1084,20 +1084,22 @@
       }
     ],
     "exteriorSkin": [],
+    "mountSkin": null,
+    "jetSkin": null,
     "nativeVdfSha256": "15a084f1030d69017b9c19a1f6cfde0273aa0a0837b2367613630d44bc34ee1e"
   },
   "glass": {
-    "openFraction": 0.44684705083210685,
+    "openFraction": 0.44560172081965355,
     "depth": [
-      0.9152228497815658,
-      2.210649584990554
+      0.9152103170956152,
+      2.210070280811728
     ],
     "bone": "ahr21bda",
-    "vertices": 592,
-    "triangles": 1064
+    "vertices": 589,
+    "triangles": 1060
   },
   "triangles": {
-    "CRV/NSDFScoutCockpit": 1628,
+    "CRV/NSDFScoutCockpit": 4864,
     "avhraz01": 4,
     "CRV/avhrazCombatExterior": 705
   }

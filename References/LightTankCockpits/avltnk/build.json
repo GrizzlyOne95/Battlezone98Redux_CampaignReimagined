@@ -6,9 +6,9 @@
     "skeletonSha256": "a856d40b4859aa5ea5ea3877e76bbff4181cd04c4323a9c132577e9ff9dfa5dd"
   },
   "outputs": {
-    "Assets/Models/avltnk_cockpit.mesh": "4a107bf7c1c50d8fbf18c0842c51583de006190896cb2e7fc5978f6b5828e0cf",
+    "Assets/Models/avltnk_cockpit.mesh": "e0248f1fb451f8ecc45ab98998bb4f9060a490052cb2586e1c6405fccbd98657",
     "Assets/Models/avltnk_cockpit.skeleton": "a856d40b4859aa5ea5ea3877e76bbff4181cd04c4323a9c132577e9ff9dfa5dd",
-    "Materials/CR_avltnk_cockpit.material": "ae6b386f3e6ccf54b61237ce22e3dfd91751e70cd0cca1a4544ba0260d57184f",
+    "Materials/CR_avltnk_cockpit.material": "8baa12b4aa25b2256b5e13cec1ef69382e610a232a283f0eebfdb7d47bd67f6d",
     "Assets/ModelFixes/avltnk.mesh": "254cbda076c8049019235ecc4201cfca805c742c2989f66c266f52ed7627bb34"
   },
   "alignment": {
@@ -1283,17 +1283,17 @@
     ]
   },
   "glass": {
-    "openFraction": 0.40190195856447414,
+    "openFraction": 0.402128382203102,
     "depth": [
-      0.6826922061915182,
-      2.5648562626016846
+      0.6826973934074743,
+      2.5648716005608554
     ],
     "bone": "aln21bdb",
     "vertices": 559,
     "triangles": 974
   },
   "triangles": {
-    "CRV/NSDFScoutCockpit": 2248,
+    "CRV/NSDFScoutCockpit": 5144,
     "CRV/avltnkOriginalFrame": 316,
     "CRV/avltnkHullPaint": 80
   },

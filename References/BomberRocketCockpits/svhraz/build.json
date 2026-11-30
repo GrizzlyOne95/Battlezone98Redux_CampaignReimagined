@@ -2,14 +2,14 @@
   "schema": 1,
   "base": "svhraz",
   "sources": {
-    "exteriorSha256": "2c368264dc515381ef4a25bd7d3e4e087dce943d753c97c2ee16015fc54e686a",
-    "skeletonSha256": "60c475e58b936b3ca77cb628a5e9cfacf75fbd5780254c3e18d4e2fd90760f82",
-    "nativeSha256": "11d1c3a9b6f1fa602fb4b0f0a0326f81936f1ed796ba1aa5197934548b461cde"
+    "exteriorSha256": "5f313478e7c89e912972d84e038959d7286aa514d28c3ac5b67dc56c77e4b4d8",
+    "skeletonSha256": "88a1b5294389b252e5feaa7fcf7c44015f92d90b6d2811f2a0a40272190f6e2e",
+    "nativeSha256": "370c1861596299804b0196a97024357916f91cd2931d1565cad109d83a83a81f"
   },
   "outputs": {
-    "Assets/Models/svhraz_cockpit.mesh": "36f03ed2f3de31f34dd2d2eda1b253c6788e274ec1a723b0deec82f6420907ca",
-    "Assets/Models/svhraz_cockpit.skeleton": "60c475e58b936b3ca77cb628a5e9cfacf75fbd5780254c3e18d4e2fd90760f82",
-    "Materials/CR_svhraz_cockpit.material": "47845372df88d3bef22a10041fcbcc4004650a5fe3c6fae2bd25f9b180965117"
+    "Assets/Models/svhraz_cockpit.mesh": "6b2d68d758a8012f08fc6c3eaad8ebeb7dba0259f11f5d078f4a6b23b27f8c47",
+    "Assets/Models/svhraz_cockpit.skeleton": "88a1b5294389b252e5feaa7fcf7c44015f92d90b6d2811f2a0a40272190f6e2e",
+    "Materials/CR_svhraz_cockpit.material": "399e27f73fde4c6ffdfe5952e0c12390784d40637e7f18817e3106832da0718b"
   },
   "alignment": {
     "pov": "Shb11POV",
@@ -482,8 +482,8 @@
       }
     ],
     "cabinTriangleCounts": {
-      "CRV/CCAMechanicalCockpit": 1192,
-      "CRV/svhrazStructure": 1120
+      "CRV/CCAMechanicalCockpit": 772,
+      "CRV/svhrazStructure": 4896
     },
     "capMaterial": "CRV/svhrazStructure",
     "capChart": [
@@ -524,18 +524,18 @@
     "glassPolicy": "cabin-only"
   },
   "glass": {
-    "openFraction": 0.39646779123740516,
+    "openFraction": 0.3943167666704404,
     "depth": [
-      0.4777211706885151,
-      1.2059882329031253
+      0.47554455817389335,
+      1.1946357072422686
     ],
     "bone": "shb21bdb",
     "vertices": 524,
     "triangles": 932
   },
   "triangles": {
-    "CRV/CCAMechanicalCockpit": 1192,
-    "CRV/svhrazStructure": 1137,
+    "CRV/CCAMechanicalCockpit": 772,
+    "CRV/svhrazStructure": 4913,
     "CRV/svhrazExterior": 29
   },
   "atlasPolicy": "Existing accepted faction hardware and original exterior maps only; no new textures"

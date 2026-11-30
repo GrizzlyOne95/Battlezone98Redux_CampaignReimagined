@@ -51,11 +51,7 @@ def geometry(fullpath,fullskel,skelpath,base,game,root):
         h.cassette([(sign*.20,-.96,-.24),(sign*.58,-.96,-.24),(sign*.58,-.84,.62),(sign*.20,-.84,.62)],'armor',.012)
         for z in (-.02,.16,.34,.52):
             y=-.96+(z+.24)*(.12/.86)+.025;h.beam((sign*.24,y,z),(sign*.54,y,z),.018,'trim')
-        h.beam((sign*1.05,-.48,1.22),(sign*1.134,-.48,-.80),.040)
-        h.beam((sign*1.134,-.48,-.80),(sign*1.134,.80,-.80),.038)
-        h.beam((sign*.662,.80,.366),(sign*1.134,.80,-.80),.028)
-        h.beam((sign*1.05,-.48,1.22),(sign*1.16,.35,.80),.028)
-        h.beam((sign*1.16,.35,.80),(sign*.662,.80,.366),.028)
+        h.ring([(sign*1.05,-.48,1.22),(sign*1.134,-.48,-.80),(sign*1.134,.80,-.80),(sign*.662,.80,.366),(sign*1.16,.35,.80)],.034)
     h.cassette([(-.15,-.79,.74),(.15,-.79,.74),(.13,-.98,.20),(-.13,-.98,.20)],'service',.022)
     topology=h.enclosure(LAYOUT)
     # Select real complete arm components, excluding hardpoint marker cubes.

@@ -6,6 +6,7 @@ from collections import Counter
 import io, math
 import numpy as np
 import reddevilcockpit as shared
+import cockpitframes as frames
 import cvhrazcockpit, tankpanelatlas
 from bzmodellibs import legacy, legacy_port
 
@@ -126,7 +127,7 @@ def geometry(source,skelpath,faction,game,root):
             for i in range(4):j=(i+1)%4;face([rim[i],rim[j],pit[j],pit[i]],'trim',hint=mid-(rim[i]+rim[j])/2)
             sx0,sy0,sx1,sy1=cfg['charts']['scope'];face(pit,'scope',hint=n,uvs=[(sx1,sy0),(sx0,sy0),(sx0,sy1),(sx1,sy1)])
         for i in range(4):j=(i+1)%4;face([back[i],back[j],front[j],front[i]],'trim',hint=n)
-        for i in range(4):beam(front[i],front[(i+1)%4],depth*.65,'frame')
+        frames.sweep(lambda q,c,h,uvs:face(q,c,h,uvs=uvs),cfg['charts'],list(front),depth*.65,depth*.65,closed=True,pref=n,fillet=.015,frame='frame',body='frame')
         # Real eight-sided, capped fasteners and inset screw slots, not decals
         # floating in the view. These live only on pilot-visible cassettes.
         for corner in front:

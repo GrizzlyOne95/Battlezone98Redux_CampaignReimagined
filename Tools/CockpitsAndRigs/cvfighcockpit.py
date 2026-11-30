@@ -8,6 +8,7 @@ import numpy as np
 import reddevilcockpit as shared
 import tankcockpits as tank
 import cockpitsections
+import cockpitframes as frames
 
 MATERIAL='CRV/CVFighterCockpit';GUNS='CRV/CVFighterGuns'
 SILL_FIT=dict(rearLip=-.34,forwardLip=-.58)
@@ -39,6 +40,7 @@ def geometry(source,skeleton_path):
         start=len(rows)
         for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
         for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
+    NCHARTS={k:tuple(np.array(v)/1254) for k,v in CHARTS.items()}  # frame sweeps take normalized rectangles
     def beam(a,b,width=.032,depth=.045):
         a=np.array(a,float);b=np.array(b,float);axis=b-a;axis/=np.linalg.norm(axis);across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
         ring=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
@@ -47,20 +49,24 @@ def geometry(source,skeleton_path):
         face(rings[0],'trim',-axis);face(rings[1],'trim',axis)
     # A low, broad, raked canopy: no central upright or tall generic cage.
     rim=[(-.76,-.33,1.02),(0,-.38,1.28),(.76,-.33,1.02),(.86,.10,.70),(.60,.43,.30),(0,.47,.40),(-.60,.43,.30),(-.86,.10,.70)]
-    for i in range(len(rim)):beam(rim[i],rim[(i+1)%len(rim)],.030,.043)
+    # One continuous filleted rim; posts and the sill drop land in welded collars on its corners.
+    RIM_W,RIM_D,RIM_F=.043,.030,.06;rim_n=frames.loop_normal(rim)
+    frames.sweep(face,NCHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
+    for i in (0,2,3,4,6,7):frames.collar(face,NCHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     for sign in (-1,1):
-        beam((sign*.86,.10,.70),(sign*.88,.16,-.55),.033,.049)
-        beam((sign*.60,.43,.30),(sign*.64,.49,-.55),.029,.041)
+        frames.sweep(face,NCHARTS,[frames.inset(node(3 if sign>0 else 7),(sign*.88,.16,-.55)),(sign*.88,.16,-.55)],.033,.049,fillet=0)
+        frames.sweep(face,NCHARTS,[frames.inset(node(4 if sign>0 else 6),(sign*.64,.49,-.55)),(sign*.64,.49,-.55)],.029,.041,fillet=0)
         # Drop the forward/outboard sill below the native barrel sightlines.
         # Keep its closed liner behind it, not a hole cut through the cabin.
         face([(sign*.74,SILL_FIT['forwardLip'],1.02),(sign*.88,SILL_FIT['rearLip'],-.40),(sign*.94,-.72,-.35),(sign*.78,-.72,.91)],'armor')
-        beam((sign*.76,-.33,1.02),(sign*.74,SILL_FIT['forwardLip'],1.02),.022,.030)
+        frames.sweep(face,NCHARTS,[frames.inset(node(2 if sign>0 else 0),(sign*.74,SILL_FIT['forwardLip'],1.02)),(sign*.74,SILL_FIT['forwardLip'],1.02)],.022,.030,fillet=0)
         face([(sign*.61,-.43,.73),(sign*.84,-.43,.17),(sign*.82,-.68,-.17),(sign*.58,-.68,.39)],'switch' if sign<0 else 'engine')
         beam((sign*.63,-.42,.72),(sign*.85,-.42,.17),.026,.031)
     dash=[(-.61,-.37,1.03),(.61,-.37,1.03),(.56,-.67,.67),(-.56,-.67,.67)]
     x0,y0,x1,y1=np.array(CHARTS['console'])/1254
     face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    for i in range(4):beam(dash[i],dash[(i+1)%4],.022,.030)
+    frames.sweep(face,NCHARTS,dash,.022,.030,closed=True,fillet=.04)
     # Restrained split-nose apron joins the sill, not a full exterior hull merge.
     face([(-.75,-.36,1.04),(0,-.38,1.28),(.75,-.36,1.04),(.56,-.49,1.52),(0,-.53,1.64),(-.56,-.49,1.52)],'armor',hint=[0,1,0])
     # The real capped wing/pod sections replace the old invented gun outriggers.

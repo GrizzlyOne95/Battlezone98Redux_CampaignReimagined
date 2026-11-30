@@ -2,10 +2,11 @@
   "schema": 1,
   "sources": {
     "exteriorSha256": "828376d69954f73e4f33472d88ee96e70431948acf016d674e14c3fe128e55da",
+    "stockSkeletonSha256": "6e9d00b6e962666467b5dbbf9c8fbee7a0be0aabde40641dd6b8e8ca5961eb48",
     "skeletonSha256": "6e9d00b6e962666467b5dbbf9c8fbee7a0be0aabde40641dd6b8e8ca5961eb48"
   },
   "outputs": {
-    "Assets/Models/cvturr_cockpit.mesh": "675901456595e989ce708729cc82606337d4280ac751bcd0d48f98093f74941b",
+    "Assets/Models/cvturr_cockpit.mesh": "60fad0a93a704de6878e4988564b2e1e0f11be803f964a45259193eecf5d5f39",
     "Assets/Models/cvturr_cockpit.skeleton": "6e9d00b6e962666467b5dbbf9c8fbee7a0be0aabde40641dd6b8e8ca5961eb48",
     "Materials/CR_cvturr_cockpit.material": "048dd96c3f94786ad33e4206b31faf9d64076955525be3d411dbef16e89e289f"
   },
@@ -3219,7 +3220,9 @@
           ]
         ],
         "triangles": 2958,
-        "rearCaps": []
+        "rearCaps": [],
+        "skin": null,
+        "uvRemapVertices": 0
       },
       {
         "label": "native -1 high/low gun pod",
@@ -6213,23 +6216,28 @@
           ]
         ],
         "triangles": 2958,
-        "rearCaps": []
+        "rearCaps": [],
+        "skin": null,
+        "uvRemapVertices": 0
       }
     ],
-    "nativeVdfSha256": "5fa32426988e341e365c20c60eee80ecc286aae84080d3eadd049dc5a0453e35"
+    "exteriorSkin": [],
+    "mountSkin": null,
+    "jetSkin": null,
+    "nativeVdfSha256": "9bd0963d3794f4006e8821db704ddc582ce121ea5745d1657e1b046b930b3eba"
   },
   "glass": {
-    "openFraction": 0.3587682554058644,
+    "openFraction": 0.3535605117174233,
     "depth": [
-      0.7808632706184422,
-      1.8856296380571842
+      0.7805534319696885,
+      1.8855327370108284
     ],
     "bone": "CAD21BDA",
-    "vertices": 553,
-    "triangles": 972
+    "vertices": 555,
+    "triangles": 976
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 1064,
+    "CRV/CVBomberCockpit": 3224,
     "cvturr01": 4,
     "CRV/cvturrCombatExterior": 5916
   }

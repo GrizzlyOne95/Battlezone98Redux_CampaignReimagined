@@ -6,7 +6,7 @@
     "skeletonSha256": "d38714d9f745c798088644ec7cd380f70882271473c6d5e900727285283c4329"
   },
   "outputs": {
-    "Assets/Models/svfigh_cockpit.mesh": "b7595bb1b885a8aa221fd9b249502bdbb82a1d9a6645eb7580f18ee42dca41d4",
+    "Assets/Models/svfigh_cockpit.mesh": "b52ef8b233ad53050eac30fc7b27c92ed41cb05e0dfa21a007f98952114370b5",
     "Assets/Models/svfigh_cockpit.skeleton": "d38714d9f745c798088644ec7cd380f70882271473c6d5e900727285283c4329",
     "Materials/CR_svfigh_cockpit.material": "aa5732624219d071c0e72a200ca18613d13f69f7b1a9e67be15874ba9b1fad8c"
   },
@@ -6238,17 +6238,17 @@
     "noseClearZ": 1.1259630233049394
   },
   "glass": {
-    "openFraction": 0.4488848635797577,
+    "openFraction": 0.4475263217479905,
     "depth": [
-      0.6483427646930431,
-      1.3286582010624537
+      0.646933073692455,
+      1.3124749314865138
     ],
     "bone": "SFL21bda",
     "vertices": 592,
     "triangles": 1068
   },
   "triangles": {
-    "CRV/CCAMechanicalCockpit": 2452,
+    "CRV/CCAMechanicalCockpit": 5880,
     "svfigh01": 4,
     "CRV/svfighCombatExterior": 5635,
     "CRV/svfighCombatHpmount": 1540,

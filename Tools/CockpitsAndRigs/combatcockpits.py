@@ -5,6 +5,7 @@ from collections import Counter
 import math
 import numpy as np
 import reddevilcockpit as shared
+import cockpitframes as frames
 import tankcockpits as tank
 import scoutcockpits as scout
 import cvhrazcockpit as bomber
@@ -86,7 +87,7 @@ def source_island(points,triangles,eligible,seed):
     return np.array([i in parent and find(i)==root for i in range(len(triangles))])
 
 class Hardware:
-    def __init__(self,origin,R,charts,aspects=None):self.origin=origin;self.R=R;self.charts=charts;self.aspects=aspects or {};self.rows=[];self.ix=[];self.panels=[]
+    def __init__(self,origin,R,charts,aspects=None):self.origin=origin;self.R=R;self.charts=charts;self.aspects=aspects or {};self.rows=[];self.ix=[];self.panels=[];self.queued=[]
     def face(self,points,chart='trim',hint=None,uvs=None):
         p=np.array(points,float);n=np.cross(p[1]-p[0],p[2]-p[0]);n/=np.linalg.norm(n);hint=-p.mean(0) if hint is None else np.array(hint)
         if np.dot(n,hint)<0:p=p[::-1];n=-n;uvs=None if uvs is None else list(reversed(uvs))
@@ -101,6 +102,37 @@ class Hardware:
         rings=[[p+u*x*width+v*y*width for x,y in profile] for p in (a,b)];c=(a+b)/2
         for i in range(8):j=(i+1)%8;p=[rings[0][i],rings[1][i],rings[1][j],rings[0][j]];self.face(p,chart,np.mean(p,0)-c)
         self.face(rings[0],'trim',-axis);self.face(rings[1],'trim',axis)
+    def sweep_charts(self):return self.charts  # chart rectangles frame sweeps use (a subclass may remap some)
+    def rim(self,points,width,fillet=.06):
+        """One continuous filleted closed frame loop; later struts that start near a
+        corner land in a welded collar there (see strut)."""
+        points=[tuple(p) for p in points];n=frames.loop_normal(points)
+        self.loop=dict(points=points,width=width,fillet=fillet,normal=n,collared=set())
+        frames.sweep(self.face,self.sweep_charts(),points,width,width,closed=True,pref=n,fillet=fillet)
+        for args in self.queued:self.strut(*args[0],**args[1])
+        self.queued=[]
+    def ring(self,points,width,chart='frame',fillet=.06):
+        """A closed frame loop that is not the rim (no collars); one continuous sweep."""
+        P=[tuple(p) for p in points];body='armor' if chart=='frame' else chart
+        frames.sweep(self.face,self.sweep_charts(),P,width,width,closed=True,pref=frames.loop_normal(P),fillet=fillet,frame=chart,body=body)
+    def _snap(self,p,toward,reach):
+        """If p is near a rim corner, return that corner's filleted point (collared once) pulled in toward the strut."""
+        L=getattr(self,'loop',None)
+        if L is None:return p
+        d=[np.linalg.norm(np.array(q)-p) for q in L['points']];i=int(np.argmin(d))
+        if d[i]>reach:return p
+        c=frames.corner(L['points'],i,radius=L['fillet'])
+        if i not in L['collared']:
+            L['collared'].add(i);frames.collar(self.face,self.sweep_charts(),c,frames.node_axis(L['points'],i),L['width'],L['width'],L['normal'])
+        return np.array(frames.inset(c,toward,.03))
+    def strut(self,points,width,chart='frame',fillet=0.,reach=.12,snap=(True,True)):
+        """Open frame member (one sweep through all points); ends near a rim corner snap onto it."""
+        if not hasattr(self,'loop') and any(snap):self.queued.append(((points,width),dict(chart=chart,fillet=fillet,reach=reach,snap=snap)));return  # drawn once the rim exists
+        P=[np.array(p,float) for p in points]
+        if snap[0] and hasattr(self,'loop'):P[0]=self._snap(P[0],P[1],reach)
+        if snap[1] and hasattr(self,'loop'):P[-1]=self._snap(P[-1],P[-2],reach)
+        body='armor' if chart=='frame' else chart
+        frames.sweep(self.face,self.sweep_charts(),P,width,width,fillet=fillet,frame=chart,body=body)
     def cassette(self,p,chart='console',depth=.035,section=None):
         p=np.array(p,float);c=p.mean(0);_,_,axes=np.linalg.svd(p-c);n=axes[-1]
         # Project the authored corner profile to one physical mounting plane.
@@ -111,7 +143,7 @@ class Hardware:
         front=c+(p-c)*.94+n*depth;inside=front.mean(0)+(front-front.mean(0))*.92-n*.006
         for i in range(4):
             j=(i+1)%4;self.face([p[i],p[j],front[j],front[i]],'armor',hint=np.mean([p[i],front[j]],axis=0)-c);self.face([front[i],front[j],inside[j],inside[i]],'trim',hint=n)
-            self.beam(front[i],front[j],.009,'frame')
+        frames.sweep(self.face,self.sweep_charts(),list(front),.009,.009,closed=True,pref=n,fillet=.01,frame='frame',body='frame')
         self.face(p,'trim',hint=-n)
         x0,y0,x1,y1=self.charts[chart]
         if section is not None:a,b=section;x0,x1=x0+(x1-x0)*a,x0+(x1-x0)*b
@@ -180,7 +212,7 @@ def geometry(source,skelpath,base,game,root):
         # Two low independent fire-control stations and a dropped selector bank.
         for sign in (-1,1):
             h.cassette([(sign*.13,-.42,1.04),(sign*.73,-.39,.98),(sign*.71,-.67,.61),(sign*.16,-.69,.66)],'switch' if sign>0 else 'service',.04)
-            h.beam((sign*.91,.32,.63),(sign*1.00,.38,-.64),.038)
+            h.strut([(sign*.91,.32,.63),(sign*1.00,.38,-.64)],.038)
         h.cassette([(-.15,-.71,.64),(.15,-.71,.64),(.13,-.88,.15),(-.13,-.88,.15)],'service',.028)
     elif role=='fighter':
         # The real nose (ROR, VDF class 66) rolls about its own z, which is the
@@ -192,7 +224,7 @@ def geometry(source,skelpath,base,game,root):
         h.cassette([(-.55,-.40,1.04),(.55,-.40,1.04),(.49,-.68,.72),(-.49,-.68,.72)],'console',.032)
         for sign in (-1,1):
             h.cassette([(sign*.54,-.48,.72),(sign*.70,-.46,.12),(sign*.65,-.72,-.09),(sign*.47,-.72,.48)],'switch' if sign>0 else 'service',.022)
-            h.beam((sign*.81,.16,.66),(sign*.82,.24,-.54),.030)
+            h.strut([(sign*.81,.16,.66),(sign*.82,.24,-.54)],.030)
             # Worn knee armor and foot trays break up the former uninterrupted
             # black liner. Physical ribs/tread retain dark recesses, not glow.
             h.cassette([(sign*.69,-.76,-.38),(sign*.63,-.76,.71),(sign*.47,-.93,.71),(sign*.52,-.93,-.38)],'armor',.014)
@@ -209,7 +241,7 @@ def geometry(source,skelpath,base,game,root):
         h.cassette([(.24,-.48,1.27),(.66,-.43,1.16),(.63,-.76,.78),(.25,-.76,.91)],'switch',.045)
         for sign in (-1,1):
             h.cassette([(sign*.62,-.52,.87),(sign*.79,-.47,.15),(sign*.76,-.77,-.10),(sign*.54,-.79,.60)],'service' if sign>0 else 'switch',.025)
-            h.beam((sign*.89,.29,.78),(sign*.88,.35,-.60),.038)
+            h.strut([(sign*.89,.29,.78),(sign*.88,.35,-.60)],.038)
     else:
         # Thunderbolt: a tall tapered bomber screen and split side desks keep
         # its angular, open bomb-aiming pit; the scout canopy is not reused.
@@ -217,14 +249,14 @@ def geometry(source,skelpath,base,game,root):
         for sign in (-1,1):
             h.cassette([(sign*.19,-.49,1.35),(sign*.81,-.47,1.18),(sign*.77,-.79,.73),(sign*.17,-.80,.91)],'console',.035,section=(0,.33) if sign>0 else (.70,1.))
             h.cassette([(sign*.77,-.54,.75),(sign*.94,-.49,-.04),(sign*.88,-.88,-.28),(sign*.64,-.91,.52)],'switch' if sign>0 else 'service',.03)
-            h.beam((sign*1.03,.20,.94),(sign*1.06,.31,-.72),.036)
-            h.beam((sign*.48,.75,.58),(sign*.60,.82,-.72),.029)
+            h.strut([(sign*1.03,.20,.94),(sign*1.06,.31,-.72)],.036)
+            h.strut([(sign*.48,.75,.58),(sign*.60,.82,-.72)],.029)
             h.fairing((sign*.85,-.55,1.27),(sign*1.36,-.66,1.87),.30,.18)
         h.cassette([(-.17,-.84,.90),(.17,-.84,.90),(.14,-1.03,.10),(-.14,-1.03,.10)],'service',.025)
-    for i in range(len(rim)):h.beam(rim[i],rim[(i+1)%len(rim)],.031 if role!='lighttank' else .041)
+    h.rim(rim,.031 if role!='lighttank' else .041)
     for sign in (-1,1):
-        h.beam((sign*width,lip,front),(sign*width*1.08,lip,cfg['back']),.043)
-        h.beam((sign*width*.63,roof,front*.30),(sign*width*1.08,roof,cfg['back']),.031)
+        h.strut([(sign*width,lip,front),(sign*width*1.08,lip,cfg['back'])],.043)
+        h.strut([(sign*width*.63,roof,front*.30),(sign*width*1.08,roof,cfg['back'])],.031)
     topology=h.enclosure(cfg)
     # Closed bridge behind the selected exterior cut. No sky crack behind nose.
     # The fighter's is only a short sill: its nose rolls just ahead of it.
