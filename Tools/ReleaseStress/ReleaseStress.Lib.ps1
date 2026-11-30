@@ -167,20 +167,22 @@ function Read-LogFrom([string]$Path, [long]$Offset) {
 # ------------------------------------------------------ content preconditions --
 function Get-CampaignList([string]$BzLoggerText) {
     # The shell's Custom Campaign list, rebuilt from the game's own data: every INI this launch logged as
-    # "MOD FOUND <ini> at <dir>" whose mapType is campaign, sorted ordinally by missionName. Checked
-    # against the on-screen list on 2026-11-22 (9 entries; ordinal: 'BZ64...' sorts before 'Battlezone...').
-    $names = New-Object System.Collections.Generic.List[string]
-    $inis = New-Object System.Collections.Generic.List[string]
+    # "MOD FOUND <ini> at <dir>" whose mapType is campaign, one row per missionName, sorted ordinally.
+    # Checked against the on-screen list on 2026-11-22 (9 entries; ordinal: 'BZ64...' sorts before
+    # 'Battlezone...') and 2026-11-29 (13 rows from 21 INIs: the game shows a name once even when stray
+    # addon backup folders hold copies of its INI). Inis lists every INI behind the row, first seen first.
+    $byName = [ordered]@{}
     foreach ($m in [regex]::Matches($BzLoggerText, '(?m)MOD FOUND (\S+\.ini) at (.+?)\s*$')) {
         $ini = Join-Path $m.Groups[2].Value $m.Groups[1].Value
         try { $t = [IO.File]::ReadAllText($ini, $script:Latin1) } catch { continue }
         if ($t -notmatch '(?im)^\s*mapType\s*=\s*"?campaign"?\s*$') { continue }
         $n = if ($t -match '(?im)^\s*missionName\s*=\s*"?([^"\r\n]*)') { $Matches[1].Trim() } else { '' }
-        $names.Add($n); $inis.Add($ini)
+        if (-not $byName.Contains($n)) { $byName[$n] = New-Object System.Collections.Generic.List[string] }
+        if (-not $byName[$n].Contains($ini)) { $byName[$n].Add($ini) }
     }
-    $k = $names.ToArray(); $v = $inis.ToArray()
-    [Array]::Sort($k, $v, [StringComparer]::Ordinal)
-    for ($i = 0; $i -lt $k.Count; $i++) { [pscustomobject]@{ Name = $k[$i]; Ini = $v[$i] } }
+    $k = @($byName.Keys)
+    [Array]::Sort($k, [StringComparer]::Ordinal)
+    foreach ($n in $k) { [pscustomobject]@{ Name = $n; Ini = $byName[$n][0]; Inis = $byName[$n].ToArray() } }
 }
 
 function Test-MissionSource([string]$LoadText, [string]$SessionText, [string]$Expect, [string]$ModDir, [string]$ExpectBzn = '') {

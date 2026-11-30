@@ -478,18 +478,20 @@ function Invoke-PlanStep($S) {
         'clickxy' { Send-Click ([int]$S.X) ([int]$S.Y); Sleep-Ticking $(if ($S.SettleS) { [double]$S.SettleS } else { 1.0 }); Add-Step $name 'clickxy' "$($S.X),$($S.Y)" 0 0 0 PASS ''; return $true }
         'pickcampaign' {
             # Row of $S.Campaign in the Custom Campaign list, from this launch's own campaign INIs (never a
-            # fixed row: installed addons shift the list). Unlisted, duplicated or off-page = FIXTURE.
+            # fixed row: installed addons shift the list). Unlisted, off-page, or one name backed by INIs
+            # that differ (which one the game opens is unknown) = FIXTURE. Identical copies are one row.
             $rows = @(Get-CampaignList (Read-LogFrom (Get-BzLoggerPath) 0).Text)
             $idx = @(for ($i = 0; $i -lt $rows.Count; $i++) { if ($rows[$i].Name -ceq $S.Campaign) { $i } })
             $maxRows = if ($S.MaxRows) { [int]$S.MaxRows } else { 20 }
+            $variants = if ($idx.Count -eq 1) { @($rows[$idx[0]].Inis | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash } | Select-Object -Unique).Count } else { 0 }
             $why = if ($idx.Count -eq 0) { "'$($S.Campaign)' is not in this launch's campaign list ($($rows.Count) entries)" }
-                   elseif ($idx.Count -gt 1) { "'$($S.Campaign)' is listed $($idx.Count) times: $(($idx | ForEach-Object { $rows[$_].Ini }) -join ', ')" }
+                   elseif ($variants -gt 1) { "'$($S.Campaign)' comes from $variants different INIs: $($rows[$idx[0]].Inis -join ', ')" }
                    elseif ($idx[0] -ge $maxRows) { "'$($S.Campaign)' is row $($idx[0] + 1), past the $maxRows visible rows (list paging not supported)" }
             if ($why) { Add-Fixture $name 'pickcampaign' $why; return $false }
             $x = if ($S.X) { [int]$S.X } else { 427 }
             $y = $(if ($S.Y0) { [int]$S.Y0 } else { 179 }) + $(if ($S.RowH) { [int]$S.RowH } else { 12 }) * $idx[0]
             Send-Click $x $y; Sleep-Ticking $(if ($S.SettleS) { [double]$S.SettleS } else { 1.0 })
-            Add-Step $name 'pickcampaign' $S.Campaign 0 0 0 PASS ("row {0} of {1} at {2},{3}: {4}" -f ($idx[0] + 1), $rows.Count, $x, $y, $rows[$idx[0]].Ini)
+            Add-Step $name 'pickcampaign' $S.Campaign 0 0 0 PASS ("row {0} of {1} at {2},{3}: {4}" -f ($idx[0] + 1), $rows.Count, $x, $y, ($rows[$idx[0]].Inis -join ' = '))
             return $true
         }
         'text'    { Send-Text $S.Text; Sleep-Ticking 0.5; Add-Step $name 'text' $S.Text 0 0 0 PASS ''; return $true }
