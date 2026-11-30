@@ -48,8 +48,8 @@ class CombatPresentationTests(unittest.TestCase):
                             ('avturr','1','aDE11blc'),('bvtump','2','bDE11blf'),('cbtowe','1','cgt11tx1')]:
             self.assertEqual(self.docs[name]['craftclass']['recoilname'+n],node)
         self.assertEqual(self.docs['avhraz']['craftclass']['recoilkick2'],'1.0')
-        self.assertEqual(self.docs['avturr']['craftclass']['recoilkick1'],'0.25')
-        self.assertEqual(self.docs['sbtowea']['craftclass']['recoilkick1'],'0.25')
+        self.assertEqual(self.docs['avturr']['craftclass']['recoilkick1'],'0.6')
+        self.assertEqual(self.docs['sbtowea']['craftclass']['recoilkick1'],'0.5')
         self.assertNotIn('recoilkick',self.docs['gtminig']['weaponclass'])
         # svtank's coax chaingun shares the cannon barrel: only cannon-type weapons kick it.
         for name in ('svtank','svtanka'):

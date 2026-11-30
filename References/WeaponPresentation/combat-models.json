@@ -549,25 +549,29 @@
           "node": "aDE11blc",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC2": {
           "node": "aDE11blf",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC3": {
           "node": "aDE11bld",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC4": {
           "node": "aDE11ble",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         }
       }
     },
@@ -1093,25 +1097,29 @@
           "node": "bDE11blc",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC2": {
           "node": "bDE11blf",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC3": {
           "node": "bDE11bld",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         },
         "GC4": {
           "node": "bDE11ble",
           "distance": 0.08,
           "return": 0.8,
-          "kick_without_weapon": 0.25
+          "kick_without_weapon": 0.25,
+          "minigun_kick": 0.6
         }
       }
     },
@@ -2209,13 +2217,15 @@
           "node": "sgn11bgb",
           "distance": 0.1,
           "return": 2.5,
-          "kick_without_weapon": 1.0
+          "kick_without_weapon": 1.0,
+          "minigun_kick": 0.5
         },
         "GC2": {
           "node": "sgn11bga",
           "distance": 0.1,
           "return": 2.5,
-          "kick_without_weapon": 1.0
+          "kick_without_weapon": 1.0,
+          "minigun_kick": 0.5
         }
       }
     },

@@ -93,6 +93,7 @@ def selected_bindings(unit, docs, policy, choices):
         binding = policy['models'][unit['model']]['bindings'].get(slot['hardpoint'].upper())
         if binding:
             selected[n] = dict(binding)
+            # minigun_kick: craft kick for machinegun slots (default .25); turret tubes need more to read.
             # machinegun_kick false: a chaingun on a cannon barrel keeps its own (zero) kick,
             # so only cannon-type weapons fired from that slot move the barrel.
             mg_kick = binding.get('machinegun_kick', True)
@@ -102,7 +103,7 @@ def selected_bindings(unit, docs, policy, choices):
                 selected[n]['presentation_only'] = True
             selected[n]['kick'] = (None if float(weapon.get('recoilkick', 0)) > 0 else
                                    None if builder.is_machinegun(weapon) and not mg_kick else
-                                   .25 if builder.is_machinegun(weapon) else binding['kick_without_weapon'])
+                                   binding.get('minigun_kick', .25) if builder.is_machinegun(weapon) else binding['kick_without_weapon'])
     return selected
 
 

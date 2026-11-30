@@ -858,7 +858,7 @@
           "hardpoint": "GC1",
           "recoil_node": "aDE11blc",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             -0.04,
@@ -874,7 +874,7 @@
           "hardpoint": "GC2",
           "recoil_node": "aDE11blf",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             -0.04,
@@ -890,7 +890,7 @@
           "hardpoint": "GC3",
           "recoil_node": "aDE11bld",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             0.04,
@@ -906,7 +906,7 @@
           "hardpoint": "GC4",
           "recoil_node": "aDE11ble",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             0.04,
@@ -929,7 +929,7 @@
           "hardpoint": "GC1",
           "recoil_node": "aDE11blc",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             -0.04,
@@ -945,7 +945,7 @@
           "hardpoint": "GC2",
           "recoil_node": "aDE11blf",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             -0.04,
@@ -961,7 +961,7 @@
           "hardpoint": "GC3",
           "recoil_node": "aDE11bld",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             0.04,
@@ -977,7 +977,7 @@
           "hardpoint": "GC4",
           "recoil_node": "aDE11ble",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             0.04,
@@ -1000,7 +1000,7 @@
           "hardpoint": "GC1",
           "recoil_node": "aDE11blc",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             -0.04,
@@ -1016,7 +1016,7 @@
           "hardpoint": "GC2",
           "recoil_node": "aDE11blf",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             -0.04,
@@ -1032,7 +1032,7 @@
           "hardpoint": "GC3",
           "recoil_node": "aDE11bld",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             0.04,
@@ -1048,7 +1048,7 @@
           "hardpoint": "GC4",
           "recoil_node": "aDE11ble",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             0.04,
@@ -2004,7 +2004,7 @@
           "hardpoint": "GC1",
           "recoil_node": "bDE11blc",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             -0.04,
@@ -2020,7 +2020,7 @@
           "hardpoint": "GC2",
           "recoil_node": "bDE11blf",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             -0.04,
@@ -2036,7 +2036,7 @@
           "hardpoint": "GC3",
           "recoil_node": "bDE11bld",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             0.04,
@@ -2052,7 +2052,7 @@
           "hardpoint": "GC4",
           "recoil_node": "bDE11ble",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             0.04,
@@ -2075,7 +2075,7 @@
           "hardpoint": "GC1",
           "recoil_node": "bDE11blc",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             -0.04,
@@ -2091,7 +2091,7 @@
           "hardpoint": "GC2",
           "recoil_node": "bDE11blf",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             -0.04,
@@ -2107,7 +2107,7 @@
           "hardpoint": "GC3",
           "recoil_node": "bDE11bld",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             -0.04,
             0.04,
@@ -2123,7 +2123,7 @@
           "hardpoint": "GC4",
           "recoil_node": "bDE11ble",
           "recoil_distance": 0.08,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.6,
           "flash_offset": [
             0.04,
             0.04,
@@ -4109,7 +4109,7 @@
           "hardpoint": "GC1",
           "recoil_node": "sgn11bgb",
           "recoil_distance": 0.1,
-          "recoil_effective_kick": 0.25,
+          "recoil_effective_kick": 0.5,
           "flash_offset": [
             -0.02,
             0.47,
