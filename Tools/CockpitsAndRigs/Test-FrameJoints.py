@@ -238,7 +238,11 @@ def main():
     if a.mesh:
         targets = [(Path(m).stem, Path(m)) for m in a.mesh]
     else:
-        targets = [(u, mesh_path(u)) for u in UNITS if mesh_path(u)]
+        missing = [u for u in UNITS if not mesh_path(u)]
+        if missing:
+            print('missing cockpit meshes: ' + ' '.join(missing))
+            return 1
+        targets = [(u, mesh_path(u)) for u in UNITS]
     bad = 0
     for name, path in targets:
         found, caps = poking_caps(load(path))
