@@ -29,7 +29,8 @@ small use `cr_casing_bullet.mesh` (rimless bottleneck; after the .50 BMG).
 Cannon casings (AT/SP-Stabbers, howitzers, mortar) now use
 `cr_casing_shell.mesh` with a fitted `casingLength` (profiles.json
 `casing_length`, meters): its mouth inner radius is 0.19 x length, so each
-length is the fired shell's radius / 0.19 (crordats 0.45, crordsps 0.55,
+length is the fired shell's radius / 0.19, slimmed where the barrel is
+narrow (crordats 0.35, crordsps 0.55,
 crordhow 0.57, crordmrt 0.74). Its body radius is 0.21 x length, the shim's
 rest-height ratio, so it lies flush. `casingLength` needs OpenShim with the
 `casingLength` key; older shims ignore it and use the `casingType` size.
