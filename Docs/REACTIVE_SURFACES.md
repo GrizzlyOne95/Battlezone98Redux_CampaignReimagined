@@ -16,7 +16,7 @@ config file) calls `SetEnabled`. Turning it off runs `Shutdown`: owned clones
 are released, shared wetness reset, native hooks disabled and Update/Register
 become no-ops. Turning it on rebuilds visuals so live objects re-register.
 
-Options > Interface > Dynamic Dust (default Off, `DynamicDust=`) calls `SetDynamicDustEnabled`: on dust worlds (Mars) still units near the player gain a per-object `surfaceDustCoat` over about 60 s and lose it within about 3 s of moving.
+Options > Interface > Dynamic Dust (default On, `DynamicDust=`) calls `SetDynamicDustEnabled`: on dust worlds (Mars) still units near the player gain a per-object `surfaceDustCoat` over about 60 s and lose it within about 3 s of moving.
 
 `exu.BulletHit`/`BulletInit` have no shared CR dispatcher, so each Update checks
 that the global is still our latest wrapper and, if another script replaced it,
