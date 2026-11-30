@@ -8,6 +8,8 @@ local E, objects, aliases = {}, {}, {}
 local now = 0
 objects[1] = { material = "avrecy00", class = "recycler", deployed = false }
 objects[2] = { material = "avcnst00", class = "constructionrig", deployed = false }
+-- A pilot craft keeps its cached mode: the drift check must skip it, not crash.
+objects[3] = { material = "avfigh00", class = "wingman", deployed = false }
 
 package.loaded.exu = E
 package.loaded.bzfile = {}
@@ -18,8 +20,11 @@ function GetTime() return now end
 function IsValid(h) return objects[h] ~= nil end
 function GetPlayerHandle() return nil end
 function IsCraft(h) return objects[h] ~= nil end
-function IsBuilding() return false end
-function CanBuild(h) return objects[h].class ~= "recycler" or objects[h].deployed end
+function IsBuilding(h) return objects[h].building == true end
+function CanBuild(h)
+    local o = objects[h]
+    return o.class == "constructionrig" or (o.class == "recycler" and o.deployed)
+end
 function IsDeployed(h) return objects[h].deployed end
 function GetClassLabel(h) return objects[h].class end
 function GetHealth() return 1 end
@@ -65,7 +70,7 @@ local function isLit(name) return name == "avrecy00" or string.find(name, "_occu
 for _, pilotVisuals in ipairs({ true, false }) do
     RE.SetPilotVisualsEnabled(pilotVisuals)
     objects[1].deployed = false
-    RE.OnObjectCreated(1); RE.OnObjectCreated(2)
+    RE.OnObjectCreated(1); RE.OnObjectCreated(2); RE.OnObjectCreated(3)
     step(20)
     local packed = objects[1].material
     assert(isEmpty(packed), "packed recycler is dark, got " .. tostring(packed))
@@ -83,6 +88,18 @@ end
 skinned = true; step(5); applies = 0; step(40)
 assert(applies == 0, "skinned readback does not re-apply, got " .. applies)
 skinned = false
+
+-- Something that re-binds the old material every tick gets at most one
+-- re-apply a second, not one per tick.
+objects[1].deployed = true; step(20); applies = 0
+for _ = 1, 40 do objects[1].material = "avrecy00"; step(1) end
+assert(applies >= 1 and applies <= 3, "drift re-applies are rate limited, got " .. applies)
+objects[1].deployed = false; step(30)
+
+-- The engine can report a deployed recycler as a building.
+objects[1].building = true; step(20)
+assert(isLit(objects[1].material), "building recycler is lit, got " .. tostring(objects[1].material))
+objects[1].building = false
 
 assert(objects[2].material == "avcnst00", "constructor material is untouched, got " .. objects[2].material)
 

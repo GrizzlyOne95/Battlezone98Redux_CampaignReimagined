@@ -732,12 +732,20 @@ local function ApplyStateVisuals(state)
         local first = state.supportsDeploy and state.materials[1]
         local expected = first and (occupied and first.occupied or first.empty or first.occupied)
         -- GPU skinning reads back as "OpenShim/GpuSkin/.../<name>".
-        local current = ReadbackMaterialName(state.handle, first.index)
-        if not expected or (type(current) == "string"
-            and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected)) then
+        if not expected then
             return
         end
-        DebugVisualLog("apply-drift " .. DescribeHandle(state.handle) .. " expected=" .. tostring(expected))
+        local current = ReadbackMaterialName(state.handle, first.index)
+        if type(current) == "string"
+            and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected) then
+            return
+        end
+        -- Something else keeps re-binding: re-apply at most once a second.
+        if state.nextDriftAt and now < state.nextDriftAt then
+            return
+        end
+        state.nextDriftAt = now + 1.0
+        DebugVisualLog("apply-drift " .. DescribeHandle(state.handle) .. " expected=" .. tostring(expected) .. " current=" .. tostring(current))
     end
 
     DebugVisualLog("apply-begin " .. DescribeHandle(state.handle) .. string.format(" supportsPilot=%s occupied=%s alive=%s aliveAndPilot=%s previous=%s desired=%s materials=%d", tostring(state.supportsPilot), tostring(occupied), tostring(alive), tostring(aliveAndPilot), tostring(state.visualMode), tostring(desiredMode), #(state.materials or {})))
