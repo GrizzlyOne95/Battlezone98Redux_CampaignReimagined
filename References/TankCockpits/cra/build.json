@@ -5,9 +5,12 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "bb843a18a632b2279aaff33826a18944a4160f3f7effd2b046532b31fcac16af",
+    "Assets/Models/cvtnk_cockpit.mesh": "49023094f7eb17c0cd1c4a5b71094dd821be666b1ed74ba5a73d7c4583d45d5c",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
-    "Materials/CR_cvtnk_cockpit.material": "85664662bb76127cc8c1d5dce412b75d73c43c52a1707877ff7a6a91fb5f1b82"
+    "Assets/Textures/crvctkp_d.dds": "d0024d0cb9ee3fa0e0034f928575485c682d6ee3298e2588bd1cc995dc42a93c",
+    "Assets/Textures/crvctkp_e.dds": "77a21ec4568be33e633d8f5543919efe93f151c1b764ae94362b39ec7d1b79b0",
+    "Assets/Textures/crvctkp_N.dds": "f69788b2d47ac45563fcdf0d61cffae362380ac5f8d59b94bfe4ecea92837213",
+    "Materials/CR_cvtnk_cockpit.material": "bc00e7ec2f26b0c3164da885c29e25eda46cccabbd26d2bf5d7987aa2ea855e7"
   },
   "alignment": {
     "faction": "cra",
@@ -51,6 +54,32 @@
             0.356
           ],
           [
+            -0.22352,
+            -0.22528,
+            0.27199999999999996
+          ],
+          [
+            -0.08628,
+            -0.29508,
+            0.28492
+          ]
+        ],
+        "chart": "pod",
+        "depth": 0.006
+      },
+      {
+        "points": [
+          [
+            -0.08779999999999999,
+            -0.29979999999999996,
+            0.2792
+          ],
+          [
+            -0.2272,
+            -0.2288,
+            0.266
+          ],
+          [
             -0.264,
             -0.264,
             0.206
@@ -61,7 +90,7 @@
             0.222
           ]
         ],
-        "chart": "switch",
+        "chart": "service",
         "depth": 0.006
       },
       {
@@ -77,6 +106,32 @@
             0.356
           ],
           [
+            0.22352,
+            -0.22528,
+            0.27199999999999996
+          ],
+          [
+            0.08628,
+            -0.29508,
+            0.28492
+          ]
+        ],
+        "chart": "pod",
+        "depth": 0.006
+      },
+      {
+        "points": [
+          [
+            0.08779999999999999,
+            -0.29979999999999996,
+            0.2792
+          ],
+          [
+            0.2272,
+            -0.2288,
+            0.266
+          ],
+          [
             0.264,
             -0.264,
             0.206
@@ -87,7 +142,7 @@
             0.222
           ]
         ],
-        "chart": "service",
+        "chart": "switch",
         "depth": 0.006
       }
     ],
@@ -146,9 +201,10 @@
   },
   "triangles": {
     "cvtnk01": 105,
-    "CRV/CVBomberCockpit": 984,
+    "CRV/CVBomberCockpit": 100,
     "CRV/cvtnkTankGuns": 589,
-    "CRV/cvtnkTankHull": 10
+    "CRV/cvtnkTankHull": 10,
+    "CRV/cvtnkTankPanels": 1800
   },
-  "atlasPolicy": "Reuse original and accepted faction atlases; no duplicate DDS"
+  "atlasPolicy": "Generated per-unit panel atlas crvctkp; exterior atlas reused for hull and guns"
 }

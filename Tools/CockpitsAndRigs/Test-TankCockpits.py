@@ -31,7 +31,7 @@ for faction,cfg in cp.CONFIG.items():
     if faction=='cca': # only off-centre eye; mirroring is invisible at x=0
       cabin=next(cp.shared.values(sub.vertex_data,cp.shared.om.VES.POSITION) for sub in mesh.submesh_list if sub.material_name==cfg['material'])
       check(abs(cabin[:,0].mean()-origin[0])<.05,'deck hatch centred on the raw-X eye, not mirrored')
-    check(len(mesh.submesh_list)==(4 if faction=='cca' else 5),'bounded material batch count')
+    check(len(mesh.submesh_list)==(5 if faction=='cca' else 6 if faction=='cra' else 5),'bounded material batch count (cca/cra carry a kit panel submesh)')
     opaque=[];ranges={};cursor=0
     for sub in mesh.submesh_list:
         vd=sub.vertex_data;p=cp.shared.values(vd,cp.shared.om.VES.POSITION);n=cp.shared.values(vd,cp.shared.om.VES.NORMAL);uv=cp.shared.values(vd,cp.shared.om.VES.TEXTURE_COORDINATES);t=cp.shared.values(vd,cp.shared.om.VES.TANGENT)
@@ -108,7 +108,8 @@ for faction,cfg in cp.CONFIG.items():
         for pitch in range(-28,-19):
             dist,hit=cast(np.arange(-20,21),pitch);hullhits+=int(((hit>=hlo)&(hit<hhi)&np.isfinite(dist)).sum())
         check(hullhits>280,'real deck nose visible ahead of the hatch')
-        check(all(clo<=h<chi for h in cast(np.array([-8,-3,3,8]),-40)[1]),'hatch console fills the down-look')
+        plo,phi=ranges[cp.CONFIG['cca']['kit']['material']]
+        check(all(clo<=h<chi or plo<=h<phi for h in cast(np.array([-8,-3,3,8]),-40)[1]),'hatch console (shell or its kit cassettes) fills the down-look')
         above=[(pitch,int(y)) for pitch in range(-24,1,3) for y,h in zip(np.arange(-30,31,5),cast(np.arange(-30,31,5),pitch)[1]) if clo<=h<chi]
         check(not above,'hatch coaming stays below the forward sightline (no cabin geometry above -24 deg within 30 deg of ahead; the lip grazes -26 at the sides)')
     gunhits=0;lo,hi=ranges[gunsub.material_name]

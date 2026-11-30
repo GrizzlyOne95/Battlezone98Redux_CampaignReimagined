@@ -16,3 +16,11 @@ material CRV/svtankTankHull : CR_BZBaseCockpit
     set_texture_alias SpecularMap crcca_svhood_s.dds
     set_texture_alias EmissiveMap crcca_svhood_e.dds
 }
+
+material CRV/svtankTankPanels : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap crvstkp_d.dds
+    set_texture_alias NormalMap crvstkp_N.dds
+    set_texture_alias SpecularMap crvcca_patch_s.dds
+    set_texture_alias EmissiveMap crvstkp_e.dds
+}
