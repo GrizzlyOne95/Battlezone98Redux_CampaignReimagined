@@ -12,8 +12,9 @@
 #   clickxy   X,Y in the 1280x720 client area. Only for list boxes the harness cannot address, and never
 #             to pick content: rows shift whenever an addon is installed.
 #   pickcampaign  Campaign = exact missionName in the Custom Campaign list. The row comes from this launch's
-#             own campaign INIs (BZLogger "MOD FOUND" lines, ordinal sort), clicked at X (427), Y0 (179) +
-#             RowH (12) * row. Missing, duplicated or past MaxRows (20) = FIXTURE.
+#             own campaign INIs (BZLogger "MOD FOUND" lines, one row per missionName as the game shows it,
+#             ordinal sort), clicked at X (427), Y0 (179) + RowH (12) * row. Missing, past MaxRows (20),
+#             or a name backed by INIs that differ = FIXTURE (identical copies count as one row).
 #   text      Text = characters typed into the focused field.   key  VK = virtual key code.
 #   wait      Seconds.   snapshot  Label.
 #   mission   T = launch button (default Launch), PlayS = seconds of play (default MissionPlaySeconds),
