@@ -7,6 +7,8 @@ local odfs = {
     avtank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"', cockpitFlashOffset1 = '"-0.6 -0.2 1.0"' } },
     plaintank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"' } },
     badtank = { CraftClass = { flashOffset1 = '"21 0 0"' } },
+    sidepod = { CraftClass = { flashOffset1 = '"0.06 -0.01 0.03"' } },
+    rocketpod = { CraftClass = { flashOffset1 = '"0 -0.23 0.24"' } },
     gatstab = { WeaponClass = { flashOffset = '"0 0 1"', ordName = "rocket" } },
     gspstab = { WeaponClass = { ordName = "rocket3" } },
     gpea = { WeaponClass = { ordName = "pea" } },
@@ -99,12 +101,11 @@ shot(0); ticks(S, 6)
 local a = anchor()
 assert(a, "heat anchor written")
 near(a[1], 102.41, "forward offset"); near(a[2], 1.1, "up offset"); near(a[3], -0.2, "right offset"); near(a[4], 0.6, "radius")
--- The heated stretch ends BarrelLength (0.8) back from the flash point toward
--- the mount (100,1,0): flash (102.41,1.1,-0.2), barrel length 2.4229.
+-- The heated stretch ends BarrelLength (0.8) straight back along the hull's
+-- forward axis (world +X) from the flash point (102.41,1.1,-0.2).
 local b = anchor("surfaceBarrel0")
 assert(b, "barrel end written")
-local k = 0.8 / math.sqrt(2.41^2 + 0.1^2 + 0.2^2)
-near(b[1], 102.41 - 2.41*k, "barrel end x"); near(b[2], 1.1 - 0.1*k, "barrel end y"); near(b[3], -0.2 + 0.2*k, "barrel end z"); near(b[4], 0.35, "barrel radius")
+near(b[1], 102.41 - 0.8, "barrel end x"); near(b[2], 1.1, "barrel end y"); near(b[3], -0.2, "barrel end z"); near(b[4], 0.35, "barrel radius")
 
 -- 2. The anchor rides the hull: rotate and move the craft, the barrel tip follows.
 hull = { right = {1,0,0}, up = {0,1,0}, front = {0,0,1}, posit = {0,0,50} }
@@ -138,6 +139,20 @@ shot(0); ticks(S, 4)
 a = anchor()
 near(a[1], 100, "mount x"); near(a[2], 1, "mount y"); near(a[3], 0, "mount z")
 near(anchor("surfaceBarrel0")[4], 0, "no flash offset keeps the round tip mask")
+
+-- 6b. A mostly sideways offset (svfigh pod: 6 cm right, 3 cm forward) keeps
+-- the round tip mask; a capsule along it would light half of each pod.
+craftOdf, weaponOdf = "sidepod", "gatstab"
+S = load()
+shot(0); ticks(S, 4)
+near(anchor("surfaceBarrel0")[4], 0, "sideways flash offset keeps the round tip mask")
+
+-- 6c. A down-forward rocket pod keeps a barrel along the hull's forward axis.
+craftOdf = "rocketpod"
+S = load()
+shot(0); ticks(S, 4)
+near(anchor("surfaceBarrel0")[4], 0.35, "rocket pod keeps its barrel")
+craftOdf, weaponOdf = "plain", "plainwep"
 
 -- 7. Without the ODF API the controller still heats the native mount.
 local open = OpenODF; OpenODF = nil
