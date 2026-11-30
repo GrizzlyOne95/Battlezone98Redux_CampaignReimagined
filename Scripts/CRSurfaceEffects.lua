@@ -724,12 +724,13 @@ local function updateRecord(r, dt)
             local localPoint = world and call(exu.EntityLocalPoint,target(r),world)
             if localPoint and #anchors < 2 then
                 anchors[#anchors+1] = radiusMark(localPoint,S.HeatRadius); peak = math.max(peak,heat.display)
-                -- A barrel needs a real mount-to-flash length along the gun;
-                -- else the round tip mask. A mostly sideways offset (svfigh
-                -- pods: 7 cm right, 3 cm forward) would aim the capsule across
-                -- the pod and light only its outer half.
-                local forward = o and o.z > 0.05 and o.z*o.z > 4*(o.x*o.x + o.y*o.y)
-                local base = forward and mount ~= world and call(exu.EntityLocalPoint,target(r),mount)
+                -- The barrel runs straight back along the hull's forward axis
+                -- for the offset's forward part only; else the round tip mask.
+                -- Aiming it at the mount would send it across a sideways pod
+                -- (svfigh: 7 cm right, 3 cm forward) and light half the muzzle.
+                local back = o and o.z > 0.05 and front and mount ~= world
+                    and vector(world.x - front.x*o.z, world.y - front.y*o.z, world.z - front.z*o.z)
+                local base = back and call(exu.EntityLocalPoint,target(r),back)
                 local dx,dy,dz = base and base.x-localPoint.x, base and base.y-localPoint.y, base and base.z-localPoint.z
                 local length = base and math.sqrt(dx*dx+dy*dy+dz*dz) or 0
                 if length > 0.05 then
