@@ -234,7 +234,7 @@ def geometry(source,skelpath,faction,game,root):
     # The stock CRA first-person barrel sits behind CYE11POV. Bring that same
     # complete part forward as one rigid piece: just its distal underside peeks
     # below the roof, without touching the aiming corridor or replacing the rig.
-    gunoffset=np.array([0.,.02,4.30]) if faction=='cra' else np.zeros(3)
+    gunoffset=np.array([0.,-.48,4.30]) if faction=='cra' else np.zeros(3)
     gunpart[:,:3]+=(R@gunoffset).astype('<f4')
     parts['CRV/'+cfg['base']+'TankGuns']=(gunpart,gunix)
     # Original-painted front glacis, not the whole exterior. Keep triangle

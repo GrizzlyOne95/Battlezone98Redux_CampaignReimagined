@@ -5,7 +5,7 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "1b23217b798f67d6faef0edd6dfec508a644fb7ace7dad1cc7f21327f3565c29",
+    "Assets/Models/cvtnk_cockpit.mesh": "bb843a18a632b2279aaff33826a18944a4160f3f7effd2b046532b31fcac16af",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
     "Materials/CR_cvtnk_cockpit.material": "85664662bb76127cc8c1d5dce412b75d73c43c52a1707877ff7a6a91fb5f1b82"
   },
@@ -99,7 +99,7 @@
     ],
     "gunOffset": [
       0.0,
-      0.02,
+      -0.48,
       4.3
     ],
     "apronSourceIndices": [
@@ -135,14 +135,14 @@
     "gunWeightSha256": "98bed8b46925a294afbab333f6116a64a1516b3adaf6db14f4f8246a8784d7bd"
   },
   "glass": {
-    "openFraction": 0.40450583040869464,
+    "openFraction": 0.4046190422280086,
     "depth": [
-      0.3152095923923986,
-      1.76820287162503
+      0.3152368173648592,
+      1.6190800507040604
     ],
     "bone": "CYE21BDA",
     "vertices": 576,
-    "triangles": 1006
+    "triangles": 1010
   },
   "triangles": {
     "cvtnk01": 105,
