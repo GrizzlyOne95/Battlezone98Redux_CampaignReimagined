@@ -2,7 +2,7 @@
 
 Weapon-rig update, 2026-11-04. Generated from CR source, reviewed model policy and fitted flash data. See [the model-edit report](WEAPON_RIGS.md) for the requested 27-model pass and exported previews.
 
-**136 armed ODFs / 53 models / 305 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 224 slots; ballistic casing selections: 146 slots.
+**136 armed ODFs / 53 models / 305 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
 
 Scope: CR vehicle/building definitions, including mission variants and utility carriers. People retain per-weapon effects; armories supply weapons. This source-only count excludes stock-only aliases from the earlier 139-definition/52-model audit.
 
@@ -113,16 +113,16 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avltnk` | 2: `ghornet` | `animation:cr_fire_2` | 0.04 -0.06 0.38 | none | native firing producer pending |
 | `avltnk` | 3: `gflare` | `` | pending / omitted | none | native firing producer pending; countermeasure deployment |
 | `avmine` | 1: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `avpsav` | 1: `gbolt` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry |
+| `avpsav` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
 | `avpsav` | 2: `gwasp` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `avrckt` | 1: `gshadow` | `animation:cr_fire_1` | 0.00 -0.23 0.24 | none | native firing producer pending |
 | `avrckt` | 2: `ghornet` | `animation:cr_fire_2` | 0.00 -0.23 0.24 | none | native firing producer pending |
 | `avrckt` | 4: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `avrsav` | 1: `gbolt` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry |
+| `avrsav` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
 | `avrsav` | 2: `gwasp` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `avsav` | 1: `gbolt` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry |
+| `avsav` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
 | `avsav` | 2: `gwasp` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `avsav14` | 1: `gbolt` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry |
+| `avsav14` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
 | `avtamp` | 1: `gatstab` | `AGR11BGA` | 0.04 0.00 0.00 | medium | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `avtamp` | 2: `gmaggun` | `` | -0.04 0.00 0.00 | none | native firing producer pending |
 | `avtamp` | 3: `gredfld` | `` | pending / omitted | none | native firing producer pending; radar device |
@@ -156,10 +156,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bv0002` | 2: `grktbomb` | `bhr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `bv0002` | 3: `grktbomb` | `bhr11bgb` | -0.01 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `bvartl` | 1: `ghartill` | `bar11bgd` | 0.04 -0.07 0.71 | large | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
-| `bvfigh` | 1: `gminigun` | `animation:cr_fire_1` | -0.02 -0.24 -1.41 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvfigh` | 1: `gminigun` | `animation:cr_fire_1` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvfigh` | 3: `gshadow` | `` | 0.00 0.00 0.00 | none | native firing producer pending |
-| `bvfigha` | 1: `gminigun` | `animation:cr_fire_1` | -0.02 -0.24 -1.41 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `bvfigha` | 2: `gminigun` | `animation:cr_fire_2` | 0.03 -0.25 -1.41 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvfigha` | 1: `gminigun` | `animation:cr_fire_1` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvfigha` | 2: `gminigun` | `animation:cr_fire_2` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvhraz` | 1: `gtaggun` | `` | pending / omitted | none | native firing producer pending; visible tip is -2.03 m from the hardpoint (under -0.1 m) |
 | `bvhraz` | 2: `gsandbag` | `` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `bvhraz` | 3: `gcomet` | `bhr11bga` | 0.03 -0.01 1.32 | none | native firing producer pending |
@@ -172,9 +172,9 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bvmine` | 1: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `bvmru` | 1: `grepa` | `` | pending / omitted | none | native firing producer pending; repair dispenser |
 | `bvmru` | 2: `gammo` | `` | pending / omitted | none | native firing producer pending; supply dispenser |
-| `bvra8` | 1: `gminigun` | `animation:cr_fire_1` | -0.02 -0.24 -1.41 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvra8` | 1: `gminigun` | `animation:cr_fire_1` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvra8` | 2: `gshadow` | `` | 0.00 0.00 0.00 | none | native firing producer pending |
-| `bvraz` | 1: `gtminig` | `animation:cr_fire_1` | -0.02 -0.24 -1.41 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvraz` | 1: `gtminig` | `animation:cr_fire_1` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvraz` | 3: `gshadow` | `` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `bvrckt` | 1: `gtaggun` | `animation:cr_fire_1` | 0.00 -0.23 0.24 | none | native firing producer pending |
 | `bvrckt` | 2: `gtaggun` | `animation:cr_fire_2` | 0.00 -0.23 0.24 | none | native firing producer pending |
@@ -295,10 +295,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `cvturrc` | 2: `gspccv4` | `animation:cr_fire_2` | -0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvturrc` | 3: `gspccv4` | `animation:cr_fire_3` | 0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvturrc` | 4: `gspccv4` | `animation:cr_fire_4` | 0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvwalk` | 1: `gblastg` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry |
-| `cvwalk` | 2: `gblastg` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent cvw11hed is not a barrel node and the hardpoint is 0.97 m behind its front geometry |
+| `cvwalk` | 1: `gblastg` | `` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
+| `cvwalk` | 2: `gblastg` | `` | -0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
 | `cvwalk` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent cvw11sup is not a barrel node and has no geometry around the hardpoint |
-| `cvwamp` | 1: `gblast` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry |
+| `cvwamp` | 1: `gblast` | `` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
 | `cvwamp` | 3: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent cvw11sup is not a barrel node and has no geometry around the hardpoint |
 | `hvturr` | 1: `gflance` | `` | 0.00 0.00 0.00 | none | accepted-shot path; live validation pending |
 | `hvturr` | 2: `gflance` | `` | 0.00 0.00 0.00 | none | accepted-shot path; live validation pending |

@@ -354,7 +354,14 @@
       "slots": {
         "1": {
           "weapon": "gbolt",
-          "skip": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry"
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint sits 2.0 m inside the hull body; the first (and only) surface ahead of it is the nose face at 2.01 m"
         }
       }
     },
@@ -390,7 +397,14 @@
       "slots": {
         "1": {
           "weapon": "gbolt",
-          "skip": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry"
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint sits 2.0 m inside the hull body; the first (and only) surface ahead of it is the nose face at 2.01 m"
         }
       }
     },
@@ -399,7 +413,14 @@
       "slots": {
         "1": {
           "weapon": "gbolt",
-          "skip": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry"
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint sits 2.0 m inside the hull body; the first (and only) surface ahead of it is the nose face at 2.01 m"
         }
       }
     },
@@ -408,7 +429,14 @@
       "slots": {
         "1": {
           "weapon": "gbolt",
-          "skip": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry"
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint sits 2.0 m inside the hull body; the first (and only) surface ahead of it is the nose face at 2.01 m"
         }
       }
     },
@@ -808,13 +836,13 @@
         "1": {
           "weapon": "gminigun",
           "offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "hardpoint": "GC1",
-          "barrel": "cr_fire_1",
-          "reviewed_barrel": true
+          "reviewed_barrel": true,
+          "override": "rig tip is a closed gun piece 1.41 m behind the hardpoint, inside the fuselage; the hardpoint already sits on the nose face where the shots leave"
         },
         "3": {
           "weapon": "gshadow",
@@ -834,24 +862,24 @@
         "1": {
           "weapon": "gminigun",
           "offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "hardpoint": "GC1",
-          "barrel": "cr_fire_1",
-          "reviewed_barrel": true
+          "reviewed_barrel": true,
+          "override": "rig tip is a closed gun piece 1.41 m behind the hardpoint, inside the fuselage; the hardpoint already sits on the nose face where the shots leave"
         },
         "2": {
           "weapon": "gminigun",
           "offset": [
-            0.0274,
-            -0.2453,
-            -1.4118
+            0.0,
+            0.0,
+            0.0
           ],
           "hardpoint": "GC2",
-          "barrel": "cr_fire_2",
-          "reviewed_barrel": true
+          "reviewed_barrel": true,
+          "override": "mirror of GC1"
         }
       }
     },
@@ -943,13 +971,13 @@
         "1": {
           "weapon": "gminigun",
           "offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "hardpoint": "GC1",
-          "barrel": "cr_fire_1",
-          "reviewed_barrel": true
+          "reviewed_barrel": true,
+          "override": "rig tip is a closed gun piece 1.41 m behind the hardpoint, inside the fuselage; the hardpoint already sits on the nose face where the shots leave"
         },
         "2": {
           "weapon": "gshadow",
@@ -969,13 +997,13 @@
         "1": {
           "weapon": "gtminig",
           "offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "hardpoint": "GC1",
-          "barrel": "cr_fire_1",
-          "reviewed_barrel": true
+          "reviewed_barrel": true,
+          "override": "rig tip is a closed gun piece 1.41 m behind the hardpoint, inside the fuselage; the hardpoint already sits on the nose face where the shots leave"
         },
         "3": {
           "weapon": "gshadow",
@@ -2445,11 +2473,25 @@
       "slots": {
         "1": {
           "weapon": "gblastg",
-          "skip": "parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry"
+          "offset": [
+            0.21,
+            -0.65,
+            0.47
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint is 0.64 m inside the head; the head is the svwalk head, so the svwalk rig's muzzle-face fit lands on cvwalk's surface too (0.04 m)"
         },
         "2": {
           "weapon": "gblastg",
-          "skip": "parent cvw11hed is not a barrel node and the hardpoint is 0.97 m behind its front geometry"
+          "offset": [
+            -0.1,
+            -0.73,
+            0.66
+          ],
+          "hardpoint": "GC2",
+          "reviewed_barrel": true,
+          "override": "hardpoint is 0.96 m inside the head; svwalk rig fit for GC2 (0.02 m from cvwalk's surface)"
         },
         "3": {
           "weapon": "gpopgun",
@@ -2462,7 +2504,14 @@
       "slots": {
         "1": {
           "weapon": "gblast",
-          "skip": "parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry"
+          "offset": [
+            0.21,
+            -0.65,
+            0.47
+          ],
+          "hardpoint": "GC1",
+          "reviewed_barrel": true,
+          "override": "hardpoint is 0.64 m inside the head; the head is the svwalk head, so the svwalk rig's muzzle-face fit lands on cvwalk's surface too (0.04 m)"
         },
         "3": {
           "weapon": "gmdmgun",

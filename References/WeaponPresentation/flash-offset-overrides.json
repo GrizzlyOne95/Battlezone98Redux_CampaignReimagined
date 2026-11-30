@@ -1,0 +1,16 @@
+{
+  "_comment": "Reviewed craft flash/heat-glow offsets (right up forward, metres, in the shot frame; see Docs ODF_MUZZLE_FLASH) that Tools/Weapons/Build-WeaponFlashes.py --measure uses instead of a measured or rig-derived one. Keyed by model basename, then hardpoint. Each was checked against the shipped mesh at bind pose (distance to the nearest surface and lit surface area under the glow's 0.6 m sphere).",
+  "models": {
+    "avsav": {
+      "GC1": {"offset": [0.0, 0.0, 2.0], "reason": "hardpoint sits 2.0 m inside the hull body; the first (and only) surface ahead of it is the nose face at 2.01 m"}
+    },
+    "bvraz": {
+      "GC1": {"offset": [0.0, 0.0, 0.0], "reason": "rig tip is a closed gun piece 1.41 m behind the hardpoint, inside the fuselage; the hardpoint already sits on the nose face where the shots leave"},
+      "GC2": {"offset": [0.0, 0.0, 0.0], "reason": "mirror of GC1"}
+    },
+    "cvwalk": {
+      "GC1": {"offset": [0.21, -0.65, 0.47], "reason": "hardpoint is 0.64 m inside the head; the head is the svwalk head, so the svwalk rig's muzzle-face fit lands on cvwalk's surface too (0.04 m)"},
+      "GC2": {"offset": [-0.10, -0.73, 0.66], "reason": "hardpoint is 0.96 m inside the head; svwalk rig fit for GC2 (0.02 m from cvwalk's surface)"}
+    }
+  }
+}

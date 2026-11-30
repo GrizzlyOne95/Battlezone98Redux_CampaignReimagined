@@ -20,6 +20,12 @@ explosionName = "xdnsdfi"
 // CR DEATH FX END
 
 [CraftClass]
+// CR CRAFT FLASH OFFSET BEGIN
+// Flash point from the hardpoint (right up forward, metres: barrel tip, or 0 0 0 at
+// a muzzle-face hardpoint); replaces the weapon's flashOffset for this craft.
+// Regenerate: Tools/Build-WeaponFlashes.py --measure
+flashOffset1 = "0.00 0.00 2.00"
+// CR CRAFT FLASH OFFSET END
 rangeScan = 459.99999999999994
 periodScan = 2.0f
 velocJam = 5.0f

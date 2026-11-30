@@ -2,7 +2,7 @@
   "totals": {
     "slots": 305,
     "recoil_slots": 225,
-    "flash_slots": 224,
+    "flash_slots": 231,
     "casing_slots": 146
   },
   "units": {
@@ -511,8 +511,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry",
+          "flash_offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -593,8 +597,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry",
+          "flash_offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -624,8 +632,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry",
+          "flash_offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -655,8 +667,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent polymsh is not a barrel node and the hardpoint is 2.27 m behind its front geometry",
+          "flash_offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -1244,9 +1260,9 @@
           "recoil_distance": 0.025,
           "recoil_effective_kick": 0.25,
           "flash_offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
@@ -1283,9 +1299,9 @@
           "recoil_distance": 0.025,
           "recoil_effective_kick": 0.25,
           "flash_offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
@@ -1299,9 +1315,9 @@
           "recoil_distance": 0.025,
           "recoil_effective_kick": 0.25,
           "flash_offset": [
-            0.0274,
-            -0.2453,
-            -1.4118
+            0.0,
+            0.0,
+            0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
@@ -1528,9 +1544,9 @@
           "recoil_distance": 0.025,
           "recoil_effective_kick": 0.25,
           "flash_offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
@@ -1567,9 +1583,9 @@
           "recoil_distance": 0.025,
           "recoil_effective_kick": 0.25,
           "flash_offset": [
-            -0.0235,
-            -0.2438,
-            -1.4077
+            0.0,
+            0.0,
+            0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
@@ -3817,8 +3833,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry",
+          "flash_offset": [
+            0.21,
+            -0.65,
+            0.47
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -3829,8 +3849,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent cvw11hed is not a barrel node and the hardpoint is 0.97 m behind its front geometry",
+          "flash_offset": [
+            -0.1,
+            -0.73,
+            0.66
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
@@ -3860,8 +3884,12 @@
           "recoil_node": "",
           "recoil_distance": null,
           "recoil_effective_kick": null,
-          "flash_offset": null,
-          "flash_status": "parent cvw11hed is not a barrel node and the hardpoint is 0.80 m behind its front geometry",
+          "flash_offset": [
+            0.21,
+            -0.65,
+            0.47
+          ],
+          "flash_status": "fitted; live validation pending",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
