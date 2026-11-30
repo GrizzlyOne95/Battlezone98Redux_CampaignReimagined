@@ -61,11 +61,12 @@ function Read-GitText([string]$Repository, [string[]]$GitArguments) {
 }
 # Commit plus the content of every uncommitted file, so a resume can tell that the inputs changed.
 function Get-TreeState([string]$Repository) {
-    @(foreach ($line in @(& git -C $Repository status --porcelain=v1 --untracked-files=normal)) {
+    @(foreach ($line in @(& git -C $Repository status --porcelain=v1 --untracked-files=all)) {
         $full = [IO.Path]::GetFullPath((Join-Path $Repository $line.Substring(3).Trim('"'))).TrimEnd('\', '/')
         $sep = [string][IO.Path]::DirectorySeparatorChar
         if (($output + $sep).StartsWith($full + $sep, [StringComparison]::OrdinalIgnoreCase) -or ($full + $sep).StartsWith($output + $sep, [StringComparison]::OrdinalIgnoreCase)) { continue }
-        $hash = if (Test-Path -LiteralPath $full -PathType Leaf) { (Get-FileHash -LiteralPath $full).Hash } else { '' }
+        # A locked or vanished file still yields a state line, so the resume check fails closed.
+        $hash = try { if (Test-Path -LiteralPath $full -PathType Leaf) { (Get-FileHash -LiteralPath $full -ErrorAction Stop).Hash } else { '' } } catch { 'unreadable' }
         "$line|$hash"
     })
 }
@@ -90,7 +91,7 @@ if ($Resume -and (Test-Path -LiteralPath $output)) {
         if ((@($was.Value.TreeState) -join "`n") -ne (@($source[$name].TreeState) -join "`n")) { throw "Cannot resume: uncommitted files in $name changed since the previous run. Start a new version." }
     }
     foreach ($step in @($previous.Steps)) { if ($step.ExitCode -eq 0) { $priorPassed[$step.Name] = $step } }
-    if (-not $PlanOnly) { Write-Host "Resuming $Version`: $($priorPassed.Count) previously passed steps are skipped; deploy and smoke steps rerun after any step that reruns." -ForegroundColor Yellow }
+    if (-not $PlanOnly) { Write-Host "Resuming $Version`: $($priorPassed.Count) previously passed steps are skipped until the first step that reruns; every later step reruns too." -ForegroundColor Yellow }
 }
 $shim = $repos.OpenShim; $bzfile = $repos.Bzfile; $exu = $repos.EXU
 if ($game -match '(?i)[\\/]steamapps[\\/]') { throw 'This preparation action deploys to GOG. Keep Steam download testing separate.' }
@@ -152,8 +153,8 @@ if ($useWsl) {
 New-Item -ItemType Directory -Path (Join-Path $output 'Logs') -Force | Out-Null
 $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'plan.json') -Encoding UTF8
 function Test-ResumeSkip([string]$Name) {
-    # Deploy and smoke steps verify the machine's current state, so they rerun once anything before them reran.
-    return $priorPassed.ContainsKey($Name) -and -not ($script:rerun -and $Name -match '^(Deploy |GOG |Verify GOG )')
+    # Later steps can depend on what earlier steps wrote, so everything after a rerun step reruns too.
+    return $priorPassed.ContainsKey($Name) -and -not $script:rerun
 }
 function Invoke-Check([string]$Name, [string]$Program, [string[]]$Arguments, [string]$Directory=$campaign) {
     $script:stepNumber++
@@ -270,10 +271,12 @@ try {
         }
         Invoke-PsCheck 'GOG Setup transaction' (Join-Path $shim 'reverse_engineering\test_campaign_reimagined.ps1') @('-Label','setup-dx9','-EvidenceDirectory',(Join-Path $output 'Runtime'),'-GameRoot',$game,'-Renderer','dx9','-Mission','crsetup.bzn','-SetupOnly')
         $setupLog = Get-Content -LiteralPath (Join-Path $output 'Runtime\setup-dx9\openpatch_setup.log') -Raw
-        if ($setupLog -notmatch '(?im)^ACTION_SUCCESS=true\s*$') { throw 'Setup reported failure; see Runtime/setup-dx9/openpatch_setup.log.' }
+        # These checks fail a step that already exited 0; record that so a resume reruns it.
+        $setupStep = $steps[$steps.Count - 1]
+        if ($setupLog -notmatch '(?im)^ACTION_SUCCESS=true\s*$') { $setupStep['ExitCode'] = 1; throw 'Setup reported failure; see Runtime/setup-dx9/openpatch_setup.log.' }
         if ($setupLog -match '(?im)^ACTION=update_staged\s*$') {
             $status = Get-Content -LiteralPath (Join-Path $output 'Runtime\setup-dx9\openshim_update.status') -Raw
-            if ($status -notmatch '(?m)^state=complete\s*$') { throw 'The Setup replacement helper did not complete successfully.' }
+            if ($status -notmatch '(?m)^state=complete\s*$') { $setupStep['ExitCode'] = 1; throw 'The Setup replacement helper did not complete successfully.' }
         }
         Invoke-PsCheck 'Verify GOG campaign after smoke restoration' $manager @('-verify')
         $gogRuntimePassed = $true
