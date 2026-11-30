@@ -7,6 +7,7 @@ local odfs = {
     avtank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"', cockpitFlashOffset1 = '"-0.6 -0.2 1.0"' } },
     plaintank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"' } },
     badtank = { CraftClass = { flashOffset1 = '"21 0 0"' } },
+    sidepod = { CraftClass = { flashOffset1 = '"0.06 -0.01 0.03"' } },
     gatstab = { WeaponClass = { flashOffset = '"0 0 1"', ordName = "rocket" } },
     gspstab = { WeaponClass = { ordName = "rocket3" } },
     gpea = { WeaponClass = { ordName = "pea" } },
@@ -138,6 +139,14 @@ shot(0); ticks(S, 4)
 a = anchor()
 near(a[1], 100, "mount x"); near(a[2], 1, "mount y"); near(a[3], 0, "mount z")
 near(anchor("surfaceBarrel0")[4], 0, "no flash offset keeps the round tip mask")
+
+-- 6b. A mostly sideways offset (svfigh pod: 6 cm right, 3 cm forward) keeps
+-- the round tip mask; a capsule along it would light half of each pod.
+craftOdf, weaponOdf = "sidepod", "gatstab"
+S = load()
+shot(0); ticks(S, 4)
+near(anchor("surfaceBarrel0")[4], 0, "sideways flash offset keeps the round tip mask")
+craftOdf, weaponOdf = "plain", "plainwep"
 
 -- 7. Without the ODF API the controller still heats the native mount.
 local open = OpenODF; OpenODF = nil
