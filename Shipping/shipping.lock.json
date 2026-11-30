@@ -835,6 +835,10 @@
       "runtime": "avwalk.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\avwalk.vdf",
+      "runtime": "avwalk.vdf"
+    },
+    {
       "source": "Assets\\ModelFixes\\avwalk_c.mesh",
       "runtime": "avwalk_c.mesh"
     },
