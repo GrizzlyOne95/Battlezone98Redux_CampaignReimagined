@@ -64,7 +64,7 @@ foreach ($pair in @(@{Name='Campaign';Path=$campaign},@{Name='OpenShim';Path=$Op
     if ($dirty -and -not $AllowDirty) { throw "Commit tracked source changes before freezing, or use -AllowDirty for an explicitly marked working candidate: $repo" }
     $sourceStates[$pair.Name] = [ordered]@{TrackedDirty=$dirty; Files=@(& git -C $repo status --porcelain=v1 --untracked-files=normal)}
 }
-foreach ($required in @('content', 'content_manifest.sha256', 'workshop_build.vdf')) {
+foreach ($required in @('content', 'content_manifest.sha256')) {
     if (-not (Test-Path -LiteralPath (Join-Path $bundle $required))) { throw "Missing staged input: $required" }
 }
 $identities = [ordered]@{
@@ -94,13 +94,16 @@ Copy-Item -LiteralPath $bundle -Destination $workshop -Recurse
 Copy-Item -LiteralPath (Join-Path $campaign 'CHANGELOG.md') -Destination $workshop
 [IO.File]::WriteAllText((Join-Path $output 'CHANGE_NOTE.txt'), $ChangeNote + "`n", [Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $OpenShimRepo 'Docs\STEAM_ROADMAP_PLAYER_BBCODE.txt') -Destination (Join-Path $output 'ROADMAP_BBCODE.txt')
-# Point the frozen VDF at the frozen content, including its own thumbnail.
+# Point the frozen VDF at the frozen content, including its own thumbnail. The
+# VDF exists only for a SteamCMD build; the Steam-client upload does not use it.
 $vdf = Join-Path $workshop 'workshop_build.vdf'
-$vdfText = [IO.File]::ReadAllText($vdf)
-$contentPath = (Join-Path $workshop 'content') -replace '\\', '/'
-$vdfText = $vdfText -replace '("contentfolder"\s+")[^"]*(")', ('${1}' + $contentPath + '${2}')
-$vdfText = $vdfText -replace '("previewfile"\s+")[^"]*(")', ('${1}' + $contentPath + '/campaignReimagined.jpg${2}')
-[IO.File]::WriteAllText($vdf, $vdfText, [Text.UTF8Encoding]::new($false))
+if (Test-Path -LiteralPath $vdf -PathType Leaf) {
+    $vdfText = [IO.File]::ReadAllText($vdf)
+    $contentPath = (Join-Path $workshop 'content') -replace '\\', '/'
+    $vdfText = $vdfText -replace '("contentfolder"\s+")[^"]*(")', ('${1}' + $contentPath + '${2}')
+    $vdfText = $vdfText -replace '("previewfile"\s+")[^"]*(")', ('${1}' + $contentPath + '/campaignReimagined.jpg${2}')
+    [IO.File]::WriteAllText($vdf, $vdfText, [Text.UTF8Encoding]::new($false))
+}
 $manual = Join-Path $output 'Manual'
 & (Join-Path $campaign '.github\scripts\Build-Level1Release.ps1') -BundleDir $workshop -OutputDir $manual `
     -Version $Version -ChangeNote $ChangeNote -CampaignCommit $identities.Campaign -OpenShimCommit $identities.OpenShim

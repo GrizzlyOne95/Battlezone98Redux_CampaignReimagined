@@ -62,6 +62,8 @@ silently approves removals or adds files to the lock.
 | `-reuse-native` | Skip rebuilding shipping DLLs; retain checks and fixtures |
 | `-no-deploy` | Checks/bundles only; skips deployment and runtime smokes |
 | `-no-smoke` | Build/check/deploy/bundle; record runtime validation as skipped |
+| `-resume` | Continue an earlier run of the same `-version`/`-output`: steps that passed are skipped and execution restarts at the first failed or unrun step. Refused if any repository's HEAD or uncommitted file content changed since that run (see its `preparation_receipt.json`). Deploy and GOG smoke steps rerun whenever an earlier step reran |
+| `-fast` | Skip the CR Lua/mission suites and OpenShim CTest (already gated by each merged PR's CI). Native builds, repository validation, Workshop dry run, GOG deploy/smoke and packaging still run. Recorded as `Fast` in the receipt |
 | `-plan` | Show selected repositories and operations without building or writing |
 
 Example:

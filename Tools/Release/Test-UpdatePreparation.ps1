@@ -41,6 +41,57 @@ try {
     [IO.File]::WriteAllText((Join-Path $output 'keep.txt'),'previous candidate')
     $result=& $pwsh -NoProfile -File $manager -prepare-update note -output $output -plan 2>&1
     if($LASTEXITCODE -eq 0 -or [IO.File]::ReadAllText((Join-Path $output 'keep.txt')) -ne 'previous candidate'){throw 'Existing candidate protection failed.'}
+    # -fast and -resume are checked in plan mode, where no preparation step runs.
+    $runPlan={ param([string[]]$extra) $text=& $pwsh -NoProfile -File $manager -prepare-update note -version fixture-rc2 -output $resumeDir -reuse-native -no-deploy @extra -plan 2>&1; [pscustomobject]@{Code=$LASTEXITCODE;Text=($text|Out-String)} }
+    $resumeDir=Join-Path $scratch 'resume run'
+    $base=& $runPlan @()
+    $basePlan=$base.Text|ConvertFrom-Json
+    if($base.Code -ne 0 -or $basePlan.Fast -ne $false -or @($basePlan.FastSkips).Count -ne 0 -or @($basePlan.ResumeSkips).Count -ne 0){throw 'A plain plan reported fast or resume state.'}
+    $fast=& $runPlan @('-fast')
+    $fastPlan=$fast.Text|ConvertFrom-Json
+    if($fast.Code -ne 0 -or $fastPlan.Fast -ne $true -or (@($fastPlan.FastSkips)-join ';') -notmatch 'CTest' -or (@($fastPlan.FastSkips)-join ';') -notmatch 'Test-\*\.lua'){throw '-fast did not skip the CR Lua suites and OpenShim CTest.'}
+    $noReceipt=& $runPlan @('-resume')
+    if($noReceipt.Code -ne 0){throw 'Resuming a directory that does not exist should start fresh.'}
+    New-Item -ItemType Directory -Path $resumeDir | Out-Null
+    $noReceipt=& $runPlan @('-resume')
+    if($noReceipt.Code -eq 0 -or $noReceipt.Text -notmatch 'Cannot resume'){throw 'Resume without a receipt was accepted.'}
+    $receipt=[ordered]@{Sources=$basePlan.Sources;Steps=@(
+        [ordered]@{Name='OpenShim network baseline';ExitCode=0},
+        [ordered]@{Name='Deploy and verify GOG campaign';ExitCode=0},
+        [ordered]@{Name='Build EXU Release x86';ExitCode=1})}
+    $receipt|ConvertTo-Json -Depth 12|Set-Content -LiteralPath (Join-Path $resumeDir 'preparation_receipt.json') -Encoding utf8
+    $resumed=& $runPlan @('-resume')
+    $resumedPlan=$resumed.Text|ConvertFrom-Json
+    if($resumed.Code -ne 0 -or (@($resumedPlan.ResumeSkips)-join ';') -ne 'Deploy and verify GOG campaign;OpenShim network baseline'){throw "Resume did not select exactly the previously passed steps: $($resumedPlan.ResumeSkips -join ';')"}
+    $stray=Join-Path $fixtureConfig.OpenShimRepo 'edited.txt'
+    [IO.File]::WriteAllText($stray,'changed after the previous run')
+    $changed=& $runPlan @('-resume')
+    if($changed.Code -eq 0 -or $changed.Text -notmatch 'Cannot resume: uncommitted files in OpenShim'){throw 'Resume accepted a changed uncommitted file.'}
+    Remove-Item -LiteralPath $stray
+    & git -C $fixtureConfig.ExuRepo -c user.name=Fixture -c user.email=fixture@example.invalid commit --allow-empty -qm 'Source moved'
+    $moved=& $runPlan @('-resume')
+    if($moved.Code -eq 0 -or $moved.Text -notmatch 'Cannot resume: EXU HEAD changed'){throw 'Resume accepted a changed source commit.'}
+    & git -C $fixtureConfig.ExuRepo reset -q --hard HEAD~1
+    # Freezing must not need workshop_build.vdf (only a SteamCMD build writes it). The fixture stops
+    # at the first OpenShim suite file it lacks, which is after the VDF step and the manual package.
+    $freezeRoot=Join-Path $scratch 'freeze'
+    $bundle=Join-Path $freezeRoot 'bundle'
+    New-Item -ItemType Directory -Path (Join-Path $bundle 'content') -Force | Out-Null
+    foreach($file in @(@($fixtureConfig.OpenShimRepo,'bin\Release\winmm.dll'),@($fixtureConfig.OpenShimRepo,'bin\Release\bzloader.dll'),@($fixtureConfig.OpenShimRepo,'bin\Release\plugins\openshim.dll'),@($fixtureConfig.BzfileRepo,'Release\bzfile.dll'),@($fixtureConfig.BzfileRepo,'Release\bzfile_replace_helper.exe'),@($fixtureConfig.ExuRepo,'Release\exu.dll'))){
+        $source=Join-Path $file[0] $file[1]
+        New-Item -ItemType Directory -Path (Split-Path -Parent $source) -Force | Out-Null
+        [IO.File]::WriteAllText($source,'fixture binary '+$file[1])
+        [IO.File]::WriteAllText((Join-Path $bundle ('content\'+(Split-Path -Leaf $file[1]))),'fixture binary '+$file[1])
+    }
+    New-Item -ItemType Directory -Path (Join-Path $fixtureConfig.OpenShimRepo 'Docs') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $fixtureConfig.OpenShimRepo 'Docs\STEAM_ROADMAP_PLAYER_BBCODE.txt'),'roadmap')
+    $manifest=foreach($file in Get-ChildItem -LiteralPath (Join-Path $bundle 'content') -File){(Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()+"  $($file.Length)  $($file.Name)"}
+    Set-Content -LiteralPath (Join-Path $bundle 'content_manifest.sha256') -Value $manifest -Encoding ASCII
+    $freeze=& $pwsh -NoProfile -File (Join-Path $root 'Tools\Release\Prepare-ReleaseCandidate.ps1') -OutputDir (Join-Path $freezeRoot 'out') -Version fixture-rc3 -ChangeNote note -OpenShimRepo $fixtureConfig.OpenShimRepo -BzfileRepo $fixtureConfig.BzfileRepo -ExuRepo $fixtureConfig.ExuRepo -BundleDir $bundle -AllowDirty 2>&1
+    $freezeText=$freeze|Out-String
+    if($freezeText -match 'Missing staged input|workshop_build'){throw "Freeze still requires workshop_build.vdf: $freezeText"}
+    if(-not (Test-Path -LiteralPath (Join-Path $freezeRoot 'out\Manual'))){throw "Freeze stopped before packaging without a VDF: $freezeText"}
+    if(Test-Path -LiteralPath (Join-Path $freezeRoot 'out\Workshop\workshop_build.vdf')){throw 'Freeze invented a workshop_build.vdf.'}
     & git -C $fixtureConfig.OpenShimRepo remote set-url origin 'https://github.com/example/wrong.git'
     $result=& $pwsh -NoProfile -File $manager -prepare-update note -plan 2>&1
     if($LASTEXITCODE -eq 0 -or ($result|Out-String) -notmatch 'Unexpected OpenShim origin'){throw 'Wrong dependency origin was accepted.'}
