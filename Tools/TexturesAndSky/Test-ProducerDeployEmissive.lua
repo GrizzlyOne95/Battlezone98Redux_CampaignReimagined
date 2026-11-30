@@ -19,7 +19,7 @@ function IsValid(h) return objects[h] ~= nil end
 function GetPlayerHandle() return nil end
 function IsCraft(h) return objects[h] ~= nil end
 function IsBuilding() return false end
-function CanBuild() return true end
+function CanBuild(h) return objects[h].class ~= "recycler" or objects[h].deployed end
 function IsDeployed(h) return objects[h].deployed end
 function GetClassLabel(h) return objects[h].class end
 function GetHealth() return 1 end
@@ -42,8 +42,13 @@ function E.GetMaterialName(t) return obj(t) and obj(t).material end
 function E.SetMaterialName(t, name) obj(t).material = name; return true end
 function E.SetEntityMaterial(t, name) obj(t).material = name; return true end
 function E.GetSubEntityCount() return 1 end
-function E.GetSubEntityMaterial(t) return obj(t) and obj(t).material end
-function E.SetSubEntityMaterial(t, _, name) obj(t).material = name; return true end
+local skinned = false
+local applies = 0
+function E.GetSubEntityMaterial(t)
+    local m = obj(t) and obj(t).material
+    return (skinned and m) and ("OpenShim/GpuSkin/1/w1/" .. m) or m
+end
+function E.SetSubEntityMaterial(t, _, name) applies = applies + 1; obj(t).material = name; return true end
 function E.GetCameraView() return 1 end
 function E.GetSatState() return 0 end
 function E.SetReactiveChunksEnabled() end
@@ -73,6 +78,11 @@ for _, pilotVisuals in ipairs({ true, false }) do
     objects[1].material = "avrecy00"; objects[1].deployed = false; step(20)
     assert(isEmpty(objects[1].material), "re-packed recycler goes dark again, got " .. tostring(objects[1].material))
 end
+
+-- A GPU-skinned readback carries a prefix; it must not re-apply every tick.
+skinned = true; step(5); applies = 0; step(40)
+assert(applies == 0, "skinned readback does not re-apply, got " .. applies)
+skinned = false
 
 assert(objects[2].material == "avcnst00", "constructor material is untouched, got " .. objects[2].material)
 

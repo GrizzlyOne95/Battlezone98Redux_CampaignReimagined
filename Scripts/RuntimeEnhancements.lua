@@ -601,8 +601,9 @@ local function RegisterHandle(h)
     SurfaceEffects.Register(h)
 
     local profile = RuntimeEnhancements.TeamProfiles[GetTeamNum(h)]
-    local supportsPilot = SupportsPilotVehicleVisuals(h)
-    local supportsDeploy = not supportsPilot and SupportsProducerDeployVisuals(h)
+    -- A packed producer is a craft that cannot build, so check deploy first.
+    local supportsDeploy = SupportsProducerDeployVisuals(h)
+    local supportsPilot = not supportsDeploy and SupportsPilotVehicleVisuals(h)
     if not profile and not supportsPilot and not supportsDeploy then
         return
     end
@@ -730,7 +731,10 @@ local function ApplyStateVisuals(state)
         -- leave the cached mode stale; re-apply when the readback disagrees.
         local first = state.supportsDeploy and state.materials[1]
         local expected = first and (occupied and first.occupied or first.empty or first.occupied)
-        if not expected or ReadbackMaterialName(state.handle, first.index) == expected then
+        -- GPU skinning reads back as "OpenShim/GpuSkin/.../<name>".
+        local current = ReadbackMaterialName(state.handle, first.index)
+        if not expected or (type(current) == "string"
+            and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected)) then
             return
         end
         DebugVisualLog("apply-drift " .. DescribeHandle(state.handle) .. " expected=" .. tostring(expected))
