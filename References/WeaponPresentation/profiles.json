@@ -570,7 +570,7 @@
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
       "casing_mesh": "cr_casing_shell.mesh",
-      "casing_length": 0.68
+      "casing_length": 0.45
     },
     "gammo": {
       "profile": null,
@@ -590,7 +590,7 @@
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
       "casing_mesh": "cr_casing_shell.mesh",
-      "casing_length": 0.68
+      "casing_length": 0.45
     },
     "gatstab": {
       "profile": "atstab",
@@ -598,7 +598,7 @@
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
       "casing_mesh": "cr_casing_shell.mesh",
-      "casing_length": 0.68
+      "casing_length": 0.45
     },
     "gatstaba": {
       "profile": "atstab",
@@ -606,7 +606,7 @@
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
       "casing_mesh": "cr_casing_shell.mesh",
-      "casing_length": 0.68
+      "casing_length": 0.45
     },
     "gatstabh": {
       "profile": "atstab",
@@ -614,7 +614,7 @@
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
       "casing_mesh": "cr_casing_shell.mesh",
-      "casing_length": 0.68
+      "casing_length": 0.45
     },
     "gbetmin": {
       "profile": null,

@@ -22,6 +22,8 @@ from bcdds import save_bc
 
 MESH_DIR = ROOT / 'Assets/ModelFixes'
 TEX_DIR = ROOT / 'Assets/Textures'
+# Optional uniform scale per shell (e.g. crordats 0.65 so the AT round fits the avtank barrel).
+SCALE = {k: v.get('scale', 1.0) for k, v in json.loads((ROOT / 'Tools/Weapons/OrdnanceStockDims.json').read_text()).items() if not k.startswith('_')}
 ATLAS = 512
 SEG = 12          # sides of every revolved hull
 MATERIAL = 'crord'
@@ -427,6 +429,8 @@ def main():
     TEX_DIR.mkdir(parents=True, exist_ok=True)
     for name, (profile, fins) in sorted(hull_models().items()):
         rows, idx = compose(profile, fins)
+        k = SCALE.get(name, 1.0)
+        rows = [[v[0] * k, v[1] * k, v[2] * k, *v[3:]] for v in rows]
         assert len(idx) // 3 <= 400, (name, len(idx) // 3)
         (MESH_DIR / (name + '.mesh')).write_bytes(static_mesh_bytes(MATERIAL, rows, idx))
         (MESH_DIR / (name + '.geo')).write_bytes(geo_bytes(name, rows, idx))

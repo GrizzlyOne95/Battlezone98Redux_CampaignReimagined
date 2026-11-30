@@ -15,7 +15,7 @@ flashOffset = "0 0 0"
 // Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.
 casingType = "medium"
 casingMesh = "cr_casing_shell.mesh"
-casingLength = 0.68
+casingLength = 0.45
 // CR WEAPON CASING END
 // CR WEAPON RECOIL BEGIN
 // Opt-in recoil: the craft supplies the node/distance/return, this weapon supplies the kick.
