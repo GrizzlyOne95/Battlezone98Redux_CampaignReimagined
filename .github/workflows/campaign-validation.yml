@@ -125,6 +125,7 @@ jobs:
         run: |
           lua5.1 Tools/TexturesAndSky/Test-SurfaceEffects.lua
           lua5.1 Tools/TexturesAndSky/Test-SurfaceHeatAnchor.lua
+          lua5.1 Tools/TexturesAndSky/Test-SurfaceDustCoat.lua
 
       - name: Validate combat cockpits
         run: python Tools/CockpitsAndRigs/Test-CombatCockpits.py
