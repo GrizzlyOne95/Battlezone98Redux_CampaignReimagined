@@ -5,14 +5,15 @@
 flashMesh = "crmf_atstab.mesh"
 flashMaterial = "CR/Muzzle/atstab"
 flashDuration = 0.085
-flashScale = 1
-flashEndScale = 0.65
+flashScale = 1.5
+flashEndScale = 0.95
 flashOffset = "0 0 0"
 // CR WEAPON FLASH END
 // CR WEAPON CASING BEGIN
 // Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.
 casingType = "medium"
-casingMesh = "cr_casing_cannon.mesh"
+casingMesh = "cr_casing_shell.mesh"
+casingLength = 0.68
 // CR WEAPON CASING END
 // CR WEAPON RECOIL BEGIN
 // Opt-in recoil: the craft supplies the node/distance/return, this weapon supplies the kick.

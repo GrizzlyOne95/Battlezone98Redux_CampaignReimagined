@@ -3391,6 +3391,10 @@
       "runtime": "cr_casing_cannon.mesh"
     },
     {
+      "source": "Assets\\Models\\cr_casing_shell.mesh",
+      "runtime": "cr_casing_shell.mesh"
+    },
+    {
       "source": "Assets\\Models\\crambd.mesh",
       "runtime": "crambd.mesh"
     },
@@ -6285,6 +6289,14 @@
     {
       "source": "Assets\\Textures\\cr_casing_cannon_s.png",
       "runtime": "cr_casing_cannon_s.png"
+    },
+    {
+      "source": "Assets\\Textures\\cr_casing_shell_d.png",
+      "runtime": "cr_casing_shell_d.png"
+    },
+    {
+      "source": "Assets\\Textures\\cr_casing_shell_s.png",
+      "runtime": "cr_casing_shell_s.png"
     },
     {
       "source": "Assets\\Textures\\cr_cockpit_charred.png",

@@ -1,4 +1,4 @@
-"""Build CR's two ejected-casing meshes, textures and material.
+"""Build CR's ejected-casing meshes, textures and material.
 
 cr_casing_cannon: a rimmed, straight-tapered tank-gun case after the 105 mm
 M68 brass case (M150: 617 mm long, 147 mm rim, ~134 mm base body tapering to
@@ -7,6 +7,12 @@ M68 brass case (M150: 617 mm long, 147 mm rim, ~134 mm base body tapering to
 cr_casing_bullet: a rimless, bottlenecked rifle/MG case after the .50 BMG
 (12.7x99: 99 mm long, 20.4 mm base, shoulder at ~77%, 14.2 mm neck). Used by
 miniguns, chainguns and the sniper rifle.
+
+cr_casing_shell: a short, wide rimmed cannon case sized to fit CR's fired
+shell meshes (crordats, crordsps, crordhow, crordmrt). Its body radius is
+0.21 of its length, OpenShim's casing rest-height ratio, so it lies flush.
+Each weapon sets casingLength = shell radius / 0.19 (the mouth's inner
+radius), so the shell would seat in the mouth.
 
 OpenShim contract (Docs/SHELL_CASING_WEAPON_PRESENTATION.md): one rigid case,
 unit length along local +Z, base at Z=-0.5, mouth at Z=+0.5; casingType
@@ -67,11 +73,24 @@ BULLET = [
     (0.058, 0.300, V_INNER[1]), (0.086, 0.240, V_INNER[1]), (0.086, -0.360, V_INNER[1]),
     (0.000, -0.370, V_INNER[1]),
 ]
+SHELL = [
+    (0.000, -0.494, V_PRIMER[0]), (0.050, -0.494, V_PRIMER[1]),   # primer, inset
+    (0.056, -0.500, V_HEAD[0]), (0.222, -0.500, V_HEAD[1]),       # base face
+    (0.226, -0.495, V_RIM[0]), (0.226, -0.455, V_RIM[0]+0.04),    # rim
+    (0.216, -0.448, V_RIM[0]+0.07), (0.210, -0.430, V_RIM[1]),    # rim fillet
+    (0.210, -0.428, V_BODY[0]), (0.202, 0.480, V_BODY[1]),        # tapered body
+    (0.199, 0.500, V_BODY[1]),                                    # mouth chamfer
+    (0.190, 0.500, V_INNER[0]),                                   # lip
+    (0.190, 0.420, V_INNER[1]), (0.192, -0.380, V_INNER[1]),      # inner wall
+    (0.000, -0.390, V_INNER[1]),                                  # inner floor
+]
 CASES = {
     'cannon': dict(profile=CANNON, material='CR_Casing_Cannon_Brass',
                    brass=(0.70, 0.52, 0.27), shine=0.55, soot=0.55),
     'bullet': dict(profile=BULLET, material='CR_Casing_Bullet_Brass',
                    brass=(0.82, 0.63, 0.32), shine=0.75, soot=0.35),
+    'shell': dict(profile=SHELL, material='CR_Casing_Shell_Brass',
+                  brass=(0.70, 0.52, 0.27), shine=0.55, soot=0.60),
 }
 
 
