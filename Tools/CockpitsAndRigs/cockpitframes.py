@@ -144,6 +144,7 @@ def sweep(face,charts,points,width,depth,closed=False,pref=None,fillet=.08,steps
 
 def collar(face,charts,center,axis,width,depth,pref,length=.13,grow=1.5,**kw):
     """Welded node block centred on a loop vertex: a short chamfered sleeve over the member."""
+    kw.setdefault('frame','trim');kw.setdefault('body','trim')  # machined nodes contrast the rims
     c=np.asarray(center,float);a=_unit(axis);h=length/2
     pts=[c-a*h,c-a*h*.55,c+a*h*.55,c+a*h]
     return sweep(face,charts,pts,width*grow,depth*grow,pref=pref,fillet=0,scale=[.82,1,1,.82],tile=length,**kw)

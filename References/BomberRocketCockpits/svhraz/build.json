@@ -7,7 +7,7 @@
     "nativeSha256": "370c1861596299804b0196a97024357916f91cd2931d1565cad109d83a83a81f"
   },
   "outputs": {
-    "Assets/Models/svhraz_cockpit.mesh": "ef79a81cf088bc0a3ece552abc3685ba5fd0b7d810ed0e7447cb0db969465022",
+    "Assets/Models/svhraz_cockpit.mesh": "3575288db9ca7fe44873c2f414e12a314ae328b2b10039c1ed11ecd40d34ace4",
     "Assets/Models/svhraz_cockpit.skeleton": "60c475e58b936b3ca77cb628a5e9cfacf75fbd5780254c3e18d4e2fd90760f82",
     "Materials/CR_svhraz_cockpit.material": "399e27f73fde4c6ffdfe5952e0c12390784d40637e7f18817e3106832da0718b"
   },
@@ -482,8 +482,8 @@
       }
     ],
     "cabinTriangleCounts": {
-      "CRV/CCAMechanicalCockpit": 772,
-      "CRV/svhrazStructure": 4896
+      "CRV/CCAMechanicalCockpit": 964,
+      "CRV/svhrazStructure": 4704
     },
     "capMaterial": "CRV/svhrazStructure",
     "capChart": [
@@ -534,8 +534,8 @@
     "triangles": 932
   },
   "triangles": {
-    "CRV/CCAMechanicalCockpit": 772,
-    "CRV/svhrazStructure": 4913,
+    "CRV/CCAMechanicalCockpit": 964,
+    "CRV/svhrazStructure": 4721,
     "CRV/svhrazExterior": 29
   },
   "atlasPolicy": "Existing accepted faction hardware and original exterior maps only; no new textures"

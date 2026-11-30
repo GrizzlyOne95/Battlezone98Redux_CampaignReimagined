@@ -7,7 +7,7 @@
     "nativeSha256": "5c5a08fac6c59fcc032baae56136df6c91ba0ec938b07cddf75d2e14569b4792"
   },
   "outputs": {
-    "Assets/Models/cvrckt_cockpit.mesh": "0b6921f43c0350887215c062e55bb6af374924e6354660142d66a85f629de7e8",
+    "Assets/Models/cvrckt_cockpit.mesh": "c5e77ef4538d44e4c5020db9cf593abf44d911f935556d996f9f21538cfbec5d",
     "Assets/Models/cvrckt_cockpit.skeleton": "139a19d3cd2bb1d41881a567fb608e3d818b43274f3775abefb6f9aed0481c3d",
     "Materials/CR_cvrckt_cockpit.material": "9a0e0fd7dc6eb26c8f4c3d90c8f4585a9440b6d9c08c11e249afc942ce82fea2"
   },
