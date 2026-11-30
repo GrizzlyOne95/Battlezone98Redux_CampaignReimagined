@@ -50,11 +50,21 @@ local S = { Enabled = true, Wetness = 0, Clock = 0, MaxEvents = 64,
     -- painted tile to one white, so the ground keeps patches over its own art.
     SnowWorlds = { europa = { 0.4, 0.88, 0.35, 1.0, terrain = 0.15 } }, snow = nil,
     -- Dust by world: linear r, g, b and amount -- the surfaceDust uniform.
-    -- It settles on tops and, where a material has an ACT map, in occluded
-    -- corners and creases; rain washes it off. On terrain it only fills the
+    -- Static dust only fills occluded corners and creases (where a material
+    -- has an ACT map); rain washes it off. On terrain it only fills the
     -- hollows of the map's baked shape mask (CRTerrainShape), which also
     -- drifts snow into hollows and off ridges and holds rain puddles.
+    -- Dust on up-facing surfaces is dynamic and per object (the opt-in
+    -- DynamicDust setting, surfaceDustCoat.x): units still near the player
+    -- (the DustCount nearest within DustRange, fading out over the last
+    -- DustRange-DustFade metres) gain coat over DustGrow seconds standing
+    -- under DustStill m/s, and lose it fast (1 s time constant) when they
+    -- move. Chosen by a re-scan every DustScan seconds; written values are
+    -- quantised to 1/32.
     DustWorlds = { mars = { 0.45, 0.17, 0.07, 0.5 } }, dust = nil,
+    DynamicDust = false, DustRange = 150, DustFade = 120, DustCount = 16, DustGrow = 60,
+    DustStill = 0.5, DustScan = 0.5, dustTimer = 0, dustLive = false, dustScanId = 0,
+    dustNear = {}, dustDists = {},
     -- Thruster wash on shaped snow/dust terrain: craft hovering within
     -- WashHeight (full, none) metres of the ground and WashRange of the camera
     -- blow a WashRadius circle clear (surfaceWash0..N: x, z, radius, strength).
@@ -320,6 +330,13 @@ local function write(slot, name, a, b, c, d)
     if finite(changed) and changed > 0 then slot.values[name] = {a,b,c,d} end
 end
 
+-- Dynamic dust coat; zero is not written to a slot that never had one.
+local function writeCoat(slot, r)
+    local v = r.dustOut or 0
+    if v == 0 and not slot.values.surfaceDustCoat then return end
+    write(slot, "surfaceDustCoat", v, 0, 0, 0)
+end
+
 -- Scorch is a second pass on the cockpit's own UV-mapped geometry, not a
 -- screen-space layer. Keep the alpha smooth between half and 10% hull, then
 -- quantize it so we only touch the cloned material when the visible step moves.
@@ -401,12 +418,15 @@ local function release(r)
     r.slots, r.count, r.bindIndex = {}, nil, 0
 end
 
-local function activate(r)
+-- soft (dust): never evicts a tower, a record with impact marks or one the
+-- current dust scan selected, on top of the heated records nothing evicts.
+local function activate(r, soft)
     if S.activeSet[r] then return end
     if #S.active >= S.MaxActive then
         local oldest
         for i, old in ipairs(S.active) do
-            if not next(old.heat) and (not oldest or (old.touched or 0) < (S.active[oldest].touched or 0)) then oldest = i end
+            if not next(old.heat) and not (soft and (old.tower or #old.marks > 0 or old.dustId == S.dustScanId))
+                and (not oldest or (old.touched or 0) < (S.active[oldest].touched or 0)) then oldest = i end
         end
         if not oldest then return end
         local old = table.remove(S.active, oldest)
@@ -415,6 +435,77 @@ local function activate(r)
     S.activeSet[r] = true; S.active[#S.active + 1] = r
     r.needs = true
     r.touched = S.Clock
+end
+
+local function dustSpeed(h)
+    local v = call(GetVelocity, h)
+    if type(v) ~= "table" then return 0 end
+    local x, y, z = v.x or 0, v.y or 0, v.z or 0
+    return math.sqrt(x*x + y*y + z*z)
+end
+
+local function setCoat(r, v)
+    if (r.dustOut or 0) ~= v then
+        r.dustOut = v
+        for _, slot in ipairs(r.slots) do writeCoat(slot, r) end
+    end
+    r.dustOn = v > 0
+end
+
+-- Every DustScan seconds: pick the DustCount nearest records within DustRange
+-- of the player, advance their coat, activate them for clones and fade the
+-- rest to 0. With the setting off or no dust world every written coat drops
+-- to 0 at once, and the scan stops when nothing is left.
+local function dustScan(dt)
+    local world = S.DynamicDust and sceneDust()
+    if not world and not S.dustLive then return end
+    S.dustScanId = S.dustScanId + 1
+    local id, near, dists, n = S.dustScanId, S.dustNear, S.dustDists, 0
+    local player = world and call(GetPlayerHandle)
+    if player and valid(player) then
+        for _, h in ipairs(S.order) do
+            local r = S.records[h]
+            if r and not r.cockpit and not r.dead then
+                local d = call(GetDistance, h, player)
+                if finite(d) and d <= S.DustRange and (n < S.DustCount or d < dists[n]) then
+                    local i = n < S.DustCount and n + 1 or n
+                    while i > 1 and dists[i-1] > d do near[i] = near[i-1]; dists[i] = dists[i-1]; i = i - 1 end
+                    near[i] = r; dists[i] = d
+                    if n < S.DustCount then n = n + 1 end
+                end
+            end
+        end
+    end
+    for i = 1, n do near[i].dustId = id end
+    local live = false
+    for i = 1, n do
+        local r, d = near[i], dists[i]
+        near[i] = nil
+        if dustSpeed(r.handle) < S.DustStill then r.coat = math.min(1, (r.coat or 0) + dt / S.DustGrow)
+        else
+            r.coat = (r.coat or 0) * math.exp(-dt)
+            if r.coat < 0.01 then r.coat = 0 end
+        end
+        local edge = d <= S.DustFade and 1 or clamp((S.DustRange - d) / (S.DustRange - S.DustFade), 0, 1)
+        local v = math.floor(r.coat * edge * 32 + 0.5) / 32
+        setCoat(r, v)
+        r.dustOn = true
+        if v > 0 then live = true end
+        activate(r, true)
+    end
+    if S.dustLive then
+        for _, h in ipairs(S.order) do
+            local r = S.records[h]
+            if r and r.dustId ~= id and (r.dustOut or 0) > 0 then
+                r.coat = 0
+                local v = 0
+                if world then v = math.floor(r.dustOut * math.exp(-dt) * 32) / 32 end
+                setCoat(r, v)
+                if v > 0 then live = true end
+            end
+        end
+    end
+    S.dustLive = live
 end
 
 function S.Register(h)
@@ -770,6 +861,7 @@ local function updateRecord(r, dt)
         -- Critical cockpit lighting shares the 25% enter / 30% clear stage.
         write(slot,"surfaceMode",0,r.cockpit and 1 or 0,r.cockpit and S.Clock or 0,
             r.cockpit and r.stage == 2 and 1 or 0)
+        writeCoat(slot, r)
         local a,b = hit0 and hit0.anchor or empty,hit1 and hit1.anchor or empty
         write(slot,"surfaceImpact0",a[1],a[2],a[3],a[4]); write(slot,"surfaceImpact1",b[1],b[2],b[3],b[4])
         write(slot,"surfaceImpactWeights",hit0 and clamp((hit0.untilTime-S.Clock)/4,0,1) or 0,
@@ -989,6 +1081,8 @@ function S.Update(dt)
     local step = S.timer; S.timer = 0
     drain(S.hits,false); drain(S.shots,true)
     cockpit()
+    S.dustTimer = S.dustTimer + step
+    if S.dustTimer >= S.DustScan then dustScan(S.dustTimer); S.dustTimer = 0 end
     for _=1,math.min(S.PollBudget,#S.order) do
         if S.cursor > #S.order then S.cursor=1 end
         local h=S.order[S.cursor];local r=S.records[h]
@@ -1068,7 +1162,7 @@ function S.Update(dt)
         if r.dead or not S.activeSet[r] then table.remove(S.active,S.activeCursor)
         else
             if r.lastUpdate~=S.Clock then updateRecord(r,S.Clock-(r.lastUpdate or S.Clock-step));r.lastUpdate=S.Clock end
-            if not r.tower and not next(r.heat) and #r.marks==0 then
+            if not r.tower and not next(r.heat) and #r.marks==0 and not r.dustOn then
                 release(r);r.needs=false;S.activeSet[r]=nil
             end
             S.activeCursor=S.activeCursor+1
@@ -1093,7 +1187,7 @@ function S.ResetScene()
     S.cockpit=nil;S.cursor=1;S.materialCursor=1;S.activeCursor=1;S.bindCursor=1;S.Wetness=0;S.timer=0
     clearPilotBlood()
     setCrack(0);S.crackSpots,S.crackSpotCount={},0
-    S.SweepWet=0;S.sweepLeft=0;S.cloneLeft=0;S.wetCursor=1;S.sweepMoving=false
+    S.dustLive=false;S.dustTimer=0;S.SweepWet=0;S.sweepLeft=0;S.cloneLeft=0;S.wetCursor=1;S.sweepMoving=false
     clearWash();S.snow=nil;S.dust=nil;S.shapeMaterial=nil;S.cameraMaterial=nil;S.cameraAt=nil
 end
 
@@ -1105,6 +1199,14 @@ function S.SetEnabled(enabled)
     if S.Enabled == enabled then return false end
     S.Enabled = enabled
     if not enabled then S.Shutdown() end
+    return true
+end
+
+-- Player setting (CR only): per-object dust coat near the player, default off.
+function S.SetDynamicDustEnabled(enabled)
+    enabled = enabled == true
+    if S.DynamicDust == enabled then return false end
+    S.DynamicDust = enabled
     return true
 end
 

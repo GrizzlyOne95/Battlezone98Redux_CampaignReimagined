@@ -79,6 +79,7 @@ PersistentConfig.DefaultSettings = {
     DynamicEmissivesEnabled = false, -- Empty-craft glow + occupied-craft emissive pulse (PDA: Dynamic Emissives)
     StarTwinkleEnabled = false,     -- Ogre shader star brightness animation
     SurfaceEffects = true,          -- Local reactive surface materials (damage, heat, wetness, tower power)
+    DynamicDust = false,            -- Planetary dust settles on still units near the player (dust worlds only)
     AutoRepairWingmen = true,       -- Auto-repair wingmen on by default
     RainbowMode = false,            -- Special color effect
     AutoRepairBuildings = false,    -- Toggle to auto-repair buildings near power
@@ -5048,6 +5049,7 @@ function PersistentConfig._SettingsActions.CommitPdaSettingChange(options)
         options.applyDynamicEmissives or
         options.applyStarTwinkle or
         options.applySurfaceEffects or
+        options.applyDynamicDust or
         options.applyTeamColors or
         options.applyFactionFlames or
         options.applyUnitVo or
@@ -5212,6 +5214,18 @@ function PersistentConfig._SettingsActions.SetSubtitlesEnabled(enabled)
         end
     end
     ShowSettingsFeedback("Subtitles: " .. (value and "ON" or "OFF"), 0.8, 1.0, 0.8)
+    return true
+end
+
+function PersistentConfig._SettingsActions.SetDynamicDustEnabled(enabled)
+    local value = not not enabled
+    if PersistentConfig.Settings.DynamicDust == value then
+        return false
+    end
+
+    PersistentConfig.Settings.DynamicDust = value
+    PersistentConfig._SettingsActions.CommitPdaSettingChange({ applyDynamicDust = true })
+    ShowSettingsFeedback("Dynamic Dust: " .. (value and "ON" or "OFF"), 0.8, 1.0, 0.8)
     return true
 end
 
@@ -5439,6 +5453,13 @@ GetSettingsPageEntries = function()
             end,
         },
         {
+            label = "Dynamic Dust",
+            value = PersistentConfig.Settings.DynamicDust and "On" or "Off",
+            adjust = function(delta)
+                return PersistentConfig._SettingsActions.SetDynamicDustEnabled(DirectionEnabled(delta))
+            end,
+        },
+        {
             label = "Dynamic Emissives",
             value = PersistentConfig.Settings.DynamicEmissivesEnabled and "On" or "Off",
             adjust = function(delta)
@@ -5651,6 +5672,8 @@ function PersistentConfig.LoadConfig()
                     sawStarTwinkle = true
                 elseif key == "SurfaceEffects" then
                     PersistentConfig.Settings.SurfaceEffects = (val == "true")
+                elseif key == "DynamicDust" then
+                    PersistentConfig.Settings.DynamicDust = (val == "true")
                 elseif key == "AutoRepairWingmen" then
                     PersistentConfig.Settings.AutoRepairWingmen = (val == "true")
                 elseif key == "RainbowMode" then
@@ -5841,6 +5864,7 @@ function PersistentConfig.SaveConfig()
         f:Writeln("DynamicEmissivesEnabled=" .. tostring(PersistentConfig.Settings.DynamicEmissivesEnabled))
         f:Writeln("StarTwinkleEnabled=" .. tostring(PersistentConfig.Settings.StarTwinkleEnabled))
         f:Writeln("SurfaceEffects=" .. tostring(PersistentConfig.Settings.SurfaceEffects))
+        f:Writeln("DynamicDust=" .. tostring(PersistentConfig.Settings.DynamicDust))
         f:Writeln("AutoRepairWingmen=" .. tostring(PersistentConfig.Settings.AutoRepairWingmen))
         f:Writeln("RainbowMode=" .. tostring(PersistentConfig.Settings.RainbowMode))
         f:Writeln("AutoRepairBuildings=" .. tostring(PersistentConfig.Settings.AutoRepairBuildings))
@@ -5926,6 +5950,10 @@ function PersistentConfig.ApplySettings(options)
             -- Re-registers live objects that were dropped while it was off.
             pcall(RuntimeEnhancements.RebuildVisuals)
         end
+    end
+
+    if applyAll or (options and options.applyDynamicDust) then
+        require("CRSurfaceEffects").SetDynamicDustEnabled(PersistentConfig.Settings.DynamicDust == true)
     end
 
     if exu then
