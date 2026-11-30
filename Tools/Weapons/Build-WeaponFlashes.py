@@ -26,6 +26,8 @@ CASING_END = "// CR WEAPON CASING END"
 # non-machinegun CANN weapon this kick; a craft's `recoilKick<N>` overrides it.
 CANNON_KICK = "1.0"
 OFFSETS = ROOT / "References/WeaponPresentation/craft-flash-offsets.json"
+# Hand-reviewed per-model, per-hardpoint offsets that win over a measured or rig-derived one (see its _comment).
+OVERRIDES = ROOT / "References/WeaponPresentation/flash-offset-overrides.json"
 GAME = Path(os.environ.get("BZR_GAME_DIR", r"C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux"))
 # Tips closer than this (m) to the hardpoint get no per-craft key.
 MIN_TIP = 0.1
@@ -393,6 +395,7 @@ def measure(odf_dir, config):
     assets, installed, cache, crafts = shipped_assets(), game_models(), {}, {}
     reviewed_path = ROOT / "References/WeaponPresentation/combat-models.json"
     reviewed = json.loads(reviewed_path.read_text())["models"] if reviewed_path.exists() else {}
+    overrides = json.loads(OVERRIDES.read_text())["models"] if OVERRIDES.exists() else {}
     for craft, info in craft_slots(odf_dir, flash_weapons(config)).items():
         entry = {"model": info["model"], "slots": {}}
         crafts[craft] = entry
@@ -412,6 +415,10 @@ def measure(odf_dir, config):
                 row["skip"] = f"no Ogre mesh/skeleton for model {model}"
                 continue
             binding = reviewed.get(model, {}).get("bindings", {}).get(hard.upper(), {})
+            override = overrides.get(model, {}).get(hard.upper())
+            if override is not None:
+                row.update(offset=override["offset"], hardpoint=hard, reviewed_barrel=True, override=override["reason"])
+                continue
             if binding.get('flash_offset') is not None:
                 row.update(offset=binding['flash_offset'],hardpoint=hard,barrel=binding.get('animation',''),reviewed_barrel=True)
                 continue
