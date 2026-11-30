@@ -12,7 +12,9 @@ param(
     [switch]$ReuseNative,
     [switch]$NoDeploy,
     [switch]$NoSmoke,
-    [switch]$PlanOnly
+    [switch]$PlanOnly,
+    [switch]$Resume,
+    [switch]$Fast
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -25,6 +27,9 @@ $failure = $null
 $nativeRebuilt = $false
 $gogDeployed = $false
 $gogRuntimePassed = $false
+$priorPassed = @{}
+$rerun = $false
+$fastSkipped = if ($Fast) { @('OpenShim CTest (host test configure/build/run)', 'CR Test-*.lua suites', 'CR MissionTests/*.py') } else { @() }
 $configPath = if ($env:BZR_RELEASE_CONFIG) { $env:BZR_RELEASE_CONFIG } else { Join-Path $campaign 'Local\release.config.json' }
 if ($env:BZR_RELEASE_CONFIG -and -not (Test-Path -LiteralPath $configPath -PathType Leaf)) { throw "Explicit release config does not exist: $configPath" }
 $config = if (Test-Path -LiteralPath $configPath) { Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
@@ -43,7 +48,7 @@ $game = Get-Setting GameRoot BZR_BATTLEZONE_ROOT 'C:\Program Files (x86)\GOG Gal
 if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$') { throw 'Version may contain letters, numbers, dot, underscore or hyphen.' }
 if (-not $OutputDir) { $OutputDir = Join-Path $campaign ('Local\Releases\' + $Version) }
 $output = [IO.Path]::GetFullPath($OutputDir)
-if (Test-Path -LiteralPath $output) { throw 'Choose a new version/output directory. Previous preparation runs are never overwritten.' }
+if ((Test-Path -LiteralPath $output) -and -not $Resume) { throw 'Choose a new version/output directory, or add -Resume to continue a previous run of this version. Previous preparation runs are never overwritten.' }
 if ($output -match '(?i)[\\/]steamapps[\\/]workshop[\\/]') { throw 'Release output must not be in the Steam Workshop cache.' }
 if ($NoDeploy) { $NoSmoke = $true }
 $repos = [ordered]@{Campaign=$campaign; OpenShim=$shim; Bzfile=$bzfile; EXU=$exu}
@@ -54,6 +59,17 @@ function Read-GitText([string]$Repository, [string[]]$GitArguments) {
     if ($LASTEXITCODE -ne 0) { throw "Cannot read Git source identity in $Repository" }
     return ($result | Out-String).Trim()
 }
+# Commit plus the content of every uncommitted file, so a resume can tell that the inputs changed.
+function Get-TreeState([string]$Repository) {
+    @(foreach ($line in @(& git -C $Repository status --porcelain=v1 --untracked-files=all)) {
+        $full = [IO.Path]::GetFullPath((Join-Path $Repository $line.Substring(3).Trim('"'))).TrimEnd('\', '/')
+        $sep = [string][IO.Path]::DirectorySeparatorChar
+        if (($output + $sep).StartsWith($full + $sep, [StringComparison]::OrdinalIgnoreCase) -or ($full + $sep).StartsWith($output + $sep, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        # A locked or vanished file still yields a state line, so the resume check fails closed.
+        $hash = try { if (Test-Path -LiteralPath $full -PathType Leaf) { (Get-FileHash -LiteralPath $full -ErrorAction Stop).Hash } else { '' } } catch { 'unreadable' }
+        "$line|$hash"
+    })
+}
 foreach ($name in @($repos.Keys)) {
     $repo = (Resolve-Path -LiteralPath $repos[$name]).Path
     $repos[$name] = $repo
@@ -62,6 +78,20 @@ foreach ($name in @($repos.Keys)) {
     $branch = Read-GitText $repo @('branch','--show-current')
     if (-not $branch) { $branch = 'detached' }
     $source[$name] = [ordered]@{Repo=$repo; Origin=$origin; Branch=$branch; Commit=(Read-GitText $repo @('rev-parse','HEAD'))}
+    $source[$name]['TreeState'] = @(Get-TreeState $repo)
+}
+if ($Resume -and (Test-Path -LiteralPath $output)) {
+    $receiptPath = Join-Path $output 'preparation_receipt.json'
+    if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) { throw "Cannot resume: $receiptPath does not exist (the previous run did not finish writing it)." }
+    $previous = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    foreach ($name in $repos.Keys) {
+        $was = $previous.Sources.PSObject.Properties[$name]
+        if (-not $was -or -not $was.Value.PSObject.Properties['TreeState']) { throw "Cannot resume: the previous receipt has no source state for $name." }
+        if ($was.Value.Commit -ne $source[$name].Commit) { throw "Cannot resume: $name HEAD changed ($($was.Value.Commit.Substring(0,8)) -> $($source[$name].Commit.Substring(0,8))). Start a new version." }
+        if ((@($was.Value.TreeState) -join "`n") -ne (@($source[$name].TreeState) -join "`n")) { throw "Cannot resume: uncommitted files in $name changed since the previous run. Start a new version." }
+    }
+    foreach ($step in @($previous.Steps)) { if ($step.ExitCode -eq 0) { $priorPassed[$step.Name] = $step } }
+    if (-not $PlanOnly) { Write-Host "Resuming $Version`: $($priorPassed.Count) previously passed steps are skipped until the first step that reruns; every later step reruns too." -ForegroundColor Yellow }
 }
 $shim = $repos.OpenShim; $bzfile = $repos.Bzfile; $exu = $repos.EXU
 if ($game -match '(?i)[\\/]steamapps[\\/]') { throw 'This preparation action deploys to GOG. Keep Steam download testing separate.' }
@@ -76,6 +106,8 @@ $plan = [ordered]@{
     Checks=@('OpenShim config/network/CTest/shaders/loader', 'bzfile Lua API and five-file install/rollback', 'EXU hardening/generated headers/host tests', 'CR Lua 5.1/contracts/programs/DX11 shaders');
     DeployTo=$(if($NoDeploy){$null}else{$game}); Smoke=$(if($NoSmoke){@()}else{@('crsetup DX9','crsetup DX11','crsetup DX9 setup transaction')});
     Packages=@('Workshop content and VDF','Workshop ZIP','Manual/ModDB ZIP','OpenShim Suite ZIP','bzfile ZIP','EXU ZIP','checksums and receipts');
+    Fast=[bool]$Fast; FastSkips=@($fastSkipped);
+    ResumeSkips=@($priorPassed.Keys | Sort-Object);
     Publishes=$false
 }
 if ($PlanOnly) { $plan | ConvertTo-Json -Depth 8; exit 0 }
@@ -118,11 +150,24 @@ if ($useWsl) {
     $linuxCampaign = (& $wsl --exec wslpath -u $campaign).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Cannot map the campaign checkout into WSL.' }
 }
-New-Item -ItemType Directory -Path (Join-Path $output 'Logs') | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $output 'Logs') -Force | Out-Null
 $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'plan.json') -Encoding UTF8
+function Test-ResumeSkip([string]$Name) {
+    # Later steps can depend on what earlier steps wrote, so everything after a rerun step reruns too.
+    return $priorPassed.ContainsKey($Name) -and -not $script:rerun
+}
 function Invoke-Check([string]$Name, [string]$Program, [string[]]$Arguments, [string]$Directory=$campaign) {
     $script:stepNumber++
     $log = Join-Path $output ('Logs\{0:d2}-{1}.log' -f $script:stepNumber,($Name -replace '[^A-Za-z0-9_-]','-'))
+    if (Test-ResumeSkip $Name) {
+        Write-Host "`n[$script:stepNumber] $Name (passed in the previous run; skipped)" -ForegroundColor DarkGray
+        $record = [ordered]@{}
+        foreach ($property in $priorPassed[$Name].PSObject.Properties) { $record[$property.Name] = $property.Value }
+        $record['Resumed'] = $true
+        $steps.Add($record)
+        return
+    }
+    $script:rerun = $true
     Write-Host "`n[$script:stepNumber] $Name" -ForegroundColor Cyan
     $started = [DateTime]::UtcNow
     Push-Location $Directory
@@ -146,9 +191,11 @@ try {
     Invoke-PsCheck 'OpenShim reference headers' (Join-Path $shim 'setup-dev.ps1') @() $shim
     Invoke-PsCheck 'OpenShim INI policy' (Join-Path $shim 'scripts\run_ini_tests.ps1') @() $shim
     Invoke-PsCheck 'OpenShim profiler contracts' (Join-Path $shim 'scripts\run_ogre_profiler_tests.ps1') @() $shim
-    Invoke-Check 'OpenShim configure host tests' $cmake @('-S','tests','-B','build/tests','-A','Win32') $shim
-    Invoke-Check 'OpenShim build host tests' $cmake @('--build','build/tests','--config','Release') $shim
-    Invoke-Check 'OpenShim CTest' $ctest @('--test-dir','build/tests','-C','Release','--output-on-failure') $shim
+    if (-not $Fast) {
+        Invoke-Check 'OpenShim configure host tests' $cmake @('-S','tests','-B','build/tests','-A','Win32') $shim
+        Invoke-Check 'OpenShim build host tests' $cmake @('--build','build/tests','--config','Release') $shim
+        Invoke-Check 'OpenShim CTest' $ctest @('--test-dir','build/tests','-C','Release','--output-on-failure') $shim
+    }
     $kitsBin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
     $fxc = Get-ChildItem -LiteralPath $kitsBin -Filter fxc.exe -File -Recurse |
         Where-Object {$_.FullName -match '\\x86\\fxc\.exe$'} | Sort-Object FullName -Descending | Select-Object -First 1
@@ -185,6 +232,7 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $campaign 'workshop.config.json'))) { Invoke-PsCheck 'Initialize Workshop dry-run config' $manager @('-workshop-init') }
     Invoke-PsCheck 'Stage Workshop dry run' $manager @('-workshop-build',$ChangeNote)
     foreach ($item in @('Validate-CampaignRepository.py','Release/Import-GoombaTranscripts.py','MissionTests/Test-Misn03CoopContract.py','MissionTests/Test-SetupMissionShell.py')) {
+        if ($Fast -and $item.StartsWith('MissionTests/')) { continue }
         $arguments = @('Tools/'+$item)
         if ($item -eq 'Release/Import-GoombaTranscripts.py') { $arguments += '--check' }
         Invoke-Check ('CR '+$item) $python $arguments
@@ -192,7 +240,8 @@ try {
     $luaFiles = @(Get-ChildItem (Join-Path $campaign 'Scripts'),(Join-Path $campaign 'Missions') -Filter '*.lua' -File -Recurse | ForEach-Object {[IO.Path]::GetRelativePath($campaign,$_.FullName).Replace('\','/')})
     if ($useWsl) { Invoke-Check 'CR Lua 5.1 syntax' $wsl (@('--cd',$linuxCampaign,'--exec','luac5.1','-p')+$luaFiles) }
     else { Invoke-Check 'CR Lua 5.1 syntax' $luac (@('-p')+$luaFiles) }
-    foreach ($file in Get-ChildItem -LiteralPath (Split-Path -Parent $PSScriptRoot) -Filter 'Test-*.lua' -File -Recurse | Sort-Object Name) { Invoke-LuaCheck ('CR '+$file.BaseName) ([IO.Path]::GetRelativePath($campaign,$file.FullName).Replace('\','/')) }
+    if (-not $Fast) { foreach ($file in Get-ChildItem -LiteralPath (Split-Path -Parent $PSScriptRoot) -Filter 'Test-*.lua' -File -Recurse | Sort-Object Name) { Invoke-LuaCheck ('CR '+$file.BaseName) ([IO.Path]::GetRelativePath($campaign,$file.FullName).Replace('\','/')) } }
+    if ($Fast) { Write-Host ('Fast mode skipped: ' + ($fastSkipped -join '; ')) -ForegroundColor Yellow }
     foreach ($item in @('Test-ProgramReferences.ps1','Validate-DX11Shaders.ps1','Test-DX11ShaderValidator.ps1','Test-EnhancedPssmV2.ps1')) { Invoke-PsCheck ('CR '+$item) (Join-Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'Shaders') $item) }
     if (-not $NoDeploy) {
         # Serialize native and campaign deployment against other harness launches.
@@ -222,22 +271,27 @@ try {
         }
         Invoke-PsCheck 'GOG Setup transaction' (Join-Path $shim 'reverse_engineering\test_campaign_reimagined.ps1') @('-Label','setup-dx9','-EvidenceDirectory',(Join-Path $output 'Runtime'),'-GameRoot',$game,'-Renderer','dx9','-Mission','crsetup.bzn','-SetupOnly')
         $setupLog = Get-Content -LiteralPath (Join-Path $output 'Runtime\setup-dx9\openpatch_setup.log') -Raw
-        if ($setupLog -notmatch '(?im)^ACTION_SUCCESS=true\s*$') { throw 'Setup reported failure; see Runtime/setup-dx9/openpatch_setup.log.' }
+        # These checks fail a step that already exited 0; record that so a resume reruns it.
+        $setupStep = $steps[$steps.Count - 1]
+        if ($setupLog -notmatch '(?im)^ACTION_SUCCESS=true\s*$') { $setupStep['ExitCode'] = 1; throw 'Setup reported failure; see Runtime/setup-dx9/openpatch_setup.log.' }
         if ($setupLog -match '(?im)^ACTION=update_staged\s*$') {
             $status = Get-Content -LiteralPath (Join-Path $output 'Runtime\setup-dx9\openshim_update.status') -Raw
-            if ($status -notmatch '(?m)^state=complete\s*$') { throw 'The Setup replacement helper did not complete successfully.' }
+            if ($status -notmatch '(?m)^state=complete\s*$') { $setupStep['ExitCode'] = 1; throw 'The Setup replacement helper did not complete successfully.' }
         }
         Invoke-PsCheck 'Verify GOG campaign after smoke restoration' $manager @('-verify')
         $gogRuntimePassed = $true
     }
+    # The candidate helper never overwrites, so clear a partial Packages directory left by a failed run.
+    $packages = Join-Path $output 'Packages'
+    if (-not (Test-ResumeSkip 'Freeze and verify all release packages') -and (Test-Path -LiteralPath $packages)) { Remove-Item -LiteralPath $packages -Recurse -Force }
     Invoke-PsCheck 'Freeze and verify all release packages' (Join-Path $PSScriptRoot 'Prepare-ReleaseCandidate.ps1') @('-OutputDir',(Join-Path $output 'Packages'),'-Version',$Version,'-ChangeNote',$ChangeNote,'-OpenShimRepo',$shim,'-BzfileRepo',$bzfile,'-ExuRepo',$exu,'-AllowDirty')
     Invoke-PsCheck 'Validate manual upload handoff' (Join-Path $output 'Packages\Manual\Invoke-ModDbHandoff.ps1') @('-ReleaseDir',(Join-Path $output 'Packages\Manual'),'-ValidateOnly')
 } catch { $failure=$_.Exception.Message; Write-Host $failure -ForegroundColor Red }
 finally {
-    foreach ($name in $repos.Keys) { $source[$name]['DirtyFiles'] = @(& git -C $repos[$name] status --porcelain=v1 --untracked-files=normal) }
+    foreach ($name in $repos.Keys) { $source[$name]['DirtyFiles'] = @(& git -C $repos[$name] status --porcelain=v1 --untracked-files=normal); $source[$name]['TreeState'] = @(Get-TreeState $repos[$name]) }
     [ordered]@{
         SchemaVersion=1; Version=$Version; Status=$(if($failure){'failed'}else{'prepared-candidate'});
-        Failure=$failure; Sources=$source; Steps=@($steps.ToArray()); NativeRebuilt=$nativeRebuilt;
+        Failure=$failure; Sources=$source; Steps=@($steps.ToArray()); NativeRebuilt=$nativeRebuilt; Fast=[bool]$Fast; FastSkipped=@($fastSkipped); Resumed=[bool]$Resume;
         GogDeployed=$gogDeployed; GogRuntimePassed=$gogRuntimePassed;
         PackageDirectory='Packages'; WorkshopUploaded=$false; PublicReleaseQualified=$false;
         RemainingGates=@('review/commit/push working source and cache changes','qualified published OpenShim release and checksum','Steam/Proton/Wine qualification','authorized Workshop upload, Roadmap sync and subscribed download smoke');

@@ -2678,13 +2678,15 @@ function Invoke-PrepareUpdateAction {
             '-no-deploy' { $forward.Add('-NoDeploy') }
             '-no-smoke' { $forward.Add('-NoSmoke') }
             '-plan' { $forward.Add('-PlanOnly') }
+            '-resume' { $forward.Add('-Resume') }
+            '-fast' { $forward.Add('-Fast') }
             { $_ -in @('-version','-output') } {
                 if ($i+1 -ge $ActionArguments.Count -or $ActionArguments[$i+1].StartsWith('-')) { throw "$argument requires a value." }
                 $forward.Add($(if ($argument -eq '-version') {'-Version'} else {'-OutputDir'}))
                 $i++; $forward.Add($ActionArguments[$i])
             }
             default {
-                if ($argument.StartsWith('-')) { throw "Unknown preparation option '$argument'. Use -version, -output, -reuse-native, -no-deploy, -no-smoke or -plan." }
+                if ($argument.StartsWith('-')) { throw "Unknown preparation option '$argument'. Use -version, -output, -reuse-native, -no-deploy, -no-smoke, -resume, -fast or -plan." }
                 $noteParts.Add($argument)
             }
         }
