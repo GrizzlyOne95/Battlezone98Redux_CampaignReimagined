@@ -37,12 +37,14 @@ OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index(
 
 SLIVER_ASPECT = 20.0  # longest edge^2 / (2 * area) = longest edge / altitude on it
 # Slivers (aspect > SLIVER_ASPECT) tolerated per object because the thin geometry is real, not a triangulation
-# artifact: the hull's recess walls are 0.3-25 mm deep (panel lines, vent slots, lamp/visor bands) x 0.1-1.9 m long,
-# its nose chamfer strips are 0.1 m wide x 1.6-1.9 m long, and the arms/feet/mast have 5-25 mm trim steps and
-# sub-5 mm boolean steps. Any triangulation of such a narrow quad is > 20:1, and the coplanar-only edge flips below
-# cannot change that (flipping across a crease would move the surface into the 0.3 mm arm pockets).
-# Counts measured after cleanup: cvmru 424 of 2972 triangles, arm 16/186, foot 10/72, mast 20/256.
-SLIVER_ALLOWANCE = {"cvmru": 424, "arm_r": 16, "arm_l": 16, "foot_r": 10, "foot_l": 10, "mast": 20}
+# artifact. Recess depth is not the cause: every recess floor is >= 10 mm below its surface (audit_recess asserts >= 2 mm,
+# and no step between crossing recesses is thinner than that). The needles are the 25 mm wide panel lines and slots:
+# a 25 mm base in a face metres across triangulates into 25 mm x 1-2 m triangles, plus the nose chamfer strips
+# (0.1 m wide x 1.6-1.9 m long) and the arm slot ends. Coplanar-only edge flips below cannot change that (flipping
+# across a crease would move the surface into the arm pockets). The mast's sub-5 mm dish-on-shaft step is gone (dish
+# base r 0.14 vs the shaft's 0.104), and the 1 mm weld merges the sub-mm vertex pairs the booleans leave.
+# Counts measured after cleanup: cvmru 413 of 2978 triangles, arm 16/186, foot 10/72, mast 0/260 (was 424 / 16 / 10 / 20).
+SLIVER_ALLOWANCE = {"cvmru": 413, "arm_r": 16, "arm_l": 16, "foot_r": 10, "foot_l": 10, "mast": 0}
 
 
 def clear():
@@ -140,6 +142,30 @@ def diff(a, b):
     boolean(a, b, "DIFFERENCE")
 
 
+MIN_RECESS = 0.002  # every recess floor must sit at least 2 mm below the surface it is cut into
+RECESS_LOG = []
+
+
+def audit_recess(ob, p, n, u, v, w, h, d, out, name):
+    """Ray-cast a 5 x 5 grid over the cutter footprint onto the surface before the cut. The depth under a sample is
+    d - (hit - out). Where the cutter crosses an earlier, deeper recess it cuts nothing (negative depth) or lands on
+    a floor of the same depth (|depth| < 0.1 mm, flush: no step). Any other depth must be at least MIN_RECESS, so
+    no wall or step thinner than 2 mm is ever created. Logs the shallowest real depth; main() asserts it."""
+    real = []
+    for iu in range(5):
+        for iv in range(5):
+            q = Vector(p) + u * ((iu / 4 - 0.5) * (w - 0.002)) + v * ((iv / 4 - 0.5) * (h - 0.002))
+            o = q + n * out
+            hit = ob.ray_cast(o, -n, distance=out + d + 0.5)
+            if not hit[0]:
+                continue  # footprint sample off the solid (the cutter overhangs an edge): no wall there
+            x = d - (hit[1] - o).length + out
+            if x > 1e-4:
+                real.append(x)
+    thin = [x for x in real if x < MIN_RECESS]
+    RECESS_LOG.append((ob.name, name, round((min(thin) if thin else min(real, default=0.0)) * 1000, 2)))
+
+
 def recess(ob, p, n, w, h, d, up=(0, 0, 1), name="cut"):
     """Cut a w x h x d pocket into the planar facet through p with outward normal n.
 
@@ -153,6 +179,7 @@ def recess(ob, p, n, w, h, d, up=(0, 0, 1), name="cut"):
     u.normalize()
     v = n.cross(u)
     out = 0.05
+    audit_recess(ob, p, n, u, v, w, h, d, out, name)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(w, h, d + out), verts=bm.verts)
@@ -199,7 +226,7 @@ def mast():
     union(m, cyl((0, 0, 0.0), (0, 0, 1), 0.27, 0.20, 0.08, "mastcollar", segs=12))
     d = Vector((0, -0.35, 1)).normalized()
     o = Vector((0, 0, 0.2))
-    union(m, cyl(o, d, 0.1, 0.32, 0.14, "dish", segs=12))
+    union(m, cyl(o, d, 0.14, 0.32, 0.14, "dish", segs=12))  # base r 0.14 clears the shaft (r 0.104 there) by 36 mm, not 4
     cap = o + d * 0.14
     diff(m, cyl(cap - d * 0.05, d, 0.24, 0.24, 0.12, "dishcut", segs=12))
     union(m, cyl(cap - d * 0.08, d, 0.035, 0.025, 0.22, "emitter", segs=6))
@@ -649,7 +676,7 @@ def cleanup(ob):
     me = ob.data
     bm = bmesh.new()
     bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-3)
     bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges[:])
     loose_e = [e for e in bm.edges if not e.link_faces]
     bmesh.ops.delete(bm, geom=loose_e, context="EDGES")
@@ -741,6 +768,13 @@ def main():
         print("CLEARANCE FAILED", flush=True)
         sys.exit(1)
     print("CLEARANCE PASS: all %d steps (21 frames + 20 half-frames)" % len(steps), flush=True)
+    for r in RECESS_LOG:
+        print("RECESS", *r, flush=True)
+    shallow = [r for r in RECESS_LOG if r[2] < MIN_RECESS * 1000 - 1e-6]
+    assert not shallow, f"recesses under {MIN_RECESS * 1000:g} mm: {shallow}"
+    if os.environ.get("CVMRU_NO_RENDER"):
+        print("DONE (no render)", flush=True)
+        return
 
     refs = {}
     for n in ("avmru", "cvmine", "cvhaul", "cvscav", "cvtnk", "cvapc"):

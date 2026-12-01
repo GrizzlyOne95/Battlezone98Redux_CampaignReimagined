@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "hullBlend": "blockout/cvmru_blockout.blend",
-  "hullBlendSha256": "c4c0922605c0540be9d75c9f4cba38cd8ae8aadfe4bd114f6815ff83e7d5809e",
-  "hullTriangles": 2972,
+  "hullBlendSha256": "2d03b3f6c77e32d7c7109e29eee59b08b7632aca3b984a686159359a70e30915",
+  "hullTriangles": 2978,
   "eye": {
     "blenderHullFrame": [
       0.0,
@@ -64,9 +64,9 @@
     ]
   },
   "cues": {
-    "clippedPieces": 3000,
-    "rayHitTriangles": 136,
-    "triangles": 147
+    "clippedPieces": 3006,
+    "rayHitTriangles": 144,
+    "triangles": 156
   },
   "checks": {
     "CRV/CVMRUCockpit": {
@@ -75,8 +75,8 @@
       "minArea": 5.0754185391472684e-05
     },
     "CRV/CVMRUDeck": {
-      "vertices": 441,
-      "triangles": 147,
+      "vertices": 468,
+      "triangles": 156,
       "minArea": 8.60184370310435e-05
     },
     "linerTriangles": 392,
@@ -108,5 +108,5 @@
     "vertices": 298,
     "triangles": 448
   },
-  "meshSha256": "63abf5eeebe103ef8adb9a1cec208543ef9f388fb7ed2ad238fdda8fa3d3aced"
+  "meshSha256": "ced5d01de6f9ee53a4aa1e3a6a66854d16d201e8a07776d5dd6c955c13a30a96"
 }
