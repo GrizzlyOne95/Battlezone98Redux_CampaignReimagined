@@ -27,14 +27,15 @@ return true
     $r = Invoke-CRFlow 0 'return { over = M.game_over, phase = M.extract and M.extract.phase, result = M.coopResult == true, pending = M.coopPendingResult ~= nil }'
     Add-CRFlowCheck 'the win started the extraction and did not publish the result' ($r.over -and $r.phase -eq 'fly' -and -not $r.result -and -not $r.pending) $r
     # The leader's per-frame hull moves never reach guests; each guest flies its own copy along the announced plan.
-    # Mid-descent a guest's copy must be near the leader's (a stranded copy would sit ~300 m up at its build spot).
+    # Report only: a guest's Lua position of its copy matched the plan in misn07 while its screen still showed open sky
+    # (avdropc is a building class; a non-owner's SetTransform does not move what it renders). Judge the screenshots.
     Wait-CRFlow 0 'return M.extract.phase == "fly" and GetTime() - M.extract.t0 > 8' -TimeoutSeconds 20 | Out-Null
     $hullLua = 'for h in AllObjects() do if IsOdf(h, "avdropc") then local p = GetPosition(h); return { p.x, p.y, p.z } end end return false'
     $lead = Invoke-CRFlow 0 $hullLua
     foreach ($c in $extGuests) {
         $g = Invoke-CRFlow $c $hullLua
         $gap = if ($lead -and $g) { [math]::Sqrt([math]::Pow($g[0] - $lead[0], 2) + [math]::Pow($g[1] - $lead[1], 2) + [math]::Pow($g[2] - $lead[2], 2)) } else { 1e9 }
-        Add-CRFlowCheck "c$c flies its copy of the incoming hull with the leader's (gap under 60 m)" ($gap -lt 60) @{ lead = $lead; guest = $g; gap = $gap }
+        Write-Output ("GUESTHULL c$c " + (@{ lead = $lead; guest = $g; gap = $gap } | ConvertTo-Json -Compress))
     }
     $r
 }
