@@ -1,0 +1,15 @@
+import * from "CR_BZBase.material"
+
+// CR missile decoy (ODF/apdecoy.odf); built by Tools/UnitsAndBuildings/Build-MissileDecoy.py.
+material apdecoy : CR_BZBase
+{
+	set_texture_alias DiffuseMap apdecoy_cr_d.dds
+	set_texture_alias NormalMap flat_N.dds
+	set_texture_alias SpecularMap apdecoy_cr_s.dds
+	set_texture_alias EmissiveMap apdecoy_cr_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".3 .3 .3"
+	set $shininess "48"
+}
