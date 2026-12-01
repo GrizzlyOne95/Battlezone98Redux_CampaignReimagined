@@ -29,6 +29,7 @@ class BomberHardware(hardware.Hardware):
         super().face(points,chart,hint,uvs)
         if chart in SV_RED:self.structure.extend(range(first,len(self.ix)))
         self.charts=old
+    def sweep_charts(self):return {**self.charts,**SV_RED}  # same remap face() applies per chart name
     def split(self):
         d,ix=self.part();mask=np.zeros(len(ix),bool);mask[self.structure]=True
         def part(indices):
@@ -78,11 +79,9 @@ def geometry(source,skelpath,base,game,root):
             h.fairing((sign*.72,-.57,1.12),(sign*1.03,-.61,1.53),.30,.15)
         h.cassette([(-.15,-.75,.79),(.15,-.75,.79),(.15,-.94,.27),(-.15,-.94,.27)],'service',.025,section=(.03,.47))
     width=cfg['width'];front=cfg['front'];lip=cfg['lip'];roof=cfg['roof'];back=cfg['back']
-    for i in range(len(rim)):h.beam(rim[i],rim[(i+1)%len(rim)],.034 if base=='svhraz' else .030,'frame')
+    h.rim(rim,.034 if base=='svhraz' else .030)
     for sign in (-1,1):
-        h.beam((sign*width,lip,front),(sign*width*1.08,lip,back),.047,'armor')
-        h.beam((sign*width*.63,roof,front*.30),(sign*width*1.08,roof,back),.034,'frame')
-        h.beam((sign*width*1.08,lip,back),(sign*width*1.08,roof,back),.043,'armor')
+        h.strut([(sign*width,lip,front),(sign*width*1.08,lip,back),(sign*width*1.08,roof,back),(sign*width*.63,roof,front*.30)],.040,fillet=.05)
         # Worn knee plates, foot trays and small ribs replace empty black walls.
         h.cassette([(sign*width*.94,-.76,back+.06),(sign*width*.88,-.76,.55),(sign*width*.66,-.91,.55),(sign*width*.66,-.91,back+.06)],'armor',.012)
         for z in (-.22,-.06,.10,.26):h.beam((sign*.20,-.94,z),(sign*width*.62,-.94,z),.015,'frame')

@@ -3,16 +3,16 @@
   "base": "cvltnk",
   "sources": {
     "exteriorSha256": "362f15df5a301bf2030f9638e6b5aeef3d1ad5eab2aed8132cd8af9847d8bbe8",
-    "fullRigSha256": "61a9e52a0e4d9f661d0e54728a91085a76747c90542d118fb1b3f5d486f81756",
-    "cockpitRigSha256": "61a9e52a0e4d9f661d0e54728a91085a76747c90542d118fb1b3f5d486f81756",
+    "fullRigSha256": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
+    "cockpitRigSha256": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
     "sourceCockpitSha256": "0ec42bde5ed477e628299b4177ad259e2354aa5d9e29ade6c8f1e559d6fcf620",
     "sectionFixtureSha256": "fe90d09287f1528502eae146fa62df18a3f87db1ea4211ff08a966c0ad9f4452",
-    "nativeVdfSha256": "44e035491ca52c0370d93c4f11944baa93f2581b5914100fa5d4fed3b9a36861"
+    "nativeVdfSha256": "b5dea7a9629aad097293595922a57567a62afc9b002bfc6d03390bf4fba9f540"
   },
   "outputs": {
-    "Assets/Models/cvltnk_cockpit.mesh": "7652b641a8afbf6eb03b1c9451a879038cd91b3b2cc23a7a415c2c6a844d9166",
-    "Assets/Models/cvltnk_cockpit.skeleton": "61a9e52a0e4d9f661d0e54728a91085a76747c90542d118fb1b3f5d486f81756",
-    "Materials/CR_cvltnk_cockpit.material": "8712989e05ecdb3c50e4c6356a99aee5cb0bc20b5154cb60f61db89ef8c61cfc"
+    "Assets/Models/cvltnk_cockpit.mesh": "6c1bed319aa58c6451ca366fdbe28f34142aaf8303fdbc10b768c4f855c9a99c",
+    "Assets/Models/cvltnk_cockpit.skeleton": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
+    "Materials/CR_cvltnk_cockpit.material": "02255ccb22c56af6cdcc18cc6203a0e9ebfe78563b96fdb4687962629f6cc286"
   },
   "alignment": {
     "pov": "CNA11POV",
@@ -405,7 +405,7 @@
       "boundaryLoops": 1,
       "boundaryEdges": 10
     },
-    "cabinTriangles": 2324,
+    "cabinTriangles": 5472,
     "sections": [
       {
         "name": "bow",
@@ -4644,6 +4644,57 @@
           0.0
         ]
       ],
+      "CNA11NAC": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "CNA11FAC": [
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      ],
+      "CNA11FA0": [
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      ],
       "CNA21BDA": [
         [
           1.0,
@@ -4668,17 +4719,17 @@
     "capHandlesSha256": "7a60f2c60121f4adae5ddb290f69365b5fb49a29fef6e82f93dfecd3a343aada"
   },
   "glass": {
-    "openFraction": 0.3284274878297294,
+    "openFraction": 0.32661609872070646,
     "depth": [
-      0.5050717107209224,
-      1.114393740079922
+      0.5038333834043968,
+      1.109662182318595
     ],
     "bone": "CNA21BDA",
     "vertices": 461,
     "triangles": 808
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 2324,
+    "CRV/CVBomberCockpit": 5472,
     "CRV/cvltnkHeadHull": 2048,
     "CRV/cvltnkSectionBacks": 258
   },

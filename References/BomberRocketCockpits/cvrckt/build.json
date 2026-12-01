@@ -4,12 +4,12 @@
   "sources": {
     "exteriorSha256": "b4f82b9184b51bd7cabe78d4e43234945405884a0029a001f8a5914d312a0ca6",
     "skeletonSha256": "139a19d3cd2bb1d41881a567fb608e3d818b43274f3775abefb6f9aed0481c3d",
-    "nativeSha256": "8d40d6caddb91d07e02d907e4ccfe58570d4d64d360d775ff0c02fae128c2941"
+    "nativeSha256": "5c5a08fac6c59fcc032baae56136df6c91ba0ec938b07cddf75d2e14569b4792"
   },
   "outputs": {
-    "Assets/Models/cvrckt_cockpit.mesh": "9ed35b41c8dc100f2a52f6d767394c9f9b346847da3fb45bd81bf52aee55a1b7",
+    "Assets/Models/cvrckt_cockpit.mesh": "c5e77ef4538d44e4c5020db9cf593abf44d911f935556d996f9f21538cfbec5d",
     "Assets/Models/cvrckt_cockpit.skeleton": "139a19d3cd2bb1d41881a567fb608e3d818b43274f3775abefb6f9aed0481c3d",
-    "Materials/CR_cvrckt_cockpit.material": "b60de9fe2f3ccacc23a541f3818acf84e8183f45a544e8aeb6241e7da48aa518"
+    "Materials/CR_cvrckt_cockpit.material": "9a0e0fd7dc6eb26c8f4c3d90c8f4585a9440b6d9c08c11e249afc942ce82fea2"
   },
   "alignment": {
     "pov": "CDR11POV",
@@ -5071,7 +5071,7 @@
       }
     ],
     "cabinTriangleCounts": {
-      "CRV/CVBomberCockpit": 2552
+      "CRV/CVBomberCockpit": 6324
     },
     "capMaterial": "CRV/CVBomberCockpit",
     "capChart": [
@@ -5112,17 +5112,17 @@
     "glassPolicy": "cabin-only"
   },
   "glass": {
-    "openFraction": 0.4148081059662629,
+    "openFraction": 0.4119778104834145,
     "depth": [
-      0.6392172538238221,
-      1.581911855826803
+      0.636960853968341,
+      1.5761276764306615
     ],
     "bone": "CDR21BDA",
     "vertices": 536,
     "triangles": 960
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 3369,
+    "CRV/CVBomberCockpit": 7141,
     "CRV/cvrcktExterior": 2391
   },
   "atlasPolicy": "Existing accepted faction hardware and original exterior maps only; no new textures"

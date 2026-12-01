@@ -2,16 +2,16 @@
   "schema": 1,
   "base": "svwalk",
   "sources": {
-    "exteriorSha256": "89ebdeb8a532646ba2ed6ec8cfb7b628fc7f6920aa86604388b40b1959fb93fd",
+    "exteriorSha256": "069bd95dd5cbc655f465db69d013bb37166a9b639ea6d76dcb1ff6a577b45636",
     "fullRigSha256": "173938b8262bfa4ff0c99a42d83fe7ac86f2a622bf69a9bfd949568c453300b3",
     "cockpitRigSha256": "a8dc8728227824f42afe36aedf2aa3ba7540481bfc5e93c37127eda150532c6a",
     "sourceCockpitSha256": "be6bb37c34e65515e89345f67e8599daf7a3204d68ad34d109adff57835f27b5",
-    "sectionFixtureSha256": "8db6f2b0eb87304d2cd09ff41f82e12f2854b40bca2a3365b09a3a82c1160aa0",
+    "sectionFixtureSha256": "7585d856239936f0f17e48afcfdab1f4cb75a92322c61a998354e253c805dde8",
     "nativeVdfSha256": "5d058adbe90a3e4dd10a681784c1ae4e7b17b1888e9c90d8497f8ebdc3602602"
   },
   "outputs": {
-    "Assets/ModelFixes/svwalk_c.mesh": "028a467441db4346a6d33399db97616bc9a490770bb1e65a76b698cd6960b9f1",
-    "Materials/CR_svwalk_cockpit.material": "ac5f3624b6c2f7ea143f2b752624a80d102c457d28e14c486a83d68e8c03accb"
+    "Assets/ModelFixes/svwalk_c.mesh": "adaef049f3fe6b7467736af76114c0ef068ed974fdca6e77edc1c5f28bb7e85f",
+    "Materials/CR_svwalk_cockpit.material": "479e2770a6ba5ad93c5051e284d4ebdad12c6e8b0e61d1835af8cc42c6c4c73b"
   },
   "alignment": {
     "pov": "svw11POV",
@@ -457,7 +457,7 @@
       "boundaryLoops": 1,
       "boundaryEdges": 10
     },
-    "cabinTriangles": 2592,
+    "cabinTriangles": 6400,
     "sections": [
       {
         "name": "chin",
@@ -1634,17 +1634,17 @@
     "capHandlesSha256": "1c52712ab19edb70139e1ad0880cfdf4d9a5b3a748a91f9281dd6572341fb997"
   },
   "glass": {
-    "openFraction": 0.3258236159855089,
+    "openFraction": 0.3246914977923695,
     "depth": [
-      0.830403064214688,
-      1.3908245072040182
+      0.8218659991003678,
+      1.3892099633648627
     ],
     "bone": "svw21hed",
-    "vertices": 458,
-    "triangles": 800
+    "vertices": 454,
+    "triangles": 792
   },
   "triangles": {
-    "CRV/CCAMechanicalCockpit": 2592,
+    "CRV/CCAMechanicalCockpit": 6400,
     "CRV/svwalkHeadHull": 435,
     "CRV/svwalkSectionBacks": 255
   },

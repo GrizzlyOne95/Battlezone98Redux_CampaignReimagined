@@ -5,9 +5,9 @@
     "skeletonSha256": "27f0e9443109fe7f1b337e09bd5882de6aa9e88deb5cfa1d886822ef5061043e"
   },
   "outputs": {
-    "Assets/Models/cvhtnk_cockpit.mesh": "48fe1c89ab9e0560c25ed85f757e89882b9623d7a93a1ab7238f22e29a58d674",
+    "Assets/Models/cvhtnk_cockpit.mesh": "baa34a5150212ea78da2f864d82dbd51bd44be6a3c080278a7266cb944036c0e",
     "Assets/Models/cvhtnk_cockpit.skeleton": "27f0e9443109fe7f1b337e09bd5882de6aa9e88deb5cfa1d886822ef5061043e",
-    "Materials/CR_cvhtnk_cockpit.material": "a3ff32ae0838ba3eac7ec0b0fbf35e521f3d3228a2bf44a61391438099fcc159"
+    "Materials/CR_cvhtnk_cockpit.material": "1d17ebfc5c51923728e4370e6aa311845aa180227a0250c8766ab1435b6c6d4f"
   },
   "alignment": {
     "pov": "CEM11POV",
@@ -10655,17 +10655,17 @@
     "capHandlesSha256": "9d1bf49edb50e681e4f14d82908d54f46f8d5dd7770438601bd1b23d3ec48bf4"
   },
   "glass": {
-    "openFraction": 0.36737235367372356,
+    "openFraction": 0.3653345409260727,
     "depth": [
-      0.5832917787170662,
-      1.372130002862276
+      0.5800504734762093,
+      1.3657649243656032
     ],
     "bone": "CEM21BDA",
     "vertices": 488,
     "triangles": 864
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 2300,
+    "CRV/CVBomberCockpit": 5748,
     "CRV/CVHeavyExterior": 5132,
     "CRV/CVHeavySectionBacks": 182
   },

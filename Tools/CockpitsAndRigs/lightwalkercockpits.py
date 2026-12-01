@@ -59,16 +59,15 @@ def geometry(source,fullrig,rigpath,base,native):
             h.cassette([(sign*.11,-.46,1.01),(sign*.68,-.43,.96),(sign*.63,-.73,.59),(sign*.10,-.74,.67)],'switch' if sign>0 else 'service',.030)
             h.cassette([(sign*.66,-.54,.56),(sign*.78,-.50,-.18),(sign*.72,-.81,-.34),(sign*.55,-.84,.36)],'service' if sign>0 else 'switch',.025)
             h.fairing((sign*.69,-.48,.96),(sign*.89,-.55,1.24),.24,.12)
-            h.beam((sign*.84,.43,.96),(sign*.88,.04,.78),.042,'frame')
+            h.strut([(sign*.84,.43,.96),(sign*.88,.04,.78)],.042)
         # Closed visor bridge ties the source brow into the cabin roof. A
         # detached source slice is not a convincing head enclosure.
         h.fairing((0,.51,.30),(0,.51,1.02),1.65,.16)
         h.cassette([(-.13,-.77,.64),(.13,-.77,.64),(.13,-.94,.24),(-.13,-.94,.24)],'service',.022,section=(.04,.47))
-    for i in range(len(rim)):h.beam(rim[i],rim[(i+1)%len(rim)],.026 if base=='cvltnk' else .036,'frame')
+    h.rim(rim,.026 if base=='cvltnk' else .036)
     for sign in (-1,1):
-        h.beam((sign*width,lip,front),(sign*width*1.08,lip,back),.038,'armor')
-        h.beam((sign*width*.63,roof,front*.30),(sign*width*1.08,roof,back),.030,'frame')
-        h.beam((sign*width*1.08,lip,back),(sign*width*1.08,roof,back),.037,'armor')
+        # Sill, rear post and roof rail are one bent member between rim corners.
+        h.strut([(sign*width,lip,front),(sign*width*1.08,lip,back),(sign*width*1.08,roof,back),(sign*width*.63,roof,front*.30)],.034,fillet=.05)
         h.cassette([(sign*width*.96,-.76,back+.05),(sign*width*.88,-.76,.45),(sign*width*.66,-.91,.45),(sign*width*.66,-.91,back+.05)],'armor',.012)
         for z in (-.18,-.02,.14,.30):h.beam((sign*.14,-.94,z),(sign*width*.61,-.94,z),.014,'frame')
     topology=h.enclosure(cfg)

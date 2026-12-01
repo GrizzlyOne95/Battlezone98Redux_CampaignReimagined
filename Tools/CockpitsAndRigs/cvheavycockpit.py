@@ -19,14 +19,10 @@ def geometry(source,skelpath,game,root):
     for sign in (-1,1):
         h.cassette([(sign*.60,-.46,.70),(sign*.79,-.45,.14),(sign*.75,-.74,-.09),(sign*.54,-.75,.45)],'switch' if sign<0 else 'service',.035)
         h.cassette([(sign*.75,-.78,-.42),(sign*.72,-.78,.53),(sign*.51,-.94,.59),(sign*.51,-.94,-.42)],'armor',.016)
-        h.beam((sign*.80,-.37,1.12),(sign*.864,-.37,-.65),.060,'armor')
-        h.beam((sign*.80,-.37,1.12),(sign*.82,.10,.76),.052,'frame')
-        h.beam((sign*.82,.10,.76),(sign*.504,.43,.336),.048,'armor')
-        h.beam((sign*.504,.43,.336),(sign*.864,.43,-.65),.050,'frame')
-        h.beam((sign*.864,-.37,-.65),(sign*.864,.43,-.65),.065,'armor')
+        # Side post, rear sill and rear brace are one bent member between rim corners.
+        h.strut([(sign*.80,-.37,1.12),(sign*.864,-.37,-.65),(sign*.864,.43,-.65),(sign*.504,.43,.336)],.056,fillet=.06)
         for z in (-.25,-.06,.13,.32):h.beam((sign*.55,-.90,z),(sign*.69,-.80,z),.018,'frame')
-    h.beam((-.80,-.37,1.12),(.80,-.37,1.12),.065,'armor')
-    h.beam((-.504,.43,.336),(.504,.43,.336),.055,'armor')
+    h.rim([(.80,-.37,1.12),(.82,.10,.76),(.504,.43,.336),(-.504,.43,.336),(-.82,.10,.76),(-.80,-.37,1.12)],.055)
     h.cassette([(-.18,-.72,.60),(.18,-.72,.60),(.16,-.96,.17),(-.16,-.96,.17)],'service',.023)
     topology=h.enclosure(LAYOUT)
     # Rear armor ribs and a small access panel finish the cabin without forward clutter.

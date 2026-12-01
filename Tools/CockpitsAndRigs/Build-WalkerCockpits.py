@@ -6,13 +6,14 @@ import argparse,hashlib,json,re
 import numpy as np
 import walkercockpits as cp
 import cockpitglass as cg
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/WalkerCockpits'
 def sha(path):
     b=path.read_bytes();return hashlib.sha256(b.replace(b'\r\n',b'\n') if path.suffix=='.material' else b).hexdigest()
 def build(game):
     sources=cg.Sources(game=str(game),cr=str(ROOT))
     for base,cfg in cp.CONFIG.items():
-        source,_=sources.model(base+'.mesh');source=Path(source);full=cp.shared.read_mesh(source);fullskel=Path(sources.model(full.skeleton_name)[0])
+        source,_=sources.model(base+'.mesh');source=base_asset_path(source);full=cp.shared.read_mesh(source);fullskel=Path(sources.model(full.skeleton_name)[0])
         # The established _c rig is the camera/animation authority, even after
         # a namespaced prototype is already present from a previous build.
         skel=Path(sources.model(base+'_c.skeleton')[0]);ref=REF/base;ref.mkdir(parents=True,exist_ok=True)

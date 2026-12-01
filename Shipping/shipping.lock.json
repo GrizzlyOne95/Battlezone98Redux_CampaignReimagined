@@ -7991,6 +7991,18 @@
       "runtime": "crvsmcp_N.dds"
     },
     {
+      "source": "Assets\\Textures\\crvstkp_d.dds",
+      "runtime": "crvstkp_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crvstkp_e.dds",
+      "runtime": "crvstkp_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crvstkp_N.dds",
+      "runtime": "crvstkp_N.dds"
+    },
+    {
       "source": "Assets\\Textures\\crvstor_n.dds",
       "runtime": "crvstor_n.dds"
     },

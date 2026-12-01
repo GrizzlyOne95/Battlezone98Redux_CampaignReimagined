@@ -27,7 +27,16 @@ PALETTE = {
     'nsdf': dict(plate=(46, 74, 76), metal=(58, 62, 60), frame=(42, 46, 45), trim=(30, 31, 30), dark=(22, 25, 24),
                  stripe=(190, 152, 38), glass=(8, 20, 18), phosphor=(60, 200, 170)),
     'bdog': dict(plate=(44, 42, 41), metal=(56, 54, 52), frame=(118, 26, 21), trim=(28, 28, 28), dark=(20, 19, 19),
-                 stripe=(150, 30, 22), glass=(20, 8, 6), phosphor=(225, 85, 35))}
+                 stripe=(150, 30, 22), glass=(20, 8, 6), phosphor=(225, 85, 35)),
+    # CCA: pale grey/cream analog plates, dials, dark toggles, warm orange lamps.
+    'cca': dict(plate=(168, 164, 148), metal=(104, 100, 90), frame=(132, 130, 120), trim=(150, 150, 144), dark=(36, 34, 32),
+                stripe=(212, 116, 36), glass=(10, 16, 14), phosphor=(255, 150, 50), style='analog',
+                face=(214, 208, 186), lamp=(255, 140, 40), lamp2=(255, 190, 80), warn=(200, 36, 28)),
+    # CRA: red/brown plate, ochre frame and hazard, lime and amber lamps.
+    'cra': dict(plate=(104, 46, 36), metal=(150, 104, 60), frame=(146, 108, 46), trim=(88, 64, 34), dark=(28, 18, 14),
+                stripe=(208, 152, 40), glass=(8, 14, 6), phosphor=(150, 230, 60), style='bank',
+                face=(176, 150, 96), lamp=(150, 230, 60), lamp2=(255, 176, 40), warn=(200, 36, 28))}
+SEEDS = {'nsdf': 0x7A1, 'bdog': 0xB0D, 'cca': 0xCCA5, 'cra': 0xC2A7}
 
 
 class Canvas:
@@ -114,9 +123,98 @@ def stripes(c, name, x, y, colour, period=64):
     c.d[reg[0]:reg[2], reg[1]:reg[3]][band] = np.array(colour)[None] * (.8 + .3 * c.noise(*band.shape, 16))[band][:, None]
 
 
+def glow(c, name, mask, colour, level=.9):
+    (y0, x0, y1, x1), _, _ = c.grid(name)
+    c.e[y0:y1, x0:x1][mask] = np.array(colour) * level
+
+
+def lamp(c, name, x, y, cx, cy, r, colour):
+    paint(c, name, disc(x, y, cx, cy, r * 1.35), (14, 14, 14), -.3)
+    paint(c, name, disc(x, y, cx, cy, r), colour, .5)
+    glow(c, name, disc(x, y, cx, cy, r), colour)
+
+
+def toggle(c, name, x, y, cx, cy, r, p):
+    paint(c, name, disc(x, y, cx, cy, r * 1.3), p['dark'], -.4)
+    paint(c, name, disc(x, y, cx, cy, r * .8), (70, 68, 64), 1.0)
+    paint(c, name, disc(x, y, cx - r * .15, cy - r * .2, r * .35), (150, 148, 140), 1.4)
+
+
+def dial(c, name, x, y, cx, cy, r, p, needle):
+    paint(c, name, disc(x, y, cx, cy, r * 1.14), p['dark'], -.5)
+    paint(c, name, disc(x, y, cx, cy, r), p['face'], -.2)
+    dist = np.sqrt((x - cx) ** 2 + (y - cy) ** 2)
+    ang = (np.arctan2(y - cy, x - cx) + math.pi / 2) % (2 * math.pi)  # 0 = up
+    swing = (ang < 2.2) | (ang > 2 * math.pi - 2.2)
+    phase = ((ang + 2.2) % (2 * math.pi)) / (4.4 / 10) % 1
+    paint(c, name, swing & (dist > r * .72) & (dist < r * .92) & (np.abs(phase - .5) > .38), (24, 22, 20))
+    a = needle - math.pi / 2
+    tx, ty = math.cos(a), math.sin(a)
+    t = np.clip((x - cx) * tx + (y - cy) * ty, 0, r * .8)
+    near = np.sqrt((x - cx - t * tx) ** 2 + (y - cy - t * ty) ** 2)
+    paint(c, name, (near < 1.8) & (dist < r * .85), p['warn'])
+    paint(c, name, disc(x, y, cx, cy, r * .12), p['dark'], 1.0)
+
+
+def instruments(c, faction):
+    """Procedural instrument faces for the pod, switch and console charts."""
+    p = PALETTE[faction]
+    analog = p['style'] == 'analog'
+    for name in ('pod', 'switch', 'gauge'):
+        x, y, w, h = worn_base(c, name, p['plate'], grime=.15, scale=40)
+        seams(c, name, x, y, w, h, width=5)
+        chips(c, name, x, y, w, h, 40, p['metal'])
+        if name == 'gauge':
+            # Console: a row of dials (analog) or a lamp matrix beside two dials (bank).
+            if analog:
+                for k, cx in enumerate(np.linspace(w * .14, w * .86, 4)):
+                    dial(c, name, x, y, cx, h * .38, h * .20, p, .6 + .55 * k)
+                for cx in np.linspace(w * .10, w * .90, 9):
+                    toggle(c, name, x, y, cx, h * .82, h * .06, p)
+                for cx in (w * .30, w * .70):
+                    lamp(c, name, x, y, cx, h * .70, h * .035, p['lamp'])
+            else:
+                for k, cx in enumerate((w * .17, w * .83)):
+                    dial(c, name, x, y, cx, h * .40, h * .24, p, .9 + .8 * k)
+                for i in range(6):
+                    for j in range(3):
+                        colour = p['lamp'] if (i + j) % 3 else p['lamp2']
+                        lamp(c, name, x, y, w * (.35 + .06 * i), h * (.24 + .21 * j), h * .04, colour)
+                paint(c, name, rect(x, y, w * .12, h * .84, w * .88, h * .92), p['dark'], -.6)
+        elif name == 'switch':
+            if analog:
+                for i in range(7):
+                    for j in range(3):
+                        toggle(c, name, x, y, w * (.11 + .130 * i), h * (.22 + .25 * j), h * .065, p)
+                slot = rect(x, y, w * .60, h * .88, w * .92, h * .95)
+                paint(c, name, slot, p['warn'], -.5)
+                glow(c, name, slot, p['warn'], .35)
+            else:
+                for i in range(6):
+                    for j in range(2):
+                        bx0, by0 = w * (.06 + .15 * i), h * (.10 + .42 * j)
+                        paint(c, name, rect(x, y, bx0, by0, bx0 + w * .12, by0 + h * .32), p['dark'], -.3)
+                        paint(c, name, rect(x, y, bx0 + 4, by0 + 4, bx0 + w * .12 - 4, by0 + h * .16), p['frame'], .9)
+                        lamp(c, name, x, y, bx0 + w * .06, by0 + h * .25, h * .035, p['lamp2'] if (i + j) % 2 else p['lamp'])
+        else:  # pod: the left 40% hides under the scope pit, controls sit on the right
+            if analog:
+                dial(c, name, x, y, w * .76, h * .34, h * .22, p, 1.1)
+                for i in range(4):
+                    toggle(c, name, x, y, w * (.52 + .09 * i), h * .80, h * .06, p)
+                lamp(c, name, x, y, w * .93, h * .80, h * .045, p['lamp'])
+            else:
+                for j in range(3):
+                    lamp(c, name, x, y, w * .58, h * (.22 + .28 * j), h * .06, p['lamp'] if j != 1 else p['lamp2'])
+                    paint(c, name, rect(x, y, w * .68, h * (.14 + .28 * j), w * .94, h * (.30 + .28 * j)), p['dark'], -.3)
+                    paint(c, name, rect(x, y, w * .70, h * (.17 + .28 * j), w * .84, h * (.27 + .28 * j)), p['frame'], .9)
+        for sx in (14, w - 14):
+            for sy in (14, h - 14):
+                rivet(c, name, x, y, sx, sy, 5, p['metal'])
+
+
 def draw(faction):
     p = PALETTE[faction]
-    c = Canvas(seed=0x7A1 if faction == 'nsdf' else 0xB0D)
+    c = Canvas(seed=SEEDS[faction])
     # Armor plate: one panel per chart; seams on all four edges, corner rivets, worn edges.
     x, y, w, h = worn_base(c, 'plate', p['plate'], scale=48)
     seams(c, 'plate', x, y, w, h, width=6)
@@ -159,6 +257,14 @@ def draw(faction):
     for sx in (14, w - 14):
         for sy in (14, h - 14):
             rivet(c, 'scope', x, y, sx, sy, 5, p['metal'])
+    if 'style' in p:
+        instruments(c, faction)
+    else:
+        # Scout-art factions: plain seamed plate behind the aspect-fitted
+        # instrument paste, so the fit margins read as housing, not black.
+        for name in ('pod', 'switch', 'gauge'):
+            x, y, w, h = worn_base(c, name, p['plate'], grime=.2, scale=24)
+            seams(c, name, x, y, w, h, width=4)
     # Pod, switch unit and console faces keep the accepted scout-atlas
     # instrument art (pasted in images()); only their height stays flat here.
     # Service hatch: louvred grille and screws, no lamps.
@@ -170,6 +276,9 @@ def draw(faction):
     for sx in (18, w - 18):
         for sy in (18, h - 18):
             rivet(c, 'service', x, y, sx, sy, 6, p['metal'])
+    if 'style' in p:
+        for k, cx in enumerate((w * .30, w * .50, w * .70)):
+            lamp(c, 'service', x, y, cx, h * .90, 7, p['lamp'] if k != 1 else p['lamp2'])
     return c
 
 
@@ -180,7 +289,43 @@ SCOUT = {'nsdf': 'crvascp', 'bdog': 'crvbscp'}
 SCOUT_CROPS = {'pod': (.02 + .96 * .72, .02, .98, .34), 'gauge': (.02, .02, .98, .34), 'switch': (.02, .38, .48, .64)}
 
 
+# The scout art paints its round dial 1.46x taller than wide (centre and half
+# width in gauge-crop pixels). Pasted as-is it reads as a tall oval, so it is
+# squeezed back to a circle before the paste.
+SCOUT_DIAL = {'nsdf': (408, 167, 74, 1.46), 'bdog': (373, 172, 68, 1.48)}
+# Where a fitted crop sits inside its region: 0 left, .5 centred, 1 right. The
+# pod anchors right so the scope pit on its left lands on plain plate.
+SCOUT_ANCHOR = {'pod': 1., 'gauge': .5, 'switch': .5}
+
+
+def round_dial(crop, cx, cy, half, ratio):
+    """Squeeze the painted oval dial into a circle of radius `half`.
+
+    Only the vertical sampling changes: inside the circle it reads the oval at
+    `ratio`, and from the rim to 1.75 radii it eases back to identity (the
+    radial map stays monotonic), so the housing and its screws are untouched.
+    """
+    a = np.asarray(crop, float)
+    h, w = a.shape[:2]
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    dx, dy = x - cx, y - cy
+    r = np.sqrt(dx * dx + dy * dy) / half
+    r1 = 1.75
+    f = np.where(r <= 1, ratio * r, np.where(r < r1, ratio + (r - 1) * (r1 - ratio) / (r1 - 1), r))
+    scale = np.where(r > 1e-6, f / np.maximum(r, 1e-6), ratio)
+    sy = np.clip(cy + dy * scale, 0, h - 1)
+    y0 = np.floor(sy).astype(int); y1 = np.minimum(y0 + 1, h - 1); t = (sy - y0)[..., None]
+    xi = x.astype(int)
+    out = a[y0, xi] * (1 - t) + a[y1, xi] * t
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
 def paste_scout(faction, images_):
+    """Paste the accepted scout instrument art into the pod/switch/gauge charts.
+
+    Each crop keeps its true aspect (contain-fit, never stretched), so square
+    lamps stay square and the dial round; draw() fills the margins with plate.
+    """
     folder = Path(__file__).resolve().parents[2] / 'Assets/Textures'
     for channel, im in zip(('d', 'e', 'N'), images_):
         src = Image.open(folder / (SCOUT[faction] + '_' + channel + '.dds')).convert('RGB')
@@ -189,7 +334,13 @@ def paste_scout(faction, images_):
             a, b, c, d = REGIONS[name]
             box = (round(a * SIZE), round(b * SIZE), round(c * SIZE), round(d * SIZE))
             crop = src.crop((round(u0 * sw), round(v0 * sh), round(u1 * sw), round(v1 * sh)))
-            im.paste(crop.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+            if name == 'gauge':
+                crop = round_dial(crop, *SCOUT_DIAL[faction])
+            bw, bh = box[2] - box[0], box[3] - box[1]
+            k = min(bw / crop.size[0], bh / crop.size[1])
+            fw, fh = round(crop.size[0] * k), round(crop.size[1] * k)
+            ox = box[0] + round((bw - fw) * SCOUT_ANCHOR[name]); oy = box[1] + (bh - fh) // 2
+            im.paste(crop.resize((fw, fh), Image.LANCZOS), (ox, oy))
 
 
 def images(faction):
@@ -203,5 +354,6 @@ def images(faction):
     n = np.dstack([-gx * strength, gy * strength, np.ones_like(hgt)])
     n /= np.linalg.norm(n, axis=2)[..., None]
     nimg = Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8))
-    paste_scout(faction, (d, e, nimg))
+    if faction in SCOUT:
+        paste_scout(faction, (d, e, nimg))
     return d, e, nimg

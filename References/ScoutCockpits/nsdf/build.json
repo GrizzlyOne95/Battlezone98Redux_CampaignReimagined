@@ -14,7 +14,7 @@
     "skeletonSha256": "bbacefcf8d0c047eb82842e447a658c357240003f5404d460443a7871df7a460"
   },
   "outputs": {
-    "Assets/Models/avfigh_cockpit.mesh": "907345f5fdd84faf66f67b99a2596c22dc9d0f172b5e4727261a8f0e85aa6c54",
+    "Assets/Models/avfigh_cockpit.mesh": "2dac6229342011dd4360fff88576270069049e5d0449e2eb98d6f6b94dd0f730",
     "Assets/Models/avfigh_cockpit.skeleton": "bbacefcf8d0c047eb82842e447a658c357240003f5404d460443a7871df7a460",
     "Assets/Textures/crvascp_d.dds": "d3c2a4e08ede03f9fceb5c555ca7f95602ea38af597e0f68fba04fe7ac300eda",
     "Assets/Textures/crvascp_e.dds": "6fada7a94aa077af90ba84de405dabbdd00ef54d0ef55519db876cf4be1459b1",
@@ -795,7 +795,7 @@
     "tubFront": 1.03,
     "noseClearZ": 1.0454380571842194,
     "noseCap": {
-      "firstVertex": 1197,
+      "firstVertex": 5029,
       "vertices": 154,
       "triangles": 152
     },
@@ -847,23 +847,23 @@
       ]
     ],
     "innerShell": {
-      "triangles": 37,
-      "boundaryEdges": 15,
+      "triangles": 57,
+      "boundaryEdges": 19,
       "boundaryLoops": 1
     }
   },
   "glass": {
-    "openFraction": 0.45386618362957093,
+    "openFraction": 0.45545114909996604,
     "depth": [
-      0.7000631622703029,
-      1.2799047557787446
+      0.7027817222231145,
+      1.279161940305932
     ],
     "bone": "ara21bda",
-    "vertices": 613,
-    "triangles": 1104
+    "vertices": 611,
+    "triangles": 1100
   },
   "triangles": {
-    "CRV/NSDFScoutCockpit": 845,
+    "CRV/NSDFScoutCockpit": 2733,
     "CRV/NSDFScoutNose": 738
   }
 }

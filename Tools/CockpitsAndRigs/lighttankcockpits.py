@@ -27,9 +27,7 @@ def geometry(source,skelpath,base,game,root):
         for z in (.01,.17,.33,.49):
             y=-.96+(z+.20)*(.10/.77)+.025
             h.beam((sign*.13,y,z),(sign*.36,y,z),.017,'trim')
-        h.beam((sign*.70,-.37,.86),(sign*.756,-.37,-.65),.033)
-        h.beam((sign*.756,-.37,-.65),(sign*.756,.57,-.65),.033)
-        h.beam((sign*.441,.57,.258),(sign*.756,.57,-.65),.025)
+        h.strut([(sign*.70,-.37,.86),(sign*.756,-.37,-.65),(sign*.756,.57,-.65),(sign*.441,.57,.258)],.03,fillet=.05,snap=(False,False))
     h.cassette([(-.16,-.74,.49),(.16,-.74,.49),(.14,-.94,-.04),(-.14,-.94,-.04)],'service',.020)
     topology=h.enclosure(LAYOUT)
     # Only the original shell-weighted exterior rail/overhead group. Neither

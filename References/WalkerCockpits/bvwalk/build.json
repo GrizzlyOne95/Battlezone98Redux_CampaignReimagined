@@ -7,8 +7,8 @@
     "armFixtureSha256": "458422ad03468d21bf3b7f58d03e493e11b2703b131b81a3ab22b6c4101df842"
   },
   "outputs": {
-    "Assets/ModelFixes/bvwalk_c.mesh": "47004a4513b33c890293550e6a87e31936baaa79a1c1676b4c036eb3c49e3dab",
-    "Materials/CR_bvwalk_cockpit.material": "70b656d7bcdced726f5f7e683bdacf6392bc6df65885419490999a9f2d35f7a3"
+    "Assets/ModelFixes/bvwalk_c.mesh": "8f96f5a54ce933cce34c0f34e4dc322de61333892fb479ab88c05a86f61cec94",
+    "Materials/CR_bvwalk_cockpit.material": "57e7b72ab236ed320d8376140b3af51f792c3cf5614dd3bc3f02cd9b4dcc5e7c"
   },
   "alignment": {
     "base": "bvwalk",
@@ -4421,17 +4421,17 @@
     "capWeightsSha256": "9f5f7e1472dd38262f03d9e76afe52c3b3734f048e59578f7384e6b224449671"
   },
   "glass": {
-    "openFraction": 0.48443337484433374,
+    "openFraction": 0.48375410392845014,
     "depth": [
-      0.9280389715114994,
-      1.6524825025702972
+      0.9280518991189686,
+      1.651367569179517
     ],
     "bone": "age21hed",
     "vertices": 611,
     "triangles": 1104
   },
   "triangles": {
-    "CRV/BDogScoutCockpit": 2588,
+    "CRV/BDogScoutCockpit": 6660,
     "CRV/bvwalkGunArms": 2824,
     "CRV/bvwalkJointBacks": 20
   }

@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "sources": {
-    "exteriorSha256": "9ef3b9d0f34b39bcc77da297659647bbab5a72fe65556ce59f6ef8c7241a628e",
+    "exteriorSha256": "037b1269b9a35891a3b5b3131d98ba44fd94344ca1654fac41f5e2412cdd1c49",
     "fullRigSha256": "2450ecad74d497dba9c13fc399476633de92e986ed4bf7a6c813d0b023ae507d",
     "cockpitRigSha256": "fce251a21685d0e14cda38d5b52adfcc197d7d36c3ba16f26087fc01d7c33329",
-    "armFixtureSha256": "891447b5683b2d7b4674d1b48ae9d2092094b0865017b14861e17539aef0c67d"
+    "armFixtureSha256": "aadce998e58ea6b12f4b80cc9f3e4f2c5360a4d018d1ee65795bd9314719e4fd"
   },
   "outputs": {
-    "Assets/ModelFixes/avwalk_c.mesh": "a615eac66d29850a2d3774d2324c5d3c8986fd9a179fc31dddef367fa05abbf0",
-    "Materials/CR_avwalk_cockpit.material": "e660b741921c25c5b7e4c60d16dcff4f808a568042947e3a5c505d0d5aca921f"
+    "Assets/ModelFixes/avwalk_c.mesh": "008f596481777a11ad7d10ac4eeb8af4346bbbcfbf16a817a162f34fc8aa6357",
+    "Materials/CR_avwalk_cockpit.material": "0003047fd0c33a4bb2ef519c5a21bc3d866b343ac5660cb319e6ad81282dc9af"
   },
   "alignment": {
     "base": "avwalk",
@@ -4417,21 +4417,21 @@
       ]
     },
     "nativeVdfSha256": "b2721c6273efaf4da81347993b52e81881ae58048e25aca9bd67e6114b949f57",
-    "armWeightsSha256": "cf0ab709b513faca90cdd0ee65b1d105922927b337adc5953d337bc97d2957b4",
+    "armWeightsSha256": "635675537b1d06a01add442c5c14150f359ab9c46bcb2c5124cba21cff96a960",
     "capWeightsSha256": "9f5f7e1472dd38262f03d9e76afe52c3b3734f048e59578f7384e6b224449671"
   },
   "glass": {
-    "openFraction": 0.48443337484433374,
+    "openFraction": 0.48375410392845014,
     "depth": [
-      0.928038978789471,
-      1.6524825041888307
+      0.9280519117925184,
+      1.651367571961972
     ],
     "bone": "age21hed",
     "vertices": 611,
     "triangles": 1104
   },
   "triangles": {
-    "CRV/NSDFScoutCockpit": 2588,
+    "CRV/NSDFScoutCockpit": 6660,
     "CRV/avwalkGunArms": 2824,
     "CRV/avwalkJointBacks": 20
   }
