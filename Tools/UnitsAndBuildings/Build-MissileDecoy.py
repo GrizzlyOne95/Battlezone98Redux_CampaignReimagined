@@ -38,6 +38,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
+import ogrelayout  # noqa: E402
 from bcdds import save_bc  # noqa: E402
 from bzmodellibs import bwd2_serializer, ogremesh as om, ogremesh_serializer as oms  # noqa: E402
 
@@ -231,10 +232,7 @@ def write_mesh(g, uvs, path):
         sub.indices_32_bit = False
         sub.set_index_buffer(indices.tobytes())
         vd = sub.create_vertex_data(len(data))
-        for kind, semantic, offset in ((om.VET.FLOAT3, om.VES.POSITION, 0), (om.VET.FLOAT3, om.VES.NORMAL, 12),
-                                       (om.VET.FLOAT2, om.VES.TEXTURE_COORDINATES, 24)):
-            vd.vertex_declaration.create_vertex_element(0, kind, semantic, offset, 0)
-        vd.create_vertex_buffer(np.ascontiguousarray(data).tobytes(), 0, 32)
+        ogrelayout.fill_vertex_data(vd, np.ascontiguousarray(data))
         for v in range(len(data)):
             sub.create_bone_assignment(v, RIG_BONE, 1.0)
         nv += len(data)
