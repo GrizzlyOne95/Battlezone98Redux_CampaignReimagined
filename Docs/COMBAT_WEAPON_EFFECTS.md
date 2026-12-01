@@ -2,7 +2,7 @@
 
 Weapon-rig update, 2026-11-04. Generated from CR source, reviewed model policy and fitted flash data. See [the model-edit report](WEAPON_RIGS.md) for the requested 27-model pass and exported previews.
 
-**136 armed ODFs / 53 models / 305 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
+**137 armed ODFs / 54 models / 307 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
 
 Scope: CR vehicle/building definitions, including mission variants and utility carriers. People retain per-weapon effects; armories supply weapons. This source-only count excludes stock-only aliases from the earlier 139-definition/52-model audit.
 
@@ -113,6 +113,8 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avltnk` | 2: `ghornet` | `animation:cr_fire_2` | -0.04 -0.06 0.38 | none | native firing producer pending |
 | `avltnk` | 3: `gflare` | `` | pending / omitted | none | native firing producer pending; countermeasure deployment |
 | `avmine` | 1: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
+| `avmru` | 1: `grepa` | `` | pending / omitted | none | native firing producer pending; repair dispenser |
+| `avmru` | 2: `gammo` | `` | pending / omitted | none | native firing producer pending; supply dispenser |
 | `avpsav` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
 | `avpsav` | 2: `gwasp` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `avrckt` | 1: `gshadow` | `animation:cr_fire_1` | 0.00 -0.23 0.24 | none | native firing producer pending |

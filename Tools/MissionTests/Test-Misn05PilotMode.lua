@@ -115,12 +115,12 @@ check(#built == before, "no seventh turret")
 -- Supply: player under 75% gets two repair pods from the armory, 3 s apart.
 objs[player].health = 0.5
 now = now + 1; api.update()
-check(built[#built] == "naprepa@player", "repair pod via armory BuildAt")
+check(built[#built] == "napsrepa@player", "repair pod via armory BuildAt")
 before = #built; now = now + 1; api.update()
 check(#built == before, "3 s cooldown between pods")
 now = now + 3; api.update()
-check(built[#built] == "naprepa@player" and #built == before + 1, "second repair pod")
-spawn("p1", "naprepa"); spawn("p2", "naprepa")
+check(built[#built] == "napsrepa@player" and #built == before + 1, "second repair pod")
+spawn("p1", "napsrepa"); spawn("p2", "napsrepa")
 before = #built; now = now + 5; api.update()
 check(#built == before, "two live pods: no more requested")
 
