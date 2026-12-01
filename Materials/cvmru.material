@@ -1,12 +1,12 @@
 import * from "CR_BZBase.material"
 
-// Placeholder: reuses the stock CRA cvmine hull atlas until the cvmru texture pass replaces it.
+// cvmru hull atlas: AI-projected paint over island-edge relief (stock CRA look); the .mesh UVs are unchanged.
 material CR_cvmru : CR_BZBase
 {
-	set_texture_alias DiffuseMap cvmine_d.dds
-	set_texture_alias NormalMap cvmine_N.dds
-	set_texture_alias SpecularMap cvmine_S.dds
-	set_texture_alias EmissiveMap cvmine_e.dds
+	set_texture_alias DiffuseMap cvmru_D.dds
+	set_texture_alias NormalMap cvmru_N.dds
+	set_texture_alias SpecularMap cvmru_S.dds
+	set_texture_alias EmissiveMap cvmru_E.dds
 
 	set $diffuse "1 1 1"
 	set $ambient "1 1 1"
