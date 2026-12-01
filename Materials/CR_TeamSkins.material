@@ -228,6 +228,34 @@ material avmine_nacjet_tm : CR_BZBase
 	set_texture_alias TeamMask crteam_avmine_nacjet_d.dds
 }
 
+material avmru_BZBase_bvmru_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap avmru_BVMRU_BaseMap_sRGB.dds
+	set_texture_alias NormalMap avmru_BVMRU_Normal_Raw.dds
+	set_texture_alias SpecularMap avmru_BVMRU_Specular_sRGB.dds
+	set_texture_alias EmissiveMap avmru_BVMRU_Emissive_sRGB.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+	set_texture_alias TeamMask crteam_avmru_bvmru_basemap_srgb.dds
+}
+
+material avmru_BZBase_avscav_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap avscav_D.dds
+	set_texture_alias NormalMap avscav_N.dds
+	set_texture_alias SpecularMap avscav_S.dds
+	set_texture_alias EmissiveMap avscav_E.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+	set_texture_alias TeamMask crteam_avscav_d.dds
+}
+
 material avmuf00_tm : CR_BZBase
 {
 	set_texture_alias DiffuseMap avmuf_D.dds
