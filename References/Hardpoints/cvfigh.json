@@ -1,0 +1,17 @@
+{
+  "note": "Hardpoint alignment (Tools/CockpitsAndRigs/Build-UnitAnimSlots.py apply_hardpoints). owner = the VDF part that carries the weapon geometry; parent must equal it (Tools/CockpitsAndRigs/Test-UnitAnimSlots.py). CFL11GS1 is the special hardpoint the nav beacon (gnavdrop) drops from, on the hull belly; stock cvfigh has no GS1.",
+  "model": "cvfigh",
+  "base": "stock",
+  "parts": [
+    {
+      "name": "CFL11GS1",
+      "klass": 74,
+      "existing": false,
+      "was": null,
+      "owner": "CFL11BDA",
+      "parent": "CFL11BDA",
+      "matrix": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.15, 0.6],
+      "like": "CFL11GC1"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+import * from "CR_BZBase.material"
+
+// NSDF Super pickup (ODF/naps*.odf); built by Tools/UnitsAndBuildings/Build-SuperPickups.py.
+material apsammo : CR_BZBase
+{
+	set_texture_alias DiffuseMap apsammo_d.dds
+	set_texture_alias NormalMap apsammo_N.dds
+	set_texture_alias SpecularMap apsammo_s.dds
+	set_texture_alias EmissiveMap apsammo_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".3 .3 .3"
+	set $shininess "48"
+}
