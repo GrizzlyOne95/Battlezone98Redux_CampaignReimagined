@@ -18,6 +18,11 @@
    material apdecoy_cr_dome: a copy of CR_BZBase whose emissive units are an
    anim_texture of the lit and dark emissive maps (2 frames over 1 s, a sharp
    1 Hz blink), so the blink runs in Ogre with no script or native hook.
+   The copy is an abstract material in Materials/apdecoy_dome.material that
+   apdecoy.material imports, so it is parsed as an import like CR_BZBase is
+   (OpenShim prunes unused-tier techniques from imports; an unpruned copy keeps
+   the plain techniques and hits OpenShim's DX11 compat skip on the
+   unset-scheme world pass).
 """
 import argparse
 import io
@@ -254,6 +259,7 @@ def verify(path):
 
 
 MATERIAL = f"""import * from "CR_BZBase.material"
+import * from "{NAME}_dome.material"
 
 // CR missile decoy (ODF/apdecoy.odf); built by Tools/UnitsAndBuildings/Build-MissileDecoy.py.
 material {NAME} : CR_BZBase
@@ -267,6 +273,11 @@ material {NAME} : CR_BZBase
 	set $ambient "1 1 1"
 	set $specular ".3 .3 .3"
 	set $shininess "48"
+}}
+
+// Beacon dome: the blinking copy of CR_BZBase lives in {NAME}_dome.material (generated).
+material {DOME_MATERIAL} : {DOME_MATERIAL}_base
+{{
 }}
 """
 
@@ -317,7 +328,7 @@ def dome_material():
             glow_swapped += 1
         out.append(line)
     assert overridden >= 40 and glow_swapped == 1, (overridden, glow_swapped)
-    out[0] = f"material {DOME_MATERIAL}"
+    out[0] = f"abstract material {DOME_MATERIAL}_base"
     for var, value in (("$specular", ".3 .3 .3"), ("$shininess", "48")):
         hits = [i for i, ln in enumerate(out) if ln.strip().startswith(f"set {var} ")]
         assert len(hits) == 1, var
@@ -326,7 +337,9 @@ def dome_material():
     brace = out.index("{")
     out[brace + 1:brace + 1] = [f"\tset_texture_alias DiffuseMap {TEX}_d.dds", "\tset_texture_alias NormalMap flat_N.dds",
                                 f"\tset_texture_alias SpecularMap {TEX}_s.dds"]
-    return ("\n// Beacon dome: generated from CR_BZBase by Build-MissileDecoy.py (do not hand-edit).\n"
+    return ('import * from "CR_BZBase.material"\n\n'
+            "// Beacon dome base for apdecoy_cr_dome (apdecoy.material imports this file).\n"
+            "// Generated from CR_BZBase by Tools/UnitsAndBuildings/Build-MissileDecoy.py (do not hand-edit).\n"
             "// Emissive = anim_texture of the lit and dark maps, a sharp 1 Hz blink.\n" + "\n".join(out) + "\n")
 
 
@@ -357,7 +370,8 @@ def main():
     save_bc(e, tex / f"{TEX}_e.dds")
     save_bc(s, tex / f"{TEX}_s.dds")
     save_bc(Image.new("RGB", (64, 64), (10, 5, 2)), tex / f"{TEX}_dome_off.dds")
-    (ROOT / "Materials" / f"{NAME}.material").write_text(MATERIAL + dome_material(), encoding="utf-8", newline="\n")
+    (ROOT / "Materials" / f"{NAME}.material").write_text(MATERIAL, encoding="utf-8", newline="\n")
+    (ROOT / "Materials" / f"{NAME}_dome.material").write_text(dome_material(), encoding="utf-8", newline="\n")
     print(f"{mesh_path.name}: {nv} verts, {nt} tris, shift {np.round(shift, 3)}, "
           f"bounds {np.round(lo, 3)} .. {np.round(hi, 3)}, collision centre {np.round(collision_centre(), 3)}")
 
