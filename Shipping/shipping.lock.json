@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6457,
+  "count": 6480,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2723,6 +2723,22 @@
       "runtime": "aprock.vdf"
     },
     {
+      "source": "Assets\\Models\\apsam0.geo",
+      "runtime": "apsam0.geo"
+    },
+    {
+      "source": "Assets\\Models\\apsammo.mesh",
+      "runtime": "apsammo.mesh"
+    },
+    {
+      "source": "Assets\\Models\\apsammo.skeleton",
+      "runtime": "apsammo.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\apsammo.vdf",
+      "runtime": "apsammo.vdf"
+    },
+    {
       "source": "Assets\\Models\\apspec.mesh",
       "runtime": "apspec.mesh"
     },
@@ -2733,6 +2749,26 @@
     {
       "source": "Assets\\Models\\apspec.vdf",
       "runtime": "apspec.vdf"
+    },
+    {
+      "source": "Assets\\Models\\apsrepa.mesh",
+      "runtime": "apsrepa.mesh"
+    },
+    {
+      "source": "Assets\\Models\\apsrepa.skeleton",
+      "runtime": "apsrepa.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\apsrepa.vdf",
+      "runtime": "apsrepa.vdf"
+    },
+    {
+      "source": "Assets\\Models\\apsrp0.geo",
+      "runtime": "apsrp0.geo"
+    },
+    {
+      "source": "Assets\\Models\\apsrp1.geo",
+      "runtime": "apsrp1.geo"
     },
     {
       "source": "Assets\\Models\\avfigh_cockpit.mesh",
@@ -5017,6 +5053,38 @@
     {
       "source": "Assets\\Textures\\appowr00_N.dds",
       "runtime": "appowr00_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsammo_d.dds",
+      "runtime": "apsammo_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsammo_e.dds",
+      "runtime": "apsammo_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsammo_N.dds",
+      "runtime": "apsammo_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsammo_s.dds",
+      "runtime": "apsammo_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsrepa_d.dds",
+      "runtime": "apsrepa_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsrepa_e.dds",
+      "runtime": "apsrepa_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsrepa_N.dds",
+      "runtime": "apsrepa_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apsrepa_s.dds",
+      "runtime": "apsrepa_s.dds"
     },
     {
       "source": "Assets\\Textures\\apwrck00_ACT.dds",
@@ -12315,8 +12383,16 @@
       "runtime": "aprock.material"
     },
     {
+      "source": "Materials\\apsammo.material",
+      "runtime": "apsammo.material"
+    },
+    {
       "source": "Materials\\apspec.material",
       "runtime": "apspec.material"
+    },
+    {
+      "source": "Materials\\apsrepa.material",
+      "runtime": "apsrepa.material"
     },
     {
       "source": "Materials\\apwrck.material",
@@ -15767,6 +15843,10 @@
       "runtime": "aprktb.odf"
     },
     {
+      "source": "ODF\\apsammo.odf",
+      "runtime": "apsammo.odf"
+    },
+    {
       "source": "ODF\\apsand.odf",
       "runtime": "apsand.odf"
     },
@@ -15793,6 +15873,10 @@
     {
       "source": "ODF\\apsplnr.odf",
       "runtime": "apsplnr.odf"
+    },
+    {
+      "source": "ODF\\apsrepa.odf",
+      "runtime": "apsrepa.odf"
     },
     {
       "source": "ODF\\apsstb.odf",
@@ -18951,6 +19035,10 @@
       "runtime": "naprktb.odf"
     },
     {
+      "source": "ODF\\napsammo.odf",
+      "runtime": "napsammo.odf"
+    },
+    {
       "source": "ODF\\napsand.odf",
       "runtime": "napsand.odf"
     },
@@ -18973,6 +19061,10 @@
     {
       "source": "ODF\\napsplnr.odf",
       "runtime": "napsplnr.odf"
+    },
+    {
+      "source": "ODF\\napsrepa.odf",
+      "runtime": "napsrepa.odf"
     },
     {
       "source": "ODF\\napsstb.odf",
