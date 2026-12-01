@@ -123,6 +123,7 @@ local function reset(specs)
         handles[i] = serial
     end
     modules.CRCoopDiagnostics = assert(loadfile("Scripts/CRCoopDiagnostics.lua"))()
+    modules.CRCoopMru = assert(loadfile("Scripts/CRCoopMru.lua"))()
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
     modules.CRWire = assert(loadfile("Scripts/CRWire.lua"))()
     modules.CRCoopRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()

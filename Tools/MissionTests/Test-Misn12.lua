@@ -140,6 +140,7 @@ local function reset()
     objects, labels, calls, distances, infos, objectives = {}, {}, {}, {}, {}, {}
     player = object("avtank", 1)
     modules.CRCoopDiagnostics = assert(loadfile("Scripts/CRCoopDiagnostics.lua"))()
+    modules.CRCoopMru = assert(loadfile("Scripts/CRCoopMru.lua"))()
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
     modules.CRWire = assert(loadfile("Scripts/CRWire.lua"))()
     modules.CRCoopRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()
