@@ -105,3 +105,25 @@ None of this has been through the engine. A `.dds` that Ogre cannot decode, or a
 material whose blend mode is wrong for the art, fails quietly — see the standing
 weather smoke-test debt. Confirm with `CRWeather.DescribeLiveSystems()` and a
 clean `BZOgreLogfile.log` before shipping.
+
+## Mars wind audio (NASA Perseverance)
+
+`Assets/Sounds/crmwind.wav` and `crmgust.wav` (played by `CRMarsWeather.lua`)
+are cut from real microphone recordings made on Mars by the SuperCam instrument
+on NASA's Perseverance rover. No sound was synthesised.
+
+| CR file | Source | Credit |
+|---|---|---|
+| `crmwind.wav` (27 s loop) | "Perseverance Rover's SuperCam Records Wind on Mars", sol 4 (2021-02-22), <https://www.nasa.gov/wp-content/uploads/2024/05/scam-mic-sol004-run001.wav>, listed on <https://www.nasa.gov/sounds-from-beyond/> | NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaero |
+| `crmgust.wav` (3 s one-shot) | PIA25657, SuperCam dust devil, sol 215 (2021-09-27), <https://assets.science.nasa.gov/content/dam/science/psd/mars/downloadable_items/4/7/47821_PIA25657.wav>, from <https://science.nasa.gov/?p=323345> | NASA/JPL-Caltech/LANL/CNES/CNRS/INTA-CSIC/Space Science Institute/ISAE-Supaero |
+
+**Terms.** The source pages carry no licence text of their own; NASA points to
+its media usage guidelines (<https://www.nasa.gov/nasa-brand-center/images-and-media/>).
+Keep the credit lines above with any distribution.
+
+**Changes made.** Both clips were high-passed at 50 Hz and low-passed at 4.5 kHz,
+given a +6 dB boost from 250 Hz to 4.5 kHz, and resampled to 16-bit mono 11025 Hz
+to match CR's other sounds. The wind bed is a 30 s segment of the sol 4 recording
+with a 3 s equal-power crossfade of its tail into its head, so it loops with no
+seam. The gust is the loudest 3 s of the dust-devil pass, with a 0.25 s fade-in and
+a 0.6 s fade-out.

@@ -47,6 +47,10 @@ Drop.SHIP_GAP = 12.0       -- with two anchors each ship moves this far out side
 Drop.LIFT_ACCEL = 1.5      -- up = LIFT_ACCEL * a^2 metres, a seconds after lift-off
 Drop.LIFT_BACK = -0.6      -- back = LIFT_BACK * a^2 metres (the ship noses forward as it climbs)
 Drop.LIFT_GONE = 500.0     -- the climbing ship is removed this high
+-- Network games: a leader's builds reach every guest but its later SetTransform moves do not, so the leader builds a
+-- ship it will move this high over the landing spot (out of sight) and each guest flies its own local copy.
+Drop.HIDE_UP = 2000.0
+Drop.GUEST_LIFT_WAIT = 1.0 -- s past CLOSE_T a guest lifts its own copy even if the leader's closing ship is still there
 Drop.CAMERA_OUT = 150.0    -- the camera pod stands this far out from the ships, past the ramps
 Drop.CAMERA_UP = 1800      -- CameraObject offset over the pod (cm)
 Drop.DRIVE_MAX = 40.0      -- s after release an AI unit still pushing down its lane is handed back      CR guess
@@ -322,8 +326,10 @@ local function lock(on)
 end
 
 -- Start/restart: the mask is not saved and must not outlive the run that set it.
+local cleanupGuest
 function Drop.Reset()
     lock(false)
+    if cleanupGuest then cleanupGuest() end
     Drop.QuakeStop()
     if FX then FX.Reset() end
 end
@@ -631,7 +637,8 @@ function Drop.BeginPlan(s, spec)
             end
         end
         local up, back = Drop.Offsets(frame, 0)
-        local h = BuildObject(prof.flying, L.team, hullMatrix(frame, up, back))
+        local h = BuildObject(prof.flying, L.team, hullMatrix(frame, network() and Drop.HIDE_UP or up, back))
+        if network() then setT(h, hullMatrix(frame, up, back)) end
         if not alive(h) then
             log("stock opening: could not build %s", prof.flying)
             cleanupLead(L)
@@ -791,7 +798,15 @@ local function lead(s, t, rel)
                 hull.h, hull.gone = nil, true
             end
         elseif hull.closeAt then
-            if now - hull.closeAt >= Drop.CLOSE_T then hull.liftAt = now; log("ship %d lifting", i) end
+            if now - hull.closeAt >= Drop.CLOSE_T then
+                hull.liftAt = now
+                if network() then
+                    -- Rebuilt out of sight: the guests' copy at the landing spot goes and they lift their own.
+                    swap(hull, hull.odf, hullMatrix(ship, Drop.HIDE_UP, 0), L.team)
+                    if alive(hull.h) then setT(hull.h, hullMatrix(ship, 0, 0)) end
+                end
+                log("ship %d lifting", i)
+            end
         elseif Drop.Stage(ship, t) == "fly" then
             if alive(hull.h) then setT(hull.h, flyMatrix(ship, t)) end
         else
@@ -856,6 +871,141 @@ local function findHull(odf, x, y, z)
         return found
     end)
     return ok and best or nil
+end
+
+-- Guest ships (network games) ------------------------------------------------------------------------------------
+-- A guest flies a local copy of each ship on the plan's pose (the leader's copy waits HIDE_UP over the landing spot),
+-- drops it at touchdown (the leader's landed ship is a fresh build, so it replicates in place), and lifts a local
+-- closing copy when the leader's closing ship goes away (it is rebuilt out of sight as it lifts).
+local standIn = nil   -- this peer's guest ships, for Drop.StandIn
+local GUEST_TEAM = 1  -- the leader's default ship team; a local copy is never seen by anyone else
+
+local function guestBuild(g, odf, m)
+    g.h = BuildObject(odf, GUEST_TEAM, m)
+    if not alive(g.h) then g.h = nil; log("guest: could not build %s", odf) end
+end
+
+-- The engine caps a new object's height (a HIDE_UP build replicates about 490 m over the ground, measured live), so a
+-- guest still sees the leader's parked copies: it hides their entity (EXU) and keeps the jets off them.
+Drop.HIDE_MIN = 100.0   -- metres over the landing spot: a leader's flying or closing ship this high is a parked copy
+
+local function mine(G, h)
+    for _, g in pairs(G.hulls) do if g.h == h then return true end end
+    return false
+end
+
+local function hideParked(s, G)
+    if type(AllObjects) ~= "function" then return end
+    G.hidden = G.hidden or {}
+    for h in AllObjects() do
+        if not G.hidden[h] and not mine(G, h) then
+            for i = 1, s.n do
+                local ship = s.ships[i]
+                local prof = ship and Drop.Profile(ship)
+                if prof and (IsOdf(h, prof.flying) or IsOdf(h, prof.closing))
+                    and GetPosition(h).y > ship.y + Drop.HIDE_MIN then
+                    -- api.setEntityVisible: a mission that passes no EXU (no control lock) can still hide the copies
+                    local setVis = api.setEntityVisible or (api.exu and api.exu.SetEntityVisible)
+                    local ok = not setVis or pcall(setVis, h, false) -- a failed hide (EXU not ready) retries next scan
+                    if ok then
+                        G.hidden[h] = true
+                        if FX and FX.Ignore then FX.Ignore(h) end
+                        log("guest: hid the leader's parked %s", GetOdf(h) or "ship")
+                    end
+                    break
+                end
+            end
+        end
+    end
+end
+
+local function guestShips(s, t)
+    local G = s.guest
+    if not G then G = { hulls = {} }; s.guest = G end
+    standIn = { ships = s.ships, hulls = G.hulls, n = s.n }
+    local now = GetTime()
+    if now >= (G.nextHide or 0) then G.nextHide = now + Drop.SOUND_SCAN_T; hideParked(s, G) end
+    for i = 1, s.n do
+        local ship = s.ships[i]
+        local prof = Drop.Profile(ship)
+        local g = G.hulls[i] or {}
+        G.hulls[i] = g
+        if g.done then
+            -- nothing left of this ship
+        elseif g.liftAt then
+            local up, back = Drop.LiftOffsets(now - g.liftAt, ship)
+            if alive(g.h) and up <= Drop.LIFT_GONE then
+                setT(g.h, hullMatrix(ship, up, back))
+            else
+                if alive(g.h) then RemoveObject(g.h) end
+                g.h, g.done = nil, true
+            end
+        elseif Drop.Stage(ship, t) == "fly" then
+            if not g.flew then g.flew = true; guestBuild(g, prof.flying, flyMatrix(ship, t)) end
+            if alive(g.h) then setT(g.h, flyMatrix(ship, t)) end
+        else
+            if alive(g.h) then RemoveObject(g.h) end
+            g.h = nil
+            if s.released then
+                if g.closing then
+                    if not IsValid(g.closing) or now - g.closeAt > Drop.CLOSE_T + Drop.GUEST_LIFT_WAIT then
+                        guestBuild(g, prof.closing, hullMatrix(ship, 0, 0))
+                        g.liftAt, g.done = now, not g.h
+                    end
+                elseif now >= (g.nextScan or 0) then
+                    g.nextScan = now + Drop.SOUND_SCAN_T
+                    local x, y, z = Drop.HullPos(ship, Drop.Touchdown(ship))
+                    g.closing = findHull(prof.closing, x, y, z)
+                    if g.closing then g.closeAt = now end
+                end
+            end
+        end
+    end
+end
+
+local function guestPending(s)
+    if not s.guest then return false end
+    for i = 1, s.n or 0 do
+        local g = s.guest.hulls[i]
+        -- a released guest waits for the leader's closing ship; Update's GUEST_FX_T cap ends a wait for one it never sees
+        if g and not g.done and (g.liftAt or g.closing or s.released) then return true end
+    end
+    return false
+end
+
+cleanupGuest = function(s)
+    if type(s) == "table" and s.guest then
+        for _, g in pairs(s.guest.hulls) do
+            if alive(g.h) then RemoveObject(g.h) end
+            g.h, g.done = nil, true
+        end
+    elseif standIn then
+        for _, g in pairs(standIn.hulls) do
+            if alive(g.h) then RemoveObject(g.h) end
+            g.h, g.done = nil, true
+        end
+    end
+    standIn = nil
+end
+
+-- A guest's drop camera looks at its own copy of a ship, not the leader's parked copy (any flying ship that is not
+-- one of this guest's, or the leader's closing ship once this guest lifts its own; mapped to the nearest landing
+-- spot). Returns h unchanged for anything else.
+function Drop.StandIn(h)
+    local S = standIn
+    if not (S and alive(h)) or type(IsOdf) ~= "function" then return h end
+    for i = 1, S.n or 0 do if S.hulls[i] and S.hulls[i].h == h then return h end end
+    local p = GetPosition(h)
+    local best, bd = nil, nil
+    for i = 1, S.n or 0 do
+        local ship, g = S.ships[i], S.hulls[i]
+        local prof = ship and Drop.Profile(ship)
+        if prof and g and alive(g.h) and g.h ~= h and (IsOdf(h, prof.flying) or IsOdf(h, prof.closing)) then
+            local d = (p.x - ship.x) ^ 2 + (p.z - ship.z) ^ 2
+            if not bd or d < bd then best, bd = g.h, d end
+        end
+    end
+    return best or h
 end
 
 -- The engine silently drops a one-shot attached to an object more than 150 m from the camera (the drop camera
@@ -944,6 +1094,7 @@ end
 function recover(s, why)
     s.recover = nil
     if FX then FX.Reset() end
+    cleanupGuest(s)
     local L = s.lead
     if L and leading() then
         if type(AllObjects) == "function" then
@@ -1002,9 +1153,11 @@ function Drop.Update(s)
     elseif not s.released then
         release(s)
     end
-    if isLead then lead(s, t, rel) end
+    if isLead then lead(s, t, rel) elseif network() then guestShips(s, t) end
     if soundOn() then pcall(cues, s, t, isLead) end   -- after lead(): the leader's hulls are this frame's
-    if not isLead and s.released and ((not (FX and FX.Busy()) and not cuesPending(s)) or t > rel + GUEST_FX_T) then
+    if not isLead and s.released
+        and ((not (FX and FX.Busy()) and not cuesPending(s) and not guestPending(s)) or t > rel + GUEST_FX_T) then
+        cleanupGuest(s)
         s.phase = "done"   -- a guest keeps updating the jets and the take-off cue through lift-off, capped
     end
     return t < rel

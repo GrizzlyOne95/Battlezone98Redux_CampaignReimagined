@@ -712,6 +712,7 @@ local function UpdateRemoteCamera()
     if cameraSkipped then return end
     local ready, subject, target = ResolveCameraHandles(cam.kind == "O" and cam.subject or nil, cam.target)
     if not ready then return end
+    if CRDrop.module and CRDrop.module.StandIn then target = CRDrop.module.StandIn(target) end   -- a guest's own copy of a flying dropship
     -- Use the resolved objects only: a nil target must never fall back to the wire text.
     if cam.kind == "O" then
         if not localCameraActive then

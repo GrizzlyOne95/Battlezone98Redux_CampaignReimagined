@@ -4,6 +4,21 @@
 --   lua5.1 Tools/CoopCampaignTests/Test-Bdmisn01DropIn.lua
 assert(_VERSION == "Lua 5.1")
 local F = dofile("Tools/CoopCampaignTests/Bdmisn01Fixture.lua")
+
+-- Guests fly local copies of the moving dropship stages (CRDropIn guestShips); building, moving and removing those
+-- copies is presentation, not gameplay, so the gameplay counts below leave them out.
+local function guestCopies(peer)
+    local own = {}
+    for _, c in ipairs(peer.calls) do
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+    end
+    return own
+end
+local function gameplayCount(peer, name)
+    local own, n = guestCopies(peer), 0
+    for _, c in ipairs(peer.calls) do if c[1] == name and not own[c[2]] then n = n + 1 end end
+    return n
+end
 local checks = 0
 local function check(ok, why) assert(ok, why); checks = checks + 1 end
 local function near(a, b, eps) return math.abs(a - b) <= (eps or 1e-6) end
@@ -96,7 +111,7 @@ do
     check(not m.startDone and m.dropHold == true and #ships(host, "bvdropc") == 2, "the leader holds the opening and builds both ships")
     for i = 2, 3 do
         local g = peers[i]
-        check(F.count(g, "BuildObject") == 0, "guest " .. i .. " builds nothing")
+        check(gameplayCount(g, "BuildObject") == 0, "guest " .. i .. " builds nothing but its local ship copies")
         local s = F.state(g).dropin
         check(s and s.go and s.n == 2 and s.ships[2].prof == "bvdrop" and s.crew[1] and s.crew[2] and s.crew[3], "guest " .. i .. " has the plan")
     end
@@ -106,9 +121,9 @@ do
         for _, c in ipairs(peers[i].calls) do check(not BODY[c[1]], "no stock body call before the landing on peer " .. i .. ": " .. c[1]) end
     end
     for i = 2, 3 do
-        for _, c in ipairs(F.callsOf(peers[i], "SetTransform")) do check(c[2] == peers[i].player, "guest " .. i .. " moves only its own craft") end
+        for _, c in ipairs(F.callsOf(peers[i], "SetTransform")) do check(c[2] == peers[i].player or guestCopies(peers[i])[c[2]], "guest " .. i .. " moves only its own craft") end
         for _, name in ipairs({ "BuildObject", "SetScrap", "RemoveObject", "Goto", "Stop" }) do
-            check(F.count(peers[i], name) == 0, "guest " .. i .. " never mutates gameplay: " .. name)
+            check(gameplayCount(peers[i], name) == 0, "guest " .. i .. " never mutates gameplay: " .. name)
         end
     end
     F.runUntil(function() return m.startDone end, 60)

@@ -1087,6 +1087,27 @@ own change).
 
 ---
 
+### Moving a host-built object for guests (1 December 2026)
+
+Measured live in misn05: a host `BuildObject` replicates to guests at its build pose, but the host's later
+`SetTransform` calls never reach them, and a guest's `SetTransform` on the host's copy does nothing. A guest's own
+`BuildObject` is local and the guest can move it. So anything a cutscene moves (dropship descent and lift-off) is
+flown per peer: the leader builds its copy high up (`CRDropIn` `HIDE_UP`, 2000 m) and moves it, each guest builds
+and moves a local copy from the replicated plan, and the static stages (landed, ramp folding) stay replicated builds.
+A new object's replicated height is capped: a 2000 m build shows on guests about 490 m over the ground, so a guest
+hides the leader's parked copies itself (EXU `SetEntityVisible(h, false)`, and `FX.Ignore` for the jets). Height
+alone never hides a replica. See `CRDropIn.lua` (guest block, `Drop.StandIn`) and `CRExtract.lua` (`X.GuestFly`).
+
+Every CRDropIn user (misn04-08, bd01, ch01, misns1, misn14) gets this through the module; misn09 through
+`CRExtract`, and misn18's extraction ending carries its own port in `CRMisn18.lua` (`GuestHulls`, `HideParked`,
+`DropStandIn`; the guest hides the Recycler and Factory once the ramps shut, since it cannot move them aboard).
+In a network game the leader also rebuilds each closing ship out of sight at lift-off, so it builds two closing
+hulls per ship. Unit tests reflect both: a guest may build `*dropc` / `*dropx` copies and move or remove only
+those and its own craft (the `guestCopies` / `gameplayCount` helpers in the co-op tests), and the host's
+closing-hull counts are doubled in network runs.
+
+---
+
 ### Mars rocket presentation (18 October 2026)
 
 `misn06` now follows the Mission 16 pattern for moving static cinematic fixtures:

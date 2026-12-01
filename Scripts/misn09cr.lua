@@ -1167,7 +1167,7 @@ local function BeginExtraction()
     end
 end
 CRExtract.Configure({
-    isLeader = CRCoop.IsAuthority, log = print,
+    isLeader = CRCoop.IsAuthority, isNetwork = CRCoop.IsNetworkGame, log = print, exu = exu,
     announce = function(ship)
         Present("ExtractFly", ship.x, ship.y, ship.z, ship.sx, ship.sz, ship.lx, ship.lz, ship.prof)
     end,
@@ -1894,6 +1894,7 @@ function Update(dt)
         -- The storm keeps easing while the result screen counts down.
         UpdateVenusWeather(dt)
 -- CR Venus weather <<
+        CRExtract.StopGuest() -- Observe stops here: no frozen local ship left in the sky
         return
     end
     if CRCoop.IsNetworkGame() then

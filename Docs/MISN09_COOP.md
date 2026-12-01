@@ -114,8 +114,10 @@ presentation adapter's lexical wrappers, so the DLL body keeps its own spelling.
     land; it sets `M.game_over` so only one win can fire. The relic does not have to be secured by
     the MUF: that is deliberate.
   * **Extraction.** Both wins (this one and the relic at the factory) call `BeginExtraction` instead of
-    `SucceedMission`: `Scripts/CRExtract.lua` flies an avdrop in beside the nearest living human (leader only;
-    guests only see and hear the replicated hull), opens its ramp and beacons it. When every living human's
+    `SucceedMission`: `Scripts/CRExtract.lua` flies an avdrop in beside the nearest living human (the leader; in
+    network games it builds the flying hull `HIDE_UP` over the spot, which guests see parked about 490 m up and hide
+    with EXU `SetEntityVisible`, and each guest flies its own local copy on the announced plan, removed at touchdown;
+    the landed and closing hulls replicate), opens its ramp and beacons it. When every living human's
     object is inside the hold box (`CRExtract.HOLD_*`, derived from CRDropIn's rows, lanes and hinge) for
     `BOARD_HOLD` = 1 s the ramp closes and, `CLOSE_T` + 1 s later, `SucceedMission(+3 s, misn09w1)` is called
     once. The state is `M.extract`; after a load the hulls are removed by ODF and rebuilt open (a closing ship

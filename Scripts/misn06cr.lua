@@ -445,6 +445,7 @@ local function UpdateRemoteCamera()
     if cameraSkipped then return end
     local ready, subject, target = ResolveCameraHandles(cam.kind == "O" and cam.subject or nil, cam.target)
     if not ready then return end
+    if CRDrop.module and CRDrop.module.StandIn then target = CRDrop.module.StandIn(target) end   -- a guest's own copy of a flying dropship
     cam = setmetatable({ subject = subject, target = target }, { __index = cam })
     if cam.kind == "O" then
         if not localCameraActive then

@@ -70,6 +70,7 @@ local SCALED = config.scaledOdfs or {}
 local FALLBACK_ENTRIES = config.fallbackEntries or {}
 local AUDIO_SUBSTITUTE = config.audioSubstitute or {}
 local FAIL_DES = config.failDes
+local CAMERA_TARGET = config.cameraTarget   -- optional h -> h for a guest's camera target (a dropship's local stand-in)
 local hooks = config.hooks or {}
 local PLAYERS = "crcca_players"
 
@@ -476,6 +477,7 @@ local function UpdateRemoteCamera()
     if cameraSkipped then return end
     local ready, subject, target = ResolveCameraHandles(cam.kind == "O" and cam.subject or nil, cam.target)
     if not ready then return end
+    if CAMERA_TARGET then target = CAMERA_TARGET(target) end
     if cam.kind == "O" then
         if not localCameraActive then
             native.CameraReady()
