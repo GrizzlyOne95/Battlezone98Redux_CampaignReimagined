@@ -1,0 +1,15 @@
+import * from "CR_BZBase.material"
+
+// Placeholder: reuses the stock CRA cvmine hull atlas until the cvmru texture pass replaces it.
+material CR_cvmru : CR_BZBase
+{
+	set_texture_alias DiffuseMap cvmine_d.dds
+	set_texture_alias NormalMap cvmine_N.dds
+	set_texture_alias SpecularMap cvmine_S.dds
+	set_texture_alias EmissiveMap cvmine_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}

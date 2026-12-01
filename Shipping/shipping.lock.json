@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6493,
+  "count": 6501,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4013,6 +4013,26 @@
     {
       "source": "Assets\\Models\\cvltnk_recoil.skeleton",
       "runtime": "cvltnk_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvmru.mesh",
+      "runtime": "cvmru.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvmru.skeleton",
+      "runtime": "cvmru.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvmru.vdf",
+      "runtime": "cvmru.vdf"
+    },
+    {
+      "source": "Assets\\Models\\cvmru_cockpit.mesh",
+      "runtime": "cvmru_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvmru_cockpit.skeleton",
+      "runtime": "cvmru_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\cvrckt_cockpit.mesh",
@@ -12987,6 +13007,10 @@
       "runtime": "CR_cvltnk_cockpit.material"
     },
     {
+      "source": "Materials\\CR_cvmru_cockpit.material",
+      "runtime": "CR_cvmru_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_cvrckt_cockpit.material",
       "runtime": "CR_cvrckt_cockpit.material"
     },
@@ -13337,6 +13361,10 @@
     {
       "source": "Materials\\cvmine.material",
       "runtime": "cvmine.material"
+    },
+    {
+      "source": "Materials\\cvmru.material",
+      "runtime": "cvmru.material"
     },
     {
       "source": "Materials\\cvmuf.material",
@@ -17769,6 +17797,10 @@
     {
       "source": "ODF\\cvminea.odf",
       "runtime": "cvminea.odf"
+    },
+    {
+      "source": "ODF\\cvmru.odf",
+      "runtime": "cvmru.odf"
     },
     {
       "source": "ODF\\cvmuf.odf",

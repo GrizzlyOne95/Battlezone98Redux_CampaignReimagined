@@ -1,6 +1,6 @@
 {
   "totals": {
-    "slots": 316,
+    "slots": 318,
     "recoil_slots": 225,
     "flash_slots": 231,
     "casing_slots": 146
@@ -3316,6 +3316,37 @@
           "recoil_effective_kick": null,
           "flash_offset": null,
           "flash_status": "repair dispenser",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
+        }
+      },
+      "category": "Utility only"
+    },
+    "cvmru": {
+      "name": "Mobile Repair Unit",
+      "model": "cvmru",
+      "slots": {
+        "1": {
+          "weapon": "grepa",
+          "hardpoint": "PD1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "repair dispenser",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
+        },
+        "2": {
+          "weapon": "gammo",
+          "hardpoint": "PD2",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "supply dispenser",
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "native firing producer pending"
