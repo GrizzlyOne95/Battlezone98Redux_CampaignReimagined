@@ -1,0 +1,19 @@
+import * from "CR_BZBase.material"
+
+material CRV/CVMRUCockpit : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap crvchcp_d.dds
+    set_texture_alias NormalMap crvchcp_N.dds
+    set_texture_alias SpecularMap crvcca_patch_s.dds
+    set_texture_alias EmissiveMap crvchcp_e.dds
+    set_texture_alias ACTMap CRV_CVBomberCockpit_ACT.dds
+}
+
+material CRV/CVMRUDeck : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap crvchcp_d.dds
+    set_texture_alias NormalMap crvchcp_N.dds
+    set_texture_alias SpecularMap crvcca_patch_s.dds
+    set_texture_alias EmissiveMap crvchcp_e.dds
+    set_texture_alias ACTMap CRV_CVBomberCockpit_ACT.dds
+}

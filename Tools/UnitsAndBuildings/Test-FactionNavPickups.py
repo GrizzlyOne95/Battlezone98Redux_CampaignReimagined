@@ -274,8 +274,10 @@ for route in routes:
         for key in RECYCLER_SPEEDS:
             check(new.pop(key,None)=='15.0' and old.pop(key,None)=='10.0','bvrecy '+key[1]+' matches avrecy: '+path.name)
     # NSDF MRU (avmru, #648) is the one intended new build slot: avrecy buildItem9.
-    if path.name.lower()=='avrecy.odf':
-        check(new.pop(('[producerclass]','builditem9'),None)=='avmru' and ('[producerclass]','builditem9') not in old,'avrecy buildItem9 adds exactly avmru')
+    # CRA MRU (cvmru) is the matching slot on cvrecy.
+    for recycler,mru in (('avrecy.odf','avmru'),('cvrecy.odf','cvmru')):
+        if path.name.lower()==recycler:
+            check(new.pop(('[producerclass]','builditem9'),None)==mru and ('[producerclass]','builditem9') not in old,recycler[:-4]+' buildItem9 adds exactly '+mru)
     check(old.keys()==new.keys(),'no build slots added/removed')
     for key,value in old.items():
         if route['faction']=='ns' and path.name.lower().startswith('avsl') and new[key] in SUPER_PICKUPS:
