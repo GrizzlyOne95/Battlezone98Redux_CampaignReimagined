@@ -3,6 +3,8 @@
 local file = assert(io.open("Scripts/misn05cr.lua", "rb"))
 local source = file:read("*a"):gsub("\r\n", "\n"); file:close()
 local adapter = assert(source:match("(local unpackArgs =.-)\n%-%- BuildObject invokes"))
+-- The dropship ops are declared above the adapter; peers run here without the CRDropIn module.
+local dropOps = assert(source:match("local CRDrop = (%b{})"), "misn05 declares the dropship ops statically")
 local now, peers, packets = 0, {}, {}
 local registry = {[1]={team=1}, [2]={team=2}, [3]={team=3}, [4]={team=4}}
 local checks = 0
@@ -60,6 +62,7 @@ local function peer(id)
     env.print = function(...) p.printed[#p.printed + 1] = table.concat({ ... }, " ") end
     env.SetLabel = function(h, l) record("SetLabel", h, l); p.labels[h] = l; p.byLabel[l] = h end
     env.FromLeader = nil
+    env.CRDrop = assert(loadstring("return " .. dropOps))()
     local chunk = assert(loadstring("local CRCoop, M, subtit, LEADER_TEAM = CRCoop, M, subtit, 1\n" .. adapter .. [[
         return { ready=CameraReady, object=CameraObject, finish=CameraFinish,
             present=Present, ending=EndMission, receive=ReceivePresentation,
@@ -301,4 +304,12 @@ guest.valid[LATESPAWN] = true
 for _=1,4 do tick() end
 check(count(guest, "SetLabel", LATESPAWN) == 1 and count(guest, "SetObjectiveOn", LATESPAWN) == 1,
     "the Label and the marker apply to the real object once it replicates")
+-- Dropship plan ops: a guest without CRDropIn acknowledges and drops them, so later ops still land.
+host.api.present("DropShip", 1, 1538, 99779, 0, 1)
+host.api.present("DropCrew", 1, 2, 0, 0)
+host.api.present("DropGo", 1)
+host.api.present("SetObjectiveName", SPAWN, "after drop")
+for _=1,6 do tick() end
+-- (peers 3 and 4 hold earlier unresolved events by design; peer 2 is in step)
+check(count(guest, "SetObjectiveName", SPAWN) == 1, "the drop ops never stall a guest's ordered stream")
 print("misn05 object-camera, replica wait, local skip and ordered result checks passed: " .. checks)

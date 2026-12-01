@@ -500,7 +500,7 @@ local function dustScan(dt)
             if r and r.dustId ~= id and ((r.dustOut or 0) > 0 or r.dustOn) then
                 r.coat = 0
                 local v = 0
-                if world then v = math.floor(r.dustOut * math.exp(-dt) * 32) / 32 end
+                if world then v = math.floor((r.dustOut or 0) * math.exp(-dt) * 32) / 32 end
                 setCoat(r, v)
                 if v > 0 then live = true end
             end

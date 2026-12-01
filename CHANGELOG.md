@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An Unexpected Connection (misn05): the mission now opens like misn04: one NSDF dropship brings in the Montana and armory, a second lands the player (and every co-op player). The briefing, AI and attack waves start once the ramp is down. Offline and co-op. Not yet seen in game.
 - Re-pinned OpenShim to release v1.0.0.83 (ac8399862): new `casingLength` ODF key for shell-casing size (#1034), machinegun Cannon parameters and a `dryFireSound` key (#1035), new Options rows (#1031), save slot labels (#1030), and a DXBC seed pack that includes CR's terrain shaders, so first loads compile fewer shaders (#1032). Version now reads 1.0.0.83. EXU and bzfile unchanged.
 
 - Loading screens: NSDF Mission 3 (The Relic Discovered) plays the stock `misn0435` retrospective again. The `misn0426` line, unused in stock, (the relic spewing out Latin, the Olympians of Icarus) now narrates the end-of-mission camera orbit of the Face, which runs slower to match it. Not yet heard in game.
