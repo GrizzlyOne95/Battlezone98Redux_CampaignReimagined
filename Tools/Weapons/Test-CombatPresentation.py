@@ -78,6 +78,22 @@ class CombatPresentationTests(unittest.TestCase):
                     self.assertIn('casingoffset'+n,self.docs[name]['craftclass'])
                     self.assertIn('casingdirection'+n,self.docs[name]['craftclass'])
 
+    def test_casing_ports_eject_outward_in_native_frame(self):
+        # The rig fit's outward side is in mesh x (= -native right); the ODF keys must
+        # point the other way in x so the port and ejection face away from the hull.
+        for name,unit in self.units.items():
+            bindings=self.policy['models'][unit['model']]['bindings']
+            for n,slot in unit['slots'].items():
+                b=bindings.get(slot['hardpoint'].upper(),{})
+                raw=self.docs[name]['craftclass'].get('casingdirection'+n)
+                if not raw or not b.get('casing_outward_side'):continue
+                with self.subTest(unit=name,slot=n):
+                    dx=float(raw.strip('"').split()[0])
+                    ox=float(self.docs[name]['craftclass']['casingoffset'+n].strip('"').split()[0])
+                    self.assertEqual(dx>0,b['casing_outward_side']<0)
+                    self.assertAlmostEqual(dx,-b['casing_direction'][0],places=4)
+                    self.assertAlmostEqual(ox,-b['casing_offset'][0],places=4)
+
     def test_native_piece_evidence_and_no_animated_static_binding(self):
         evidence=json.loads((combat.DATA/'combat-model-evidence.json').read_text())
         for name,entry in self.policy['models'].items():
