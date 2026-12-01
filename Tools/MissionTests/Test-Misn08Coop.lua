@@ -18,6 +18,7 @@ local function terrain(x, z) return 20 end
 local LABELS = {
     colorado = {odf = "avrecy", team = 7, perceived = 1, pos = {3037.8, 24.9, 99508.8}, hp = 3000},
     avrecycle = {odf = "avrec8", team = 1, pos = {2325.7, 34.9, 101138}},
+    avcnst0_constructionrig = {odf = "avcns9", team = 1, pos = {2350, 34.4, 101140}},
     cam1 = {odf = "apcamr", team = 1, pos = {2280, 34.4, 101036}},
     cam2 = {odf = "apcamr", team = 1, pos = {1640, 34.4, 99090}},
     cam5 = {odf = "apcamr", team = 1, pos = {3011.9, 25, 99475.9}},
@@ -142,6 +143,7 @@ end
 local function makePeer(id, team, network)
     local p = {id = id, team = team, net = network, hosting = team == 1, calls = {}, player = "player" .. id,
         rally = nil}
+    p.drop = {begins = {}, applied = {}, updates = 0, resets = 0, aborts = 0, onload = 0, frames = {}}
     p.venus = {updates = 0, announces = 0, shutdowns = 0, targets = {}, forces = {}, events = {}}
     peers[id] = p
     newObject(p.player, "avtank", team, {100 + id, 20, 100})
@@ -358,6 +360,31 @@ local function makePeer(id, team, network)
             Queue = function(file) record("Queue", file) end,
             Stop = function() record("Stop") end, Update = noop, Initialize = noop},
     }
+    -- The real module has its own suite (Tools/RuntimeTests/Test-CRDropIn.lua); this records the mission's wiring.
+    local dropApi
+    modules.CRDropIn = {
+        PARKED = -18.6,
+        Configure = function(options) dropApi = options end,
+        Reset = function() p.drop.resets = p.drop.resets + 1 end,
+        Begin = function(s, spec)
+            p.drop.begins[#p.drop.begins + 1] = spec
+            for i, ship in ipairs(spec.ships) do
+                dropApi.present("DropShip", i, #spec.ships, ship.anchor.x, ship.anchor.z, 0, 0, 1, 1, 0, ship.delay)
+            end
+            dropApi.present("DropGo", 0)
+            s.phase = "drop"
+            return true
+        end,
+        Apply = function(s, op, ...) s.go = true; p.drop.applied[#p.drop.applied + 1] = { op, ... } end,
+        Update = function(s)
+            p.drop.updates = p.drop.updates + 1
+            p.drop.frames[#p.drop.frames + 1] = now
+            if s.phase ~= "done" and p.drop.updates >= 40 then s.phase = "done" end
+            return false
+        end,
+        Abort = function() p.drop.aborts = p.drop.aborts + 1 end,
+        OnLoad = function() p.drop.onload = p.drop.onload + 1 end,
+    }
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
     modules.CRWire = assert(loadfile("Scripts/CRWire.lua"))()
     local realRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()
@@ -448,6 +475,23 @@ do
     check(count(host, "SetScrap", 1) == 1, "the leader receives starting scrap on team 1")
     check(host.rally and host.rally[0] == "avrecycle", "respawn rally is the Utah (avrecycle)")
     for _, g in ipairs(guests) do check(g.rally and g.rally[0] == "avrecycle", "guests rally at the Utah") end
+    -- The parked dropships: two ships, already landed, nothing carried, no camera, and the stock opening does not wait.
+    check(host.drop.resets == 1 and #host.drop.begins == 1, "the leader starts the parked dropships once")
+    local spec = host.drop.begins[1]
+    check(#spec.ships == 2 and spec.ships[1].delay == -18.6 and spec.ships[2].delay == -18.6, "two ships with the PARKED delay")
+    check(next(spec.exclude) == nil and spec.ships[1].crew == nil and spec.ships[1].cargo == nil
+        and spec.ships[2].crew == nil and spec.ships[2].cargo == nil, "every craft blocks a site; no crew or cargo")
+    check(math.abs(spec.ships[1].anchor.x - 2337.8) < 1 and math.abs(spec.ships[2].anchor.z - 101194) < 1,
+        "anchors: midway between the Utah and the rig, and the player start")
+    check(count(host, "Play", "misn0800.wav") == 1 and count(host, "AddObjective") == 2, "the stock opening is not held for the ships")
+    check(host.drop.updates > 1 and host.drop.updates <= 40, "the leader advances the ships until they are done")
+    for _, g in ipairs(guests) do
+        check(#g.drop.begins == 0, "a guest never plans the ships")
+        local ops = {}
+        for _, a in ipairs(g.drop.applied) do ops[#ops + 1] = a[1] end
+        check(table.concat(ops, ",") == "DropShip,DropShip,DropGo", "a guest receives the plan: " .. table.concat(ops, ","))
+        check(g.drop.updates > 1, "a guest advances its own ships every frame")
+    end
     check(count(host, "SetAIControl", 5) == 1, "strategic AI is configured for the CCA team")
     check(count(host, "Ally") >= 12 and count(host, "UnAlly") >= 8, "alliances configured")
     check(objects.colorado.team == 7 and objects.colorado.perceived == 1, "the Colorado stays on the support team")

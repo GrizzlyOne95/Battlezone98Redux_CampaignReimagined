@@ -50,6 +50,9 @@ Drop.LIFT_GONE = 500.0     -- the climbing ship is removed this high
 Drop.CAMERA_OUT = 150.0    -- the camera pod stands this far out from the ships, past the ramps
 Drop.CAMERA_UP = 1800      -- CameraObject offset over the pod (cm)
 Drop.DRIVE_MAX = 40.0      -- s after release an AI unit still pushing down its lane is handed back      CR guess
+-- A ship delay that has it landed with its ramps down at DropGo: the drop releases at once and the ship only
+-- closes and leaves (no descent, no door-open cue).  Set after FLY_T and OPEN_T above.
+Drop.PARKED = -(Drop.FLY_T + Drop.OPEN_T)
 Drop.MAX_SHIPS = 2
 Drop.AIM_POD_T = 1.0       -- s the camera looks at the pod after the focus hull is swapped
 Drop.MAX_LATE = 5.0        -- s a guest's DropGo delay is trusted up to (peers share no clock)
@@ -147,7 +150,7 @@ function Drop.Touchdown(ship) return (ship.delay or 0) + Drop.FLY_T end
 
 -- Seconds after DropGo that every ramp is down: the carried craft are released.
 function Drop.ReleaseTime(ships, n)
-    local last = 0
+    local last = n >= 1 and -math.huge or 0   -- not 0: a PARKED ship touches down before DropGo
     for i = 1, n do last = max(last, Drop.Touchdown(ships[i])) end
     return last + Drop.OPEN_T
 end
@@ -517,8 +520,11 @@ function Drop.Apply(s, op, ...)
         if isNum(sentAt) and not leading() then late = min(Drop.MAX_LATE, max(0, GetTime() - sentAt)) end
         s.go, s.t0, s.phase = true, GetTime() - late, "drop"
         s.sfx = {}   -- one-shot sound latches, per ship, for this drop
-        lock(true)
-        Drop.QuakeStart()
+        -- A PARKED drop releases at once: no lock or quake, which would only flash the badge for one frame.
+        if Drop.ReleaseTime(s.ships, s.n) > 1e-6 then   -- PARKED gives ~0 up to float error
+            lock(true)
+            Drop.QuakeStart()
+        end
         if FX then FX.Watch() end
     end
 end
@@ -852,10 +858,19 @@ local function findHull(odf, x, y, z)
     return ok and best or nil
 end
 
--- Play on the ship (it follows the handle), else at the vector where the plan puts the ship.
+-- The engine silently drops a one-shot attached to an object more than 150 m from the camera (the drop camera
+-- stands 150 m out), so cues play unattached (2D), louder the nearer this peer's craft is to the ship.
+Drop.SOUND_NEAR, Drop.SOUND_FAR, Drop.SOUND_MIN = 60.0, 400.0, 35
+function Drop.CueVolume(d)
+    if not isNum(d) or d <= Drop.SOUND_NEAR then return 100 end
+    local u = min(1, (d - Drop.SOUND_NEAR) / (Drop.SOUND_FAR - Drop.SOUND_NEAR))
+    return floor(100 - (100 - Drop.SOUND_MIN) * u + 0.5)
+end
 local function play(file, h, x, y, z)
-    if alive(h) and pcall(StartSound, file, h) then return end
-    pcall(StartSound, file, V(x, y, z))
+    if alive(h) then local p = GetPosition(h); x, y, z = p.x, p.y, p.z end
+    local me, d = call("player"), nil
+    if alive(me) and isNum(x) and isNum(y) and isNum(z) then local p = GetPosition(me); d = sqrt((p.x-x)^2+(p.y-y)^2+(p.z-z)^2) end
+    pcall(StartSound, file, nil, 60, false, Drop.CueVolume(d))
 end
 
 -- t is seconds since DropGo. The leader's handles are its own hulls (lead() has already swapped them this frame);
@@ -885,7 +900,9 @@ local function cues(s, t, isLead)
         end
         if not f.open and t >= Drop.Touchdown(ship) then
             f.open = true
-            play(files.door, handle(prof.landed, sx, sy, sz), sx, sy, sz)
+            if t < Drop.Touchdown(ship) + Drop.OPEN_T then   -- a ship already landed and open at DropGo opens no door
+                play(files.door, handle(prof.landed, sx, sy, sz), sx, sy, sz)
+            end
         end
         if f.open and not f.close then
             local h

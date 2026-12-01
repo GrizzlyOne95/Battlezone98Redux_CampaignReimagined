@@ -525,12 +525,9 @@ do -- dropship sounds: every peer cues each ship's descent, doors and take-off o
             end
             for _,c in ipairs(F.callsOf(q,"StartSound")) do
                 if i==1 then
-                    local o=F.world().objects[c[3]]
-                    check(type(c[3])=="string" and o~=nil,"the leader's cue sits on a ship handle: "..tostring(c[3]))
-                    local want=(c[2]==Drop.SOUNDS.descend) and "avdropc" or ((c[2]==Drop.SOUNDS.leave) and "avdropx" or nil)
-                    check(want==nil or o.odf==want,"the leader's "..c[2].." sits on "..tostring(want))
+                    check(c[3]==nil and c[5]==false and type(c[6])=="number" and c[6]>=35 and c[6]<=100,"the leader's cue is an unattached 2D one-shot: "..tostring(c[3]).."/"..tostring(c[6]))
                 else
-                    check(type(c[3])=="table","a guest plays at the plan's pose: "..tostring(c[3]))
+                    check(c[3]==nil and c[5]==false and type(c[6])=="number" and c[6]>=35 and c[6]<=100,"a guest's cue is an unattached 2D one-shot too: "..tostring(c[3]).."/"..tostring(c[6]))
                 end
             end
         end

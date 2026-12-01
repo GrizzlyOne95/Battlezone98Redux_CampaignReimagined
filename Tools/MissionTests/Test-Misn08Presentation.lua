@@ -3,6 +3,8 @@
 local file = assert(io.open("Scripts/misn08cr.lua", "rb"))
 local source = file:read("*a"):gsub("\r\n", "\n"); file:close()
 local adapter = assert(source:match("(local unpackArgs =.-)\n%-%- Presentation adapter ends"))
+-- The dropship ops are declared above the adapter; peers run here without the CRDropIn module.
+local dropOps = assert(source:match("local CRDrop = (%b{})"), "misn08 declares the dropship ops statically")
 local now, peers, packets = 0, {}, {}
 local registry = {[1]={team=1}, [2]={team=2}, [3]={team=3}, [4]={team=4}}
 local checks = 0
@@ -60,9 +62,10 @@ local function peer(id)
     env.print = function(...) p.printed[#p.printed + 1] = table.concat({ ... }, " ") end
     env.SetLabel = function(h, l) record("SetLabel", h, l); p.labels[h] = l; p.byLabel[l] = h end
     p.venus = {}
+    env.CRDrop = assert(loadstring("return " .. dropOps))()
     env.VENUS_OPS = { VenusState = true, VenusStrike = true, VenusErupt = true, VenusFog = true }
     env.CRVenusWeather = { ApplyNetEvent = function(op, ...) p.venus[#p.venus + 1] = { op, ... }; return true end }
-    local chunk = assert(loadstring("local CRCoop, M, subtit, LEADER_TEAM, VENUS_OPS, CRVenusWeather = CRCoop, M, subtit, 1, VENUS_OPS, CRVenusWeather\n" .. adapter .. [[
+    local chunk = assert(loadstring("local CRCoop, M, subtit, LEADER_TEAM, VENUS_OPS, CRVenusWeather, CRDrop = CRCoop, M, subtit, 1, VENUS_OPS, CRVenusWeather, CRDrop\n" .. adapter .. [[
         return { ready=CameraReady, object=CameraObject, path=CameraPath, finish=CameraFinish,
             cancelled=CameraCancelled, present=Present, ending=EndMission, receive=ReceivePresentation,
             update=UpdatePresentationTransport, isInfo=IsInfo, relay=UpdateInfoRelay,
@@ -409,4 +412,11 @@ guest.valid[LATESPAWN] = true
 for _=1,4 do tick() end
 check(count(guest, "SetLabel", LATESPAWN) == 1 and count(guest, "SetObjectiveOn", LATESPAWN) == 1,
     "the Label and the marker apply to the real object once it replicates")
+-- Dropship plan ops: a guest without CRDropIn acknowledges and drops them, so later ops still land.
+host.api.present("DropShip", 1, 2, 2337, 101139, 34, 0, 1, 1, 0, -18.6)
+host.api.present("DropShip", 2, 2, 2335, 101194, 34, 0, 1, 1, 0, -18.6)
+host.api.present("DropGo", 1)
+host.api.present("SetObjectiveName", "subject", "after drop")
+for _=1,6 do tick() end
+check(count(guest, "SetObjectiveName", "subject") == 1, "the drop ops never stall a guest's ordered stream")
 print("misn08 path/object-camera, dialogue, IsInfo relay, label markers, replica wait, local skip and ordered result checks passed: " .. checks)

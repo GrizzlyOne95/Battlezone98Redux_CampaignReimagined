@@ -22,7 +22,7 @@ source = raw.decode("utf-8").replace("\r\n", "\n")
 lua = lua_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 REGIONS = ("CR PDA", "CR Colorado massacre", "CR restored walker content", "CR relic heal fix", "CR failure VO", "CR team filter",
-           "CR Colorado base", "CR CCA walkers", "CR CCA wave ladder", "CR Venus weather")
+           "CR Colorado base", "CR CCA walkers", "CR CCA wave ladder", "CR Venus weather", "CR dropship")
 opens = {f"-- {name} >>": name for name in REGIONS}
 closes = {f"-- {name} <<": name for name in REGIONS}
 lua_lines = lua.split("\n")

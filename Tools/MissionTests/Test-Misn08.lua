@@ -112,6 +112,7 @@ for _, name in ipairs({"SetAIControl", "SetObjectiveOff", "SetObjectiveOn", "Set
     local operation = name
     _G[operation] = function(...) record(operation, ...) end
 end
+local drop
 local function step(t) now = t; Update(0.05) end
 local function reset(specs)
     now, serial, deployed = 0, 0, false
@@ -122,6 +123,15 @@ local function reset(specs)
         objects[serial] = {alive = true, health = 1, odf = spec[1], team = spec[2]}
         handles[i] = serial
     end
+    drop = {begins = {}, updates = 0, resets = 0}
+    modules.CRDropIn = {
+        PARKED = -18.6,
+        Configure = function() end,
+        Reset = function() drop.resets = drop.resets + 1 end,
+        Begin = function(s, spec) drop.begins[#drop.begins + 1] = spec; s.phase = "drop"; return true end,
+        Apply = function() end, Abort = function() end, OnLoad = function() end,
+        Update = function(s) drop.updates = drop.updates + 1; if drop.updates >= 5 then s.phase = "done" end; return false end,
+    }
     modules.CRCoopDiagnostics = assert(loadfile("Scripts/CRCoopDiagnostics.lua"))()
     modules.CRCoopMru = assert(loadfile("Scripts/CRCoopMru.lua"))()
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
@@ -144,12 +154,18 @@ check(pda.Initialize == 1, "PersistentConfig.Initialize ran exactly once after S
 check(called("SetAIControl", 5, true), "native AI startup on the CCA team")
 check(m.nsdfmuf == h[1] and m.guntower1 == h[2] and m.guntower2 == h[3] and m.ccaapc == h[4], "map object bootstrap")
 step(0)
+check(#drop.begins == 1 and #drop.begins[1].ships == 2 and drop.begins[1].ships[1].delay == -18.6
+    and drop.begins[1].ships[2].delay == -18.6 and next(drop.begins[1].exclude) == nil, "two parked dropships start on the first frame")
+check(drop.begins[1].ships[1].crew == nil and drop.begins[1].ships[1].cargo == nil, "no crew or cargo")
+check(count("Play", "misn0800.wav") == 1 and count("AddObjective") == 2, "the stock opening (0800/0801) fires on the first frame, unheld")
 check(pda.UpdateInputs >= 1 and pda.UpdateHeadlights >= 1, "the first Update drives PersistentConfig inputs and headlights")
 check(pda.Initialize == 1, "the first Update does not re-initialize PersistentConfig")
 check(count("Play", "misn0800.wav") == 1, "opening radio")
 check(count("AddObjective") == 2 and called("SetScrap", 1, 30), "opening objectives/resources")
 check(called("SetWeaponMask", m.ccagech1, 1), "initial walker weapons")
+check(drop.updates >= 1, "the ships are advanced each frame")
 step(20)
+check(#drop.begins == 1, "the ships start once")
 check(not m.first_wave, "strict timer boundary")
 step(20.1)
 check(called("Goto", m.svpatrol2_2, m.nsdfrecycle) and m.first_wave, "first fighters")
