@@ -5,7 +5,7 @@
     "skeletonSha256": "00ea42ea2f580a3c982180c93204866d1ccf443f1eba6a62754f70c6069d3acd"
   },
   "outputs": {
-    "Assets/Models/avtank_cockpit.mesh": "1d032726ea52fbb07b7bc2eeafa217152080b9f07c423672b92a2bf2a411e536",
+    "Assets/Models/avtank_cockpit.mesh": "3c0a82daf017728aae898de2efe681ea8fb79bbe174e33d8fbb38ed6ce0cd759",
     "Assets/Models/avtank_cockpit.skeleton": "00ea42ea2f580a3c982180c93204866d1ccf443f1eba6a62754f70c6069d3acd",
     "Assets/Textures/crvatkp_d.dds": "7e33111892ceb3d57fb7c79d54428511f351276b3e8f78b72c7d4346baa2a157",
     "Assets/Textures/crvatkp_e.dds": "2b1ba1a8ee7dc5cba4a3ef0801798b58001ae8b7cb390cb73d72500d81a2e3de",
@@ -248,6 +248,7 @@
       0.0,
       0.0
     ],
+    "gunPitch": 0.0,
     "apronSourceIndices": [
       8,
       9,
@@ -754,8 +755,8 @@
   "glass": {
     "openFraction": 0.26163251443450697,
     "depth": [
-      0.6980346843038142,
-      2.0917014647826715
+      0.6980346842664651,
+      2.0917014645280814
     ],
     "bone": "agr21bda",
     "vertices": 401,
@@ -763,7 +764,7 @@
   },
   "triangles": {
     "avtank01": 56,
-    "CRV/avtankTankPanels": 3578,
+    "CRV/avtankTankPanels": 3556,
     "CRV/avtankTankGuns": 150,
     "CRV/avtankTankHull": 448
   },

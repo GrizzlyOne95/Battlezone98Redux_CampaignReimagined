@@ -31,7 +31,7 @@ for faction,cfg in cp.CONFIG.items():
     if faction=='cca': # only off-centre eye; mirroring is invisible at x=0
       cabin=next(cp.shared.values(sub.vertex_data,cp.shared.om.VES.POSITION) for sub in mesh.submesh_list if sub.material_name==cfg['material'])
       check(abs(cabin[:,0].mean()-origin[0])<.05,'deck hatch centred on the raw-X eye, not mirrored')
-    check(len(mesh.submesh_list)==(5 if faction=='cca' else 6 if faction=='cra' else 5),'bounded material batch count (cca/cra carry a kit panel submesh)')
+    check(len(mesh.submesh_list)==5,'bounded material batch count (cca carries a kit panel submesh in place of a stock one)')
     opaque=[];ranges={};cursor=0
     for sub in mesh.submesh_list:
         vd=sub.vertex_data;p=cp.shared.values(vd,cp.shared.om.VES.POSITION);n=cp.shared.values(vd,cp.shared.om.VES.NORMAL);uv=cp.shared.values(vd,cp.shared.om.VES.TEXTURE_COORDINATES);t=cp.shared.values(vd,cp.shared.om.VES.TANGENT)
@@ -40,6 +40,19 @@ for faction,cfg in cp.CONFIG.items():
         check(np.allclose(np.linalg.norm(t,axis=1),1,atol=.003),'unit tangents')
         check(abs((n*t).sum(1)).max()<.003,'orthogonal tangent basis')
         tri=p[sub.index_array.reshape(-1,3)];check((np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)>1e-10).all(),'nondegenerate triangles')
+        if sub.material_name.endswith('TankPanels'):
+            # Instrument art keeps its drawn proportions: every triangle mapped
+            # wholly inside an art chart is a uniform scale of the square atlas
+            # (no oval dials). Metric-tiled plate/trim/frame/hazard are exempt.
+            for name in ('scope','pod','switch','service','gauge'):
+                x0,y0,x1,y1=cp.tankpanelatlas.CHARTS[name];lo2,hi2=np.minimum((x0,y0),(x1,y1))-1e-4,np.maximum((x0,y0),(x1,y1))+1e-4
+                for t in sub.index_array.reshape(-1,3):
+                    u2=uv[t][:,:2]
+                    if not ((u2>=lo2)&(u2<=hi2)).all():continue
+                    D=np.column_stack([u2[1]-u2[0],u2[2]-u2[0]])
+                    if abs(np.linalg.det(D))<1e-10:continue
+                    sv=np.linalg.svd(np.column_stack([p[t[1]]-p[t[0]],p[t[2]]-p[t[0]]])@np.linalg.inv(D),compute_uv=False)
+                    check(sv[0]/sv[1]<1.03,f'undistorted {name} art (UV anisotropy {sv[0]/sv[1]:.2f})')
         weights=list(sub.bone_assignments());check(len(weights)==len(p) and all(a.weight==1 for a in weights),'one normalized skin weight per vertex')
         if sub.material_name.endswith('TankGuns'):
             # The weapon rig re-skins the cut gun pieces to crgun_* helpers hung from the gun bones.
@@ -77,7 +90,10 @@ for faction,cfg in cp.CONFIG.items():
         if a.bone_index in cfg['gun']:weights[a.vertex_index]+=a.weight
     mask=(weights[body.index_array.reshape(-1,3)]>.99).all(1);d,i,used=cp.source_part(body,mask);fitted=cp.shared.values(gunsub.vertex_data,cp.shared.om.VES.POSITION)
     if STAGE:
-        check(np.allclose(fitted,d[:,:3]+R@np.array(meta['gunOffset']),atol=1e-6),'complete original barrel geometry, rigid fit only')
+        src=d[:,:3].astype(float);a=np.radians(meta.get('gunPitch',0.))
+        if a:
+            Rm=R@np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])@R.T;pivot=src[np.argmin(((src-origin)@R)[:,2])];src=(src-pivot)@Rm.T+pivot
+        check(np.allclose(fitted,src+R@np.array(meta['gunOffset']),atol=1e-5),'complete original barrel geometry, rigid fit only')
         check(np.array_equal(cp.shared.values(gunsub.vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),d[:,6:8]),'original barrel UVs')
     hull=next(x for x in mesh.submesh_list if x.material_name.endswith('TankHull'))
     if STAGE:
@@ -118,7 +134,7 @@ for faction,cfg in cp.CONFIG.items():
     if faction=='cra':
         check(100<=gunhits<=800,'CRA barrel clearly visible through the window without filling it')
         # The barrel is cut from the turret: its open butt must stay hidden
-        # behind the console, so the cannon never floats in the view.
+        # behind the roof block, so the cannon never floats in the view.
         gp=cp.shared.values(gunsub.vertex_data,cp.shared.om.VES.POSITION);butt=gp[((gp-origin)@R)[:,2]<((gp-origin)@R)[:,2].min()+.02]
         occ=np.concatenate([tri[:lo],tri[hi:]]);d=butt-origin;L=np.linalg.norm(d,axis=1)
         dist=cg.cast(origin,d/L[:,None],occ[:,0],occ[:,1],occ[:,2],front_only=False)[0]

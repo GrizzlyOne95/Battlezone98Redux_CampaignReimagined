@@ -5,7 +5,7 @@
     "skeletonSha256": "e687e51928b6b9126c01881690e6122562844942ae3ddd4d94c13c6288558e50"
   },
   "outputs": {
-    "Assets/Models/svtank_cockpit.mesh": "ad6117b936ee1f486c04857bf9b055e9e786ba41c82ded42ca73259edfcabbf3",
+    "Assets/Models/svtank_cockpit.mesh": "3ca530ac39fce2586983c9e154ca8cf0f193a105aabcc0380dde5a9302cb7a33",
     "Assets/Models/svtank_cockpit.skeleton": "deb805bcb8e9a2af7b601c958583e2fc28ddfede0221225cdf8749ef076cb6d4",
     "Assets/Textures/crvstkp_d.dds": "283152e3da476284c95563f41bcd88152f92497a59d3e40e8660383db43dc2d8",
     "Assets/Textures/crvstkp_e.dds": "0319d93aa85e8f2499355c34cf1d0a430e936d84599a04575109ade3f0939f09",
@@ -184,6 +184,7 @@
       0.0,
       0.0
     ],
+    "gunPitch": 0.0,
     "apronSourceIndices": [
       537,
       538,
@@ -296,8 +297,8 @@
   "glass": {
     "openFraction": 0.5136420242273293,
     "depth": [
-      0.35328877637155864,
-      1.6436381813443148
+      0.3532887766889049,
+      1.6436381820546677
     ],
     "bone": "scz21bda",
     "vertices": 634,
@@ -307,7 +308,7 @@
     "svtank01": 182,
     "CRV/svtankTankGuns": 396,
     "CRV/svtankTankHull": 107,
-    "CRV/svtankTankPanels": 2214
+    "CRV/svtankTankPanels": 2194
   },
   "atlasPolicy": "Generated per-unit panel atlas crvstkp; exterior atlas reused for hull and guns"
 }

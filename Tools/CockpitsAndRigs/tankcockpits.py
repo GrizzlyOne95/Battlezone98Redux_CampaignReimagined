@@ -14,7 +14,7 @@ CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',kit=dict(material='CRV/cvtnkTankPanels',atlas='crvctkp'),stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-1.23,3.10))}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -159,13 +159,9 @@ def geometry(source,skelpath,faction,game,root):
         parts[cfg['stock']]=source_part(stock,keep)[:2]
     elif faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
-        # Small replacement cassettes fit the original banks; the center stays open.
+        # Small cassettes with the stock CRA panel art fit the original banks; the center stays open.
         for sign in (-1,1):
-            # Each stock side bank becomes a recessed scope pod (far half) over a switch bank (near half).
-            q=[np.array(v) for v in ((sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222))];lerp=lambda a,b,t:a+(b-a)*t
-            x0,y0,x1,y1=tankpanelatlas.CHARTS['pod']
-            panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,[q[0],q[1],lerp(q[1],q[2],.56),lerp(q[0],q[3],.56)],'pod',(x1,y0,x0,y1) if sign>0 else None,depth=.006,hole=(.10,.10,.40,.90)))
-            panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,[lerp(q[0],q[3],.60),lerp(q[1],q[2],.60),q[2],q[3]],'switch' if sign>0 else 'service',depth=.006))
+            panel([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)],'service' if sign>0 else 'switch',depth=.006)
             beam((sign*.30,-.10,.06),(sign*.32,-.33,.66),.012)
     # CCA builds its deck hatch after the real deck crop exists (below).
     # CCA's hatch cupola is closed on its own (above); the others keep the tub and deck slab.
@@ -220,12 +216,20 @@ def geometry(source,skelpath,faction,game,root):
     gunpart,gunix,used=source_part(body,barrel);gunweights=[];remap={int(old):i for i,old in enumerate(used)}
     for a in body.bone_assignments():
         if a.vertex_index in remap:gunweights.append((remap[a.vertex_index],cfg.get('gunSource',{}).get(a.bone_index,a.bone_index),a.weight))
-    # The stock CRA first-person barrel sits behind CYE11POV. Bring the barrel
-    # forward and down as one rigid piece so it runs out between the console
-    # pods. The offset was swept offline so the console hides the cut butt
-    # from the eye (Test-TankCockpits checks it); a housing this close to the
-    # eye would fill the view.
+    # The stock CRA first-person barrel sits behind CYE11POV. Move it forward
+    # as one rigid piece to past the cab front and pitch it down, so the
+    # cannon hangs from under the roof block above the aim corridor. The
+    # offset was swept offline so the roof hides the cut butt from the eye
+    # (Test-TankCockpits checks it); closer to the eye it reads as a slab.
     gunoffset=np.array(cfg.get('gunOffset',(0.,0.,0.)))
+    # gunPitch tips the muzzle down (degrees, about the eye X axis through the
+    # butt) so a barrel sitting back under the roof angles into view.
+    pitch=math.radians(cfg.get('gunPitch',0.))
+    if pitch:
+        c,sn=math.cos(pitch),math.sin(pitch);Rm=R@np.array([[1,0,0],[0,c,-sn],[0,sn,c]])@R.T
+        local=(gunpart[:,:3]-origin)@R;pivot=gunpart[np.argmin(local[:,2]),:3].astype(float)
+        gunpart[:,:3]=((gunpart[:,:3]-pivot)@Rm.T+pivot).astype('<f4')
+        for col in (3,8):gunpart[:,col:col+3]=(gunpart[:,col:col+3]@Rm.T).astype('<f4')
     gunpart[:,:3]+=(R@gunoffset).astype('<f4')
     parts['CRV/'+cfg['base']+'TankGuns']=(gunpart,gunix)
     # Original-painted front glacis, not the whole exterior. Keep triangle
@@ -362,7 +366,7 @@ def geometry(source,skelpath,faction,game,root):
         for a in range(len(xs)-1):face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zt),(xs[a],tops[a],zt)],'frame',hint=[0,0,-1])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if krows:parts[kit['material']]=(np.array(krows,dtype='<f4'),np.array(kix,dtype='<u2'))
-    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
+    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
     if grizzly:meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
     return parts,s,w,eye,shell,meta
 
