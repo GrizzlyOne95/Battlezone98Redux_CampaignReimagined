@@ -222,6 +222,10 @@ H.try("combat only", function()
     check("EnableCombatOnly reuses an existing team", aiCore.EnableCombatOnly(5, 2) == team)
     check("a local enemy unit is registered through AddSpecialObject only",
         aiCore.AddCombatObject(foe) == true and team.specialTrackedSet[foe] == true and not team.trackedSet[foe])
+    check("single player registers units even when IsLocal reports false",
+        (function() local old = IsLocal; IsLocal = function() return false end
+            local r = aiCore.AddCombatObject(foe2); IsLocal = old; return r end)() == true)
+    coop.network = true
     check("team 1, remote and human-occupied craft are skipped",
         aiCore.AddCombatObject(mine) == false and aiCore.AddCombatObject(remote) == false
         and aiCore.AddCombatObject(pilot) == false and not team.specialTrackedSet[remote] and not team.specialTrackedSet[pilot])
@@ -233,6 +237,7 @@ H.try("combat only", function()
     aiCore.ActiveTeams = {}
     aiCore.Load(saved)
     check("the combat-only marking survives Save/Load", aiCore.IsCombatOnlyTeam(5) and aiCore.ActiveTeams[5].Config.autoBuild == false)
+    coop.network = false
     H.objects, H.playerHandle = {}, nil
     IsPlayer, IsLocal = nil, nil
     aiCore.ActiveTeams = {}
@@ -268,6 +273,7 @@ H.try("combat only tick", function()
     local seen = false
     for _, t in ipairs(aiCore.GetCachedTeamTargets(1)) do if t == human then seen = true end end
     check("GetCachedTeamTargets sees the human team", seen)
+    coop.network = false
     H.objects, H.playerHandle = {}, nil
     coop.network, coop.teams = false, {}
     aiCore.ActiveTeams = {}
