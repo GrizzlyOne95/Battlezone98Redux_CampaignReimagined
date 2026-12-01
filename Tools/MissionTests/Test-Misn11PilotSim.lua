@@ -31,7 +31,7 @@ end
 sim:expect(#escorts == 3, "three wingman tanks in the BZN (" .. #escorts .. ")")
 sim:hook(function(h) return sim.api.add(h) end)
 for _, h in ipairs(escorts) do sim.api.add(h) end -- the engine's AddObject for the map's own units
-local pods = { napammo = 0, naprepa = 0 }
+local pods = { napsammo = 0, napsrepa = 0 }
 sim.onSpawn = function(h) local o = sim:unit(h).odf; if pods[o] then pods[o] = pods[o] + 1 end end
 
 -- The player flies to check2, then on to the launch point area and parks.
@@ -47,11 +47,11 @@ sim:when(function(s) return s.t >= 100 end, function() M.check2 = true end) -- t
 
 sim:runFor(5)
 for _, h in ipairs(escorts) do sim:expect(sim:unit(h).cmd == CMD.FOLLOW and sim:unit(h).tgt == sim.player, h .. " follows the player") end
-sim:runUntil(function() return pods.napammo == 3 and pods.naprepa == 3 end, 600, "three ammo pods and three repair pods")
+sim:runUntil(function() return pods.napsammo == 3 and pods.napsrepa == 3 end, 600, "three ammo pods and three repair pods")
 sim:expect(M.pilot.reloadLeft == 0 and M.pilot.repairLeft == 0, "the pod counters ran down")
 sim:runFor(900 - sim.t)
 for _, h in ipairs(escorts) do
     sim:expect(sim:unit(h).cmd == CMD.FOLLOW and sim:dist(h, sim.player) < 45, h .. " still follows the player and is within 45 m after 15 minutes")
 end
-sim:expect(pods.napammo == 3 and pods.naprepa == 3 and not sim.failed, "no extra pods, no failure")
+sim:expect(pods.napsammo == 3 and pods.napsrepa == 3 and not sim.failed, "no extra pods, no failure")
 print(string.format("misn11 PilotSim OK (no AI duties): 900 s without errors or unmodelled natives, wingmen follow, 3+3 pods built, script %s", sim.scriptPath))
