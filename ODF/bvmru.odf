@@ -1,12 +1,12 @@
 [GameObjectClass]
-classLabel = "minelayer"
+classLabel = "mru"
 scrapValue = 2
 scrapCost = 8
 maxHealth = 2550
 maxAmmo = 2000
 unitName = "Mobile Repair Unit"
-aiName = "MineLayerFriend"
-aiName2 = "MineLayerEnemy"
+aiName = "RocketTankFriend"
+aiName2 = "RocketTankEnemy"
 heatSignature = 0.7
 imageSignature = 1.4
 radarSignature = 0.06999999999999999
@@ -74,7 +74,9 @@ accelJump = 0.0
 soundThrust = "avminee0.wav"
 soundSteer = "avminee3.wav"
 
-[MineLayerClass]
-mineRad = 100.0
-mineStep = 20.0
+[MruClass]
+serviceRadius = 60.0
+podCooldown = 30.0
+repairPodClass = "repamine"
+ammoPodClass = "ammomine"
 
