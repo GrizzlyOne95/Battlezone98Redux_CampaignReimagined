@@ -2035,8 +2035,14 @@ function aiCore.TryDeployDecoy(h, cooldown)
     aiCore.DecoyState[h] = state
     cooldown = cooldown or 8.0
     if now < (state.nextTime or 0.0) then return false end
+    if now < (state.nextRollTime or 0.0) then return false end
 
     local odf = aiCore.GetDecoyOdfForUnit(h)
+    -- AI teams roll against the difficulty chance, once per threat window; allies keep always-drop.
+    if odf and not aiCore.IsHumanTeam(GetTeamNum(h)) and math.random(100) > aiCore.GetDecoyChance() then
+        state.nextRollTime = now + 3.0
+        return false
+    end
     if odf then
         local pos = GetPosition(h)
         if pos then
@@ -6230,6 +6236,16 @@ function aiCore.GetRetaliationCooldown()
     if d == 2 then return 1.5 end
     if d == 3 then return 1.2 end
     return 1.0
+end
+
+-- Percent chance an AI unit drops a decoy when it tries to (rolled in TryDeployDecoy).
+function aiCore.GetDecoyChance()
+    local d = aiCore.GetDifficultyLevel()
+    if d <= 0 then return 10 end
+    if d == 1 then return 20 end
+    if d == 2 then return 35 end
+    if d == 3 then return 50 end
+    return 65
 end
 
 function aiCore.GetOrbitalReinforceChance()

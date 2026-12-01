@@ -1,5 +1,5 @@
 [GameObjectClass]
-baseName = "apcamr"
+baseName = "apdecoy"
 classLabel = "torpedo"
 scrapCost = 1
 scrapValue = 0

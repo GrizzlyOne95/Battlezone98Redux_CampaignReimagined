@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6438,
+  "count": 6447,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2675,6 +2675,18 @@
       "runtime": "apcann.vdf"
     },
     {
+      "source": "Assets\\Models\\apdecoy.mesh",
+      "runtime": "apdecoy.mesh"
+    },
+    {
+      "source": "Assets\\Models\\apdecoy.skeleton",
+      "runtime": "apdecoy.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\apdecoy.vdf",
+      "runtime": "apdecoy.vdf"
+    },
+    {
       "source": "Assets\\Models\\apmort.mesh",
       "runtime": "apmort.mesh"
     },
@@ -4973,6 +4985,22 @@
     {
       "source": "Assets\\Textures\\ac_detail_atlas_shape.dds",
       "runtime": "ac_detail_atlas_shape.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apdecoy_cr_d.dds",
+      "runtime": "apdecoy_cr_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apdecoy_cr_dome_off.dds",
+      "runtime": "apdecoy_cr_dome_off.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apdecoy_cr_e.dds",
+      "runtime": "apdecoy_cr_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apdecoy_cr_s.dds",
+      "runtime": "apdecoy_cr_s.dds"
     },
     {
       "source": "Assets\\Textures\\appowr00_N.dds",
@@ -12233,6 +12261,14 @@
     {
       "source": "Materials\\apcann.material",
       "runtime": "apcann.material"
+    },
+    {
+      "source": "Materials\\apdecoy.material",
+      "runtime": "apdecoy.material"
+    },
+    {
+      "source": "Materials\\apdecoy_dome.material",
+      "runtime": "apdecoy_dome.material"
     },
     {
       "source": "Materials\\apmort.material",
