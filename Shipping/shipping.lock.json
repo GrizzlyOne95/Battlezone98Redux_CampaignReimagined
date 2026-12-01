@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6457,
+  "count": 6458,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -1669,6 +1669,10 @@
     {
       "source": "Assets\\ModelFixes\\cvfigh.mesh",
       "runtime": "cvfigh.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cvfigh.vdf",
+      "runtime": "cvfigh.vdf"
     },
     {
       "source": "Assets\\ModelFixes\\cvhaul.mesh",

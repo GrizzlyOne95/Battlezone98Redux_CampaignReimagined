@@ -15,7 +15,9 @@ radarSignature = 0.1
 weaponHard1 = "GC1"
 weaponName1 = "gdummy"
 weaponHard2 = "GC2"
-weaponName2 = ""
+weaponName2 = ""
+weaponHard3 = "GS1"
+weaponName3 = "gnavdrop"
 // CR DEATH FX BEGIN
 // CRA initial death blast (ODF/xdcrai)
 explosionName = "xdcrai"

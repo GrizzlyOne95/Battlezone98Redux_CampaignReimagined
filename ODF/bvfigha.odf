@@ -16,7 +16,9 @@ weaponName1 = "gminigun"
 weaponHard2 = "GC2"
 weaponName2 = "gminigun"
 weaponHard3 = "GR1"
-weaponName3 = "gnavdrop"
+weaponName3 = ""
+weaponHard4 = "GS1"
+weaponName4 = "gnavdrop"
 // CR DEATH FX BEGIN
 // Black Dog initial death blast (ODF/xdbdogi)
 explosionName = "xdbdogi"
