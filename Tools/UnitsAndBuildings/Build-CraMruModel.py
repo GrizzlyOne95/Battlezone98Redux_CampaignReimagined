@@ -260,17 +260,17 @@ def unwrap(pos, nrm, bones, tris):
         ax /= np.linalg.norm(ax)
         ay = np.cross(nn, ax)
         sol = np.linalg.lstsq(np.c_[P @ ax, P @ ay, np.ones(len(P))], Q, rcond=None)[0]
-        maps[c] = (sol, ax, ay, Q.min(0), Q.max(0))
+        maps[c] = (sol, ax, ay, P, Q)
     for fi in range(nf):
         c = int(chart[fi])
         if majf[fi]:
             isl[fi] = order[c]
             continue
-        M, ax, ay, lo, hi = maps[int(host[c])]
+        M, ax, ay, P, Q = maps[int(host[c])]
         isl[fi] = order[int(host[c])]
-        for k in range(3):
-            q = wpos[faces[fi][k]]
-            uv[fi, k] = np.clip(np.r_[q @ ax, q @ ay, 1.0] @ M, lo, hi)  # stay inside the host island
+        for k in range(3):  # nearest host vertex: a recess wall's floor edge projects into the plate's cut-out
+            q = wpos[faces[fi][k]]  # hole (empty texels), so snap to the rim instead of projecting
+            uv[fi, k] = Q[int(np.argmin(((P - q) ** 2).sum(1)))]
         t = M[0, 0] * ax + M[1, 0] * ay  # dU/dx within the host plane
         tan[fi] = t / max(np.linalg.norm(t), 1e-12)
     assert np.isfinite(uv).all() and uv.min() >= 0.0 and uv.max() <= 1.0, (uv.min(), uv.max())
@@ -425,7 +425,9 @@ def main():
     if INSTALL:
         shutil.copyfile(OUT / "cvmru.mesh", ROOT / "Assets" / "Models" / "cvmru.mesh")
         shutil.copyfile(OUT / "cvmru.skeleton", ROOT / "Assets" / "Models" / "cvmru.skeleton")
-        (ROOT / "Materials" / "cvmru.material").write_text(MATERIAL_TEXT, newline="\n")
+        mat = ROOT / "Materials" / "cvmru.material"
+        if not mat.exists():  # never clobber the textured material with the placeholder
+            mat.write_text(MATERIAL_TEXT, newline="\n")
     print("CVMRU", stats, "tris", len(tris2), "verts", len(rows), "uv", um.min(0), um.max(0), flush=True)
 
 
