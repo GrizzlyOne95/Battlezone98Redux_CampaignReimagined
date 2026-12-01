@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "hullBlend": "blockout/cvmru_blockout.blend",
+  "hullBlendSha256": "125994ff811e0a0a8030a21fbc3552edd4473405701583a6de650e65ac476497",
+  "hullTriangles": 3454,
+  "eye": {
+    "blenderHullFrame": [
+      0.0,
+      0.5,
+      1.88
+    ],
+    "skeletonSpace": [
+      0.0,
+      1.88,
+      -0.5
+    ],
+    "povBone": "CVM11POV",
+    "shellBone": "CVM21BDA",
+    "basis": "identity (+Z forward, +X screen-left, +Y up)",
+    "fovVertical": 64.0,
+    "aspect": "16:9"
+  },
+  "materials": [
+    "CRV/CVMRUCockpit",
+    "CRV/CVMRUDeck"
+  ],
+  "atlas": "crvchcp_d/N/e + crvcca_patch_s + CRV_CVBomberCockpit_ACT (existing CRA cockpit atlas)",
+  "crops": {
+    "scope": [
+      36,
+      50,
+      596,
+      305
+    ],
+    "deploy": [
+      536,
+      392,
+      1006,
+      628
+    ],
+    "pods": [
+      776,
+      56,
+      996,
+      192
+    ],
+    "gauges": [
+      20,
+      366,
+      500,
+      660
+    ],
+    "barL": [
+      52,
+      528,
+      134,
+      642
+    ],
+    "barR": [
+      386,
+      528,
+      462,
+      642
+    ]
+  },
+  "cues": {
+    "clippedPieces": 3531,
+    "rayHitTriangles": 188,
+    "triangles": 307
+  },
+  "checks": {
+    "CRV/CVMRUCockpit": {
+      "vertices": 2666,
+      "triangles": 1328,
+      "minArea": 5.0754185391472684e-05
+    },
+    "CRV/CVMRUDeck": {
+      "vertices": 921,
+      "triangles": 307,
+      "minArea": 2.2051586974214388e-06
+    },
+    "linerTriangles": 392,
+    "linerOpeningLoops": 7,
+    "aimCorridorBlockedRays": 0
+  },
+  "fittings": {
+    "dashTop": [
+      0.0,
+      -0.15,
+      0.56035
+    ],
+    "dashBottom": [
+      0.0,
+      -0.4,
+      0.2
+    ],
+    "dashLength": 0.4385796649412738,
+    "rowAheight": 0.125531914893617,
+    "rowBheight": 0.16537500000000002
+  },
+  "glass": {
+    "openFraction": 0.11875919846031925,
+    "depth": [
+      0.5050685269577609,
+      0.7359129370162965
+    ],
+    "bone": "CVM21BDA",
+    "vertices": 298,
+    "triangles": 448
+  },
+  "meshSha256": "587df47c64d9d7b21c0860b9ccb1da3202f05f652ae8141ec73160f1c4ce1cb4"
+}
