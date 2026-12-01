@@ -1639,11 +1639,11 @@ local function PilotAddObject(h)
             if IsDeployed(P.howitzer1) then P.lightTankTeam = 1 end
         end
         P.howitzerOrder = true
-    elseif IsOdf(h, "napammo") then -- 440-453 (CR adaptation: the NSDF armory lists naprepa/napammo)
+    elseif (IsOdf(h, "napammo") or IsOdf(h, "napsammo")) then -- 440-453 (CR adaptation: the NSDF armory lists naprepa/napammo)
         if not alive(P.ammoPod1) then P.ammoPod1 = h; SetObjectiveOn(h)
         elseif not alive(P.ammoPod2) then P.ammoPod2 = h; SetObjectiveOn(h) end
         P.ammoOutstanding = math.max(0, P.ammoOutstanding - 1)
-    elseif IsOdf(h, "naprepa") then -- 454-467
+    elseif (IsOdf(h, "naprepa") or IsOdf(h, "napsrepa")) then -- 454-467
         if not alive(P.repairPod1) then P.repairPod1 = h; SetObjectiveOn(h)
         elseif not alive(P.repairPod2) then P.repairPod2 = h; SetObjectiveOn(h) end
         P.repairOutstanding = math.max(0, P.repairOutstanding - 1)
@@ -1706,13 +1706,13 @@ local function PilotUpdate()
         if P.supplyAt < now then -- 577-612: f_A24 advances only after a pod order
             if P.ammoWanted > 0 then
                 if PilotBranch.Ready(slf) and GetScrap(1) > 0 then
-                    BuildAt(slf, "napammo", player, 1)
+                    BuildAt(slf, "napsammo", player, 1)
                     P.ammoWanted = P.ammoWanted - 1
                     P.supplyAt = now + 3.0
                 end
             elseif P.repairWanted > 0 then
                 if PilotBranch.Ready(slf) and GetScrap(1) > 0 then
-                    BuildAt(slf, "naprepa", player, 1)
+                    BuildAt(slf, "napsrepa", player, 1)
                     P.repairWanted = P.repairWanted - 1
                     P.supplyAt = now + 3.0
                 end

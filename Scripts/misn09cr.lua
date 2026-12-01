@@ -1573,10 +1573,10 @@ local function PilotAddObject(h)
         Follow(h, M.nsdfmuf, 1) -- pilot-order: once, escort order is not win-critical
         P.pwalk = h
         return true
-    elseif IsOdfBase(h, "apammo") or IsOdfBase(h, "aprepa") or IsOdfBase(h, "napammo") or IsOdfBase(h, "naprepa") then -- C 332-366
+    elseif IsOdfBase(h, "apammo") or IsOdfBase(h, "aprepa") or IsOdfBase(h, "napammo") or IsOdfBase(h, "naprepa") or IsOdfBase(h, "napsammo") or IsOdfBase(h, "napsrepa") then -- C 332-366
         -- CR adaptation: the NSDF armory (avslf) lists naprepa/napammo, not the N64 aprepa/apammo.
         local assigned = false
-        if IsOdfBase(h, "apammo") or IsOdfBase(h, "napammo") then
+        if IsOdfBase(h, "apammo") or IsOdfBase(h, "napammo") or IsOdfBase(h, "napsammo") then
             if not alive(P.ammo1) then P.ammo1 = h; assigned = true
             elseif not alive(P.ammo2) then P.ammo2 = h; assigned = true end
             P.ammoPending = math.max(0, P.ammoPending - 1)
@@ -1628,11 +1628,11 @@ local function PilotUpdate()
     -- C 671-711: ammo first, one order per 3 s window.
     if alive(slf) and now >= P.supplyAt and PilotBranch.Ready(slf) and GetScrap(1) > 0 then
         if P.ammoOrders > 0 then
-            BuildAt(slf, "napammo", player, 1)
+            BuildAt(slf, "napsammo", player, 1)
             P.ammoOrders = P.ammoOrders - 1
             P.supplyAt = now + 3
         elseif P.repairOrders > 0 then
-            BuildAt(slf, "naprepa", player, 1)
+            BuildAt(slf, "napsrepa", player, 1)
             P.repairOrders = P.repairOrders - 1
             P.supplyAt = now + 3
         end

@@ -1,0 +1,11 @@
+[GameObjectClass]
+baseName = "dropoff"
+classLabel = "dropoff"
+scrapCost = 0
+scrapValue = 1
+maxHealth = 0
+maxAmmo = 0
+unitName = "Scrap Dropoff"
+heatSignature = 0.02
+imageSignature = 0.02
+radarSignature = 0.01

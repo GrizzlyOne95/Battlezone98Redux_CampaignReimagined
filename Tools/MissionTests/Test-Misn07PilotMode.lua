@@ -200,14 +200,14 @@ check(a1 and a2, "both howitzers attack the Soviet recycler once deployed")
 -- Supply: hurt and dry player gets pods from the armory, 3 s apart, ammo first.
 objs[player].health, objs[player].ammo = 0.5, 0.5
 now = now + 1; api.update()
-check(built[#built] == "napammo@player", "ammo pod via armory BuildAt")
+check(built[#built] == "napsammo@player", "ammo pod via armory BuildAt")
 before = #built; now = now + 1; api.update()
 check(#built == before, "3 s cooldown between pods")
 for _ = 1, 3 do now = now + 3.5; api.update() end
 local pods = {}
 for i = before, #built do pods[#pods + 1] = built[i] end
-check(table.concat(pods, ",") == "napammo@player,napammo@player,naprepa@player,naprepa@player", "two ammo then two repair pods: " .. table.concat(pods, ","))
-spawn("a1", "napammo"); spawn("a2", "napammo"); spawn("r1", "naprepa"); spawn("r2", "naprepa")
+check(table.concat(pods, ",") == "napsammo@player,napsammo@player,napsrepa@player,napsrepa@player", "two ammo then two repair pods: " .. table.concat(pods, ","))
+spawn("a1", "napsammo"); spawn("a2", "napsammo"); spawn("r1", "napsrepa"); spawn("r2", "napsrepa")
 check(find("objective", "a1") and find("objective", "r2"), "pods marked")
 before = #built; now = now + 10; api.update()
 check(#built == before, "four live pods: no more requested")
