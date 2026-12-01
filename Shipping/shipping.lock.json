@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6494,
+  "count": 6496,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4849,6 +4849,14 @@
     {
       "source": "Assets\\Sounds\\crfturr1.wav",
       "runtime": "crfturr1.wav"
+    },
+    {
+      "source": "Assets\\Sounds\\crmgust.wav",
+      "runtime": "crmgust.wav"
+    },
+    {
+      "source": "Assets\\Sounds\\crmwind.wav",
+      "runtime": "crmwind.wav"
     },
     {
       "source": "Assets\\Sounds\\crsartl0.wav",
