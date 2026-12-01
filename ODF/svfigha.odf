@@ -19,7 +19,7 @@ weaponName1 = "gminisov"
 weaponHard2 = "GC2"
 weaponName2 = "gminisov"
 weaponHard3 = "GR1"
-weaponName3 = ""
+weaponName3 = "gnavdrop"
 weaponMask = 00011
 // CR DEATH FX BEGIN
 // CCA initial death blast (ODF/xdccai)
