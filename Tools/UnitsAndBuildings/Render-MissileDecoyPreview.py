@@ -2,9 +2,11 @@
 
 blender -b --python Render-MissileDecoyPreview.py -- <out_dir>
 
-Renders three close turntable angles and one ~60 m combat-distance frame
-(70 deg horizontal FOV, 1280x720), with a CR nav beacon (apcamr.mesh) beside
-the decoy in the 60 m frame for the "decoy, not beacon" read.
+Renders three close turntable angles, the first again with the beacon dome's
+dark blink frame (apdecoy_close_020_domeoff.png), and one ~60 m
+combat-distance frame (70 deg horizontal FOV, 1280x720), with a CR nav beacon
+(apcamr.mesh) beside the decoy in the 60 m frame for the "decoy, not beacon"
+read. Each submesh gets its own material, in submesh order.
 """
 import math
 import os
@@ -24,12 +26,17 @@ def clear():
     addon_utils.enable("bz98tools", default_set=True)
 
 
-def import_mesh(path, name):
+def import_mesh(path, name, mats):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.bz98_bzr_mesh(filepath=path, import_materials=False)
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == "MESH"]
     assert meshes, f"toolkit imported no mesh objects from {path}"
+    meshes.sort(key=lambda o: o.name)   # SubMesh0, SubMesh1, ... in .mesh order
+    assert len(meshes) == len(mats), f"{path}: {len(meshes)} submeshes, {len(mats)} materials"
+    for o, m in zip(meshes, mats):
+        o.data.materials.clear()
+        o.data.materials.append(m)
     for o in meshes:
         for md in list(o.modifiers):
             o.modifiers.remove(md)
@@ -51,8 +58,8 @@ def import_mesh(path, name):
     return ob
 
 
-def material(ob, d, e=None, s=None, emit=4.0):
-    m = bpy.data.materials.new(ob.name + "_m")
+def material(name, d, e=None, emit=4.0):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -66,10 +73,11 @@ def material(ob, d, e=None, s=None, emit=4.0):
     bsdf.inputs["Roughness"].default_value = 0.55
     bsdf.inputs["Metallic"].default_value = 0.35
     if e:
-        nt.links.new(tex(e).outputs[0], bsdf.inputs["Emission Color"])
+        node = tex(e)
+        node.name = "emission"
+        nt.links.new(node.outputs[0], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = emit
-    ob.data.materials.clear()
-    ob.data.materials.append(m)
+    return m
 
 
 def scene():
@@ -123,17 +131,26 @@ def main():
     os.makedirs(out, exist_ok=True)
     clear()
     cam = scene()
-    decoy = import_mesh(os.path.join(MODELS, "apdecoy.mesh"), "apdecoy")
-    material(decoy, os.path.join(TEX, "apdecoy_cr_d.dds"), os.path.join(TEX, "apdecoy_cr_e.dds"))
-    z = decoy.dimensions.z
-    tgt = (0, 0, z * 0.5)
+    d, e = os.path.join(TEX, "apdecoy_cr_d.dds"), os.path.join(TEX, "apdecoy_cr_e.dds")
+    dome = material("apdecoy_cr_dome", d, e, emit=1.5)  # 4.0 clips the orange to white
+    decoy = import_mesh(os.path.join(MODELS, "apdecoy.mesh"), "apdecoy", [material("apdecoy", d, e), dome])
+    lo = min((decoy.matrix_world @ Vector(c)).z for c in decoy.bound_box)
+    hi = max((decoy.matrix_world @ Vector(c)).z for c in decoy.bound_box)
+    tgt = (0, 0, (lo + hi) / 2)   # the canister hovers (centred in the apcamr collision box)
     for i, deg in enumerate((20, 140, 260)):
         a = math.radians(deg)
-        elev = 0.9 if i != 1 else 1.6
+        elev = tgt[2] + (0.3 if i != 1 else 1.0)
         shoot(cam, os.path.join(out, f"apdecoy_close_{deg:03d}.png"), tgt,
               (math.cos(a) * 3.2, math.sin(a) * 3.2, elev), lens=50)
-    beacon = import_mesh(os.path.join(MODELS, "apcamr.mesh"), "apcamr")
-    material(beacon, os.path.join(TEX, "crnvns_d.dds"), os.path.join(TEX, "crnvns_e.dds"))
+    # Dark blink frame: the dome material's second anim_texture frame.
+    lit = dome.node_tree.nodes["emission"].image
+    dome.node_tree.nodes["emission"].image = bpy.data.images.load(os.path.join(TEX, "apdecoy_cr_dome_off.dds"))
+    a = math.radians(20)
+    shoot(cam, os.path.join(out, "apdecoy_close_020_domeoff.png"), tgt,
+          (math.cos(a) * 3.2, math.sin(a) * 3.2, tgt[2] + 0.3), lens=50)
+    dome.node_tree.nodes["emission"].image = lit
+    beacon = import_mesh(os.path.join(MODELS, "apcamr.mesh"), "apcamr",
+                         [material("apcamr", os.path.join(TEX, "crnvns_d.dds"), os.path.join(TEX, "crnvns_e.dds"))])
     beacon.location.x += 4.0
     # ~60 m, pilot eye height ~2.5 m, 70 deg horizontal FOV (roughly the game's default).
     shoot(cam, os.path.join(out, "apdecoy_60m.png"), (2.0, 0, 1.0), (2.0 - 60.0 * math.cos(math.radians(25)),

@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6444,
+  "count": 6445,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4989,6 +4989,10 @@
     {
       "source": "Assets\\Textures\\apdecoy_cr_d.dds",
       "runtime": "apdecoy_cr_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\apdecoy_cr_dome_off.dds",
+      "runtime": "apdecoy_cr_dome_off.dds"
     },
     {
       "source": "Assets\\Textures\\apdecoy_cr_e.dds",

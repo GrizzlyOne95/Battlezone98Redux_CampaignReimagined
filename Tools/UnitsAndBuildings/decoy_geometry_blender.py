@@ -2,10 +2,10 @@
 
 Run: blender -b --factory-startup --python decoy_geometry_blender.py -- <out.npz>
 
-A squat countermeasure canister (~1.2 m): body cylinder, base collar,
-shoulder, emitter cap and dome, three splayed legs with foot pads.
-Every attached part is unioned into the hull with its root buried; the two
-panel bands are recesses cut into the body facets. EXACT booleans are applied
+A squat hovering countermeasure canister (~1.1 m): body cylinder, base
+collar, shoulder, emitter drum and beacon dome, three short thruster nozzles
+under the collar. Every attached part is unioned into the hull with its root
+buried; the two panel bands, the vents and the nozzle bores are recesses. EXACT booleans are applied
 one at a time and each must change the mesh and leave it manifold.
 
 Writes triangle corners (Ogre Y-up), corner normals, part ids and face-local
@@ -21,8 +21,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 # Part ids (material slot index). Cutters carry their id onto the faces they make.
-BODY, BAND, COLLAR, LEG, EMITTER, CAP = range(6)
-PART_NAMES = ["body", "band", "collar", "leg", "emitter", "cap"]
+BODY, BAND, COLLAR, NOZZLE, DOME, CAP, JET = range(7)
+PART_NAMES = ["body", "band", "collar", "nozzle", "dome", "cap", "jet"]
 SIDES = 24
 
 
@@ -48,11 +48,11 @@ def to_object(bm, name, part, mats):
     return ob
 
 
-def frustum(name, r0, r1, z0, z1, part, mats, sides=SIDES):
+def frustum(name, r0, r1, z0, z1, part, mats, sides=SIDES, xy=(0.0, 0.0), phase=0.0):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides,
                           radius1=r0, radius2=r1, depth=z1 - z0,
-                          matrix=Matrix.Translation((0, 0, (z0 + z1) / 2)))
+                          matrix=Matrix.Translation((xy[0], xy[1], (z0 + z1) / 2)) @ Matrix.Rotation(phase, 4, "Z"))
     return to_object(bm, name, part, mats)
 
 
@@ -77,19 +77,6 @@ def dome(name, r, zc, part, mats):
         bm.faces.new((verts[-1][k], verts[-1][(k + 1) % SIDES], top))
     bm.faces.new(list(reversed(verts[0])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return to_object(bm, name, part, mats)
-
-
-def strut(name, p0, p1, w, part, mats):
-    """Square-section bar from p0 to p1 (closed box, oriented along the bar)."""
-    p0, p1 = Vector(p0), Vector(p1)
-    axis = (p1 - p0)
-    length = axis.length
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=(w, w, length), verts=bm.verts)
-    rot = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    bmesh.ops.transform(bm, matrix=Matrix.Translation((p0 + p1) / 2) @ rot, verts=bm.verts)
     return to_object(bm, name, part, mats)
 
 
@@ -178,21 +165,22 @@ def build():
     # Shoulder taper into the emitter seat.
     boolean(hull, frustum("shoulder", 0.225, 0.165, 0.90, 1.01, CAP, mats), "UNION", "shoulder")
     # Emitter: short drum plus a domed lens; drum root sits inside the shoulder.
-    boolean(hull, frustum("emitdrum", 0.15, 0.15, 0.97, 1.07, EMITTER, mats), "UNION", "emitdrum")
-    boolean(hull, dome("emitdome", 0.145, 1.065, EMITTER, mats), "UNION", "emitdome")
-    # Three splayed legs: strut root buried in the collar, foot on the ground.
+    # Emitter: metal drum plus the beacon dome (its own part: the blinking material).
+    boolean(hull, frustum("emitdrum", 0.15, 0.15, 0.97, 1.07, CAP, mats), "UNION", "emitdrum")
+    boolean(hull, dome("emitdome", 0.145, 1.065, DOME, mats), "UNION", "emitdome")
+    # Three short thruster nozzles under the collar (the decoy hovers): bell flaring
+    # downward, root buried in the collar floor, then a glowing bore cut up into each.
     for i in range(3):
         a = 2 * math.pi * i / 3 + math.pi / 6
-        d = Vector((math.cos(a), math.sin(a), 0))
-        root = d * 0.12 + Vector((0, 0, 0.36))
-        foot = d * 0.48 + Vector((0, 0, 0.045))
-        boolean(hull, strut(f"leg{i}", root, foot, 0.065, LEG, mats), "UNION", f"leg{i}")
-        pad_c = d * 0.49 + Vector((0, 0, 0.025))
-        boolean(hull, box(f"pad{i}", pad_c, (0.16, 0.11, 0.05), LEG, mats, rz=a), "UNION", f"pad{i}")
+        xy = (0.14 * math.cos(a), 0.14 * math.sin(a))
+        boolean(hull, frustum(f"nozzle{i}", 0.068, 0.048, 0.05, 0.20, NOZZLE, mats, sides=12, xy=xy),
+                "UNION", f"nozzle{i}")
+        boolean(hull, frustum(f"bore{i}", 0.05, 0.034, 0.02, 0.15, JET, mats, sides=12, xy=xy,
+                              phase=math.pi / 12), "DIFFERENCE", f"bore{i}")
     # Two recessed panel bands cut into the body facets (15 mm deep).
     for i, z in enumerate((0.50, 0.74)):
         boolean(hull, ring_cutter(f"band{i}", 0.205, 0.30, z, z + 0.045, BAND, mats), "DIFFERENCE", f"band{i}")
-    # Recessed vent slots on the shoulder-side body, between the legs.
+    # Recessed vent slots on the shoulder-side body, between the nozzles.
     for i in range(3):
         a = 2 * math.pi * i / 3 - math.pi / 6
         c = Vector((math.cos(a), math.sin(a), 0)) * 0.225 + Vector((0, 0, 0.84))

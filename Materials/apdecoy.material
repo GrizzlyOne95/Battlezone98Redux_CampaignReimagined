@@ -13,3 +13,1616 @@ material apdecoy : CR_BZBase
 	set $specular ".3 .3 .3"
 	set $shininess "48"
 }
+
+// Beacon dome: generated from CR_BZBase by Build-MissileDecoy.py (do not hand-edit).
+// Emissive = anim_texture of the lit and dark maps, a sharp 1 Hz blink.
+material apdecoy_cr_dome
+{
+	set_texture_alias DiffuseMap apdecoy_cr_d.dds
+	set_texture_alias NormalMap flat_N.dds
+	set_texture_alias SpecularMap apdecoy_cr_s.dds
+	set $shininess "48"
+    set $ambient "1 1 1"
+    set $diffuse "1 1 1"
+	set $specular ".3 .3 .3"
+	set $bias "0"
+	set $glow "1 1 1"
+	
+	lod_values 250 300
+	
+    technique
+    {
+        scheme high-pssm
+        lod_index 0
+		pass : BZPassSchemeHighPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high-pssm
+        lod_index 1		
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high-pssm
+        lod_index 2		
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme high		 	
+        lod_index 0
+		pass : BZPassSchemeHigh
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high		 	
+        lod_index 1		
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high	 	
+        lod_index 2		
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme high-noshadow
+        lod_index 0
+		pass : BZPassSchemeHighNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high-noshadow
+        lod_index 1		
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	
+	technique
+    {
+        scheme high-noshadow
+        lod_index 2		
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+     technique
+     {
+        scheme medium-pssm
+        lod_index 0	  
+		pass : BZPassSchemeMediumPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+     }
+	 
+	technique
+    {
+        scheme medium-pssm
+        lod_index 1	  
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+	technique
+    {
+        scheme medium-pssm
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+     technique
+     {
+        scheme medium	 	
+        lod_index 0	  
+		pass : BZPassSchemeMedium
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+     }
+	 
+	technique
+    {
+        scheme medium		 	
+        lod_index 1	  
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+	technique
+    {
+        scheme medium		 	
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+     technique
+     {
+        scheme medium-noshadow
+        lod_index 0	  
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+     }
+	 
+	technique
+    {
+        scheme medium-noshadow
+        lod_index 1	  
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+	technique
+    {
+        scheme medium-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme low-pssm
+        lod_index 0
+		pass : BZPassSchemeLowPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme low-pssm
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme low-pssm
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	  
+    technique
+    {
+        scheme low
+        lod_index 0
+		pass : BZPassSchemeLow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme low		  
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme low		  
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	  
+    technique
+    {
+        scheme low-noshadow
+        lod_index 0
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme low-noshadow
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+    technique
+    {
+        scheme low-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme lowest-pssm
+        lod_index 0
+		pass : BZPassSchemeLowestPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme lowest-pssm
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme lowest-pssm
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	  
+    technique
+    {
+        scheme lowest
+        lod_index 0
+		pass : BZPassSchemeLowest
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme lowest		  
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+    technique
+    {
+        scheme lowest		  
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	  
+    technique
+    {
+        scheme lowest-noshadow
+        lod_index 0
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+	 
+    technique
+    {
+        scheme lowest-noshadow
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+    technique
+    {
+        scheme lowest-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+		}
+    }
+
+	// CR_ENHANCED_PSSM_PRIMARY
+	technique
+	{
+        scheme en-high-pssm
+        lod_index 0
+		pass : BZPassSchemeENHighPSSMV2
+		{
+			texture_unit emissiveMap
+			{
+				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+			}
+			emissive 1 1 1
+			fragment_program_ref CR_BaseIBLHighPSSM_fragment
+			{
+			}
+
+			texture_unit irradianceMap
+			{
+				texture_alias IrradianceMap
+				cubic_texture openshim_ibl_neutral_irradiance.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit prefilteredEnvMap
+			{
+				texture_alias PrefilteredEnvironmentMap
+				cubic_texture openshim_ibl_neutral_prefilter.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit brdfLut
+			{
+				texture_alias EnvironmentBrdfLut
+				texture openshim_ibl_brdf_lut.dds 2d
+				tex_address_mode clamp
+			}
+
+			// Baked AO / curvature / thickness (ACT_MAP_ENABLED in CR_static_ibl).
+			// Must stay right after brdfLut: the shader reads it at the next register.
+			texture_unit actMap
+			{
+				texture_alias ACTMap
+				texture cr_act_neutral.dds 2d
+			}
+
+			// Co-op team paint mask (TEAM_PAINT_ENABLED): RGB camo, A weight.
+			// Must stay right after actMap. Black default = never painted.
+			texture_unit teamMap
+			{
+				texture_alias TeamMask
+				texture cr_team_off.dds 2d
+			}
+		}
+	}
+
+	// Renderer fallback: the v2 pass has an HLSL4-only vertex program, so DX9
+	// rejects it and retains the exact original Enhanced PSSM pass below.
+	technique
+	{
+        scheme en-high-pssm
+        lod_index 0
+		pass : BZPassSchemeHighPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_BaseIBLHighPSSM_fragment
+			{
+			}
+
+			texture_unit irradianceMap
+			{
+				texture_alias IrradianceMap
+				cubic_texture openshim_ibl_neutral_irradiance.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit prefilteredEnvMap
+			{
+				texture_alias PrefilteredEnvironmentMap
+				cubic_texture openshim_ibl_neutral_prefilter.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit brdfLut
+			{
+				texture_alias EnvironmentBrdfLut
+				texture openshim_ibl_brdf_lut.dds 2d
+				tex_address_mode clamp
+			}
+
+			// Baked AO / curvature / thickness (ACT_MAP_ENABLED in CR_static_ibl).
+			// Must stay right after brdfLut: the shader reads it at the next register.
+			texture_unit actMap
+			{
+				texture_alias ACTMap
+				texture cr_act_neutral.dds 2d
+			}
+
+			// Co-op team paint mask (TEAM_PAINT_ENABLED): RGB camo, A weight.
+			// Must stay right after actMap. Black default = never painted.
+			texture_unit teamMap
+			{
+				texture_alias TeamMask
+				texture cr_team_off.dds 2d
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high-pssm
+        lod_index 1
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high-pssm
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high
+        lod_index 0
+		pass : BZPassSchemeHigh
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_BaseIBLHighShadow_fragment
+			{
+			}
+
+			texture_unit irradianceMap
+			{
+				texture_alias IrradianceMap
+				cubic_texture openshim_ibl_neutral_irradiance.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit prefilteredEnvMap
+			{
+				texture_alias PrefilteredEnvironmentMap
+				cubic_texture openshim_ibl_neutral_prefilter.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit brdfLut
+			{
+				texture_alias EnvironmentBrdfLut
+				texture openshim_ibl_brdf_lut.dds 2d
+				tex_address_mode clamp
+			}
+
+			// Baked AO / curvature / thickness (ACT_MAP_ENABLED in CR_static_ibl).
+			// Must stay right after brdfLut: the shader reads it at the next register.
+			texture_unit actMap
+			{
+				texture_alias ACTMap
+				texture cr_act_neutral.dds 2d
+			}
+
+			// Co-op team paint mask (TEAM_PAINT_ENABLED): RGB camo, A weight.
+			// Must stay right after actMap. Black default = never painted.
+			texture_unit teamMap
+			{
+				texture_alias TeamMask
+				texture cr_team_off.dds 2d
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high
+        lod_index 1
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high-noshadow
+        lod_index 0
+		pass : BZPassSchemeHighNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_BaseIBLHighNoShadow_fragment
+			{
+			}
+
+			texture_unit irradianceMap
+			{
+				texture_alias IrradianceMap
+				cubic_texture openshim_ibl_neutral_irradiance.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit prefilteredEnvMap
+			{
+				texture_alias PrefilteredEnvironmentMap
+				cubic_texture openshim_ibl_neutral_prefilter.dds combinedUVW
+				tex_address_mode clamp
+			}
+
+			texture_unit brdfLut
+			{
+				texture_alias EnvironmentBrdfLut
+				texture openshim_ibl_brdf_lut.dds 2d
+				tex_address_mode clamp
+			}
+
+			// Baked AO / curvature / thickness (ACT_MAP_ENABLED in CR_static_ibl).
+			// Must stay right after brdfLut: the shader reads it at the next register.
+			texture_unit actMap
+			{
+				texture_alias ACTMap
+				texture cr_act_neutral.dds 2d
+			}
+
+			// Co-op team paint mask (TEAM_PAINT_ENABLED): RGB camo, A weight.
+			// Must stay right after actMap. Black default = never painted.
+			texture_unit teamMap
+			{
+				texture_alias TeamMask
+				texture cr_team_off.dds 2d
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high-noshadow
+        lod_index 1
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-high-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-pssm
+        lod_index 0
+		pass : BZPassSchemeMediumPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumPSSM_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-pssm
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-pssm
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium
+        lod_index 0
+		pass : BZPassSchemeMedium
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-noshadow
+        lod_index 0
+		pass : BZPassSchemeMediumNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENMediumNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-noshadow
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-medium-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-pssm
+        lod_index 0
+		pass : BZPassSchemeLowPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowPSSM_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-pssm
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-pssm
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low
+        lod_index 0
+		pass : BZPassSchemeLow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-noshadow
+        lod_index 0
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-noshadow
+        lod_index 1
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-low-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-pssm
+        lod_index 0
+		pass : BZPassSchemeLowestPSSM
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestPSSM_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-pssm
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-pssm
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest
+        lod_index 0
+		pass : BZPassSchemeLowest
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-noshadow
+        lod_index 0
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-noshadow
+        lod_index 1
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme en-lowest-noshadow
+        lod_index 2
+		pass : BZPassSchemeLowestNoShadow
+ 		{
+ 			texture_unit emissiveMap
+ 			{
+ 				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+ 			}
+			emissive 1 1 1
+			fragment_program_ref CR_ShimOrStock_BaseENLowestNoShadow_fragment
+			{
+			}
+		}
+	}
+
+	technique
+	{
+        scheme og-high-pssm
+        lod_index 0
+		pass : BZPassSchemeOGHighPSSM
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high-pssm
+        lod_index 1
+		pass : BZPassSchemeOGMediumNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high-pssm
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high
+        lod_index 0
+		pass : BZPassSchemeOGHigh
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high
+        lod_index 1
+		pass : BZPassSchemeOGMediumNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high-noshadow
+        lod_index 0
+		pass : BZPassSchemeOGHighNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high-noshadow
+        lod_index 1
+		pass : BZPassSchemeOGMediumNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-high-noshadow
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-pssm
+        lod_index 0
+		pass : BZPassSchemeOGMediumPSSM
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-pssm
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-pssm
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium
+        lod_index 0
+		pass : BZPassSchemeOGMedium
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-noshadow
+        lod_index 0
+		pass : BZPassSchemeOGMediumNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-noshadow
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-medium-noshadow
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-pssm
+        lod_index 0
+		pass : BZPassSchemeOGLowPSSM
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-pssm
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-pssm
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low
+        lod_index 0
+		pass : BZPassSchemeOGLow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-noshadow
+        lod_index 0
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-noshadow
+        lod_index 1
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-low-noshadow
+        lod_index 2
+		pass : BZPassSchemeOGLowNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-pssm
+        lod_index 0
+		pass : BZPassSchemeOGLowestPSSM
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-pssm
+        lod_index 1
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-pssm
+        lod_index 2
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest
+        lod_index 0
+		pass : BZPassSchemeOGLowest
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest
+        lod_index 1
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest
+        lod_index 2
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-noshadow
+        lod_index 0
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-noshadow
+        lod_index 1
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme og-lowest-noshadow
+        lod_index 2
+		pass : BZPassSchemeOGLowestNoShadow
+ 		{
+		}
+	}
+
+	technique
+	{
+        scheme glow		  
+		pass
+ 		{
+			ambient $glow 
+			diffuse $glow 
+			emissive $glow
+			depth_bias $bias
+
+			vertex_program_ref CR_Textured_vertex
+			{
+			}
+			fragment_program_ref CR_Textured_fragment
+			{
+				param_named fogColour float3 0 0 0
+			} 
+
+			texture_unit emissiveMap
+			{
+				texture_alias EmissiveMap
+				anim_texture apdecoy_cr_e.dds apdecoy_cr_dome_off.dds 1
+			}
+		}
+	}
+}
