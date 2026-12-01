@@ -1,0 +1,18 @@
+[GameObjectClass]
+baseName = "apsammo"
+classLabel = "ammopack"
+scrapCost = 2
+scrapValue = 0
+maxHealth = 150
+buildTime = 0.5
+maxAmmo = 0
+unitName = "Super Ammo"
+aiName = "PowerUpProcess"
+aiName2 = "PowerUpProcess"
+
+[PowerUpClass]
+soundPickup = "weapon.wav"
+soundReject = "mnu_buzz.wav"
+
+[AmmoPowerupClass]
+ammoUp = 1000
