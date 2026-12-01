@@ -442,13 +442,6 @@
       "created": false,
       "template": null
     },
-    "apdecoy.odf": {
-      "model": "apcamr",
-      "faction": "ns",
-      "sourceSha256": "fe9f5762ebbebf98655514de5cc0b7a3592f935832b51aa437bee80a227208da",
-      "created": false,
-      "template": null
-    },
     "apdrop.odf": {
       "model": "apcamr",
       "faction": "ns",

@@ -13,7 +13,7 @@ def check(ok,why):
     count+=1
 def read(path):return oms.MeshSerializer(io.BytesIO(path.read_bytes())).read()
 check(len(manifest['aliases'])==receipt['models']==32,'seven pickups and one storage alias per faction')
-check(len(manifest['odfs'])==receipt['odfs']==361,'all existing, namespaced and newly requested ODF routes')
+check(len(manifest['odfs'])==receipt['odfs']==360,'all existing, namespaced and newly requested ODF routes')
 for name,row in manifest['aliases'].items():
     source=ROOT/'Assets/Models'/(row['source']+'.mesh');target=ROOT/'Assets/Models'/(name+'.mesh')
     model=read(source);model.skeleton_name=name+'.skeleton';stream=io.BytesIO();oms.MeshSerializer(stream).write(model)
