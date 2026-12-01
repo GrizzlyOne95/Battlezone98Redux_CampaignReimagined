@@ -107,6 +107,13 @@ def selected_bindings(unit, docs, policy, choices):
     return selected
 
 
+def native_vec(v):
+    """Rig-fit vectors use the mesh/skeleton frame, whose +x is the engine's -right
+    (Build-WeaponRigs reads native positions with x negated). OpenShim applies
+    casingOffset/casingDirection along the native muzzle right, so flip x here."""
+    return ' '.join(str(x) for x in (-v[0] + 0.0, v[1], v[2]))
+
+
 def authored_odf(text, selected):
     text = text.replace('\r\n', '\n')
     if BEGIN in text:
@@ -125,8 +132,8 @@ def authored_odf(text, selected):
             desired = {'recoilName'+n: binding['node'], 'recoilDistance'+n: str(binding['distance']),
                        'recoilReturn'+n: str(binding['return'])}
         if binding.get('casing_offset'):
-            desired['casingOffset'+n]=' '.join(str(v) for v in binding['casing_offset'])
-            desired['casingDirection'+n]=' '.join(str(v) for v in binding['casing_direction'])
+            desired['casingOffset'+n]=native_vec(binding['casing_offset'])
+            desired['casingDirection'+n]=native_vec(binding['casing_direction'])
         if binding['kick'] is not None and not binding.get('presentation_only'): desired['recoilKick'+n] = str(binding['kick'])
         # Retain the existing ten documented tank bindings without duplicating keys.
         for key, value in desired.items():
