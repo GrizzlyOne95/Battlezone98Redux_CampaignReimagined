@@ -20,7 +20,7 @@ assert sha256(raw.replace(b"\r\n", b"\n")).hexdigest() == "2179500357224761cd558
 source = raw.decode("utf-8").replace("\r\n", "\n")
 lua = lua_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-REGIONS = ("CR PDA", "CR restored VO", "CR Razor One infiltration", "CR rendezvous convoy", "CR Venus weather")
+REGIONS = ("CR PDA", "CR restored VO", "CR Razor One infiltration", "CR rendezvous convoy", "CR Venus weather", "CR dropship")
 opens = {f"-- {name} >>": name for name in REGIONS}
 closes = {f"-- {name} <<": name for name in REGIONS}
 lua_lines = lua.split("\n")
@@ -124,6 +124,8 @@ COOP_DELTAS = {
     "PlayerKey": 3, "AllInfiltratorsStolen": 1, "ForEachPlayerHandle": 3, "AnyPlayerSatisfies": 1,
     # Start scaffolding: shared co-op initialization and the native NewState reset.
     "InitializeCoop": 1, "NewState": 1, "Initialize": 1,
+    # The dropship opening (CRDrop.Configure, CRDropIn Reset) is armed in Start; the rest of it is in a marked region.
+    "Configure": 1, "Reset": 1,
 }
 expected = Counter()
 for function, count in cpp_calls.items():

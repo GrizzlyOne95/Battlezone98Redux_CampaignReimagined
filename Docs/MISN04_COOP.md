@@ -85,6 +85,15 @@ was still carried sets it down past its ramp lip, so nothing is stranded in the 
 `CRDropIn` fails to load, `misn04cr.lua` logs `[misn04] stock opening: CRDropIn unavailable` and starts as stock;
 missing ship art does the same. The leader validates the plan (anchors, delays, ship art) before it sends any drop event, and an error while starting it (`pcall`; `DropIn.Abort`) removes the ships already built and falls back to the stock start. A failing `SetTransform` is contained (`pcall`) and only skips that pose. At each hull swap the shared camera looks at the pod for 1 s so guests do not wait for the new hull's label.
 
+**Turbulence (optional).** `Configure` takes `turbulence = <amplitude>` (nil or 0: the plain descent, unchanged, as
+misn04/05/06 run it). Every peer then computes the same shake from the ship's index and the seconds since `DropGo`
+(`Drop.Wobble`: sums of three sines per channel; per unit of amplitude 1.2 m heave, 1.2 m sideways, 0.05 rad pitch, 0.08 rad
+roll), ramping in over 0.5 s and fading to exactly zero at touchdown so the landed hull never snaps; no new wire ops. The
+hull and every pinned craft (`Drop.Pose`, `Drop.SlotPose`) ride the same rigid pose, so crew and cargo stay inside the hold.
+Each peer also runs a local `StartEarthquake`/`UpdateEarthQuake`/`StopEarthquake` scaled by the envelope, stopped at the
+release, on `Abort`, `Reset` and a mid-drop load (misn07 uses it). A cargo entry with `fixed = true` and a `goal` is set
+down on its goal at the release instead of driving (turrets).
+
 ## Focused validation
 
 ```sh
