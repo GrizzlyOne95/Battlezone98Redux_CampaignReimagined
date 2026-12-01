@@ -32,10 +32,10 @@ material bvmru_BZBase_avscav : CR_BZBase
 
 material bvmru_BZBaseCockpit_avapc : CR_BZBaseCockpit
 {
-	set_texture_alias DiffuseMap bvscav_cockpit_D.dds
+	set_texture_alias DiffuseMap avscav_cockpit_D.dds
 	set_texture_alias NormalMap avscav_cockpit_N.dds
-	set_texture_alias SpecularMap bvscav_cockpit_S.dds
-	set_texture_alias EmissiveMap bvscav_cockpit_E.dds
+	set_texture_alias SpecularMap avscav_cockpit_S.dds
+	set_texture_alias EmissiveMap avscav_cockpit_E.dds
 	
 	set $diffuse "1 1 1"
 	set $ambient "1 1 1"
