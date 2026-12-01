@@ -1,7 +1,7 @@
 # Live check of misn09's dropship extraction: the win does not end the mission, a dropship lands beside the players and
 # opens its ramp, every client's craft is put inside the hold, the ramp closes, and only then the success result arrives.
 #
-Run with OpenShim/reverse_engineering/Run-BZRCoopMission.ps1 -Mission misn09cr
+# Run with OpenShim/reverse_engineering/Run-BZRCoopMission.ps1 -Mission misn09cr
 # -Scenario <this file> -CampaignContent <content staged from THIS worktree> -Clients 2.
 # Dot-sourced by the runner; CRFlow helpers come from BZRCoopMission.ps1. Modeled on Test-Misn08DropLive.ps1.
 # The win is forced through the stock relic-at-the-factory path (M.relic within 100 m of the Unit Factory, no tug):
