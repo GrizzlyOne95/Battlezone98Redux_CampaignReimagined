@@ -7553,8 +7553,8 @@
         "hardpoints": [
           "GC1"
         ],
-        "triangles": 589,
-        "cap_triangles": 93,
+        "triangles": 78,
+        "cap_triangles": 4,
         "cockpit": true,
         "helpers": [
           {
@@ -7574,7 +7574,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "49023094f7eb17c0cd1c4a5b71094dd821be666b1ed74ba5a73d7c4583d45d5c",
+      "mesh": "77f43db3ba55eb2aa6dcfa082f09f1ca6f4bc69adcb45e6ea73e777a317b6ff0",
       "skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
       "bind_poses": {
         "CYE11BDA": [
@@ -7839,8 +7839,8 @@
     "outputs": {
       "Assets/Models/cvtnk_recoil.skeleton": "cc69909e21b69455ad5ce9358736e2e23ce3c411f5f35b61677e6bd004f89555",
       "Assets/ModelFixes/cvtnk.mesh": "cf037b4df9e5747d623f17eecae61cd1564f3ddcae886eb7efba5ff0c658b940",
-      "Assets/Models/cvtnk_cockpit.mesh": "ec29363860c61171e4fd024adf87f46359c32dc9842d98713ad2f1be0fa97f66",
-      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "0345eb4294b1c37ffe76e69768c1c89b9641243c3f699eb7cf5ebe607298309c"
+      "Assets/Models/cvtnk_cockpit.mesh": "68a8fd3aad255111a5b114111da17db351a6ba148fe9a25ae425fc7f2ba1e822",
+      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "1f48698ac08994b251ad8c70675f94f044788be9226d61b2278e65f02d05f6da"
     }
   },
   "cvturr": {
@@ -11986,7 +11986,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "2d913269be8b2fea579433c597710326ebaab1eeee393214f6b87b65c5e9da7d",
+      "mesh": "ad6117b936ee1f486c04857bf9b055e9e786ba41c82ded42ca73259edfcabbf3",
       "skeleton": "e687e51928b6b9126c01881690e6122562844942ae3ddd4d94c13c6288558e50",
       "bind_poses": {
         "svtank": [
@@ -12422,7 +12422,7 @@
     "outputs": {
       "Assets/Models/svtank_recoil.skeleton": "73d7a6ae5e194d52b7b96a133e94cd33948d639b1acf0f6052ba0af60bacb852",
       "Assets/ModelFixes/svtank.mesh": "a18c05e67eb727af1b5050ec66c746eb09c94ed3c1122a39c31d0e5b66191b87",
-      "Assets/Models/svtank_cockpit.mesh": "8e75c73fa5f888c30661cee0167ebc86d92c1c623884a4595f222631428a842b",
+      "Assets/Models/svtank_cockpit.mesh": "261e1d00d96bc13a6d20e45974a6307fe53b66b3c0333dee981de402d2035a00",
       "Assets/Models/svtank_cockpit_recoil.skeleton": "b6be098fcd593acaa3110dbe5a4c83d4f8134e38ce79c20980911d255f7ce848"
     },
     "hardpoints": {

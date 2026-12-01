@@ -1,7 +1,7 @@
 {
   "source_revision": "f09fec92f1d6da20facde0d095c45f19a913c866",
   "stage_revisions": {
-    "Assets/Models/svtank_cockpit.mesh": "3f8ede84268e95129f4d32b867c0c487a8ca3c22",
+    "Assets/Models/svtank_cockpit.mesh": "92f828afdb5934be046b1e389aba401d42d997d8",
     "Assets/Models/svhraz_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/avltnk_cockpit.mesh": "31825447978552f03856e40e6e08121f2f880dc5",
     "Assets/Models/bvltnk_cockpit.mesh": "31825447978552f03856e40e6e08121f2f880dc5",
@@ -37,7 +37,7 @@
     "Assets/Models/cvhtnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/cvltnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/cvrckt_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
-    "Assets/Models/cvtnk_cockpit.mesh": "3f8ede84268e95129f4d32b867c0c487a8ca3c22",
+    "Assets/Models/cvtnk_cockpit.mesh": "92f828afdb5934be046b1e389aba401d42d997d8",
     "Assets/Models/cvturr_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/svltnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e"
   },
