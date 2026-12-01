@@ -85,6 +85,8 @@ local subtit = require("ScriptSubtitles")
 local pda = require("PersistentConfig")
 local Environment = require("Environment")
 local CRWire = require("CRWire")
+-- config.combatAI = true: aiCore combat layer for the scripted enemy team (Scripts/CRCombatAI.lua).
+local CombatAI = config.combatAI and require("CRCombatAI") or nil
 -- Single-player difficulty (co-op locks it to Medium). Optional: without DiffUtils nothing is scaled.
 local hasDiff, DiffUtils = pcall(require, "DiffUtils")
 if not hasDiff then DiffUtils = nil end
@@ -1035,6 +1037,7 @@ function R.AddObject(h)
     if Valid(h) then
         pcall(Environment.OnObjectCreated, h)
         if Weather then WeatherCall("OnObjectCreated", h) end
+        if CombatAI then CombatAI.OnAddObject(h, ENEMY_TEAM) end
         if PilotMode and pilotConfig.addObject and PilotCall("IsEnabled") then
             local ok, err = pcall(pilotConfig.addObject, h)
             if not ok then Log(ID, "pilot addObject failed: " .. tostring(err)) end
@@ -1075,6 +1078,7 @@ function R.Update(dt)
     HoldCamera()
     Arrivals()
     PilotCall("Update")
+    if CombatAI then CombatAI.Update(ENEMY_TEAM) end
     return true
 end
 function R.AfterUpdate()
@@ -1088,6 +1092,7 @@ function R.Save()
         s.weatherState = WeatherCall("Save")
     end
     if PilotMode then s.pilotModeState = PilotCall("Save") end
+    if CombatAI then s.combatAIState = CombatAI.Save() end
     Hook("save", s)
 end
 function R.Load()
@@ -1095,6 +1100,7 @@ function R.Load()
     ShutdownWeather()
     if Weather and Environment.InvalidateRenderer then pcall(Environment.InvalidateRenderer) end
     R.Start()
+    if CombatAI then CombatAI.Load(State().combatAIState) end
     Hook("load")
 end
 

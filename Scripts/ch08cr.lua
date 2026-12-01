@@ -79,7 +79,7 @@ local SCALED_PATHS = {
 local DIRECT_ENEMY_TEAM = 5
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "ch08cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "ch08cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "coop_spawn1" }, -- respawn at the co-op start buoys
     scrapPerGuest = 10,
     -- Only the reinforcement-wave odfs are ticketed/scaled (concealed arrival, head-count extras); the

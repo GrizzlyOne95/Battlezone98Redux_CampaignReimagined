@@ -21,6 +21,7 @@ local Environment = require("Environment")
 local CRMarsWeather = require("CRMarsWeather")
 local PhysicsImpact = require("PhysicsImpact")
 local CRCoop = require("CRCoop")
+local CRCombatAI = require("CRCombatAI")
 local CRWire = require("CRWire")
 local PlayerPilotMode = require("PlayerPilotMode")
 local PilotBranch = require("CRPilotBranch")
@@ -753,13 +754,9 @@ local function PruneHandleList(list)
     return out
 end
 
--- Scripted CCA units get only aiCore's per-unit combat layer (weapons, cloak,
--- pilot sniping); they never enter production, squads or tactical retasking.
+-- Scripted CCA units get only aiCore's per-unit combat layer (Scripts/CRCombatAI.lua).
 local function RegisterScriptedCombat(h)
-    if not h or not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= ENEMY_TEAM then return end
-    if not CRCoop.IsAuthority() or CRCoop.IsHumanCraft(h) then return end
-    if CRCoop.IsNetworkGame() and not IsLocal(h) then return end
-    pcall(aiCore.AddSpecialObject, h)
+    return CRCombatAI.Register(h, ENEMY_TEAM)
 end
 
 local function RegisterScriptedEnemy(h, countsForPreAttack, countsForVictory)

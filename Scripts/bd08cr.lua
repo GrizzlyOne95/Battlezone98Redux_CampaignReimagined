@@ -49,7 +49,7 @@ local SCALED_ODFS = { cvtnk = true, cvltnk = true, cvfigh = true, cvrckt = true,
 local sensorsBound = false
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn08", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn08", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- the shared base is wherever the recycler is
     failDes = "bd08lose.des", -- out of lives (every human out): the stock generic debrief
     wonFlags = { "won" },

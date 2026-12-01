@@ -55,7 +55,7 @@ local Restored
 local SCALED_ODFS = { cvfigh = true, cvltnk = true, cvtnk = true, cvhraz = true, cvwalk = true, cvartl = true }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn05", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn05", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- the shared Black Dog base is the recycler
     scaledOdfs = SCALED_ODFS,
     -- A wave whose entry has a human within 460 m (the artillery and rear-attack points sit next to the base)

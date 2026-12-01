@@ -54,7 +54,7 @@ local INFO_PREFIXES = { cbport = true, obdataa = true }
 local remoteInfo = {}
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn04", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn04", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "pilot" }, -- no base in this mission: respawn at the crater rim where everyone starts
     scaledOdfs = SCALED_ODFS,
     liveCap = 26, -- the extraction strike is 15 primaries; four humans add two extras to each of its four groups

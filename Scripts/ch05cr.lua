@@ -26,7 +26,7 @@ local SCALED_ODFS = { svwalk = true, svhraz = true, svtank = true, svltnk = true
 local SCALED_PATHS = { wave_1 = true, wave_2 = true, wave_4 = true, wave_5 = true, wave_6 = true, wave_7 = true, annoy_1 = true }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return S end, {
-    id = "ch05cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "ch05cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- respawn at the shared base (the recycler travels with the convoy)
     scaledOdfs = SCALED_ODFS,
     liveCap = 40, -- the biggest wave is 14 units; earlier waves still marching count against the cap

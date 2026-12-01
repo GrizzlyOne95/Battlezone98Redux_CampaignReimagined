@@ -51,7 +51,7 @@ local SCALED_ODFS = { cvfigh = true, cvfighf = true, cvltnk = true, cvtnk = true
 local sensorsBound = false
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn03", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn03", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- the shared base is wherever the recycler is
     scaledOdfs = SCALED_ODFS,
     liveCap = 16, -- the guards, the first waves and the 90 second raids overlap

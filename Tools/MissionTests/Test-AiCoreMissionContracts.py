@@ -41,14 +41,44 @@ assert 'aiCore.SetStrategyFromAip("misn05.aip", ENEMY_TEAM)' in lua
 raw, lua = active_lua('Scripts/misn04cr.lua')
 assert lua.count('manageBase = true,') >= 2 and lua.count('manageTacticalOrders = true,') >= 2
 
-# misn04/misn05: scripted CCA units get only the aiSpecial combat layer, never aiCore.AddObject.
+# Shared combat-only layer: AddSpecialObject only, authority/human/remote guards, default ON, enemy teams 5 (and 2 in SP).
+raw, lua = active_lua('Scripts/CRCombatAI.lua')
+m = re.search(r'function CRCombatAI\.Register\(h, enemyTeam\)(.*?)\nend\r?\n', lua, flags=re.S)
+assert m, 'CRCombatAI.Register missing'
+assert 'pcall(aiCore.AddSpecialObject, h)' in m.group(1) and 'aiCore.AddObject' not in lua
+assert 'CRCoop.IsAuthority()' in m.group(1) and 'IsHumanCraft' in m.group(1) and 'IsLocal(h)' in m.group(1)
+assert 'CRCombatAI.Enabled = true' in lua and 'function CRCombatAI.RegisterTeam(enemyTeam)' in lua
+m = re.search(r'local function TeamAllowed\(enemyTeam\)(.*?)\nend\r?\n', lua, flags=re.S)
+assert m and 'enemyTeam == 5' in m.group(1) and 'enemyTeam == 2 and not CRCoop.IsNetworkGame()' in m.group(1)
+assert 'aiCore.EnableCombatOnly(enemyTeam, aiCore.Factions.CCA)' in lua and 'aiCore.Bootstrap()' not in lua
+
+# misn04/misn05: scripted CCA units go through CRCombatAI, never aiCore.AddObject from the helper.
 for name in ('misn04cr', 'misn05cr'):
     raw, lua = active_lua('Scripts/' + name + '.lua')
+    assert 'require("CRCombatAI")' in lua, name + ' must use CRCombatAI'
     m = re.search(r'local function RegisterScriptedCombat\(h\)(.*?)\nend\r?\n', lua, flags=re.S)
-    assert m, name + ' needs RegisterScriptedCombat'
-    assert 'pcall(aiCore.AddSpecialObject, h)' in m.group(1) and 'aiCore.AddObject' not in m.group(1)
-    assert 'CRCoop.IsAuthority()' in m.group(1) and 'IsHumanCraft' in m.group(1) and 'IsLocal(h)' in m.group(1)
+    assert m and 'CRCombatAI.Register(h, ENEMY_TEAM)' in m.group(1) and 'aiCore.AddObject' not in m.group(1)
     assert lua.count('RegisterScriptedCombat(h)') >= 3, name + ' must call RegisterScriptedCombat from its hooks'
+
+# Runtime-driven missions (bd*/ch*) turn the layer on per config; the runtime hooks only the enemy team.
+raw, lua = active_lua('Scripts/CRCCARuntime.lua')
+assert 'config.combatAI and require("CRCombatAI")' in lua
+for call in ('CombatAI.OnAddObject(h, ENEMY_TEAM)', 'CombatAI.Update(ENEMY_TEAM)', 'CombatAI.Save()', 'CombatAI.Load('):
+    assert call in lua, 'CRCCARuntime must call ' + call
+RUNTIME_MISSIONS = [f'bd{n:02d}cr' for n in range(1, 16)] + [f'ch{n:02d}cr' for n in range(1, 9)]
+ENEMY_TEAM_5 = {'misn04cr', 'misn05cr', 'misns5cr'} | set(RUNTIME_MISSIONS)
+for name in RUNTIME_MISSIONS:
+    raw, lua = active_lua('Scripts/' + name + '.lua')
+    assert re.search(r'mapEnemyTeam = 2, combatAI = true,', lua), name + ' must set combatAI = true'
+    assert re.search(r'enemyTeam = (5|ENEMY_TEAM)\b', lua), name + ' runtime enemy team must be 5'
+    assert 'aiCore.AddObject' not in lua, name + ' must not use aiCore.AddObject on scripted units'
+
+# No mission may register a human co-op team (1-4), Fury (6) or team 7 with the combat layer.
+for path in sorted((root / 'Scripts').glob('*.lua')):
+    raw, lua = active_lua('Scripts/' + path.name)
+    for m in re.finditer(r'CRCombatAI\.(?:Register|RegisterTeam|Update|OnAddObject)\([^()]*?(\w+)\)', lua):
+        arg = m.group(1)
+        assert arg not in ('1', '3', '4', '6', '7'), path.name + ' registers forbidden team ' + arg
 
 # Pilot Mode never runs in multiplayer.
 ppm = (root / 'Scripts/PlayerPilotMode.lua').read_text(encoding='utf-8')

@@ -21,6 +21,7 @@ local Environment = require("Environment")
 local CRMarsWeather = require("CRMarsWeather")
 local PlayerPilotMode = require("PlayerPilotMode")
 local CRCoop = require("CRCoop")
+local CRCombatAI = require("CRCombatAI")
 local CRWire = require("CRWire")
 -- The dropship opening (offline and co-op). A missing module falls back to the stock start.
 local okDropIn, DropIn = pcall(require, "CRDropIn")
@@ -924,13 +925,9 @@ local function RebuildScriptedTeam2Registry()
     end
 end
 
--- Scripted CCA units get only aiCore's per-unit combat layer (weapons, cloak,
--- pilot sniping); they never enter production, squads or tactical retasking.
+-- Scripted CCA units get only aiCore's per-unit combat layer (Scripts/CRCombatAI.lua).
 local function RegisterScriptedCombat(h)
-    if not h or not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= ENEMY_TEAM then return end
-    if not CRCoop.IsAuthority() or CRCoop.IsHumanCraft(h) then return end
-    if CRCoop.IsNetworkGame() and not IsLocal(h) then return end
-    pcall(aiCore.AddSpecialObject, h)
+    return CRCombatAI.Register(h, ENEMY_TEAM)
 end
 
 local function RegisterScriptedTeam2Combat()

@@ -60,7 +60,7 @@ local SCALED_ODFS = { cvfigh = true, cvltnk = true, cvtnk = true, cvrckt = true,
 local sensorsBound = false
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn13", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn13", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- the shared base is wherever the recycler is
     scaledOdfs = SCALED_ODFS,
     -- A wave or a guard whose authored entry has a human within 460 m comes from the next hidden approach instead.

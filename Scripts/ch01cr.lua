@@ -104,7 +104,7 @@ local function DropStandby(R)
     end
 end
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "ch01cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2,
+    id = "ch01cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- respawn at the Chinese beachhead where the Recycler is delivered
     scaledOdfs = SCALED_ODFS,
     liveCap = 50, -- waves of 8 to 16 units; only the co-op extras are dropped for the cap

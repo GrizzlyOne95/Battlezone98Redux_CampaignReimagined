@@ -48,7 +48,7 @@ local ENEMY_TEAM = 5
 local SCALED_ODFS = { cvfigh = true, cvltnk = true, cvhtnk = true, cvrckt = true, cvtnk = true }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bd09cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2,
+    id = "bd09cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "cvtnk1" }, -- no base in this mission: respawn with the convoy
     scaledOdfs = SCALED_ODFS,
     -- A unit whose entry has a human within 460 m comes from the next hidden approach instead (east and south first).
