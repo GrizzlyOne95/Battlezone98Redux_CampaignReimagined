@@ -517,10 +517,10 @@ local function PilotAddObject(h)
         if PilotBranch.alive(player) then Follow(h, player, 1) end -- pilot-order: once, re-sent by FollowPlayer every 30 s
         if not PilotBranch.alive(P.esc1) then P.esc1 = h
         elseif not PilotBranch.alive(P.esc2) then P.esc2 = h end
-    elseif IsOdf(h, "napammo") then -- CR adaptation: the NSDF armory (avslf5) lists naprepa/napammo
+    elseif (IsOdf(h, "napammo") or IsOdf(h, "napsammo")) then -- CR adaptation: the NSDF armory (avslf5) lists naprepa/napammo
         P.pods[#P.pods + 1] = h
         if P.ammoArmed > 0 then P.ammoArmed = P.ammoArmed - 1 end
-    elseif IsOdf(h, "naprepa") then
+    elseif (IsOdf(h, "naprepa") or IsOdf(h, "napsrepa")) then
         P.pods[#P.pods + 1] = h
         if P.repairArmed > 0 then P.repairArmed = P.repairArmed - 1 end
     end
@@ -558,11 +558,11 @@ local function PilotUpdate()
 
     -- C 426-457: up to two repair and two ammo pods when the player is hurt/dry.
     if GetHealth(player) < 0.75 and P.repairArmed == 0 then
-        local want = 2 - PilotPodsAlive("naprepa")
+        local want = 2 - PilotPodsAlive("napsrepa")
         P.repairWant, P.repairArmed = P.repairWant + want, P.repairArmed + want
     end
     if GetAmmo(player) < 0.75 and P.ammoArmed == 0 then
-        local want = 2 - PilotPodsAlive("napammo")
+        local want = 2 - PilotPodsAlive("napsammo")
         P.ammoWant, P.ammoArmed = P.ammoWant + want, P.ammoArmed + want
     end
 
@@ -572,7 +572,7 @@ local function PilotUpdate()
     -- C 478-596: one blocking chain; the first unmet item wins the frame.
     if P.turrets <= 0 then return PilotBranch.TryBuild(rec, "avturr", 6) end
     if P.turrets == 1 and P.scavengers < 2 then return PilotBranch.TryBuild(rec, "avscav", 4) end
-    for _, want in ipairs({ { "ammoWant", "napammo" }, { "repairWant", "naprepa" } }) do -- C 511-555
+    for _, want in ipairs({ { "ammoWant", "napsammo" }, { "repairWant", "napsrepa" } }) do -- C 511-555
         if P[want[1]] > 0 and PilotBranch.alive(slf) then
             if P.supplyAt < now and PilotBranch.Ready(slf) and GetScrap(1) > 0 then
                 BuildAt(slf, want[2], player, 1)

@@ -201,16 +201,16 @@ M.relic_free = false
 objs[slf].deployed = true; scrap = 50
 objs[player].health, objs[player].ammo = 0.5, 0.5
 now = now + 5; api.update()
-check(built[#built] == "napammo@player", "ammo pod first: " .. table.concat(built, ","))
+check(built[#built] == "napsammo@player", "ammo pod first: " .. table.concat(built, ","))
 before = #built; now = now + 1; api.update()
 check(#built == before, "3 s cooldown between pods")
 now = now + 3; api.update()
-check(built[#built] == "napammo@player" and #built == before + 1, "second ammo pod")
+check(built[#built] == "napsammo@player" and #built == before + 1, "second ammo pod")
 now = now + 3; api.update()
-check(built[#built] == "naprepa@player", "then the repair pods")
+check(built[#built] == "napsrepa@player", "then the repair pods")
 now = now + 3; api.update()
-check(built[#built] == "naprepa@player" and #built == before + 3, "second repair pod")
-check(spawn("a1", "napammo") == true and spawn("r1", "naprepa") == true and lastOrder("objon")[2] == "r1", "pods consumed and highlighted")
+check(built[#built] == "napsrepa@player" and #built == before + 3, "second repair pod")
+check(spawn("a1", "napsammo") == true and spawn("r1", "napsrepa") == true and lastOrder("objon")[2] == "r1", "pods consumed and highlighted")
 check(M.pilot.ammoPending == 1 and M.pilot.repairPending == 1, "pending counts drop per delivered pod")
 
 -- Losing the player tug fails the mission (once).
@@ -233,7 +233,7 @@ do
     local adapter = initArgs.adapter
     check(adapter and adapter.enable, "adapter has an enable hook")
     enabled = false
-    check(spawn("pw", "avwalk") == false and spawn("pa", "napammo") == false, "not consumed while off")
+    check(spawn("pw", "avwalk") == false and spawn("pa", "napsammo") == false, "not consumed while off")
     enabled = true
     M.pilot = nil
     adapter.enable()

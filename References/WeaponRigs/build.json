@@ -5778,10 +5778,26 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvfigh_recoil.skeleton": "d98047f7039e9db15c3e9520f9a0eee431f6e99c5118f12218e0b7e31dc2abbc",
-      "Assets/ModelFixes/cvfigh.mesh": "a396ec2b23f3dd1cc446168f0ada97566c59333e9ca89ba55093675d0f32360a",
+      "Assets/Models/cvfigh_recoil.skeleton": "abca7cdf386bb97c60c3056e307a822e3a57ab6e52df614fdf6646cf62b9080f",
+      "Assets/ModelFixes/cvfigh.mesh": "bdfba8b3ad4b8d2f2e7f5181b4e7fa7e1ecd31559cc4e68b4b2887a7dc3105a8",
       "Assets/Models/cvfigh_cockpit.mesh": "763da0f96ace2cb25ebb06190039a2a779b74cd94fd2ff54d33c40863b7ac30e",
       "Assets/Models/cvfigh_cockpit_recoil.skeleton": "9a2b5b7fd9adb2b65c502071920e839e43d338cd6926a7fa5af5ef83b5981e90"
+    },
+    "hardpoints": {
+      "CFL11GS1": {
+        "parent": "CFL11BDA",
+        "position": [
+          0.0,
+          0.15,
+          0.6
+        ],
+        "orientation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
     }
   },
   "cvhtnk": {
