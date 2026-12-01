@@ -41,7 +41,15 @@ end
 function GetPlayerHandle() return GetHandle("player") end
 function SetVector(x, y, z) return {x = x or 0, y = y or 0, z = z or 0} end
 function GetLabel(h) return nil end
-function GetPosition(h) return SetVector(0, 0, 0) end
+function GetPosition(h)
+    local o = objects and objects[h]
+    return o and o.pos and SetVector(o.pos.x, o.pos.y, o.pos.z) or SetVector(0, 0, 0)
+end
+-- The dropship extraction (Scripts/CRExtract.lua) builds hulls at a matrix and removes them by handle.
+function BuildDirectionalMatrix(pos, dir) return {x = pos.x, y = pos.y, z = pos.z, isMatrix = true, front = dir} end
+function SetTransform(h, m) if objects[h] then objects[h].pos = {x = m.x, y = m.y, z = m.z} end; record("SetTransform", h) end
+function RemoveObject(h) record("RemoveObject", h); if objects[h] then objects[h].alive = false end end
+function StartSound(file) record("StartSound", file) end
 function GetTerrainHeightAndNormal() return 20, SetVector(0, 1, 0) end
 function DisplayMessage() end
 function Ally() end
@@ -70,6 +78,7 @@ local modules = {
         Load = noop, AnnounceState = noop, ApplyNetEvent = noop, Seed = 1,
         SetTargetLevel = function(level) record("VenusTarget", level) end,
         ForceLevel = function(level, seconds, transition) record("VenusForce", level, seconds, transition) end},
+    CRDropIn = assert(loadfile("Scripts/CRDropIn.lua"))(),
     CRVenusSites09 = {mission = "misn09"}, Environment = {Init = noop, Update = noop, OnObjectCreated = noop},
     -- The real module plays through AudioMessage and returns its handle.
     ScriptSubtitles = {Play = function(file) return AudioMessage(file) end,
@@ -93,6 +102,7 @@ function GetDistance(h, target)
 end
 function BuildObject(odf, team, where)
     local h = make(odf, team)
+    if type(where) == "table" and where.isMatrix then objects[h].pos = {x = where.x, y = where.y, z = where.z} end
     record("BuildObject", odf, team, where, h)
     AddObject(h) -- Native creation may synchronously notify the mission.
     return h
@@ -146,6 +156,7 @@ local function reset()
     modules.CRWire = assert(loadfile("Scripts/CRWire.lua"))()
     modules.CRCoopRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()
     modules.CRCoop = assert(loadfile("Scripts/CRCoop.lua"))()
+    modules.CRExtract = assert(loadfile("Scripts/CRExtract.lua"))()
     for k in pairs(pda) do pda[k] = 0 end
     dofile("Scripts/misn09cr.lua")
     Start()
@@ -343,7 +354,41 @@ m = reset(); seize(m); kill(m.ccatug); cargo[m.relic] = nil
 near(m.relic, m.nsdfmuf, 100); step(1306.1)
 check(not m.game_over, "strict relic delivery distance")
 near(m.relic, m.nsdfmuf, 99); step(1308.2)
-check(m.game_over and count("SucceedMission") == 1 and last("SucceedMission")[3] == "misn09w1.des", "free relic near living factory wins without extra capture/deployment condition")
+check(m.game_over and count("AudioMessage", "misn0909.wav") == 1 and count("SucceedMission") == 0 and count("BuildObject", "avdropc") == 1,
+    "free relic near living factory wins without extra capture/deployment condition: the win calls the dropship, not the result")
+check(m.extract and m.extract.phase == "fly" and #calls > 0 and count("VenusTarget", 1) == 1, "the extraction starts and the storm calms with it")
+-- Extraction: land and open, wait for the player, close, then the result, once.
+local ex = m.extract
+local fx = ex.ship
+local function inHold(along, lat, up)
+    objects[m.user].pos = {x = fx.x + fx.sx * along + fx.lx * lat, y = fx.y + up, z = fx.z + fx.sz * along + fx.lz * lat}
+end
+step(1308.2 + 15.9); check(ex.phase == "fly" and count("BuildObject", "avdropo") == 0, "the ship is still flying before touchdown")
+check(count("SetTransform") > 0, "the leader moves the flying hull")
+step(1308.2 + 16.1)
+check(ex.phase == "open" and count("BuildObject", "avdropo") == 1 and count("RemoveObject", ex.hull) == 0 and count("SetObjectiveOn", ex.hull) == 1
+    and count("AddObjective", "misn09ex", "white") == 1 and count("SetObjectiveName", ex.hull, "Dropship") == 1,
+    "touchdown swaps in the open-ramp hull, beacons it and shows the board objective")
+step(1308.2 + 30); check(count("SucceedMission") == 0 and ex.phase == "open", "nobody aboard: the ship waits")
+inHold(-45, 0, 6); step(1308.2 + 32); step(1308.2 + 35)
+check(ex.phase == "open", "outside the hold (too far forward) is not aboard")
+inHold(0, 14, 6); step(1308.2 + 36); step(1308.2 + 38)
+check(ex.phase == "open", "outside the hold (too far sideways) is not aboard")
+inHold(30, 0, 6); step(1308.2 + 39); step(1308.2 + 41)
+check(ex.phase == "open", "on the ramp past the hinge is not aboard")
+inHold(0, 0, 20); step(1308.2 + 42); step(1308.2 + 44)
+check(ex.phase == "open", "above the hold roof is not aboard")
+inHold(0, 0, 6); step(1308.2 + 45)
+check(ex.phase == "open", "boarding must be held for a moment")
+step(1308.2 + 46.2)
+check(ex.phase == "closing" and count("BuildObject", "avdropx") == 1 and count("AddObjective", "misn09ex", "green") == 1
+    and count("SucceedMission") == 0, "aboard: the ramp closes")
+step(1308.2 + 46.2 + 3.3); check(count("SucceedMission") == 0, "the ramp is still closing")
+step(1308.2 + 46.2 + 3.5 + 0.1)
+check(count("SucceedMission") == 1 and last("SucceedMission")[3] == "misn09w1.des" and last("SucceedMission")[2] == now + 3,
+    "ramp shut: the result follows, three seconds out")
+check(count("StartSound", "crddesc.wav") == 1 and count("StartSound", "crddoor.wav") == 2, "descend and the two door cues play once each")
+step(1308.2 + 80); check(count("SucceedMission") == 1 and count("BuildObject", "avdropx") == 1, "the result is issued once")
 m = reset(); seize(m); near(m.relic, m.nsdfmuf, 1); step(1306.1)
 check(not m.game_over, "enemy-held relic cannot win")
 unitCount = 0; step(1361)
@@ -371,4 +416,32 @@ m = reset(); m.nav1 = nil; m.charon = nil; m.user = nil; Update(0.05)
 check(not m.game_over and not m.base_warning, "missing optional handles do not create proximity alarms")
 check(count("CameraPath", "launch_camera_path") == 0 and count("CameraPath", "choke_cam_path") == 0,
     "cut opening camera alternatives remain inactive")
+-- A save taken mid-extraction: hull handles are not trusted, the phase is rebuilt directly.
+local function winAndLand()
+    local w = reset(); seize(w); kill(w.ccatug); cargo[w.relic] = nil
+    near(w.relic, w.nsdfmuf, 99); step(1308.2); step(1308.2 + 16.1)
+    check(w.extract.phase == "open", "setup: landed and open")
+    return w
+end
+m = winAndLand()
+local oldHull = m.extract.hull
+Load(Save()); step(1308.2 + 17)
+check(m.extract.phase == "open" and m.extract.hull ~= oldHull and not IsAlive(oldHull) and count("BuildObject", "avdropo") == 2
+    and count("SucceedMission") == 0, "a load while open removes the old hull and rebuilds it open")
+local lx, lz = m.extract.ship.x, m.extract.ship.z
+objects[m.user].pos = {x = lx, y = m.extract.ship.y + 6, z = lz}
+step(1308.2 + 18); step(1308.2 + 19.2)
+check(m.extract.phase == "closing", "boarding still works after the load")
+Load(Save()); step(1308.2 + 20)
+check(m.extract.phase == "ended" and count("SucceedMission") == 1 and count("BuildObject", "avdropx") == 1,
+    "a load while closing ends the mission without rebuilding the ramp")
+step(1308.2 + 40); check(count("SucceedMission") == 1, "and only once")
+-- a load during the flight skips the descent
+m = reset(); seize(m); kill(m.ccatug); cargo[m.relic] = nil
+near(m.relic, m.nsdfmuf, 99); step(1308.2); step(1308.2 + 5)
+Load(Save()); step(1308.2 + 6)
+check(m.extract.phase == "open" and count("BuildObject", "avdropo") == 1, "a load in flight lands the ship directly")
+-- the extraction never starts twice, and fails still latch off after the win
+m = reset(); seize(m); near(m.ccatug, m.ccalaunch, 99); Update(0.05)
+check(count("FailMission") == 1 and m.extract == nil and count("BuildObject", "avdropc") == 0, "a loss before the win never calls the ship")
 print("misn09: " .. checks .. " Lua 5.1 behavior checks passed")

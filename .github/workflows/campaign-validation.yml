@@ -469,6 +469,7 @@ jobs:
           set -euo pipefail
           LUA="$(command -v lua5.1 || command -v lua)"
           "$LUA" Tools/MissionTests/Test-Misn09.lua
+          "$LUA" Tools/RuntimeTests/Test-CRExtract.lua
           python Tools/MissionTests/Test-Misn09SourceParity.py
 
       - name: Test early mission source audit
