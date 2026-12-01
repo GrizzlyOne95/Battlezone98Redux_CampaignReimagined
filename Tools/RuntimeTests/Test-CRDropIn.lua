@@ -213,7 +213,7 @@ local function locked() return next(masks) ~= nil end
 local overlay = {}
 local function badge() return overlay.visible == true and overlay.caption == "FIRE CONTROLS LOCKED" end
 
--- opts: noExu, noShips, network, leader (default true), team (default 1), player (default 3)
+-- opts: noExu, noShips, network, leader (default true), team (default 1), player (default 3), turbulence
 local function reset(opts)
     opts = opts or {}
     now, objects, nextId, calls, log, masks = 0, {}, 0, {}, {}, {}
@@ -311,6 +311,7 @@ local function reset(opts)
         player = function() return player end,
         forEachHuman = function(fn) fn(3); if opts.network then fn(5) end end,
         exu = exu, owner = "mission:test-drop",
+        turbulence = opts.turbulence,
         log = function(line) log[#log + 1] = line end,
         cameraReady = function() camera.ready = camera.ready + 1 end,
         cameraObject = function(base, r, u, f, target)
@@ -851,6 +852,124 @@ do
     for _ = 1, 30 * 30 do step(D3, s3, 1 / 30) end
     check(s3.phase == "done" and s3.released, "no StartSound: the guest finishes at release")
     check(not _G.StartSound, "the test restored StartSound")
+end
+
+-- 5. Turbulence (api.turbulence): off is the plain descent; on is deterministic, rigid and ends smooth.
+do
+    local ts = { x = 100, z = 200, y = 20, sx = 0, sz = 1, lx = 1, lz = 0, delay = 2.5, i = 1 }
+    local zero = true
+    for t = 0, 30, 0.37 do
+        local dy, dl, p, r, env = Drop.Wobble(1, t, ts)   -- this module instance has no api.turbulence
+        if dy ~= 0 or dl ~= 0 or p ~= 0 or r ~= 0 or env ~= 0 then zero = false end
+    end
+    check(zero, "without turbulence the wobble is zero everywhere")
+    local up, back = Drop.Offsets(ts, 9)
+    local px, py, pz = Drop.HoldPos(ts, 6, -7, 9)
+    local sx, sy, sz = Drop.SlotPose(ts, 6, -7, 9)
+    local P = Drop.Pose(ts, 9)
+    check(near(P.y, ts.y + up) and near(P.z, ts.z + ts.sz * back) and near(sx, px) and near(sy, py) and near(sz, pz),
+        "turbulence nil: the pose and the slot are Offsets and HoldPos unchanged")
+    local a1 = { Drop.Wobble(1, 7.3, ts, 1.5) }
+    local a2 = { Drop.Wobble(1, 7.3, ts, 1.5) }
+    local b = { Drop.Wobble(2, 7.3, ts, 1.5) }
+    check(a1[1] == a2[1] and a1[2] == a2[2] and a1[3] == a2[3] and a1[4] == a2[4], "the wobble is deterministic")
+    check(a1[1] ~= b[1] or a1[3] ~= b[3], "each ship index shakes differently")
+    local dy0, dl0, p0, r0, e0 = Drop.Wobble(1, ts.delay, ts, 1)
+    check(dy0 == 0 and dl0 == 0 and p0 == 0 and r0 == 0 and e0 == 0, "no wobble when the descent starts")
+    local early = { Drop.Wobble(1, ts.delay + 0.02, ts, 1) }
+    check(math.abs(early[1]) < 0.02 and math.abs(early[4]) < 0.005, "the wobble ramps in")
+    local late = { Drop.Wobble(1, Drop.Touchdown(ts) - 0.05, ts, 1) }
+    check(math.abs(late[1]) < 0.02 and math.abs(late[3]) < 0.001, "the wobble has all but faded just before touchdown")
+    local td = { Drop.Wobble(1, Drop.Touchdown(ts), ts, 1) }
+    check(td[1] == 0 and td[2] == 0 and td[3] == 0 and td[4] == 0 and td[5] == 0, "no wobble at touchdown, exactly")
+    local landed = { Drop.SlotPose(ts, 6, -7, Drop.Touchdown(ts), 2) }
+    local lx, ly, lz = Drop.HoldPos(ts, 6, -7, Drop.Touchdown(ts))
+    check(near(landed[1], lx) and near(landed[2], ly) and near(landed[3], lz), "the landed slot is the plain slot")
+    local amp, full, bound = 2, 0, true
+    for t = ts.delay, Drop.Touchdown(ts), 0.05 do
+        local dy, dl, p, r, env = Drop.Wobble(1, t, ts, amp)
+        full = math.max(full, env)
+        if math.abs(dy) > amp * Drop.WOBBLE_DY + 1e-9 or math.abs(dl) > amp * Drop.WOBBLE_DLAT + 1e-9
+            or math.abs(p) > amp * Drop.WOBBLE_PITCH + 1e-9 or math.abs(r) > amp * Drop.WOBBLE_ROLL + 1e-9 then bound = false end
+        -- the slot stays rigid inside the shaken hull: its coordinates on the hull's axes never change
+        local Pp = Drop.Pose(ts, t, amp)
+        local x, y, z, ax, ay, az = Drop.SlotPose(ts, -34, 7, t, amp)
+        local dx, dy2, dz = x - Pp.x, y - Pp.y, z - Pp.z
+        local along = dx * Pp.a[1] + dy2 * Pp.a[2] + dz * Pp.a[3]
+        local lat = dx * Pp.l[1] + dy2 * Pp.l[2] + dz * Pp.l[3]
+        local upc = dx * Pp.u[1] + dy2 * Pp.u[2] + dz * Pp.u[3]
+        if not (near(along, -34, 1e-6) and near(lat, 7, 1e-6) and near(upc, Drop.PROFILES.avdrop.holdUp, 1e-6)
+            and near(ax, Pp.a[1]) and near(ay, Pp.a[2]) and near(az, Pp.a[3])) then bound = false end
+    end
+    check(bound, "wobble stays inside its bounds and every slot stays rigid inside the hull")
+    check(full > 0.99, "the shake reaches full strength during the descent")
+end
+
+-- 5b. A guest with turbulence: its own craft rides the shaken slot, the screen shakes and stops at the release.
+do
+    local quakes = { start = 0, update = {}, stop = 0 }
+    _G.StartEarthquake = function(m) quakes.start = quakes.start + 1; quakes.mag = m end
+    _G.UpdateEarthQuake = function(m) quakes.update[#quakes.update + 1] = m end
+    _G.StopEarthquake = function() quakes.stop = quakes.stop + 1 end
+    local plan = { { "DropShip", 1, 1, 1900, 100600, 20, 0, -1, 1, 0, 0 }, { "DropCrew", 2, 1, 6, 7 }, { "DropGo" } }
+    local D, s = reset({ network = true, leader = false, team = 2, player = 5, turbulence = 1.5 })
+    owned[5] = true
+    for _, e in ipairs(plan) do D.Apply(s, unpack(e)) end
+    check(quakes.start == 1 and quakes.mag == 1.5 * D.QUAKE_PER_AMP, "the drop starts one local earthquake")
+    local differs, maxMag = false, 0
+    for _ = 1, 30 * 20 do
+        step(D, s, 1 / 30)
+        if now < 15.5 then
+            local x, y, z = D.SlotPose(s.ships[1], 6, 7, now)
+            check(near(objects[5].pos.x, x) and near(objects[5].pos.y, y) and near(objects[5].pos.z, z),
+                "the guest rides the shaken slot")
+            local _, py = D.HoldPos(s.ships[1], 6, 7, now)
+            if math.abs(py - y) > 0.01 then differs = true end
+        end
+    end
+    for _, m in ipairs(quakes.update) do maxMag = math.max(maxMag, m) end
+    check(differs, "the shaken slot differs from the plain one")
+    check(#quakes.update > 100 and maxMag <= 1.5 * D.QUAKE_PER_AMP + 1e-9 and maxMag > 0.5, "the earthquake follows the envelope")
+    check(s.released and quakes.stop == 1, "the earthquake stops once, at the release ")
+    -- an abort mid-drop and a load also stop it
+    local D2, s2 = reset({ network = true, leader = false, team = 2, player = 5, turbulence = 1.5 })
+    owned[5] = true
+    for _, e in ipairs(plan) do D2.Apply(s2, unpack(e)) end
+    for _ = 1, 30 * 3 do step(D2, s2, 1 / 30) end
+    local before = quakes.stop
+    D2.Abort(s2)
+    check(quakes.stop == before + 1, "an abort mid-drop stops the earthquake")
+    D2.Abort(s2)
+    check(quakes.stop == before + 1, "stopping is idempotent")
+    local D3, s3 = reset({ network = true, leader = false, team = 2, player = 5, turbulence = 1.5 })
+    owned[5] = true
+    for _, e in ipairs(plan) do D3.Apply(s3, unpack(e)) end
+    before = quakes.stop
+    D3.OnLoad(s3)
+    check(quakes.stop > before, "a load mid-drop stops a replayed earthquake")
+    _G.StartEarthquake, _G.UpdateEarthQuake, _G.StopEarthquake = nil, nil, nil
+end
+
+-- 5c. The leader with turbulence: the hull and the cargo ride the same shake; a fixed cargo is set down on its goal.
+do
+    local D, s = reset({ turbulence = 1 })
+    local sp = spec()
+    sp.ships[2].cargo[1].fixed = true
+    check(D.Begin(s, sp) == true, "the leader begins a shaken drop")
+    local tilted = false
+    for _ = 1, 30 * 12 do
+        step(D, s, 1 / 30)
+        for _, o in pairs(objects) do
+            if o.odf == "avdropc" and o.dir and o.dir.y and math.abs(o.dir.y) > 1e-4 then tilted = true end
+        end
+    end
+    check(tilted, "the flying hull pitches")
+    for _ = 1, 30 * 30 do if not step(D, s, 1 / 30) then break end end
+    check(s.released, "the shaken drop releases")
+    local goal = s.lead.cargo[3].goal
+    check(math.abs(objects[4].pos.x - goal.x) < 1 and math.abs(objects[4].pos.z - goal.z) < 1,
+        "a fixed cargo is set down on its goal at the release")
+    check(not s.lead.cargo[3].path, "a fixed cargo never drives")
 end
 
 print(string.format("CRDropIn: %d checks passed", checks))

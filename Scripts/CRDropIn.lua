@@ -128,6 +128,7 @@ function Drop.Profile(ship)
 end
 
 local sqrt, max, min, floor = math.sqrt, math.max, math.min, math.floor
+local sin, cos = math.sin, math.cos
 
 -- Pure choreography ----------------------------------------------------------------------------------------------
 -- A ship frame: x, z, y (ground) of the landing spot; sx, sz the stern (ramp exit) direction; lx, lz sideways;
@@ -269,7 +270,7 @@ end
 -- api (Drop.Configure): present(op, ...) the mission's replicated event (applied locally too), isLeader(),
 -- isNetwork(), myTeam(), player() this peer's craft, forEachHuman(fn(h)) every human craft the leader knows,
 -- cameraReady/cameraObject/cameraFinish/cameraCancelled (the mission's shared-camera wrappers), exu, owner (the
--- control-mask owner id), log(line).
+-- control-mask owner id), log(line), turbulence (optional amplitude, see Drop.Wobble; nil/0 = a smooth descent).
 local api = {}
 
 local function V(x, y, z) return SetVector(x, y, z) end
@@ -320,23 +321,152 @@ end
 -- Start/restart: the mask is not saved and must not outlive the run that set it.
 function Drop.Reset()
     lock(false)
+    Drop.QuakeStop()
     if FX then FX.Reset() end
+end
+
+-- Turbulence (optional, api.turbulence = amplitude; nil or 0 = the plain descent, byte for byte) ----------------------
+-- Every peer computes the same shake from the ship's index and the seconds since DropGo, so nothing is sent. Per unit
+-- of amplitude the hull heaves 1.2 m, slides 1.2 m sideways, pitches 0.05 rad and rolls 0.08 rad (sums of three sines at
+-- incommensurate rates). It ramps in over WOBBLE_RAMP, is full through the descent and fades to exactly 0 at
+-- touchdown, so the landed hull never snaps. Carried craft ride the same rigid pose.
+Drop.WOBBLE_RAMP, Drop.WOBBLE_FADE = 0.5, 3.0
+Drop.WOBBLE_DY, Drop.WOBBLE_DLAT, Drop.WOBBLE_PITCH, Drop.WOBBLE_ROLL = 1.2, 1.2, 0.05, 0.08
+Drop.QUAKE_PER_AMP = 1.0   -- StartEarthquake magnitude per unit of amplitude (misn18's big quake is 2.0)
+local WOBBLE_RATES = {
+    dy = { 2.33, 5.71, 10.93 }, dlat = { 1.91, 4.37, 8.69 }, pitch = { 2.71, 6.13, 11.47 }, roll = { 1.57, 3.83, 7.91 },
+}
+local WOBBLE_MIX = { 0.5, 0.3, 0.2 }   -- weights sum to 1, so a channel never exceeds its bound
+
+local function smooth(x) return x * x * (3 - 2 * x) end
+
+local function turbulence()
+    local a = tonumber(api.turbulence)
+    if a and a == a and a > 0 and a < 100 then return a end
+    return nil
+end
+
+local function channel(rates, seed, k, tl)
+    local v = 0
+    for n = 1, 3 do v = v + WOBBLE_MIX[n] * sin(rates[n] * tl + seed * (k + n * 0.37)) end
+    return v
+end
+
+-- dy, dlat (m), pitch, roll (rad) and the envelope (0..1) of ship `ship` (index i) t seconds after DropGo.
+-- amp defaults to api.turbulence; all zero without it, before the ship starts and from touchdown on.
+function Drop.Wobble(i, t, ship, amp)
+    if amp == nil then amp = turbulence() end
+    if not amp or amp <= 0 then return 0, 0, 0, 0, 0 end
+    local tl = t - ((ship and ship.delay) or 0)
+    if tl <= 0 or tl >= Drop.FLY_T then return 0, 0, 0, 0, 0 end
+    local env = smooth(min(1, tl / Drop.WOBBLE_RAMP)) * smooth(min(1, (Drop.FLY_T - tl) / Drop.WOBBLE_FADE))
+    local seed = (i or 1) * 2.399
+    local e = amp * env
+    return e * Drop.WOBBLE_DY * channel(WOBBLE_RATES.dy, seed, 1, tl),
+        e * Drop.WOBBLE_DLAT * channel(WOBBLE_RATES.dlat, seed, 2, tl),
+        e * Drop.WOBBLE_PITCH * channel(WOBBLE_RATES.pitch, seed, 3, tl),
+        e * Drop.WOBBLE_ROLL * channel(WOBBLE_RATES.roll, seed, 4, tl), env
+end
+
+local function rot(vx, vy, vz, ax, ay, az, ang)   -- Rodrigues: v about the unit axis a by ang
+    local c, sn = cos(ang), sin(ang)
+    local d = ax * vx + ay * vy + az * vz
+    local cx, cy, cz = ay * vz - az * vy, az * vx - ax * vz, ax * vy - ay * vx
+    local k = d * (1 - c)
+    return vx * c + cx * sn + ax * k, vy * c + cy * sn + ay * k, vz * c + cz * sn + az * k
+end
+
+-- The shaken hull: centre (x, y, z) and the unit axes f (bow), u (up), l (lateral), a (toward the ramp exit, the
+-- "along" axis of Drop.At), plus the roll angle about f. Slots are rigid in this frame.
+function Drop.Pose(ship, t, amp)
+    local up, back = Drop.Offsets(ship, t)
+    local dy, dlat, pitch, roll = Drop.Wobble(ship.i, t, ship, amp)
+    local face = Drop.Profile(ship).face
+    local cp, sp = cos(pitch), sin(pitch)
+    local f = { face * ship.sx * cp, sp, face * ship.sz * cp }   -- nose up by pitch (about the lateral axis)
+    local u = { -face * ship.sx * sp, cp, -face * ship.sz * sp }
+    local ux, uy, uz = rot(u[1], u[2], u[3], f[1], f[2], f[3], roll)
+    local lx, ly, lz = rot(ship.lx, 0, ship.lz, f[1], f[2], f[3], roll)
+    return {
+        x = ship.x + ship.sx * back + ship.lx * dlat, y = ship.y + up + dy, z = ship.z + ship.sz * back + ship.lz * dlat,
+        f = f, u = { ux, uy, uz }, l = { lx, ly, lz }, a = { face * f[1], face * f[2], face * f[3] },
+        roll = roll, face = face,
+    }
+end
+
+-- Where a carried craft rides in the shaken hull: x, y, z, its heading (the along axis) and the roll about it.
+function Drop.SlotPose(ship, along, lat, t, amp)
+    local P = Drop.Pose(ship, t, amp)
+    local hu = Drop.Profile(ship).holdUp
+    return P.x + P.a[1] * along + P.l[1] * lat + P.u[1] * hu,
+        P.y + P.a[2] * along + P.l[2] * lat + P.u[2] * hu,
+        P.z + P.a[3] * along + P.l[3] * lat + P.u[3] * hu,
+        P.a[1], P.a[2], P.a[3], P.face * P.roll
 end
 
 -- A failed move must not break the opening (CRMisn18 does the same): the pose is simply not applied.
 local function setT(h, m) pcall(SetTransform, h, m) end
 local function matrix(x, y, z, dx, dz) return BuildDirectionalMatrix(V(x, y, z), V(dx, 0, dz)) end
+-- Facing (fx, fy, fz), then rolled by ang about it by turning the matrix's right and up. Without the matrix fields (or
+-- if they refuse) the roll is simply skipped.
+local function orient(x, y, z, fx, fy, fz, ang)
+    local m = BuildDirectionalMatrix(V(x, y, z), V(fx, fy, fz))
+    if ang ~= 0 and m ~= nil then
+        pcall(function()
+            if m.right_x == nil then return end
+            local n = sqrt(fx * fx + fy * fy + fz * fz)
+            if n < 1e-6 then return end
+            fx, fy, fz = fx / n, fy / n, fz / n
+            m.right_x, m.right_y, m.right_z = rot(m.right_x, m.right_y, m.right_z, fx, fy, fz, ang)
+            m.up_x, m.up_y, m.up_z = rot(m.up_x, m.up_y, m.up_z, fx, fy, fz, ang)
+        end)
+    end
+    return m
+end
 -- The bow (GetFront) faces away from a stern ramp's exit, toward a bow ramp's (Drop.Profile(ship).face).
 local function hullMatrix(ship, up, back)
     local face = Drop.Profile(ship).face
     return matrix(ship.x + ship.sx * back, ship.y + up, ship.z + ship.sz * back, face * ship.sx, face * ship.sz)
 end
+-- The hull in flight at time t: shaken when the mission asks for turbulence.
+local function flyMatrix(ship, t)
+    if turbulence() then
+        local P = Drop.Pose(ship, t)
+        return orient(P.x, P.y, P.z, P.f[1], P.f[2], P.f[3], P.roll)
+    end
+    local up, back = Drop.Offsets(ship, t)
+    return hullMatrix(ship, up, back)
+end
+
+-- Local screen shake (per peer, presentation only): the stock earthquake, scaled by the shake envelope.
+local quakeOn = false
+function Drop.QuakeStart()
+    local a = turbulence()
+    if not a or quakeOn then return end
+    quakeOn = true
+    if type(StartEarthquake) == "function" then pcall(StartEarthquake, a * Drop.QUAKE_PER_AMP) end
+end
+function Drop.QuakeUpdate(mag)
+    if quakeOn and type(UpdateEarthQuake) == "function" then pcall(UpdateEarthQuake, mag) end
+end
+-- Idempotent; `force` also stops a quake this module did not start (a load replays a persisted one).
+function Drop.QuakeStop(force)
+    -- A forced stop (load/recover) only fires for a turbulent drop, so a mission-owned earthquake elsewhere is untouched.
+    if not quakeOn and not (force and turbulence()) then return end
+    quakeOn = false
+    if type(StopEarthquake) == "function" then pcall(StopEarthquake) end
+end
 
 -- Hold a carried craft in its slot and keep it whole.
 local function pin(h, ship, along, lat, t)
     if not alive(h) then return end
-    local x, y, z, dx, dz = Drop.HoldPos(ship, along, lat, t)
-    setT(h, matrix(x, y, z, dx, dz))
+    if turbulence() then
+        local x, y, z, ax, ay, az, roll = Drop.SlotPose(ship, along, lat, t)
+        setT(h, orient(x, y, z, ax, ay, az, roll))
+    else
+        local x, y, z, dx, dz = Drop.HoldPos(ship, along, lat, t)
+        setT(h, matrix(x, y, z, dx, dz))
+    end
     SetVelocity(h, V(0, 0, 0))
     if type(SetCurHealth) == "function" and type(GetMaxHealth) == "function" then
         pcall(SetCurHealth, h, GetMaxHealth(h))
@@ -364,7 +494,7 @@ function Drop.Apply(s, op, ...)
         end
         s.n = n
         s.ships = s.ships or {}
-        s.ships[i] = { x = x, z = z, y = y, sx = sx, sz = sz, lx = lx, lz = lz, delay = delay, prof = prof }
+        s.ships[i] = { x = x, z = z, y = y, sx = sx, sz = sz, lx = lx, lz = lz, delay = delay, prof = prof, i = i }
     elseif op == "DropCrew" then
         local team, i, along, lat = ...
         if not (isNum(team) and isNum(i) and isNum(along) and isNum(lat)) then return end
@@ -388,6 +518,7 @@ function Drop.Apply(s, op, ...)
         s.go, s.t0, s.phase = true, GetTime() - late, "drop"
         s.sfx = {}   -- one-shot sound latches, per ship, for this drop
         lock(true)
+        Drop.QuakeStart()
         if FX then FX.Watch() end
     end
 end
@@ -418,6 +549,7 @@ function Drop.Abort(s)
     end
     if s.lead then cleanupLead(s.lead) end
     lock(false)
+    Drop.QuakeStop()
     s.go, s.phase = false, "done"
 end
 
@@ -428,7 +560,8 @@ end
 --   exclude = { [handle] = true } objects that do not block a site (the cargo itself)
 --   lateral = {x, z} the side-by-side line for a single anchor
 --   profile = a Drop.PROFILES name (default "avdrop"); a cargo entry may name a profile slot instead of along/lat:
---             { h = recycler, goal = pos, slot = "recycler" }
+--             { h = recycler, goal = pos, slot = "recycler" }; `fixed = true` (needs goal) is set down on its goal at
+--             release instead of driving (turrets)
 -- Returns false (state done, nothing built, nothing sent) when the ships cannot be built.
 function Drop.Begin(s, spec)
     local ok, result = pcall(Drop.BeginPlan, s, spec)
@@ -488,7 +621,7 @@ function Drop.BeginPlan(s, spec)
             if named then along, lat = named.along, named.lat end
             if not along then j = j + 1; along, lat = Drop.Slot(j, prof) end
             if along and alive(c.h) then
-                L.cargo[#L.cargo + 1] = { h = c.h, ship = i, along = along, lat = lat, goal = c.goal }
+                L.cargo[#L.cargo + 1] = { h = c.h, ship = i, along = along, lat = lat, goal = c.goal, fixed = c.fixed }
             end
         end
         local up, back = Drop.Offsets(frame, 0)
@@ -543,6 +676,7 @@ end
 local function release(s)
     s.released, s.releasedAt = true, GetTime()
     lock(false)
+    Drop.QuakeStop()
     local L = s.lead
     if L then
         if L.camera then
@@ -552,7 +686,14 @@ local function release(s)
         if alive(L.pod) then RemoveObject(L.pod) end
         L.pod = nil
         for _, c in ipairs(L.cargo) do
-            if alive(c.h) then c.path, c.leg = true, 1 end
+            if alive(c.h) and c.fixed and c.goal then
+                -- A unit that cannot drive (a turret) is set down on its spot as the ramp comes down.
+                local ship = s.ships[c.ship]
+                setDown(c.h, c.goal.x, c.goal.z, ship)
+                Stop(c.h, 0)
+            elseif alive(c.h) then
+                c.path, c.leg = true, 1
+            end
         end
     end
     log("released")
@@ -609,7 +750,8 @@ local function clear(s, i)
     local f = s.ships[i]
     for _, c in ipairs(s.lead.cargo) do
         if c.ship == i and c.path then return false end
-        if near(c.h, f) then return false end
+        -- Fixed cargo is set down on its goal and never moves, so it cannot hold the ship on the ground.
+        if not c.fixed and near(c.h, f) then return false end
     end
     local free = true
     if api.forEachHuman then
@@ -645,10 +787,7 @@ local function lead(s, t, rel)
         elseif hull.closeAt then
             if now - hull.closeAt >= Drop.CLOSE_T then hull.liftAt = now; log("ship %d lifting", i) end
         elseif Drop.Stage(ship, t) == "fly" then
-            if alive(hull.h) then
-                local up, back = Drop.Offsets(ship, t)
-                setT(hull.h, hullMatrix(ship, up, back))
-            end
+            if alive(hull.h) then setT(hull.h, flyMatrix(ship, t)) end
         else
             local prof = Drop.Profile(ship)
             if hull.odf ~= prof.landed then
@@ -815,6 +954,7 @@ function recover(s, why)
         setDown(call("player"), x, z, ship)
     end
     lock(false)
+    Drop.QuakeStop(true)
     s.released, s.phase = true, "done"
     log(why or "recovered after load")
 end
@@ -837,6 +977,11 @@ function Drop.Update(s)
     if t < rel then
         local mine = s.crew and s.crew[call("myTeam")]
         if mine then pin(call("player"), s.ships[mine.ship], mine.along, mine.lat, t) end
+        if quakeOn then
+            local env = 0
+            for i = 1, s.n do env = max(env, (select(5, Drop.Wobble(i, t, s.ships[i])))) end
+            Drop.QuakeUpdate((turbulence() or 0) * Drop.QUAKE_PER_AMP * env)
+        end
     elseif not s.released then
         release(s)
     end
@@ -850,7 +995,7 @@ end
 
 -- Load: the mask is not saved and ship handles cannot be trusted across a save.
 function Drop.OnLoad(s)
-    if type(s) == "table" and s.phase ~= "done" then s.recover = true end
+    if type(s) == "table" and s.phase ~= "done" then s.recover = true; Drop.QuakeStop(true) end
 end
 
 return Drop

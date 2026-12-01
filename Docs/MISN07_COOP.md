@@ -288,6 +288,27 @@ and Russian that replaces the localized recordings of 0717 (and 0719 in Russian)
 differ from the English ones; the subtitles were English anyway. This is the first audio
 CR ships.
 
+## Dropship opening [CR addition, offline and co-op]
+
+The mission opens with no cutscene: the player rides inside one NSDF dropship (`avdrop`, via the generic
+`Scripts/CRDropIn.lua`, see `MISN04_COOP.md` "Dropship opening") in first person, controls locked through the EXU
+control mask (owner `mission:misn07drop`), while the hull descends through turbulence (it bucks, pitches and rolls, and
+each peer's screen shakes locally). It lands at the stock player spot (`player-1_hover`, 1990.9 / 97810.4), the ramp opens
+and everyone disembarks. The ship carries every human craft (one lane slot per human team) and the team-1 units authored
+beside the start, looked up by label and team 1 and not a human craft (`CRDrop.cargo`): the wingman fighter `avfigh1`,
+the tank `avtank1` and the armory `avslf` drive out to their authored spots, and the turrets `avturret1`/`avturret2` (`fixed`, they cannot drive)
+are set down on their authored spots as the ramp comes down. There is no recycler ship (none starts on team 1) and no camera: the leader
+plans the drop in its first mission frame, the plan travels on the ordered presentation stream
+(`DropShip`/`DropCrew`/`DropGo`, listed statically in `CRDrop.ops` so a guest without the module still acknowledges them),
+and every peer pins only its own craft. The `misn0700` briefing and its objective play during the descent (3 s in); the
+patrols, alarm, convoy and everything else in the mission body wait until the ramp is down (`M.cr07dropHold`). Only a
+new mission drops (`M.cr07dropPending`, set in `Start`), so an older save never starts one on load. A save/load
+mid-drop, host departure or a late-join warning ends the drop at once (the shake stops). Without `CRDropIn` or the player
+spot the mission logs `[misn07] stock opening: ...` and starts as stock. The shake strength is `CRDrop.turbulence` (1.0),
+a CR guess to tune live. `Test-Misn07Presentation.lua` checks that the drop ops never stall a guest's stream;
+`Test-Misn07DropLive.ps1` is the co-op live scenario (its 'mid-descent' step leaves each player's first-person
+screenshot). Not yet seen in game.
+
 ## Focused checks
 
 ```sh
