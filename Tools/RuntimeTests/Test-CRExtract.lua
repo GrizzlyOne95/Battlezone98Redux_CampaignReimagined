@@ -88,6 +88,31 @@ now = now + X.CLOSE_SETTLE + 0.01; X.Update(s)
 check(s.phase == "ended" and finished() == 1, "the result is requested once the ramp is shut")
 now = now + 10; X.Update(s); check(finished() == 1, "and never again")
 
+-- 2b. The ramp does not wait forever: after OPEN_TIMEOUT it closes on whoever is aboard, or when nobody is alive.
+do
+    finished = setup()
+    local t = {}
+    X.Begin(t, { anchor = { x = 0, z = 0 }, team = 1 })
+    now = now + Drop.FLY_T; X.Update(t)
+    local g = t.ship
+    objects.friend = { odf = "avtank", team = 2, alive = true, pos = V(g.x + 100, 20, g.z) }
+    objects.me.pos = V(g.x + 100, 20, g.z + 10)
+    now = now + X.OPEN_TIMEOUT + 1; X.Update(t)
+    check(t.phase == "open", "nobody aboard after the timeout: it keeps waiting")
+    objects.me.pos = V(g.x, g.y + 6, g.z)
+    X.Update(t)
+    check(t.phase == "closing" and finished() == 0, "one aboard, one stuck outside after the timeout: the ramp closes")
+    local u = {}
+    X.Begin(u, { anchor = { x = 0, z = 0 }, team = 1 })
+    now = now + Drop.FLY_T; X.Update(u)
+    objects.me.alive, objects.friend.alive = false, false
+    now = now + X.OPEN_TIMEOUT - 1; X.Update(u)
+    check(u.phase == "open", "nobody alive before the timeout: it waits")
+    now = now + 2; X.Update(u)
+    check(u.phase == "closing", "nobody alive after the timeout: the ramp closes")
+    objects.me.alive, objects.friend = true, nil
+end
+
 -- 3. A guest (not the leader) does nothing to the hull.
 finished = setup()
 X.Configure({ isLeader = function() return false end, finish = function() record("finish") end })

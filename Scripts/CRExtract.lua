@@ -26,6 +26,7 @@ X.HOLD_Y_MIN = Drop.FLOOR - 2.0
 X.HOLD_Y_MAX = 15.0
 X.BOARD_HOLD = 1.0      -- s everyone must stay inside before the ramp closes (a craft sweeping through does not count)
 X.CLOSE_SETTLE = 1.0    -- s after the ramp is shut before the mission is ended
+X.OPEN_TIMEOUT = 120.0  -- s the ramp waits for everyone; then it closes on whoever is aboard (or if nobody is alive)
 X.SITE_CLEAR_R = 45.0   -- a landing site is vetoed when a building or craft stands this close (CRDropIn's value)
 X.SCAN_T = 0.5          -- s between a peer's looks for the replicated hull (AllObjects)
 
@@ -67,7 +68,7 @@ local function allAboard(ship)
             end
         end)
     end
-    return n > 0 and inside == n
+    return n > 0 and inside == n, n, inside
 end
 
 -- Hull ---------------------------------------------------------------------------------------------------------------
@@ -182,9 +183,12 @@ function X.Update(s)
             if api.mark then api.mark(s.hull) end
         end
         keepWhole(s.hull)
-        if allAboard(s.ship) then
+        local all, n, inside = allAboard(s.ship)
+        -- A stuck or idle co-op player, or nobody left alive, must not strand the mission behind an open ramp.
+        local late = now - (s.openAt or now) >= X.OPEN_TIMEOUT and (n == 0 or inside > 0)
+        if all or late then
             s.boardedAt = s.boardedAt or now
-            if now - s.boardedAt >= X.BOARD_HOLD then
+            if late or now - s.boardedAt >= X.BOARD_HOLD then
                 if swap(s, prof.closing, hullMatrix(s.ship, 0, 0), s.team) then
                     s.phase, s.closeAt = "closing", now
                     if api.objective then api.objective("green") end
