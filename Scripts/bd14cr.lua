@@ -52,7 +52,7 @@ local SCALED_ODFS = { cvfigh = true, cvhraz = true, cvhtnk = true, cvltnk = true
 local FACTORY_VENT, RECYCLER_VENT = "eggeizr13_geyser", "eggeizr15_geyser"
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn14", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2,
+    id = "bdmisn14", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- the shared Black Dog base is the recycler
     scaledOdfs = SCALED_ODFS,
     -- The Chinese waves leave from inside their own base and the ambush trigger is 150 m wide, so the default

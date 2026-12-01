@@ -78,7 +78,7 @@ local SCALED_ODFS = { ssusera = true, sssold = true, sspilo = true }
 local CAMERA_ETA = { cin_start = 23.4, cin_north = 29.0, cin_east = 27.9 }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "ch07cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "ch07cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "coop_spawn1" }, -- respawn at the landing point
     scaledOdfs = SCALED_ODFS,
     liveCap = 40, -- seventeen soldiers is the largest zone; four humans add two extras to its first unit

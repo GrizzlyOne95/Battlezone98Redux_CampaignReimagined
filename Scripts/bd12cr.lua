@@ -61,7 +61,7 @@ local GOAL_VENTS = { [0] = "eggeizr15_geyser", [1] = "eggeizr14_geyser", [2] = "
 local BASE_VENTS = { [0] = "eggeizr11_geyser", "eggeizr10_geyser", "eggeizr11_geyser", "eggeizr10_geyser" }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn12", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn12", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "portal" }, -- the shared Black Dog base is the portal compound
     scaledOdfs = SCALED_ODFS,
     -- A staging point with a human within 460 m (despor_3 sits 420 m from the start) comes from the next hidden

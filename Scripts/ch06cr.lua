@@ -61,7 +61,7 @@ local SCALED_ODFS = { svfigh = true, svltnk = true, svtank = true, svhraz = true
 local ENEMY_TEAM = 5
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "chmisn06", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "chmisn06", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "avrecy2_recycler" }, -- the shared Chinese base is the recycler
     scaledOdfs = SCALED_ODFS,
     -- Where the body's entry (ran_N for the second wave, annoy_1 for a raid) has a human within 460 m, the

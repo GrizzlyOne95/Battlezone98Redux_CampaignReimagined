@@ -375,6 +375,7 @@ jobs:
           "$LUA" Tools/RuntimeTests/Test-AiCoreHumanTeams.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreObjectCache.lua
           python Tools/MissionTests/Test-AiCoreMissionContracts.py
+          "$LUA" Tools/MissionTests/Test-CRCombatAI.lua
           "$LUA" Tools/UnitsAndBuildings/Test-PlayerPilotMode.lua
           python Tools/MissionTests/Test-Misn05CoopContract.py
 

@@ -151,7 +151,7 @@ local function DropStandby(R)
     if not coop.IsAuthority() then DropIn.Update(M.dropin) end
 end
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bd01cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bd01cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- respawn at the shared base
     scaledOdfs = SCALED_ODFS,
     liveCap = 14, -- wave 1a (2) and wave 2 (5) plus up to two extras per event

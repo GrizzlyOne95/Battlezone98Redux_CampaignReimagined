@@ -54,7 +54,7 @@ local remoteInfo = {}
 local CAMERA_ETA = { camera_start = 18.67, auto_end = 1.67 } -- auto_end flies at 4500 (TRO 1.3)
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "ch04cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "ch04cr", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "factory" }, -- respawn at the shared base: the Chinese factory beside the portal
     scaledOdfs = SCALED_ODFS,
     liveCap = 26, -- the pursuit is 12 chase units and 6 portal guards; four humans add two extras to each of 4 groups

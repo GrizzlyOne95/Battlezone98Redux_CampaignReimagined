@@ -50,7 +50,7 @@ local NativeBuildObjectAtPortal, NativePortalOut, NativeActivatePortal, NativeDe
     BuildObjectAtPortal, PortalOut, ActivatePortal, DeactivatePortal
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "bdmisn06", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2,
+    id = "bdmisn06", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "backup_1" }, -- the Black Dog start: no base exists until the recycler deploys late
     scaledOdfs = SCALED_ODFS,
     -- A group whose entry has a human within 460 m comes from the next hidden Chinese approach instead.

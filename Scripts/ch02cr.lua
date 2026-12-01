@@ -41,7 +41,7 @@ local SCALED_ODFS = { svfigh = true, svtank = true, svwalk = true, svhraz = true
     svrckt = true }
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
-    id = "ch02cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2,
+    id = "ch02cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- respawn at the shared Chinese base
     scaledOdfs = SCALED_ODFS,
     -- The raids leave from the valley around the base and hanger_attack_5/6 sit 320-340 m from the hangar: 300 m
