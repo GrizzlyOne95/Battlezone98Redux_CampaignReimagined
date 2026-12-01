@@ -13,6 +13,13 @@
 local CRCoop = {}
 local comms, respawn
 local teamSkins = require("CRTeamSkins")
+-- OpenShim MRU class co-op opt-in and deploy relay (message "M").
+local mru = require("CRCoopMru").Create({
+    exu = function() return package.loaded.exu end,
+    network = function() return type(IsNetGame) == "function" and IsNetGame() end,
+    time = function() return type(GetTime) == "function" and GetTime() or 0 end,
+    send = function(...) if type(Send) == "function" then return Send(...) end end,
+})
 
 -- Lives per player online, counted by CRCoopRespawn. When any player runs out
 -- the mission fails for everyone (options.onOutOfLives on the host). Native
@@ -214,6 +221,7 @@ function CRCoop.Initialize(options)
     syncAcknowledged = false
     leaderDeparted = false
     missionPhase = 0
+    mru.Reset()  -- OpenShim clears its MRU opt-in on every mission reset too
     -- The co-op BZNs carry four MultST team-start buoys (coop_spawn1-4).
     -- MultST consumes them in a network game; solo play would keep them as
     -- stray team 1-4 objects, so remove them.
@@ -488,6 +496,7 @@ end
 function CRCoop.AddPlayer(id, name, team)
     RegisterPlayer(id, name, team)
     RefreshLocalHandle()
+    mru.PlayerJoined()
 end
 
 function CRCoop.DeletePlayer(id)
@@ -559,6 +568,7 @@ function CRCoop.Update()
     end
     if comms then comms.Update() end
     if respawn then respawn.Update() end
+    mru.Update()
     teamSkins.Update(CRCoop)  -- co-op only: host ship camo, guest team tints
     if outOfLivesLocal and not CRCoop.IsCampaignLeader() and IsNetworkGame() and type(Send) == "function" then
         local t = type(GetTime) == "function" and GetTime() or 0.0
@@ -618,6 +628,7 @@ function CRCoop.Receive(from, kind, ...)
         return true
     end
     if comms and comms.Receive(from, kind, ...) then return true end
+    if mru.Receive(from, kind, ...) then return true end
     if kind == OUT_OF_LIVES_MESSAGE then
         local player = players[from]
         if player and IsHumanTeam(player.team) then

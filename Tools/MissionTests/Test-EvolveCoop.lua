@@ -84,7 +84,7 @@ local function reset()
         Update = function() end, OnObjectCreated = function() end, InvalidateRenderer = function() end }
     package.loaded.PersistentConfig = { Initialize = function() end, UpdateInputs = function() end,
         UpdateHeadlights = function() end }
-    for _, name in ipairs({"CRCCARuntime", "CRCoop", "CRCoopComms", "CRCoopRespawn", "CRCoopDiagnostics",
+    for _, name in ipairs({"CRCCARuntime", "CRCoop", "CRCoopComms", "CRCoopRespawn", "CRCoopDiagnostics", "CRCoopMru",
                            "CRWire"}) do
         package.loaded[name] = nil
     end

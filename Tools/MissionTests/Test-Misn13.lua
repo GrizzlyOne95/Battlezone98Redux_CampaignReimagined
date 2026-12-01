@@ -117,6 +117,7 @@ local function reset(beforeStart)
     now, nearby = 0, 3
     objects, labels, calls, distances, scrap = {}, {}, {}, {}, {}
     modules.CRCoopDiagnostics = assert(loadfile("Scripts/CRCoopDiagnostics.lua"))()
+    modules.CRCoopMru = assert(loadfile("Scripts/CRCoopMru.lua"))()
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
     modules.CRWire = assert(loadfile("Scripts/CRWire.lua"))()
     modules.CRCoopRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()
