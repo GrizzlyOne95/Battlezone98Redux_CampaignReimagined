@@ -99,6 +99,7 @@ return function(M, ctx)
             end
             return false
         end }
+    local CRDrop = { Configure = function() end }
     local ENEMY_TEAM = 2
     local SpawnScriptedEnemy = ctx.spawn
 ]]

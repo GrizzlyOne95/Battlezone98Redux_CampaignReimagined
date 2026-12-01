@@ -53,6 +53,22 @@ game), identical offline and in co-op because the leader runs them:
   authored, previously unused `attackpatrol2`. Waves 1 and 2 keep `attackpatrol1`.
 - Lemnos gets an objective marker with the `misn0506` orders.
 
+## Dropship opening [CR addition, offline and co-op]
+
+The mission opens with two NSDF dropships, offline and in co-op, laid out as in `misn04cr.lua`: the first carries the
+undeployed Montana (`avrecy-1_recycler`) and armory (`avslf0_armory`) and drives each out to its authored spot; the
+second lands 2.5 s later with every human craft at the stock player spot (`player-1_hover`), one lane slot per human
+team. It uses the generic `Scripts/CRDropIn.lua` (see `MISN04_COOP.md` "Dropship opening" for the choreography and its
+numbers). In co-op the leader removes the offline `player-1_hover` before the ships are planned, so it
+never sits in the landing zone. The plan is numbers on the ordered presentation stream (`DropShip`/`DropCrew`/`DropGo`,
+listed statically in `CRDrop.ops` so a guest without the module still acknowledges them); every peer pins only its own
+craft and locks itself through the EXU control mask (owner `mission:misn05drop`). While the ships descend and their ramps
+open (about 19 s) the stock opening and the CCA AI wait: resources, the AIP strategy, the briefing (`misn0501.wav`),
+the volcano objective and the attack-wave timer then start unchanged after the release. A save/load mid-drop, host
+departure or a late-join warning ends the drop at once (ships removed, each carried craft set down, controls
+returned). Without `CRDropIn`, or without the Montana, armory or player spot, the mission logs `[misn05] stock opening: ...` and starts as
+stock. `Tools/MissionTests/Test-Misn05Presentation.lua` checks that the drop ops never stall a guest's stream.
+
 ## Focused checks
 
 ```sh
