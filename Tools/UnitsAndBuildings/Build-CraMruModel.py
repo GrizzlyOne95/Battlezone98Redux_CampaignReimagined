@@ -201,7 +201,9 @@ def repack(muv, mchart, cids, atlas=ATLAS_PX, pad_px=PAD_PX):
             if best is None:
                 return None
             (y, x), t, m = best
-            occ[y:y + m.shape[0], x:x + m.shape[1]] |= m
+            win = occ[y:y + m.shape[0], x:x + m.shape[1]]
+            assert win.shape == m.shape and not (win & m).any(), ("repack overlap", i, y, x)  # re-check rect_pos/FFT
+            win |= m
             frontier = max(frontier, y + m.shape[0])
             out[i] = t + np.array([x + r, y + r])
         res = np.zeros_like(muv)

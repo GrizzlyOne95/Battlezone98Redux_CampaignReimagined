@@ -1,6 +1,6 @@
 import * from "CR_BZBase.material"
 
-// cvmru hull atlas: AI-projected paint over island-edge relief (stock CRA look); the .mesh UVs are unchanged.
+// cvmru hull atlas: AI-projected paint over island-edge relief (stock CRA look), baked against the repacked .mesh UVs.
 material CR_cvmru : CR_BZBase
 {
 	set_texture_alias DiffuseMap cvmru_D.dds
