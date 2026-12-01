@@ -1,6 +1,6 @@
 {
   "totals": {
-    "slots": 307,
+    "slots": 316,
     "recoil_slots": 225,
     "flash_slots": 231,
     "casing_slots": 146
@@ -240,6 +240,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "4": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -279,6 +291,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "4": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -1354,6 +1378,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "4": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -2542,6 +2578,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "3": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -2581,6 +2629,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "3": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -2612,6 +2672,18 @@
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "3": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -2670,6 +2742,18 @@
           "casing_type": "none",
           "casing_status": "no brass by weapon design",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "3": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -4520,6 +4604,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "4": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"
@@ -4559,6 +4655,18 @@
           "casing_type": "small",
           "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
+        },
+        "4": {
+          "weapon": "gnavdrop",
+          "hardpoint": "GS1",
+          "recoil_node": "",
+          "recoil_distance": null,
+          "recoil_effective_kick": null,
+          "flash_offset": null,
+          "flash_status": "navigation beacon deployment",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "native firing producer pending"
         }
       },
       "category": "Authored closed gun rigs"

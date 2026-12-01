@@ -2,7 +2,7 @@
 
 Weapon-rig update, 2026-11-04. Generated from CR source, reviewed model policy and fitted flash data. See [the model-edit report](WEAPON_RIGS.md) for the requested 27-model pass and exported previews.
 
-**137 armed ODFs / 54 models / 307 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
+**137 armed ODFs / 54 models / 316 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
 
 Scope: CR vehicle/building definitions, including mission variants and utility carriers. People retain per-weapon effects; armories supply weapons. This source-only count excludes stock-only aliases from the earlier 139-definition/52-model audit.
 
@@ -99,8 +99,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avdemo` | 4: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent AGR11BDA is not a barrel node and has no geometry around the hardpoint |
 | `avfigh` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfigh` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `avfimp` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfimp` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfimp` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `avhraz` | 2: `grktbomb` | `ahr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avhraz` | 3: `grktbomb` | `ahr11bgb` | -0.01 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avhrmp` | 2: `grktbomb` | `ahr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
@@ -162,6 +164,7 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bvfigh` | 3: `gshadow` | `` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `bvfigha` | 1: `gminigun` | `animation:cr_fire_1` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvfigha` | 2: `gminigun` | `animation:cr_fire_2` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvfigha` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `bvhraz` | 1: `gtaggun` | `` | pending / omitted | none | native firing producer pending; visible tip is -2.03 m from the hardpoint (under -0.1 m) |
 | `bvhraz` | 2: `gsandbag` | `` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `bvhraz` | 3: `gcomet` | `bhr11bga` | 0.03 -0.01 1.32 | none | native firing producer pending |
@@ -226,13 +229,17 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `cvartla` | 1: `cvwo003` | `animation:cr_fire_1` | -0.01 0.01 0.09 | none | accepted-shot path; live validation pending |
 | `cvfigh` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfigh` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfigh` | 3: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `cvfigha` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfigha` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfigha` | 3: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `cvfighb` | 1: `gdummy` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
 | `cvfighb` | 2: `gdummy` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
+| `cvfighb` | 3: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `cvfighc` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighc` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighd` | 1: `gdummy` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
+| `cvfighd` | 3: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `cvfighe` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighe` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighf` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
@@ -333,8 +340,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `svfi12` | 3: `gsitecam` | `` | pending / omitted | none | native firing producer pending; camera device |
 | `svfigh` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svfigh` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfigh` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `svfigha` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svfigha` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfigha` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
 | `svfimp` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svfimp` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svhr13` | 2: `gsrkbomb` | `animation:cr_fire_1` | -0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
