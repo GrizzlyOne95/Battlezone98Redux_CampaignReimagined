@@ -5,7 +5,7 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "49023094f7eb17c0cd1c4a5b71094dd821be666b1ed74ba5a73d7c4583d45d5c",
+    "Assets/Models/cvtnk_cockpit.mesh": "77f43db3ba55eb2aa6dcfa082f09f1ca6f4bc69adcb45e6ea73e777a317b6ff0",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
     "Assets/Textures/crvctkp_d.dds": "16a2e434fc71e23432228667f089040402236275aa951feed7fe56eda94ae936",
     "Assets/Textures/crvctkp_e.dds": "6820cf4e220bbdfe6541a0c1c4c532f86eb2fc8bf78b6233ef213aaa877e3940",
@@ -154,8 +154,8 @@
     ],
     "gunOffset": [
       0.0,
-      -0.48,
-      4.3
+      -1.23,
+      3.1
     ],
     "apronSourceIndices": [
       731,
@@ -187,24 +187,24 @@
       "roof": 0.3
     },
     "nativeVdfSha256": "597213a0fea71e69175890d70b2f9ad76113ea009e29fb2c45458eb1aca00eb5",
-    "gunWeightSha256": "98bed8b46925a294afbab333f6116a64a1516b3adaf6db14f4f8246a8784d7bd"
+    "gunWeightSha256": "28e702834327fddd2242a89394f36f6e6755b7047f1d36e802a24b949fae63a2"
   },
   "glass": {
-    "openFraction": 0.4046190422280086,
+    "openFraction": 0.4048454658666365,
     "depth": [
-      0.3152368173648592,
-      1.6190800507040604
+      0.3151983899026911,
+      0.9226669325883615
     ],
     "bone": "CYE21BDA",
-    "vertices": 576,
-    "triangles": 1010
+    "vertices": 575,
+    "triangles": 1006
   },
   "triangles": {
     "cvtnk01": 105,
     "CRV/CVBomberCockpit": 100,
-    "CRV/cvtnkTankGuns": 589,
+    "CRV/cvtnkTankGuns": 78,
     "CRV/cvtnkTankHull": 10,
-    "CRV/cvtnkTankPanels": 1800
+    "CRV/cvtnkTankPanels": 1816
   },
   "atlasPolicy": "Generated per-unit panel atlas crvctkp; exterior atlas reused for hull and guns"
 }

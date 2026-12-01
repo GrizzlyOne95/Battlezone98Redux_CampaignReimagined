@@ -259,6 +259,12 @@ def draw(faction):
             rivet(c, 'scope', x, y, sx, sy, 5, p['metal'])
     if 'style' in p:
         instruments(c, faction)
+    else:
+        # Scout-art factions: plain seamed plate behind the aspect-fitted
+        # instrument paste, so the fit margins read as housing, not black.
+        for name in ('pod', 'switch', 'gauge'):
+            x, y, w, h = worn_base(c, name, p['plate'], grime=.2, scale=24)
+            seams(c, name, x, y, w, h, width=4)
     # Pod, switch unit and console faces keep the accepted scout-atlas
     # instrument art (pasted in images()); only their height stays flat here.
     # Service hatch: louvred grille and screws, no lamps.
@@ -283,7 +289,43 @@ SCOUT = {'nsdf': 'crvascp', 'bdog': 'crvbscp'}
 SCOUT_CROPS = {'pod': (.02 + .96 * .72, .02, .98, .34), 'gauge': (.02, .02, .98, .34), 'switch': (.02, .38, .48, .64)}
 
 
+# The scout art paints its round dial 1.46x taller than wide (centre and half
+# width in gauge-crop pixels). Pasted as-is it reads as a tall oval, so it is
+# squeezed back to a circle before the paste.
+SCOUT_DIAL = {'nsdf': (408, 167, 74, 1.46), 'bdog': (373, 172, 68, 1.48)}
+# Where a fitted crop sits inside its region: 0 left, .5 centred, 1 right. The
+# pod anchors right so the scope pit on its left lands on plain plate.
+SCOUT_ANCHOR = {'pod': 1., 'gauge': .5, 'switch': .5}
+
+
+def round_dial(crop, cx, cy, half, ratio):
+    """Squeeze the painted oval dial into a circle of radius `half`.
+
+    Only the vertical sampling changes: inside the circle it reads the oval at
+    `ratio`, and from the rim to 1.75 radii it eases back to identity (the
+    radial map stays monotonic), so the housing and its screws are untouched.
+    """
+    a = np.asarray(crop, float)
+    h, w = a.shape[:2]
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    dx, dy = x - cx, y - cy
+    r = np.sqrt(dx * dx + dy * dy) / half
+    r1 = 1.75
+    f = np.where(r <= 1, ratio * r, np.where(r < r1, ratio + (r - 1) * (r1 - ratio) / (r1 - 1), r))
+    scale = np.where(r > 1e-6, f / np.maximum(r, 1e-6), ratio)
+    sy = np.clip(cy + dy * scale, 0, h - 1)
+    y0 = np.floor(sy).astype(int); y1 = np.minimum(y0 + 1, h - 1); t = (sy - y0)[..., None]
+    xi = x.astype(int)
+    out = a[y0, xi] * (1 - t) + a[y1, xi] * t
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
 def paste_scout(faction, images_):
+    """Paste the accepted scout instrument art into the pod/switch/gauge charts.
+
+    Each crop keeps its true aspect (contain-fit, never stretched), so square
+    lamps stay square and the dial round; draw() fills the margins with plate.
+    """
     folder = Path(__file__).resolve().parents[2] / 'Assets/Textures'
     for channel, im in zip(('d', 'e', 'N'), images_):
         src = Image.open(folder / (SCOUT[faction] + '_' + channel + '.dds')).convert('RGB')
@@ -292,7 +334,13 @@ def paste_scout(faction, images_):
             a, b, c, d = REGIONS[name]
             box = (round(a * SIZE), round(b * SIZE), round(c * SIZE), round(d * SIZE))
             crop = src.crop((round(u0 * sw), round(v0 * sh), round(u1 * sw), round(v1 * sh)))
-            im.paste(crop.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+            if name == 'gauge':
+                crop = round_dial(crop, *SCOUT_DIAL[faction])
+            bw, bh = box[2] - box[0], box[3] - box[1]
+            k = min(bw / crop.size[0], bh / crop.size[1])
+            fw, fh = round(crop.size[0] * k), round(crop.size[1] * k)
+            ox = box[0] + round((bw - fw) * SCOUT_ANCHOR[name]); oy = box[1] + (bh - fh) // 2
+            im.paste(crop.resize((fw, fh), Image.LANCZOS), (ox, oy))
 
 
 def images(faction):

@@ -115,6 +115,13 @@ for faction,cfg in cp.CONFIG.items():
     gunhits=0;lo,hi=ranges[gunsub.material_name]
     for pitch in np.arange(-31,32,1):
         dist,hit=cast(np.arange(-45,46,1),pitch);gunhits+=int(((hit>=lo)&(hit<hi)&np.isfinite(dist)).sum())
-    if faction=='cra':check(150<=gunhits<=800,'CRA barrel clearly visible through the window without filling it')
+    if faction=='cra':
+        check(100<=gunhits<=800,'CRA barrel clearly visible through the window without filling it')
+        # The barrel is cut from the turret: its open butt must stay hidden
+        # behind the console, so the cannon never floats in the view.
+        gp=cp.shared.values(gunsub.vertex_data,cp.shared.om.VES.POSITION);butt=gp[((gp-origin)@R)[:,2]<((gp-origin)@R)[:,2].min()+.02]
+        occ=np.concatenate([tri[:lo],tri[hi:]]);d=butt-origin;L=np.linalg.norm(d,axis=1)
+        dist=cg.cast(origin,d/L[:,None],occ[:,0],occ[:,1],occ[:,2],front_only=False)[0]
+        check((dist<L-.01).all(),'CRA barrel butt hidden from the pilot eye')
     report[faction]=dict(opaqueTriangles=len(tri),gunScreenSamples=gunhits,hullScreenSamples=hullhits,hullSideSamples=hull_sides,materials=len(mesh.submesh_list))
 print('TANK_COCKPITS_PASS',checks,json.dumps(report))

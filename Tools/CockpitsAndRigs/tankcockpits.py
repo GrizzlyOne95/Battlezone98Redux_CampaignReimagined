@@ -14,7 +14,7 @@ CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',kit=dict(material='CRV/cvtnkTankPanels',atlas='crvctkp'),stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39)}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',kit=dict(material='CRV/cvtnkTankPanels',atlas='crvctkp'),stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-1.23,3.10))}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -148,8 +148,11 @@ def geometry(source,skelpath,faction,game,root):
         # recessed scope per pod replaces the old uniform lamp grid.
         delta=np.array([0.,0.,0.]) if faction=='nsdf' else np.array([0.,-.633138,-.112862])
         for sign in (-1,1):
-            q=np.array([(sign*.12,.959,1.893),(sign*.172,1.030,2.014),(sign*.478,1.030,2.014),(sign*.478,.959,1.893)])+delta-origin
-            x0,y0,x1,y1=cfg['charts']['pod'];panel(q,'pod',(x1,y0,x0,y1) if sign>0 else None,depth=.009,hole=(.10,.08,.40,.92))
+            # Started at a low corner so the 2:1 pod art runs along the long
+            # edge (rows flipped to stay upright). The quad itself mirrors, so
+            # one rect gives mirrored pods.
+            q=np.array([(sign*.478,.959,1.893),(sign*.12,.959,1.893),(sign*.172,1.030,2.014),(sign*.478,1.030,2.014)])+delta-origin
+            x0,y0,x1,y1=cfg['charts']['pod'];panel(q,'pod',(x0,y1,x1,y0),depth=.009,hole=(.10,.08,.40,.92))
         # Central tactile switch unit follows the stepped stock bridge.
         panel([(-.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515),(-.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515)],'switch')
         replaced=sorted(GRIZZLY_WALLS+sum(GRIZZLY_SILLS,[]));keep=np.ones(len(tri),bool);keep[replaced]=False
@@ -210,13 +213,19 @@ def geometry(source,skelpath,faction,game,root):
     weight=np.zeros(len(p))
     for a in body.bone_assignments():
         if cfg.get('gunSource',{}).get(a.bone_index,a.bone_index) in cfg['gun']:weight[a.vertex_index]+=a.weight
-    gun=(weight[tri]>.99).all(1);gunpart,gunix,used=source_part(body,gun);gunweights=[];remap={int(old):i for i,old in enumerate(used)}
+    gun=(weight[tri]>.99).all(1)
+    # CRA keeps only the barrel: the breech/mount ahead of it would hang in
+    # mid-air once moved forward (it joins a turret that is not in view).
+    barrel=gun&(p[tri][:,:,2].min(1)>=cfg['barrelFrom']) if 'barrelFrom' in cfg else gun
+    gunpart,gunix,used=source_part(body,barrel);gunweights=[];remap={int(old):i for i,old in enumerate(used)}
     for a in body.bone_assignments():
         if a.vertex_index in remap:gunweights.append((remap[a.vertex_index],cfg.get('gunSource',{}).get(a.bone_index,a.bone_index),a.weight))
-    # The stock CRA first-person barrel sits behind CYE11POV. Bring that same
-    # complete part forward as one rigid piece: just its distal underside peeks
-    # below the roof, without touching the aiming corridor or replacing the rig.
-    gunoffset=np.array([0.,-.48,4.30]) if faction=='cra' else np.zeros(3)
+    # The stock CRA first-person barrel sits behind CYE11POV. Bring the barrel
+    # forward and down as one rigid piece so it runs out between the console
+    # pods. The offset was swept offline so the console hides the cut butt
+    # from the eye (Test-TankCockpits checks it); a housing this close to the
+    # eye would fill the view.
+    gunoffset=np.array(cfg.get('gunOffset',(0.,0.,0.)))
     gunpart[:,:3]+=(R@gunoffset).astype('<f4')
     parts['CRV/'+cfg['base']+'TankGuns']=(gunpart,gunix)
     # Original-painted front glacis, not the whole exterior. Keep triangle

@@ -5,11 +5,11 @@
     "skeletonSha256": "00ea42ea2f580a3c982180c93204866d1ccf443f1eba6a62754f70c6069d3acd"
   },
   "outputs": {
-    "Assets/Models/avtank_cockpit.mesh": "a37683a3b74bd8078c22630482f530e902c56d15e6a9414271d5ead91baf99fd",
+    "Assets/Models/avtank_cockpit.mesh": "1d032726ea52fbb07b7bc2eeafa217152080b9f07c423672b92a2bf2a411e536",
     "Assets/Models/avtank_cockpit.skeleton": "00ea42ea2f580a3c982180c93204866d1ccf443f1eba6a62754f70c6069d3acd",
-    "Assets/Textures/crvatkp_d.dds": "f63e1616846819f238f86841ddceae8dfd0822f40c855f4cb7201d838f4b2535",
-    "Assets/Textures/crvatkp_e.dds": "3642fb23810cfd8cd9ce7f4f8cecc1e0e6c6288ddb45cbdb5cf0c6e12d974b1e",
-    "Assets/Textures/crvatkp_N.dds": "1206960f6147458498af6e50f81b4593805129257d0268f42be1a2ddf1b2370e",
+    "Assets/Textures/crvatkp_d.dds": "7e33111892ceb3d57fb7c79d54428511f351276b3e8f78b72c7d4346baa2a157",
+    "Assets/Textures/crvatkp_e.dds": "2b1ba1a8ee7dc5cba4a3ef0801798b58001ae8b7cb390cb73d72500d81a2e3de",
+    "Assets/Textures/crvatkp_N.dds": "bac5571e262285cd87b94944af6bbc9a1cfb936db15121d1a9f5f2b29df16fd6",
     "Materials/CR_avtank_cockpit.material": "2d4d87977196ea3d1e91d4ae52605aa0af5c3a9436e9f6cda9fe5a6df032b96f"
   },
   "alignment": {
@@ -148,6 +148,11 @@
       {
         "points": [
           [
+            -0.478,
+            -0.46641599273681644,
+            0.6637450389862061
+          ],
+          [
             -0.12,
             -0.46641599273681644,
             0.6637450389862061
@@ -161,11 +166,6 @@
             -0.478,
             -0.3954159927368164,
             0.7847450389862058
-          ],
-          [
-            -0.478,
-            -0.46641599273681644,
-            0.6637450389862061
           ]
         ],
         "chart": "pod",
@@ -173,6 +173,11 @@
       },
       {
         "points": [
+          [
+            0.478,
+            -0.46641599273681644,
+            0.6637450389862061
+          ],
           [
             0.12,
             -0.46641599273681644,
@@ -187,11 +192,6 @@
             0.478,
             -0.3954159927368164,
             0.7847450389862058
-          ],
-          [
-            0.478,
-            -0.46641599273681644,
-            0.6637450389862061
           ]
         ],
         "chart": "pod",
@@ -754,8 +754,8 @@
   "glass": {
     "openFraction": 0.26163251443450697,
     "depth": [
-      0.6980346842664651,
-      2.0917014645280814
+      0.6980346843038142,
+      2.0917014647826715
     ],
     "bone": "agr21bda",
     "vertices": 401,
@@ -763,7 +763,7 @@
   },
   "triangles": {
     "avtank01": 56,
-    "CRV/avtankTankPanels": 3558,
+    "CRV/avtankTankPanels": 3578,
     "CRV/avtankTankGuns": 150,
     "CRV/avtankTankHull": 448
   },
