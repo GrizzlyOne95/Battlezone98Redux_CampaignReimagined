@@ -4,6 +4,21 @@
 -- Tools/MissionTests/Test-Misn14.lua; the host/guest presentation parity is Tools/MissionTests/Test-Misn14Presentation.lua.
 assert(_VERSION == "Lua 5.1", "run with Lua 5.1")
 local F = dofile("Tools/MissionTests/Misn14Fixture.lua")
+
+-- Guests fly local copies of the moving dropship stages (CRDropIn guestShips); building, moving and removing those
+-- copies is presentation, not gameplay, so the gameplay counts below leave them out.
+local function guestCopies(peer)
+    local own = {}
+    for _, c in ipairs(peer.calls) do
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+    end
+    return own
+end
+local function gameplayCount(peer, name)
+    local own, n = guestCopies(peer), 0
+    for _, c in ipairs(peer.calls) do if c[1] == name and not own[c[2]] then n = n + 1 end end
+    return n
+end
 local checks = 0
 local function check(value, message)
     assert(value, message)
@@ -251,10 +266,10 @@ for _, g in ipairs(guests) do
     local d = g.env.Save().dropin
     check(d and d.go and d.n == 1 and d.crew[g.team] and d.crew[g.team].ship == 1, "guest " .. g.id .. " has the drop plan")
     lats[#lats + 1] = tostring(d.crew[g.team].along) .. "/" .. tostring(d.crew[g.team].lat)
-    check(#F.builds(g, 0) == 0 and pins(g, g.player) > 0 and g.mask == "mission:misn14drop",
+    check(gameplayCount(g, "BuildObject") == 0 and pins(g, g.player) > 0 and g.mask == "mission:misn14drop",
         "guest " .. g.id .. " holds only its own craft, locked")
     check(F.count(g, "CameraObject") > 0 and g.camera == 1, "guest " .. g.id .. " films the shared drop camera")
-    for _, c in ipairs(F.callsOf(g, "SetTransform")) do check(c[2] == g.player, "a guest pinned a craft it does not own") end
+    for _, c in ipairs(F.callsOf(g, "SetTransform")) do check(c[2] == g.player or guestCopies(g)[c[2]], "a guest pinned a craft it does not own") end
     check(F.count(g, "CameraPath") == 0 and not F.heard(g, "misn1401.wav"), "guest waits for the stock opening")
 end
 lats[#lats + 1] = tostring(M().dropin.crew[1].along) .. "/" .. tostring(M().dropin.crew[1].lat)

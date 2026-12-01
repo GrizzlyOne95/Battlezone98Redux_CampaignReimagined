@@ -579,7 +579,9 @@ for _,n in ipairs({1,4}) do
     -- each peer pins only what it owns; the leader drives the ships and the base cargo
     for i=1,n do
         local own={[p2[i].player]=true}
-        if i==1 then own[RECYCLER]=true;own["avmuf2_factory"]=true;for _,c in ipairs(p2[1].calls) do if c[1]=="BuildObject" then own[c[2]]=true end end end
+        if i==1 then own[RECYCLER]=true;own["avmuf2_factory"]=true end
+        -- every peer moves what it built: the leader its ships, a guest its local copies of the moving stages
+        for _,c in ipairs(p2[i].calls) do if c[1]=="BuildObject" then own[c[2]]=true end end
         for _,c in ipairs(F.callsOf(p2[i],"SetTransform")) do check(own[c[2]],"peer "..i.." only moves what it owns: "..tostring(c[2])) end
         check(#F.callsOf(p2[i],"SetTransform")>0,"peer "..i.." pins its ship")
     end

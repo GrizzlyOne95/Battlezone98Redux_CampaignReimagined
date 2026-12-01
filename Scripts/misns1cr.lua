@@ -449,6 +449,7 @@ local function DropStandby(R)
     if not coop.IsAuthority() then DropIn.Update(M.dropin) end
 end
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
+    cameraTarget = function(h) return DropIn and DropIn.StandIn and DropIn.StandIn(h) or h end, -- a guest's own copy of a flying dropship
     id = "misns1", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, blackDogUnits = true,
     rallyPoints = { [0] = "svrecy2_recycler" },
     -- Factory reinforcements and the cavalry wave are the scaled spawns; scavengers and turrets are not.

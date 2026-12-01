@@ -5,6 +5,21 @@
 --   lua5.1 Tools/MissionTests/Test-Misns1DropIn.lua
 assert(_VERSION == "Lua 5.1")
 local F = dofile("Tools/MissionTests/Misns1Fixture.lua")
+
+-- Guests fly local copies of the moving dropship stages (CRDropIn guestShips); building, moving and removing those
+-- copies is presentation, not gameplay, so the gameplay counts below leave them out.
+local function guestCopies(peer)
+    local own = {}
+    for _, c in ipairs(peer.calls) do
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+    end
+    return own
+end
+local function gameplayCount(peer, name)
+    local own, n = guestCopies(peer), 0
+    for _, c in ipairs(peer.calls) do if c[1] == name and not own[c[2]] then n = n + 1 end end
+    return n
+end
 local checks = 0
 local function check(ok, why) assert(ok, why); checks = checks + 1 end
 local function near(a, b, eps) return math.abs(a - b) <= (eps or 1e-6) end
@@ -126,7 +141,7 @@ do
     check(not m.missionstart and m.dropHold == true and #ships(host, "svdropc") == 1, "the leader started the drop and holds the opening")
     for i = 2, 3 do
         local g = peers[i]
-        check(#ships(g, "svdropc") == 0 and F.count(g, "BuildObject") == 0, "guest " .. i .. " builds nothing")
+        check(gameplayCount(g, "BuildObject") == 0, "guest " .. i .. " builds nothing but its local ship copies")
         local s = F.state(g).dropin
         check(s and s.go and s.n == 1 and s.ships[1].prof == "svdrop", "guest " .. i .. " has the svdrop plan")
         check(s.crew[1] and s.crew[2] and s.crew[3], "guest " .. i .. " knows every human's slot")
@@ -145,13 +160,13 @@ do
     -- ownership: a guest moves only its own craft
     for i = 2, 3 do
         for _, c in ipairs(F.callsOf(peers[i], "SetTransform")) do
-            check(c[2] == peers[i].player, "guest " .. i .. " moves only its own craft")
+            check(c[2] == peers[i].player or guestCopies(peers[i])[c[2]], "guest " .. i .. " moves only its own craft")
         end
         for _, c in ipairs(F.callsOf(peers[i], "SetVelocity")) do
             check(c[2] == peers[i].player, "guest " .. i .. " zeroes only its own craft's velocity")
         end
         for _, name in ipairs({ "BuildObject", "SetScrap", "SetAIP", "RemoveObject", "Goto", "Stop" }) do
-            check(F.count(peers[i], name) == 0, "guest " .. i .. " never mutates gameplay: " .. name)
+            check(gameplayCount(peers[i], name) == 0, "guest " .. i .. " never mutates gameplay: " .. name)
         end
     end
     F.runUntil(function() return m.missionstart end, 60)
@@ -175,7 +190,8 @@ do
     driveOff(w, peers)
     F.place("svtank0_wingman", 2500, 99200)
     F.runUntil(function() return F.state(host).dropin.phase == "done" end, 120)
-    check(aliveOdf(w, "^svdrop") == 0 and #ships(host, "svdropx") == 1, "the ship folds its ramps and leaves in co-op")
+    -- network game: the closing ship is rebuilt out of sight at lift-off (guests lift their own copy)
+    check(aliveOdf(w, "^svdrop") == 0 and #ships(host, "svdropx") == 2, "the ship folds its ramps and leaves in co-op")
     for i = 2, 3 do check(F.state(peers[i]).dropin.phase == "done", "guest " .. i .. " is not left in the drop") end
     F.LABELS["svtank0_wingman"] = nil
 end

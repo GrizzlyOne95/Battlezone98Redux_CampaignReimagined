@@ -5,6 +5,21 @@
 --   lua5.1 Tools/CoopCampaignTests/Test-Chmisn01DropIn.lua
 assert(_VERSION == "Lua 5.1")
 local F = dofile("Tools/CoopCampaignTests/Chmisn01Fixture.lua")
+
+-- Guests fly local copies of the moving dropship stages (CRDropIn guestShips); building, moving and removing those
+-- copies is presentation, not gameplay, so the gameplay counts below leave them out.
+local function guestCopies(peer)
+    local own = {}
+    for _, c in ipairs(peer.calls) do
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+    end
+    return own
+end
+local function gameplayCount(peer, name)
+    local own, n = guestCopies(peer), 0
+    for _, c in ipairs(peer.calls) do if c[1] == name and not own[c[2]] then n = n + 1 end end
+    return n
+end
 local checks = 0
 local function check(ok, why) assert(ok, why); checks = checks + 1 end
 local function near(a, b, eps) return math.abs(a - b) <= (eps or 1e-6) end
@@ -91,15 +106,15 @@ do
     local w, p, m = setup(2, { dropIn = true })
     local host, guest = p[1], p[2]
     fall(p)
-    check(#builds(host, "cvdropc") == 1 and F.count(guest, "BuildObject") == 0, "only the host builds the ship")
+    check(#builds(host, "cvdropc") == 1 and gameplayCount(guest, "BuildObject") == 0, "only the host builds the ship (the guest flies a local copy)")
     local s = F.state(guest).dropin
     check(s and s.go and s.n == 1 and s.ships[1].prof == "cvdrop" and next(s.crew or {}) == nil, "the guest has the plan: one cvdrop, no crew")
     check(F.count(host, "CameraReady") == 0 and F.count(guest, "CameraReady") == 0, "no peer takes a camera")
-    check(F.count(guest, "SetTransform") == 0, "the guest moves nothing (it carries no craft)")
+    check(gameplayCount(guest, "SetTransform") == 0, "the guest moves nothing but its local copy (it carries no craft)")
     run(25)
     check(F.state(guest).dropin.released and F.state(host).dropin.released, "both peers released")
     for _, name in ipairs({ "BuildObject", "SetScrap", "RemoveObject", "Goto", "Stop" }) do
-        check(F.count(guest, name) == 0, "guest never mutates gameplay: " .. name)
+        check(gameplayCount(guest, name) == 0, "guest never mutates gameplay: " .. name)
     end
     F.place(m.recycler, PATH[1] + 300, PATH[3] + 300)
     F.runUntil(function() return F.state(host).dropin.phase == "done" end, 120)

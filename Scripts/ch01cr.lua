@@ -76,6 +76,7 @@ local function DropStart(R)
             if not line:find("control lock unavailable", 1, true) then print(line) end -- no EXU mask is passed on purpose
         end,
         owner = "mission:ch01-dropship",
+        setEntityVisible = R.Exu and R.Exu.SetEntityVisible, -- hides the leader's parked ships on a guest; no lock
         isNetwork = R.Coop.IsNetworkGame, isLeader = R.Coop.IsAuthority,
         myTeam = R.Coop.GetLocalTeam, player = R.Native.GetPlayerHandle,
         forEachHuman = function(fn) R.Coop.ForEachPlayerHandle(function(h) fn(h) end) end,
@@ -104,6 +105,7 @@ local function DropStandby(R)
     end
 end
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
+    cameraTarget = function(h) return DropIn and DropIn.StandIn and DropIn.StandIn(h) or h end, -- a guest's own copy of a flying dropship
     id = "ch01cr", leaderTeam = 1, enemyTeam = ENEMY_TEAM, mapEnemyTeam = 2, combatAI = true,
     rallyPoints = { [0] = "recycler" }, -- respawn at the Chinese beachhead where the Recycler is delivered
     scaledOdfs = SCALED_ODFS,

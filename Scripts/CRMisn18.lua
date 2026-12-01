@@ -96,6 +96,7 @@ local cameraFrame, cameraGeneration, cameraSerial = nil, 0, 0
 local remoteCameraSerial, localCameraGeneration = 0, 0
 local cameraSkipped, localCameraActive = false, false
 local remoteCamera
+local DropStandIn -- the extraction ending's guest stand-in for a dropship (set below)
 
 local function ResetPresentation()
     events, acknowledgements, receivedEvent = {}, {}, 0
@@ -441,6 +442,7 @@ local function UpdateRemoteCamera()
     end
     local ready, subject, target = ResolveCameraHandles(cam.kind == "O" and cam.subject or nil, cam.target)
     if not ready then return end
+    if DropStandIn then subject, target = DropStandIn(subject), DropStandIn(target) end -- this guest's own copy
     -- Use the resolved objects only: a nil target must never fall back to the wire text.
     if cam.kind == "O" then
         if not localCameraActive then
@@ -950,8 +952,10 @@ function ExtractGoEvent()
     end
 end
 
+local RemoveGuestHulls -- (below)
 function ExtractStop()
     LockInput(false, true)
+    if RemoveGuestHulls then RemoveGuestHulls() end
     X.go = false
     X.cargo = {}
     if DropFX then DropFX.Reset() end
@@ -982,10 +986,127 @@ local function DriveHulls(t)
         local matrix = BuildDirectionalMatrix(SetVector(px, py, pz), Facing(ship))
         if not hull or hull.odf ~= odf or not Valid(hull.h) then
             if hull and Valid(hull.h) then native.RemoveObject(hull.h) end
-            local h = BuildObject(odf, 1, matrix)
+            local h
+            if CRCoop.IsNetworkGame() and (odf == Drop.FLYING or odf == Drop.CLOSING) then
+                -- a moving stage: built out of sight, so guests (who fly their own copy) never see it frozen
+                h = BuildObject(odf, 1, BuildDirectionalMatrix(SetVector(px, ship.y + Drop.HIDE_UP, pz), Facing(ship)))
+                if Valid(h) then pcall(SetTransform, h, matrix) end
+            else
+                h = BuildObject(odf, 1, matrix)
+            end
             X.hulls[i] = { odf = odf, h = h }
         else
             pcall(SetTransform, hull.h, matrix)
+        end
+    end
+end
+
+-- Co-op (measured live, see CRDropIn): the leader's SetTransform never reaches guests and a guest cannot move a
+-- replica; a build replicates at its build pose, its height capped about 490 m over the ground. So in a network
+-- game the leader builds the moving stages (flying, closing) HIDE_UP over the site and moves only its own copy
+-- (DriveHulls); every guest flies local copies from the same clock and hides the leader's parked copies. The
+-- landed ship is a fresh build at its pose, so it replicates in place.
+if Drop then Drop.HIDE_UP = Drop.HIDE_UP or 2000.0 end -- (no choreography module: no ending to stage)
+local HIDE_MIN = 100.0   -- metres over the ground: a flying or closing ship this high that is not this guest's is parked
+local HIDE_SCAN_T = 0.25
+
+local function MineGuest(h)
+    for _, g in pairs(X.guest or {}) do if g.h == h then return true end end
+    return false
+end
+
+local function Hide(h)
+    if Valid(h) and exu and exu.SetEntityVisible then return (pcall(exu.SetEntityVisible, h, false)) end
+    return true
+end
+
+local function HideParked()
+    if type(AllObjects) ~= "function" or type(IsOdf) ~= "function" then return end
+    X.hidden = X.hidden or {}
+    for h in AllObjects() do
+        if not X.hidden[h] and not MineGuest(h) and (IsOdf(h, Drop.FLYING) or IsOdf(h, Drop.CLOSING)) then
+            local p = GetPosition(h)
+            if p and p.y > Ground(p.x, p.z) + HIDE_MIN then
+                if Hide(h) then -- a failed hide (EXU not ready) retries on the next scan
+                    X.hidden[h] = true
+                    if DropFX and DropFX.Ignore then pcall(DropFX.Ignore, h) end
+                end
+            end
+        end
+    end
+end
+
+-- Guest: a local copy of each ship's moving stage on the plan's pose; none while landed (the leader's replicates).
+local function GuestHulls(t)
+    X.guest = X.guest or {}
+    local now = GetTime()
+    if now >= (X.nextHide or 0) then X.nextHide = now + HIDE_SCAN_T; HideParked() end
+    for i = 1, X.n or 0 do
+        local ship = X.ships[i]
+        local odf = Drop.Odf(Drop.Stage(i, t))
+        local want = (odf == Drop.FLYING or odf == Drop.CLOSING) and odf or nil
+        local g = X.guest[i] or {}
+        X.guest[i] = g
+        local px, py, pz = Drop.HullPos(ship, i, t)
+        local matrix = BuildDirectionalMatrix(SetVector(px, py, pz), Facing(ship))
+        if g.odf ~= want then
+            if Valid(g.h) then native.RemoveObject(g.h) end
+            g.h, g.odf = nil, want
+            if want then
+                g.h = BuildObject(want, 1, matrix)
+                if not Valid(g.h) then g.h = nil; print("misn18: guest could not build " .. want) end
+            end
+        elseif Valid(g.h) then
+            pcall(SetTransform, g.h, matrix)
+        end
+    end
+end
+
+RemoveGuestHulls = function()
+    for _, g in pairs(X.guest or {}) do
+        if Valid(g.h) then native.RemoveObject(g.h) end
+        g.h = nil
+    end
+    X.guest, X.hidden, X.stowed = nil, nil, nil
+end
+
+-- A guest's camera looks at its own copy of a ship (nearest landing spot), never the leader's parked one.
+DropStandIn = function(h)
+    if not (X.guest and Valid(h)) or type(IsOdf) ~= "function" or MineGuest(h) then return h end
+    if not (IsOdf(h, Drop.FLYING) or IsOdf(h, Drop.CLOSING)) then return h end
+    local p = GetPosition(h)
+    local best, bd = nil, nil
+    for i = 1, X.n or 0 do
+        local ship, g = X.ships[i], X.guest[i]
+        if ship and g and Valid(g.h) then
+            local d = (p.x - ship.x) ^ 2 + (p.z - ship.z) ^ 2
+            if not bd or d < bd then best, bd = g.h, d end
+        end
+    end
+    return best or h
+end
+
+-- A carried craft moves only on the peer that pins it, so once a ship's ramps shut every peer hides the cargo it
+-- does not pin itself (it is in the hold): a guest the Recycler and Factory, everyone the other humans' ships.
+local function HideStowed(t)
+    X.stowed = X.stowed or {}
+    local team, authority = MyTeam(), CRCoop.IsAuthority()
+    for i = 1, X.n or 0 do
+        local stage = Drop.Stage(i, t)
+        if not X.stowed[i] and (stage == "close" or stage == "lift") then
+            X.stowed[i] = true
+            local ship = X.ships[i]
+            if ship.kind == 0 then
+                if not authority then
+                    Hide(Valid(M.avrec) and M.avrec or GetHandle("avrecy2_recycler"))
+                    Hide(GetHandle("avmuf2_factory"))
+                end
+            elseif ship.team ~= team then
+                CRCoop.ForEachPlayerHandle(function(h, id)
+                    local player = CRCoop.GetPlayers()[id]
+                    if player and player.team == ship.team then Hide(h) end
+                end)
+            end
         end
     end
 end
@@ -1193,6 +1314,7 @@ function R.Update(dt)
         if CRCoop.HasLeaderDeparted() then
             if not M.coopResult then
                 M.coopResult=true
+                if RemoveGuestHulls then RemoveGuestHulls() end -- the ending stops here: no local ship left in the sky
                 LockInput(false)
                 if localCameraActive then native.CameraFinish();localCameraActive=false end
                 native.FailMission(GetTime()+1)
@@ -1212,6 +1334,11 @@ function R.Update(dt)
         M.cr18Storm=StormCall("Describe")
     end
     if X.go and Drop and not M.coopResult then PinCargo(GetTime()-X.t0) end
+    if X.go and Drop and not M.coopResult and CRCoop.IsNetworkGame() then
+        local t=GetTime()-X.t0
+        HideStowed(t)
+        if not CRCoop.IsAuthority() then GuestHulls(t) end
+    end
     if not CRCoop.IsAuthority() or M.coopResult then CueExtraction(); return false end
     if not s.phase then Phases() end -- "opening" before the body's first frame
     Shot()

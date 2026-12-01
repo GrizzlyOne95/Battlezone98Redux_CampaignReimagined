@@ -254,6 +254,7 @@ local function reset(opts)
         if opts.noShips and odf:find("^avdrop") then return nil end
         local id = add(odf, where.pos or where)
         objects[id].dir = where.dir
+        owned[id] = true   -- a peer owns (and may move) what it builds itself
         return id
     end
     _G.RemoveObject = function(h) calls[#calls + 1] = { "RemoveObject", objects[h].odf }; objects[h] = nil end
@@ -288,7 +289,9 @@ local function reset(opts)
         end,
         GetPlayerControlState = function() return { reason = "multiplayer-unsupported" } end,
         ClearPlayerControlMask = function(owner) masks[owner] = nil end,
+        SetEntityVisible = function(h, v) entityVisible[h] = v; return true end,
     } or nil
+    entityVisible = {}
     overlay = {}
     if exu then
         for _, f in ipairs({ "CreateOverlayElement", "AddOverlay2D", "SetOverlayZOrder", "SetOverlayMetricsMode",
@@ -515,13 +518,24 @@ do
         step(D, s, 1 / 30)
         pins = count("SetTransform")
     end
-    check(pins > 0 and count("BuildObject") == 0 and count("present") == 0, "guest pins its craft, builds and sends nothing")
+    check(pins > 0 and count("present") == 0, "guest pins its craft and sends nothing")
+    local flying = 0
+    for _, c in ipairs(calls) do
+        if c[1] == "BuildObject" then
+            check(c[2] == "avdropc" and c[3] == 1, "a guest builds only local flying ships, got " .. tostring(c[2]))
+            flying = flying + 1
+        end
+    end
+    check(flying == 2, "a guest builds one local flying copy per ship, got " .. flying)
     check(s.t0 == 0 and not s.released, "a guest cannot move the shared timeline")
     local x, y, z = Drop.HoldPos(s.ships[2], 6, 7, now)
     check(near(objects[5].pos.x, x) and near(objects[5].pos.y, y) and near(objects[5].pos.z, z),
         "the guest rides its own slot at the plan's pose")
-    for _ = 1, 30 * 12 do step(D, s, 1 / 30) end
-    check(s.released and s.phase == "done", "the guest releases at the plan's time")
+    local held = true
+    for _ = 1, 30 * 12 do held = step(D, s, 1 / 30) end
+    check(s.released and held == false, "the guest releases at the plan's time")
+    for _ = 1, 30 * 100 do step(D, s, 1 / 30); if s.phase == "done" then break end end
+    check(s.phase == "done", "a guest that never sees the closing ships stops waiting")
     local after = count("SetTransform")
     step(D, s, 1)
     check(count("SetTransform") == after, "a released guest no longer pins")
@@ -853,13 +867,140 @@ do
         "guest without hulls: descend x2 and open door x2 at the plan's pose, got " .. #c2)
     for _, c in ipairs(c2) do check(c.plain, "guest without hulls: still an unattached 2D one-shot") end
     check(s2.phase == "done", "the guest does not wait forever for a take-off it cannot see")
-    -- no StartSound: the guest is done at release as before
+    -- no StartSound: the guest releases on time, then waits (capped) for a lift-off it cannot see
     local D3, s3 = reset({ network = true, leader = false, team = 2, player = 5 })
     owned[5] = true
     for _, e in ipairs({ { "DropShip", 1, 1, 1900, 100600, 20, 0, -1, 1, 0, 0 }, { "DropCrew", 2, 1, 6, 7 }, { "DropGo" } }) do D3.Apply(s3, unpack(e)) end
     for _ = 1, 30 * 30 do step(D3, s3, 1 / 30) end
-    check(s3.phase == "done" and s3.released, "no StartSound: the guest finishes at release")
+    check(s3.released, "no StartSound: the guest releases at the plan's time")
+    for _ = 1, 30 * 100 do step(D3, s3, 1 / 30); if s3.phase == "done" then break end end
+    check(s3.phase == "done", "no StartSound: the guest's wait for the lift-off is capped")
     check(not _G.StartSound, "the test restored StartSound")
+end
+
+-- 4q. Network leader: a ship it will move is built HIDE_UP over its spot (the guests' frozen copy waits out of
+--     sight), then set to its real pose; at lift-off the closing ship is rebuilt out of sight before it climbs.
+do
+    local D, s = reset({ network = true, leaderSim = true })
+    local base, builds = _G.BuildObject, {}
+    _G.BuildObject = function(odf, team, where)
+        builds[#builds + 1] = { odf = odf, y = (where.pos or where).y }
+        return base(odf, team, where)
+    end
+    D.Begin(s, spec({ 1, 2 }))
+    local hidden = 0
+    for _, b in ipairs(builds) do
+        if b.odf == "avdropc" then check(b.y > 20 + Drop.HIDE_UP - 1, "a flying ship is built out of sight"); hidden = hidden + 1 end
+    end
+    check(hidden == 2, "two flying ships built out of sight, got " .. hidden)
+    for _, o in pairs(objects) do
+        if o.odf == "avdropc" then check(o.pos.y < 20 + Drop.HIDE_UP / 2, "the leader's flying ship is set to its real pose") end
+    end
+    for _ = 1, 30 * 120 do
+        step(D, s, 1 / 30, function() objects[3].pos = V(objects[3].pos.x, 20, objects[3].pos.z + 0.5) end)
+        if s.phase == "done" then break end
+    end
+    local low, high = 0, 0
+    for _, b in ipairs(builds) do
+        if b.odf == "avdropx" then if b.y > 20 + Drop.HIDE_UP - 1 then high = high + 1 else low = low + 1 end end
+    end
+    check(low == 2 and high == 2, "each closing ship lands in sight and lifts from an out-of-sight rebuild, got "
+        .. low .. "/" .. high)
+    check(s.phase == "done", "the network leader finishes the drop")
+    for _, o in pairs(objects) do check(not o.odf:find("^avdrop"), "network leader: no ship left behind") end
+    _G.BuildObject = base
+end
+
+-- 4r. A guest flies its own copy of each ship (the leader's waits out of sight), drops it at touchdown, and lifts
+--     its own closing copy once the leader's closing ship goes. The drop camera looks at the guest's copy.
+do
+    local D, s = reset({ network = true, leader = false, team = 2, player = 5 })
+    owned[5] = true
+    for _, e in ipairs({
+        { "DropShip", 1, 2, 1900, 100600, 20, 0, -1, 1, 0, 0 }, { "DropShip", 2, 2, 1910, 100700, 20, 0, -1, 1, 0, 2.5 },
+        { "DropCrew", 2, 2, 6, 7 }, { "DropGo" } }) do D.Apply(s, unpack(e)) end
+    local closeAt, reps = 30, {}
+    local PARK = 490   -- the engine caps a new object's replicated height: a HIDE_UP build shows about 490 m up
+    local function replica(i, odf, x, y, z)
+        local r = reps[i]
+        if r and r.odf == odf and objects[r.h] then objects[r.h].pos = V(x, y, z); return end
+        if r and objects[r.h] then objects[r.h] = nil end
+        nextId = nextId + 1
+        objects[nextId] = { odf = odf, pos = V(x, y, z), vel = V(0, 0, 0) }
+        reps[i] = { h = nextId, odf = odf }
+    end
+    local function leader()   -- what a leader's builds look like on this peer: never moved after the build
+        for i = 1, s.n do
+            local ship, t = s.ships[i], now - s.t0
+            local x, y, z = Drop.HullPos(ship, Drop.Touchdown(ship))
+            if t < Drop.Touchdown(ship) then
+                local hx, hy, hz = Drop.HullPos(ship, 0)
+                if not reps[i] then replica(i, "avdropc", hx, y + PARK, hz) end
+            elseif now < closeAt then replica(i, "avdropo", x, y, z)
+            elseif now < closeAt + Drop.CLOSE_T then replica(i, "avdropx", x, y, z)
+            elseif reps[i] and objects[reps[i].h] and objects[reps[i].h].pos.y < 20 + PARK / 2 then
+                replica(i, "avdropx", x, y + PARK, z)   -- the out-of-sight rebuild for the lift
+            end
+        end
+    end
+    local function locals(odf)
+        local n = 0
+        for h, o in pairs(objects) do if o.odf == odf and owned[h] then n = n + 1 end end
+        return n
+    end
+    for _ = 1, 30 * 4 do step(D, s, 1 / 30, leader) end
+    check(locals("avdropc") == 2, "the guest flies two local ships, got " .. locals("avdropc"))
+    local stand = D.StandIn(reps[1].h)
+    check(stand ~= reps[1].h and owned[stand] and objects[stand].odf == "avdropc", "StandIn maps the hidden ship to the local copy")
+    local _, y1 = Drop.HullPos(s.ships[1], now - s.t0)
+    check(near(objects[stand].pos.y, y1, 1e-3), "the local copy flies the plan's pose")
+    check(D.StandIn(5) == 5, "StandIn leaves other objects alone")
+    check(D.StandIn(stand) == stand, "StandIn leaves the guest's own copy alone")
+    check(entityVisible[reps[1].h] == false and entityVisible[reps[2].h] == false, "the guest hides the leader's parked ships")
+    for h in pairs(entityVisible) do check(not owned[h], "the guest never hides its own ship") end
+    for _ = 1, 30 * 20 do step(D, s, 1 / 30, leader) end
+    check(locals("avdropc") == 0 and count("RemoveObject", "avdropc") == 2, "the local copies go at touchdown")
+    check(D.StandIn(reps[1].h) == reps[1].h, "StandIn passes a landed ship through")
+    check(s.released and s.phase ~= "done", "a released guest is still waiting for the lift-off")
+    local seenClosing, lifted = false, false
+    local mappedClose, standClose = false, true
+    for _ = 1, 30 * 60 do
+        step(D, s, 1 / 30, leader)
+        if locals("avdropx") > 0 then
+            seenClosing = true
+            for h, o in pairs(objects) do if o.odf == "avdropx" and owned[h] and o.pos.y > 25 then lifted = true end end
+            for i = 1, 2 do
+                local r = reps[i]
+                if r.odf == "avdropx" and objects[r.h] then
+                    local st = D.StandIn(r.h)
+                    if st ~= r.h then standClose = standClose and owned[st] and objects[st].odf == "avdropx" end
+                    if st ~= r.h then mappedClose = true end
+                end
+            end
+        end
+        if s.phase == "done" then break end
+    end
+    check(mappedClose and standClose, "StandIn maps the leader's closing ship to the guest's lifting copy")
+    check(seenClosing and lifted and count("BuildObject", "avdropx") == 2, "the guest lifts two local closing ships")
+    local hidOpen, hidClose = 0, 0
+    for h, v in pairs(entityVisible) do
+        if v == false and objects[h] and objects[h].odf == "avdropo" then hidOpen = hidOpen + 1 end
+    end
+    for i = 1, 2 do if reps[i].odf == "avdropx" and entityVisible[reps[i].h] == false then hidClose = hidClose + 1 end end
+    check(hidOpen == 0, "the guest never hides a landed ship")
+    check(hidClose == 2, "the guest hides the leader's parked closing ships, got " .. hidClose)
+    check(s.phase == "done", "the guest finishes after its ships have gone")
+    for h in pairs(objects) do check(not (owned[h] and objects[h].odf:find("^avdrop")), "no local ship left behind") end
+    -- a reset mid-flight removes the guest's local ships
+    local D2, s2 = reset({ network = true, leader = false, team = 2, player = 5 })
+    owned[5] = true
+    for _, e in ipairs({ { "DropShip", 1, 1, 1900, 100600, 20, 0, -1, 1, 0, 0 }, { "DropCrew", 2, 1, 6, 7 }, { "DropGo" } }) do
+        D2.Apply(s2, unpack(e))
+    end
+    for _ = 1, 30 * 2 do step(D2, s2, 1 / 30) end
+    check(count("BuildObject", "avdropc") == 1, "the guest is flying its copy")
+    D2.Reset()
+    check(count("RemoveObject", "avdropc") == 1, "Reset removes the guest's local ship")
 end
 
 -- 5. Turbulence (api.turbulence): off is the plain descent; on is deterministic, rigid and ends smooth.
