@@ -2,7 +2,7 @@
 
     blender -b --python Tools/UnitsAndBuildings/Build-CraMruModel.py -- [--stage DIR] [--out DIR] [--install]
 
-1. Stage: DIR (default C:\\renders\\cvmru_pods_v1\\vdf_export, Export-CraMruVdf.py output) must hold the same
+1. Stage: DIR (default <build root>/vdf_export, Export-CraMruVdf.py output) must hold the same
    cvmru.vdf as Assets/Models/cvmru.vdf plus its GEOs.
 2. Port: the installed toolkit's port_models (VDF + GEO -> .mesh/.skeleton) runs into <out>/port. The hull
    GEOs carry no UVs or texture, so the port gives one flat-colour submesh.
@@ -46,8 +46,9 @@ def _opt(name, default):
     return Path(_argv[_argv.index(name) + 1]) if name in _argv else Path(default)
 
 
-STAGE = _opt("--stage", r"C:\renders\cvmru_pods_v1\vdf_export")
-OUT = _opt("--out", r"C:\renders\cvmru_model_v1")
+BUILD = os.environ.get("CVMRU_BUILD_DIR") or str(ROOT / ".build" / "cvmru")
+STAGE = _opt("--stage", os.path.join(BUILD, "vdf_export"))
+OUT = _opt("--out", os.path.join(BUILD, "model"))
 INSTALL = "--install" in _argv
 MATERIAL = "CR_cvmru"
 HARD_DEG = 50.0      # dihedral angle that cuts a seam

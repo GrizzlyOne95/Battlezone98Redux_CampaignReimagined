@@ -52,13 +52,9 @@ import bzrmodelporter.spacial as sp  # noqa: E402
 
 _a = [x for x in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) if not x.startswith("--")]
 INSTALL = "--install" in sys.argv
-OUT = Path(_a[0]) if _a else Path(r"C:\renders\cvmru_cockpit_v1")
-HULL_BLEND = Path(_a[1]) if len(_a) > 1 else None
-if HULL_BLEND is None:
-    for _c in (r"C:\renders\cvmru_pods_v1", r"C:\renders\cvmru_fold_v1"):
-        if (Path(_c) / "cvmru_blockout.blend").is_file():
-            HULL_BLEND = Path(_c) / "cvmru_blockout.blend"
-            break
+BUILD = Path(os.environ.get("CVMRU_BUILD_DIR") or ROOT / ".build" / "cvmru")
+OUT = Path(_a[0]) if _a else BUILD / "cockpit"
+HULL_BLEND = Path(_a[1]) if len(_a) > 1 else BUILD / "blockout" / "cvmru_blockout.blend"
 EXPORT = OUT / "export"
 
 # ---------------------------------------------------------------- design constants (Blender hull frame, metres)
@@ -545,7 +541,7 @@ def build():
     (EXPORT / "cvmru_cockpit.mesh").write_bytes(raw)
     (EXPORT / "CR_cvmru_cockpit.material").write_text(MATERIAL_TEXT.format(cab=CAB, deck=DECK), newline="\n")
     receipt = dict(
-        schema=1, hullBlend=HULL_BLEND.name, hullBlendSha256=sha(HULL_BLEND.read_bytes()), hullTriangles=len(hull["T"]),
+        schema=1, hullBlend=HULL_BLEND.resolve().relative_to(BUILD.resolve()).as_posix(), hullBlendSha256=sha(HULL_BLEND.read_bytes()), hullTriangles=len(hull["T"]),
         eye=dict(blenderHullFrame=EYE_B.tolist(), skeletonSpace=EYE_GAME.tolist(), povBone=POVB, shellBone=SHELL,
                  basis="identity (+Z forward, +X screen-left, +Y up)", fovVertical=FOV_V, aspect="16:9"),
         materials=[CAB, DECK], atlas="crvchcp_d/N/e + crvcca_patch_s + CRV_CVBomberCockpit_ACT (existing CRA cockpit atlas)",

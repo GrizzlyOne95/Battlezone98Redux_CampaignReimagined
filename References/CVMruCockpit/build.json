@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "hullBlend": "cvmru_blockout.blend",
+  "hullBlend": "blockout/cvmru_blockout.blend",
   "hullBlendSha256": "125994ff811e0a0a8030a21fbc3552edd4473405701583a6de650e65ac476497",
   "hullTriangles": 3454,
   "eye": {

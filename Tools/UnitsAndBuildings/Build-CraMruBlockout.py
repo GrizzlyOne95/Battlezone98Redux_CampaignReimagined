@@ -10,8 +10,16 @@ slung on struts, small high cab, louvre vents, bulky rear. Hull details are exac
 the arms, feet and mast are separate pivoted parts keyed over 21 frames (0 stowed -> 20 deployed) and
 BVH-checked for clipping at every frame (the script exits 1 on any overlap).
 
-Outputs (default C:\\renders\\cvmru_pods_v1): cvmru_{front34,rear34,side,deploy_strip,deployed,dispenser,lineup}.png
+Outputs (default <build root>/blockout): cvmru_{front34,rear34,side,deploy_strip,deployed,dispenser,lineup}.png
 at 1600 px wide (rendered at 3200 and downsampled) plus cvmru_blockout.blend.
+
+Build chain (build root = $CVMRU_BUILD_DIR, else <repo>/.build/cvmru; each stage reads the previous one):
+    B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+    1. "$B" -b --python Tools/UnitsAndBuildings/Build-CraMruBlockout.py -- [out_dir]   -> blockout/
+    2. "$B" -b --python Tools/UnitsAndBuildings/Export-CraMruVdf.py -- [blend] [stage_dir] [--install]   -> vdf_export/
+    3. "$B" -b --python Tools/UnitsAndBuildings/Build-CraMruModel.py -- [--stage DIR] [--out DIR] [--install]   -> model/
+    4. "$B" -b --python Tools/UnitsAndBuildings/Build-CraMruCockpit.py -- [out_dir] [hull.blend] [--install] [--no-render]   -> cockpit/
+--install copies the result into the repo (Assets/, Materials/, References/); without it nothing outside the build root is written.
 """
 import math
 import os
@@ -24,7 +32,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index("--") + 1 < len(sys.argv) else r"C:\renders\cvmru_pods_v1"
+BUILD = os.environ.get("CVMRU_BUILD_DIR") or os.path.join(ROOT, ".build", "cvmru")
+OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index("--") + 1 < len(sys.argv) else os.path.join(BUILD, "blockout")
 
 def clear():
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -255,7 +264,6 @@ def body_details(mesh, HX):
 # bz_hardpoint_class = 70 (CLASS_ID_WEAPON_HARDPOINT) means the hardpoint never receives weapon
 # powerups, so a thumper pickup cannot replace the pod droppers.
 DISP_X, DISP_Y, DISP_Z = 0.88, 2.97, 1.2
-NO_DISP = bool(os.environ.get("CVMRU_NO_DISP"))  # baseline tri count only
 HARDPOINTS = (("hp_cvmru_W1", 1), ("hp_cvmru_W2", -1))
 
 
@@ -300,8 +308,7 @@ def build_hull(name):
     for p in parts:
         union(mesh, p)
     body_details(mesh, HX)
-    if not NO_DISP:
-        dispenser_cuts(mesh)
+    dispenser_cuts(mesh)
     # storage bays in the pad outer faces (cut after the face detail), hinge pins, mast well
     for sx in (1, -1):
         diff(mesh, box((sx * (BAY_X0 + BAY_X1) / 2, (BAY_Y0 + BAY_Y1) / 2, (BAY_Z0 + BAY_Z1) / 2),
@@ -341,8 +348,7 @@ def build_hull(name):
     adds.append(cyl((0.75, 2.6, 2.07), (0, 0, 1), 0.1, 0.07, 0.1, "aerial_base", segs=8))
     adds.append(cyl((-0.45, 2.0, 2.04), (0, 0, 1), 0.09, 0.07, 0.12, "dome", segs=8))  # rear roof, clear of the mast head
     for sx in (1, -1):
-        if not NO_DISP:
-            adds += dispenser_adds(sx)
+        adds += dispenser_adds(sx)
     for p in adds:
         union(mesh, p)
     mesh.name = name

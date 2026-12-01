@@ -1,8 +1,8 @@
 """Export the CRA MRU blockout (cvmru) to a game VDF through the BZ98RBlenderToolKit exporter.
 
-    blender -b --python Tools/UnitsAndBuildings/Export-CraMruVdf.py -- [blend] [stage_dir]
+    blender -b --python Tools/UnitsAndBuildings/Export-CraMruVdf.py -- [blend] [stage_dir] [--install]
 
-Reads the blend written by Build-CraMruBlockout.py (default C:\\renders\\cvmru_pods_v1\\cvmru_blockout.blend),
+Reads the blend written by Build-CraMruBlockout.py (default <build root>/blockout/cvmru_blockout.blend),
 turns it into the toolkit's scene layout, and calls the installed toolkit's VDF exporter. That
 exporter writes <stage_dir>\\cvmru.vdf plus one .geo per class-60 part; the VDF is then copied to
 Assets/Models/cvmru.vdf. The .geo files stay in stage_dir (the Ogre mesh/skeleton conversion that
@@ -27,9 +27,12 @@ import bpy
 from mathutils import Matrix
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-BLEND = ARGS[0] if len(ARGS) > 0 else r"C:\renders\cvmru_pods_v1\cvmru_blockout.blend"
-STAGE = ARGS[1] if len(ARGS) > 1 else r"C:\renders\cvmru_pods_v1\vdf_export"
+BUILD = os.environ.get("CVMRU_BUILD_DIR") or os.path.join(ROOT, ".build", "cvmru")
+_RAW = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+INSTALL = "--install" in _RAW
+ARGS = [a for a in _RAW if not a.startswith("--")]
+BLEND = ARGS[0] if len(ARGS) > 0 else os.path.join(BUILD, "blockout", "cvmru_blockout.blend")
+STAGE = ARGS[1] if len(ARGS) > 1 else os.path.join(BUILD, "vdf_export")
 SHIP = os.path.join(ROOT, "Assets", "Models", "cvmru.vdf")
 FRAMES = 20  # deploy = frames 0..20 (21 keys), pack = the same range reversed
 
@@ -269,8 +272,11 @@ def main():
         for e in errors:
             print("EXPORT FAIL:", e)
         sys.exit(1)
-    shutil.copyfile(vdf_path, SHIP)
-    print("wrote", SHIP, os.path.getsize(SHIP), "bytes; GEOs in", STAGE)
+    if INSTALL:
+        shutil.copyfile(vdf_path, SHIP)
+        print("wrote", SHIP, os.path.getsize(SHIP), "bytes; GEOs in", STAGE)
+    else:
+        print("wrote", vdf_path, "(not installed; pass --install); GEOs in", STAGE)
 
 
 main()
