@@ -126,10 +126,10 @@ function Pilot.Update()
     -- C 127-177: three ammo pods, then three repair pods, one every 3 s.
     local slf = GetHandle("avslf0_armory")
     if P.supplyAt < now and B.alive(slf) then
-        local odf = (P.reloadLeft > 0 and "napammo") or (P.repairLeft > 0 and "naprepa") or nil -- CR adaptation: avslf lists naprepa/napammo
+        local odf = (P.reloadLeft > 0 and "napsammo") or (P.repairLeft > 0 and "napsrepa") or nil -- CR adaptation: avslf lists naprepa/napammo
         if odf and B.Ready(slf) and GetScrap(1) > 0 then
             BuildAt(slf, odf, player, 1)
-            if odf == "napammo" then P.reloadLeft = P.reloadLeft - 1 else P.repairLeft = P.repairLeft - 1 end
+            if odf == "napsammo" then P.reloadLeft = P.reloadLeft - 1 else P.repairLeft = P.repairLeft - 1 end
             P.supplyAt = now + 3
         end
     end

@@ -255,6 +255,8 @@ ENGINE_REMAPS={'svrecy.odf':{'soundthrust':('avrecye6.wav','crsrecy0.wav')},'svr
 'svslf.odf':{'soundthrust':('avslfe6.wav','crsslf0.wav')},'svhaul.odf':{'soundthrust':('avhaule3.wav','crshaul0.wav')},'svartl.odf':{'soundthrust':('avartle1.wav','crsartl0.wav')},'svsav.odf':{'soundthrust':('avsave0.wav','crssav0.wav')},
 'svmine.odf':{'soundthrust':('avminee0.wav','crsmine0.wav'),'soundturbo':('avminee3.wav','crsmine1.wav')},'cvmine.odf':{'soundthrust':('avminee0.wav','crcmine0.wav'),'soundturbo':('avminee3.wav','crcmine1.wav')},'cvremp.odf':{'soundthrust':('avrecye6.wav','crcrecy0.wav')},
 'cvrecy.odf':{'soundthrust':('avrecye6.wav','crcrecy0.wav')},'cvrecya.odf':{'soundthrust':('avrecye6.wav','crcrecy0.wav')},'cvrecyd.odf':{'soundthrust':('avrecye6.wav','crcrecy0.wav')},'cvrecye.odf':{'soundthrust':('avrecye6.wav','crcrecy0.wav')}}
+# NSDF Super pickups (Build-SuperPickups.py) take the base repair/ammo slots of the NSDF armory only.
+SUPER_PICKUPS={'napsrepa':'aprepa','napsammo':'apammo'}
 RECYCLER_RADIUS=('[gameobjectclass]','collisionradius')
 # bvrecy* reverse/strafe speeds raised 10 -> 15 to match avrecy (CHANGELOG).
 RECYCLER_SPEEDS=(('[hovercraftclass]','velocreverse'),('[hovercraftclass]','velocstrafe'))
@@ -276,7 +278,9 @@ for route in routes:
         check(new.pop(('[producerclass]','builditem9'),None)=='avmru' and ('[producerclass]','builditem9') not in old,'avrecy buildItem9 adds exactly avmru')
     check(old.keys()==new.keys(),'no build slots added/removed')
     for key,value in old.items():
-        if re.fullmatch(r'(?:builditem|cannonitem|rocketitem|mortaritem|specialitem)\d+',key[1]) and value in route['sources']:
+        if route['faction']=='ns' and path.name.lower().startswith('avsl') and new[key] in SUPER_PICKUPS:
+            check(SUPER_PICKUPS[new[key]]==value,'NSDF armory Super pickup replaces the base pickup slot: '+path.name+' '+key[1])
+        elif re.fullmatch(r'(?:builditem|cannonitem|rocketitem|mortaritem|specialitem)\d+',key[1]) and value in route['sources']:
             record=receipt['odfs'].get(new[key])
             check(record is not None and record['source']==value+'.odf' and record['faction']==build.FACTIONS[route['faction']][0],'faction menu preserves original payload source: '+path.name+' '+key[1])
         else:check(new[key]==value,'unrelated vehicle/armory setting unchanged: '+path.name+' '+key[1])

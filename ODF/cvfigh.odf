@@ -16,6 +16,8 @@ weaponHard1 = "GC1"
 weaponName1 = "gminigrn"
 weaponHard2 = "GC2"
 weaponName2 = "gminigrn"
+weaponHard3 = "GS1"
+weaponName3 = "gnavdrop"
 weaponMask = 00011
 // CR DEATH FX BEGIN
 // CRA initial death blast (ODF/xdcrai)
