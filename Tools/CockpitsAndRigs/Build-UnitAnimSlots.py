@@ -859,14 +859,14 @@ def apply_hardpoints(bwd, receipt, name, tracks=None):
             if recs:
                 raise ValueError("%s: new part %r already exists" % (name, p["name"]))
             like = bwd.get_object_by_name(p["like"])
-            if like is None or like.class_id != p["klass"]:
-                raise ValueError("%s: no class %d part %r to copy for %s" % (name, p["klass"], p.get("like"), p["name"]))
+            if like is None or like.class_id not in HARDPOINT_CLASSES:
+                raise ValueError("%s: no hardpoint part %r to copy for %s" % (name, p.get("like"), p["name"]))
             n = bwd.append_object(p["name"], parent)
             for o in bwd.all_geo_objects(raw=True):
                 if o.index == n.index and o is not n:
                     o.make_null()
             n.raw_strings = {}
-            n.class_id, n.object_flags, n.ddr, n.time = like.class_id, like.object_flags, like.ddr, 0.0
+            n.class_id, n.object_flags, n.ddr, n.time = p["klass"], like.object_flags, like.ddr, 0.0
             n.center_pos, n.half_size, n.radius = like.center_pos, like.half_size, like.radius
             n.target = SP.Vector3(like.target.x, like.target.y, like.target.z)
             recs = [n]
