@@ -14483,7 +14483,10 @@ end
 function aiCore.AddCombatObject(h)
     if not IsValid(h) or not aiCore.IsCombatOnlyTeam(GetTeamNum(h)) then return false end
     local isLocal = rawget(_G, "IsLocal")
-    if type(isLocal) == "function" and not isLocal(h) then return false end
+    local coop = GetCoopLib()
+    local network = coop and coop.IsNetworkGame and coop.IsNetworkGame()
+    -- IsLocal is false for every unit in single player, so only gate it in network games.
+    if network and type(isLocal) == "function" and not isLocal(h) then return false end
     if aiCore.IsHumanCraft(h) then return false end
     aiCore.TrackWorldObject(h)
     return aiCore.AddSpecialObject(h)
