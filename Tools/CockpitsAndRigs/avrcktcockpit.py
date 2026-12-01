@@ -5,6 +5,7 @@ from collections import Counter
 import math
 import numpy as np
 import reddevilcockpit as shared
+import cockpitframes as frames
 
 MATERIAL='CRV/AVRocketCockpit';FINS='CRV/AVRocketNoseFins'
 # Normalized rectangles: independent optical panels and quiet structural charts.
@@ -27,33 +28,29 @@ def geometry(source,skeleton_path):
         start=len(rows)
         for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
         for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
-    def beam(a,b,width=.035,depth=.045):
-        a=np.asarray(a,float);b=np.asarray(b,float);axis=b-a;axis/=np.linalg.norm(axis)
-        across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
-        profile=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
-        rings=[[v+across*x*width+up*y*depth for x,y in profile] for v in (a,b)];c=(a+b)/2
-        for i in range(8):j=(i+1)%8;p=[rings[0][i],rings[1][i],rings[1][j],rings[0][j]];face(p,'frame',np.mean(p,0)-c)
-        face(rings[0],hint=-axis);face(rings[1],hint=axis)
     # Broad hexagonal observation windscreen, unlike the tall APC cage. Thin
     # diagonal cheeks and a high brow keep the centre sightline uninterrupted.
     rim=[(-.91,-.48,1.28),(0,-.48,1.48),(.91,-.48,1.28),
          (.87,.28,1.02),(.57,.66,.66),(-.57,.66,.66),(-.87,.28,1.02)]
-    for i in range(len(rim)):beam(rim[i],rim[(i+1)%len(rim)],.033,.045)
+    # One continuous filleted rim; posts land in welded collars on its corners.
+    RIM_W,RIM_D,RIM_F=.045,.033,.06;rim_n=frames.loop_normal(rim)
+    frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
+    for i in (0,2,3,4,5,6):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     for sign in (-1,1):
-        beam((sign*.87,.28,1.02),(sign*.97,.30,-.66),.034,.046)
-        beam((sign*.57,.66,.66),(sign*.66,.70,-.66),.028,.042)
-        beam((sign*.91,-.48,1.28),(sign*.97,-.42,-.66),.042,.052)
+        for i,end,w,d in [(3 if sign>0 else 6,(sign*.97,.30,-.66),.034,.046),(4 if sign>0 else 5,(sign*.66,.70,-.66),.028,.042),(2 if sign>0 else 0,(sign*.97,-.42,-.66),.042,.052)]:
+            frames.sweep(face,CHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
         # Outboard shoulders, inward-raked side panels, low padded arm rails.
         face([(sign*.89,-.48,1.25),(sign*.96,-.43,-.59),(sign*1.01,-.80,-.50),(sign*.93,-.82,1.10)],'armor')
         face([(sign*.68,-.56,.96),(sign*.89,-.52,.12),(sign*.86,-.79,-.04),(sign*.64,-.82,.75)],'switch' if sign<0 else 'engine')
-        beam((sign*.71,-.55,.99),(sign*.91,-.51,.12),.025,.028)
+        frames.sweep(face,CHARTS,[(sign*.71,-.55,.99),(sign*.91,-.51,.12)],.025,.028,fillet=0)
     # Split angled instrument wings, with a low central armored bridge.
     # +X is screen-left when looking along the Ogre POV +Z.
     for sign,chart in [(1,'flight'),(-1,'rocket')]:
         dash=[(sign*.06,-.55,1.22),(sign*.70,-.50,1.14),(sign*.65,-.84,.84),(sign*.06,-.88,.94)]
         x0,y0,x1,y1=CHARTS[chart]
         face(dash,chart,uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)] if sign==1 else [(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
-        for i in range(4):beam(dash[i],dash[(i+1)%4],.018,.025)
+        frames.sweep(face,CHARTS,dash,.018,.025,closed=True,fillet=.03)
     face([(-.065,-.55,1.22),(.065,-.55,1.22),(.065,-.88,.94),(-.065,-.88,.94)],'armor')
     # A shallow uninterrupted coaming lies behind the selected nose-fin roots.
     face([(-.90,-.48,1.28),(0,-.48,1.48),(.90,-.48,1.28),(.70,-.50,1.14),(.06,-.55,1.22),(-.06,-.55,1.22),(-.70,-.50,1.14)],'armor',hint=[0,1,0])

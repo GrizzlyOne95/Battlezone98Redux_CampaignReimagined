@@ -8,6 +8,7 @@ from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from bcdds import save_bc
 import cvfighcockpit as cp
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVFighterCockpit'
 def sha(p):
     data=p.read_bytes()
@@ -25,7 +26,7 @@ def textures():
     amber=amber_roi&(r>150)&(g>80)&(b<100);mask=green|amber;e=np.zeros_like(a);e[mask]=a[mask]
     return Image.fromarray(a).resize((1024,1024),Image.Resampling.LANCZOS),Image.fromarray(e).resize((1024,1024),Image.Resampling.LANCZOS),Image.fromarray(mask.astype('uint8')*255)
 def build(game):
-    source=ROOT/'Assets/ModelFixes/cvfigh.mesh';skel=Path(game)/'BZ_ASSETS/common/models/TRO/cvfigh.skeleton'
+    source=base_asset_path(ROOT/'Assets/ModelFixes/cvfigh.mesh');skel=Path(game)/'BZ_ASSETS/common/models/TRO/cvfigh.skeleton'
     parts,s,world,eye,shell,meta=cp.geometry(source,skel)
     # Fit weather glass to the actual cabin, not distant wing/pod surfaces or
     # the backs that cap their cuts. Export all authored geometry as before.

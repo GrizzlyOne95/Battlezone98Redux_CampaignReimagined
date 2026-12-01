@@ -7,6 +7,7 @@ import io,math,sys
 from types import SimpleNamespace
 import numpy as np
 import ogrelayout
+import cockpitframes as frames
 from bzmodellibs import ogremesh as om,ogremesh_serializer as oms,ogreskeleton_serializer as oss
 
 CHARTS={'frame':(240,66,770,144),'console':(16,216,632,632),'switch':(664,216,1008,632),'armor':(16,664,632,1008),'trim':(664,664,1008,1008)}
@@ -59,12 +60,16 @@ def geometry(source,skeleton_path):
         face(rings[0],'trim',-axis);face(rings[1],'trim',axis)
     # Raked, faceted windscreen: low pointed sill and wraparound side posts.
     rim=[(-.58,-.30,.83),(0,-.34,1.05),(.58,-.30,.83),(.65,.10,.62),(.40,.46,.28),(0,.50,.38),(-.40,.46,.28),(-.65,.10,.62)]
-    for i in range(len(rim)):beam(rim[i],rim[(i+1)%len(rim)],.027,.037)
+    # One continuous filleted rim; the longerons land in welded collars on its corners.
+    NCHARTS={k:tuple(np.array(v)/1024) for k,v in CHARTS.items()}  # frame sweeps take normalized rectangles
+    RIM_W,RIM_D,RIM_F=.037,.027,.05;rim_n=frames.loop_normal(rim)
+    frames.sweep(face,NCHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
+    for i in (0,2,3,4,6,7):frames.collar(face,NCHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     # Upper/side longerons follow the compact pointed canopy rather than an APC box.
     for sign in (-1,1):
-        beam((sign*.65,.10,.62),(sign*.70,.18,-.48),.038,.052)
-        beam((sign*.40,.46,.28),(sign*.48,.53,-.48),.031,.043)
-        beam((sign*.58,-.30,.83),(sign*.70,-.30,-.48),.045,.052)
+        for i,end,w,d in [(3 if sign>0 else 7,(sign*.70,.18,-.48),.038,.052),(4 if sign>0 else 6,(sign*.48,.53,-.48),.031,.043),(2 if sign>0 else 0,(sign*.70,-.30,-.48),.045,.052)]:
+            frames.sweep(face,NCHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
         face([(sign*.59,-.32,.82),(sign*.68,-.41,-.27),(sign*.75,-.72,-.25),(sign*.69,-.70,.70)],'armor')
         # Side console faces angle inward and remain below the horizon.
         face([(sign*.49,-.38,.75),(sign*.65,-.39,.17),(sign*.63,-.65,.10),(sign*.46,-.65,.66)],'switch')
@@ -75,7 +80,7 @@ def geometry(source,skeleton_path):
     x0,y0,x1,y1=np.array(CHARTS['console'])/1024
     # Looking along the Ogre POV's +Z makes model +X screen-left.
     face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    for i in range(4):beam(dash[i],dash[(i+1)%4],.022,.032)
+    frames.sweep(face,NCHARTS,dash,.022,.032,closed=True,fillet=.04)
     face([(-.48,-.36,.87),(0,-.34,1.05),(.48,-.36,.87),(.46,-.35,.84),(-.46,-.35,.84)],'armor')
     # One connected inner tub, rear bulkhead and roof. Instrument panels are
     # overlays, never substitutes for a shell: seams cannot expose empty space.

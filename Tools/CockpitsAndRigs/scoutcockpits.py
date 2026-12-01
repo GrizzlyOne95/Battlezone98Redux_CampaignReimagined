@@ -5,6 +5,7 @@ from collections import Counter
 import math
 import numpy as np
 import reddevilcockpit as shared
+import cockpitframes as frames
 
 CHARTS={'console':(.02,.02,.98,.34),'switch':(.02,.38,.48,.64),
         'service':(.52,.38,.98,.64),'armor':(.02,.68,.48,.98),
@@ -54,13 +55,17 @@ def bones(parts,cfg,shell,meta):
     """Per-vertex bones: shell for the interior and hull bulkhead, rof bone for the nose."""
     return {cfg['material']:np.full(len(parts[cfg['material']][0]),shell.handle),cfg['nose']:np.full(len(parts[cfg['nose']][0]),cfg['noseBone'])}
 
+# Frame members (rim fillets, collars) may bulge past the tub front; flatten them
+# onto this plane (the old rim beams' proven envelope) so the nose stays clear.
+FRONT_LIMIT=1.049
+
 def geometry(source,skeleton_path,faction):
     cfg=CONFIG[faction];skeleton,world,eye,shell=shared.rig(skeleton_path,cfg['shell']);origin,R=world[eye.handle];rows=[];indices=[]
     # The tub front sits just behind this faction's native nose root (Black Dog's
     # starts 0.12 m nearer the eye), so the forward half is scaled in depth to it.
     k=(cfg['front']-.17)/(1.03-.17)
     def face(points,chart='trim',hint=None,uvs=None):
-        p=np.array(points,float);p[:,2]=np.where(p[:,2]>.17,.17+(p[:,2]-.17)*k,p[:,2]);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
+        p=np.array(points,float);p[:,2]=np.minimum(p[:,2],FRONT_LIMIT);p[:,2]=np.where(p[:,2]>.17,.17+(p[:,2]-.17)*k,p[:,2]);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
         hint=-p.mean(0) if hint is None else np.asarray(hint,float)
         if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
         if uvs is None:
@@ -69,13 +74,6 @@ def geometry(source,skeleton_path,faction):
         start=len(rows)
         for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
         for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
-    def beam(a,b,width=.038,depth=.050):
-        a=np.asarray(a,float);b=np.asarray(b,float);axis=b-a;axis/=np.linalg.norm(axis)
-        across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
-        section=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
-        rings=[[v+across*x*width+up*y*depth for x,y in section] for v in (a,b)];c=(a+b)/2
-        for i in range(8):j=(i+1)%8;p=[rings[0][i],rings[1][i],rings[1][j],rings[0][j]];face(p,'frame' if i in (0,4) else 'armor',np.mean(p,0)-c)
-        face(rings[0],hint=-axis);face(rings[1],hint=axis)
     # Compact Razor canopy: a low pointed windscreen and rearward-swept cheek
     # posts follow the ship, retaining thick mechanical seals rather than a
     # generic panoramic glass bubble or floating HUD.
@@ -84,31 +82,38 @@ def geometry(source,skeleton_path,faction):
     notch=[(-.40,-.60,1.03),(.40,-.60,1.03)]
     rim=[(-.65,-.40,1.03),*notch,(.65,-.40,1.03),
          (.70,.12,.71),(.43,.52,.30),(0,.57,.38),(-.43,.52,.30),(-.70,.12,.71)]
-    for i in range(len(rim)):beam(rim[i],rim[(i+1)%len(rim)],.038,.050)
-    # Narrow inner charcoal gasket remains a visible mechanical seam.
+    # One continuous filleted rim (no crossing end caps). Posts land in welded
+    # collars on the rim so their ends never show.
+    RIM_W,RIM_D,RIM_F=.050,.040,.07;rim_n=frames.loop_normal(rim)
+    frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
+    for i in (0,3,4,5,7,8):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     for sign in (-1,1):
-        beam((sign*.70,.12,.71),(sign*.78,.20,-.57),.044,.058)
-        beam((sign*.43,.52,.30),(sign*.52,.59,-.57),.032,.047)
-        beam((sign*.65,-.40,1.03),(sign*.78,-.36,-.57),.050,.060)
+        frames.sweep(face,CHARTS,[frames.inset(node(4 if sign>0 else 8),(sign*.78,.20,-.57)),(sign*.78,.20,-.57)],.044,.050,fillet=0)
+        frames.sweep(face,CHARTS,[frames.inset(node(5 if sign>0 else 7),(sign*.52,.59,-.57)),(sign*.52,.59,-.57)],.032,.042,fillet=0)
+        frames.sweep(face,CHARTS,[frames.inset(node(3 if sign>0 else 0),(sign*.78,-.36,-.57)),(sign*.78,-.36,-.57)],.050,.052,fillet=0)
         face([(sign*.65,-.42,1.02),(sign*.76,-.38,-.49),(sign*.81,-.77,-.43),(sign*.71,-.77,.96)],'armor')
         face([(sign*.48,-.53,.87),(sign*.70,-.49,.17),(sign*.68,-.77,-.03),(sign*.44,-.82,.66)],'switch' if sign>0 else 'service')
-        beam((sign*.51,-.51,.89),(sign*.73,-.47,.18),.026,.032)
+        frames.sweep(face,CHARTS,[(sign*.51,-.51,.89),(sign*.73,-.47,.18)],.026,.032,fillet=0)
     # Low squat mechanical console, not a glass instrument wall, kept under the
     # sill notch. Lower center spine echoes the stock Razor's controls.
     dash=[(-.51,-.62,1.00),(.51,-.62,1.00),(.46,-.84,.80),(-.46,-.84,.80)]
     x0,y0,x1,y1=CHARTS['console'];face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    for i in range(4):beam(dash[i],dash[(i+1)%4],.025,.034)
+    frames.sweep(face,CHARTS,dash,.025,.034,closed=True,fillet=.04)
     keel=[(-.14,-.85,.79),(.14,-.85,.79),(.12,-1.01,.12),(-.12,-1.01,.12)]
     x0,y0,x1,y1=CHARTS['service'];face(keel,'service',uvs=[(x0,y0),(x0,y1),(x1,y1),(x1,y0)])
-    for i in (1,3):beam(keel[i],keel[(i+1)%4],.025,.030)
-    # One closed, continuously unwrapped tub with a single intentional window.
+    for i in (1,3):frames.sweep(face,CHARTS,[keel[i],keel[(i+1)%4]],.025,.030,fillet=0)
+    # One closed tub with a single intentional window, split into ~0.4 m armour
+    # panels: worn faction-paint side walls over a charcoal floor and chamfers.
     shell_start=len(indices);rings=[]
-    for z,w,lip in [(-.57,.78,-.36),(.17,.73,-.38),(1.03,.65,-.40)]:
+    section=[(-.57,.78,-.36),(.17,.73,-.38),(1.03,.65,-.40)]
+    for z in (-.57,-.20,.17,.60,1.03):
+        w=np.interp(z,[s[0] for s in section],[s[1] for s in section]);lip=np.interp(z,[s[0] for s in section],[s[2] for s in section])
         rings.append([(-w,lip,z),(-w*.97,-.80,z),(-w*.65,-1.11,z),(w*.65,-1.11,z),(w*.97,-.80,z),(w,lip,z)])
-    length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(rings[0]),axis=0),axis=1))];length/=length[-1];tx0,ty0,tx1,ty1=CHARTS['trim']
-    def tuv(i,z):return (tx0+(tx1-tx0)*length[i],ty0+(ty1-ty0)*(1-(z+.57)/1.60))
     for a,b in zip(rings,rings[1:]):
-        for i in range(5):face([a[i],b[i],b[i+1],a[i+1]],uvs=[tuv(i,a[i][2]),tuv(i,b[i][2]),tuv(i+1,b[i+1][2]),tuv(i+1,a[i+1][2])])
+        for i in range(5):
+            chart='armor' if i in (0,4) else 'trim';x0,y0,x1,y1=CHARTS[chart]
+            face([a[i],b[i],b[i+1],a[i+1]],chart,uvs=[(x0,y1),(x1,y1),(x1,y0),(x0,y0)])
     face(rings[0]);r=rings[-1]
     # Front wall closes up to the notched sill in three convex pieces.
     face([r[0],r[1],r[2],notch[0]]);face([notch[0],r[2],r[3],notch[1]]);face([notch[1],r[3],r[4],r[5]])

@@ -14,11 +14,11 @@
     "skeletonSha256": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c"
   },
   "outputs": {
-    "Assets/Models/cvhraz_cockpit.mesh": "22f9e98d29adeb61cc3826cd94c0665d68fe38d963097e34405143f131983dee",
+    "Assets/Models/cvhraz_cockpit.mesh": "9feddecfa47301285cf0e8929b7bffdc5a1db24433bf679f523ce78e1dc019d5",
     "Assets/Models/cvhraz_cockpit.skeleton": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c",
     "Assets/Textures/crvchcp_d.dds": "62d51cef3f75929bd9c7d69518a48e9bdec2b41eb4bac3e0aafa745531f85aa8",
     "Assets/Textures/crvchcp_e.dds": "12c5a54a19cc9189de1c3a08619ab143d5ce63b5cff49d31e0a95b0c3c5d4470",
-    "Materials/CR_cvhraz_cockpit.material": "d50c74d312a94d3c333b284a129902bb834f4097ef9b80f941c72ffa66166a35"
+    "Materials/CR_cvhraz_cockpit.material": "8380bf0b5a31bd5c6cde32baa9bd6e0cf20248b73efe6c5c9088e5878c4c2fd9"
   },
   "alignment": {
     "pov": "CPX11POV",
@@ -684,22 +684,22 @@
     }
   },
   "glass": {
-    "openFraction": 0.3874108456922903,
+    "openFraction": 0.3858258802218952,
     "depth": [
-      1.0521845483663717,
-      2.261799970225164
+      1.0543701073148857,
+      2.2613287307121595
     ],
     "bone": "CPX21BDA",
-    "vertices": 537,
-    "triangles": 952
+    "vertices": 534,
+    "triangles": 946
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 666,
+    "CRV/CVBomberCockpit": 2558,
     "CRV/CVBomberShoulders": 586
   },
   "screenObstruction": {
     "method": "97x55 one-sided perspective screen samples; vertical FOV 64, aspect 16/9, no weather/HUD",
     "before": 0.4290534208059981,
-    "after": 0.28209934395501407
+    "after": 0.2858481724461106
   }
 }

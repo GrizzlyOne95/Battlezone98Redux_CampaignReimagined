@@ -5,6 +5,7 @@ from collections import Counter
 import math
 import numpy as np
 import reddevilcockpit as shared
+import cockpitframes as frames
 
 MATERIAL='CRV/CVBomberCockpit';PODS='CRV/CVBomberShoulders'
 CHARTS={'console':(.02,.02,.98,.32),'pilot':(.02,.36,.48,.64),
@@ -43,11 +44,14 @@ def geometry(source,skeleton_path):
     # central V, centre upright or tall forward keel in the aiming corridor.
     rim=[(-.84,-.48,1.18),(0,-.51,1.50),(.84,-.48,1.18),
          (.96,.42,.98),(.70,.70,.73),(-.70,.70,.73),(-.96,.42,.98)]
-    for i in range(len(rim)):beam(rim[i],rim[(i+1)%len(rim)],.030,.041)
+    # One continuous filleted rim; posts land in welded collars on its corners.
+    RIM_W,RIM_D,RIM_F=.041,.030,.06;rim_n=frames.loop_normal(rim)
+    frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
+    for i in (0,2,3,4,5,6):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     for sign in (-1,1):
-        beam((sign*.96,.42,.98),(sign*1.02,.46,-.70),.032,.044)
-        beam((sign*.70,.70,.73),(sign*.76,.75,-.70),.027,.039)
-        beam((sign*.84,-.48,1.18),(sign*1.02,-.44,-.70),.040,.052)
+        for i,end,w,d in [(3 if sign>0 else 6,(sign*1.02,.46,-.70),.032,.044),(4 if sign>0 else 5,(sign*.76,.75,-.70),.027,.039),(2 if sign>0 else 0,(sign*1.02,-.44,-.70),.040,.052)]:
+            frames.sweep(face,CHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
         # Ochre cheeks carry the outboard pod-root silhouette, below eye level.
         face([(sign*.83,-.49,1.16),(sign*1.00,-.45,-.62),(sign*1.05,-.91,-.48),(sign*.88,-.90,1.08)],'armor')
         face([(sign*.67,-.60,.97),(sign*.91,-.58,.16),(sign*.86,-.92,-.02),(sign*.61,-.93,.77)],'pilot' if sign>0 else 'ordnance')
@@ -62,7 +66,7 @@ def geometry(source,skeleton_path):
     # One low panoramic flight deck, with a dropped bombardier/arming keel.
     dash=[(-.68,-.50,1.20),(.68,-.50,1.20),(.60,-.88,.80),(-.60,-.88,.80)]
     x0,y0,x1,y1=CHARTS['console'];face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    for i in range(4):beam(dash[i],dash[(i+1)%4],.020,.027)
+    frames.sweep(face,CHARTS,dash,.020,.027,closed=True,fillet=.04)
     keel=[(-.23,-.88,.80),(.23,-.88,.80),(.19,-1.12,.06),(-.19,-1.12,.06)]
     # Turn the landscape auxiliary chart into the long keel's portrait axis;
     # keeping its old orientation stretched circular lamps into tall ovals.

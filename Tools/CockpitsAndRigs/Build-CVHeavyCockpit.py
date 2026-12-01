@@ -5,13 +5,14 @@ from pathlib import Path
 import argparse,hashlib,json,re
 import cvheavycockpit as cp
 import cockpitglass as cg
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVHeavyCockpit'
 
 def sha(path):
     b=path.read_bytes();return hashlib.sha256(b.replace(b'\r\n',b'\n') if path.suffix=='.material' else b).hexdigest()
 
 def build(game):
-    REF.mkdir(parents=True,exist_ok=True);src=cg.Sources(game=str(game),cr=str(ROOT));source=Path(src.model('cvhtnk.mesh')[0]);mesh=cp.shared.read_mesh(source);skel=Path(src.model(mesh.skeleton_name)[0]);parts,s,w,eye,shell,meta=cp.geometry(source,skel,game,ROOT);raw,glass=cp.compile_mesh(parts,s,w,eye,shell,meta);outputs={}
+    REF.mkdir(parents=True,exist_ok=True);src=cg.Sources(game=str(game),cr=str(ROOT));source=base_asset_path(src.model('cvhtnk.mesh')[0]);mesh=cp.shared.read_mesh(source);skel=Path(src.model(mesh.skeleton_name)[0]);parts,s,w,eye,shell,meta=cp.geometry(source,skel,game,ROOT);raw,glass=cp.compile_mesh(parts,s,w,eye,shell,meta);outputs={}
     for path,content in [(ROOT/'Assets/Models/cvhtnk_cockpit.mesh',raw),(ROOT/'Assets/Models/cvhtnk_cockpit.skeleton',skel.read_bytes())]:path.write_bytes(content);outputs[path.relative_to(ROOT).as_posix()]=sha(path)
     original=(ROOT/'Materials/cvhtnk.material').read_text();block=re.search(r'material cvhtnk\s*:[^{]+\{(.*?)\}',original,re.S)[1];aliases=re.findall(r'set_texture_alias\s+(\S+)\s+(\S+)',block)
     material='import * from "CR_BZBase.material"\n\nmaterial '+cp.EXTERIOR+' : CR_BZBaseCockpit\n{\n'+''.join('    set_texture_alias '+a+' '+b+'\n' for a,b in aliases)+'}\n\nmaterial '+cp.CAPS+' : CR_BZBaseCockpit\n{\n    set_texture_alias DiffuseMap crvchcp_d.dds\n    set_texture_alias NormalMap flat_N.dds\n    set_texture_alias SpecularMap crvcca_patch_s.dds\n    set_texture_alias EmissiveMap crvchcp_e.dds\n}\n'

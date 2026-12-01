@@ -8,6 +8,7 @@ from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from bcdds import save_bc
 import cvhrazcockpit as cp
+from weaponrigs import base_asset_path
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVBomberCockpit'
 def sha(path):
     data=path.read_bytes()
@@ -28,7 +29,7 @@ def textures():
     amber=amber_roi&(r>150)&(g>80)&(b<110)&(r>g*1.15);mask=lime|amber;e=np.zeros_like(a);e[mask]=a[mask]
     return Image.fromarray(a).resize((1024,1024),Image.Resampling.LANCZOS),Image.fromarray(e).resize((1024,1024),Image.Resampling.LANCZOS),Image.fromarray(mask.astype('uint8')*255)
 def build(game):
-    source=ROOT/'Assets/ModelFixes/cvhraz.mesh';skel=Path(game)/'BZ_ASSETS/common/models/TRO/cvhraz.skeleton'
+    source=base_asset_path(ROOT/'Assets/ModelFixes/cvhraz.mesh');skel=Path(game)/'BZ_ASSETS/common/models/TRO/cvhraz.skeleton'
     parts,s,world,eye,shell,meta=cp.geometry(source,skel)
     model,glass=cp.shared.mesh_bytes(parts,s,world,eye,shell,skeleton_name='cvhraz_cockpit.skeleton');outputs={}
     for path,content in [(ROOT/'Assets/Models/cvhraz_cockpit.mesh',model),(ROOT/'Assets/Models/cvhraz_cockpit.skeleton',skel.read_bytes())]:path.write_bytes(content);outputs[path.relative_to(ROOT).as_posix()]=sha(path)

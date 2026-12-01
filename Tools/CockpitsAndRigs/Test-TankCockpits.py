@@ -114,6 +114,6 @@ for faction,cfg in cp.CONFIG.items():
     gunhits=0;lo,hi=ranges[gunsub.material_name]
     for pitch in np.arange(-31,32,1):
         dist,hit=cast(np.arange(-45,46,1),pitch);gunhits+=int(((hit>=lo)&(hit<hi)&np.isfinite(dist)).sum())
-    if faction=='cra':check(0<gunhits<120,'CRA barrel barely peeks into the upper view')
+    if faction=='cra':check(150<=gunhits<=800,'CRA barrel clearly visible through the window without filling it')
     report[faction]=dict(opaqueTriangles=len(tri),gunScreenSamples=gunhits,hullScreenSamples=hullhits,hullSideSamples=hull_sides,materials=len(mesh.submesh_list))
 print('TANK_COCKPITS_PASS',checks,json.dumps(report))
