@@ -30,8 +30,8 @@ explosionName = "xdcrai"
 // Flash point from the hardpoint (right up forward, metres: barrel tip, or 0 0 0 at
 // a muzzle-face hardpoint); replaces the weapon's flashOffset for this craft.
 // Regenerate: Tools/Build-WeaponFlashes.py --measure
-flashOffset1 = "0.26 -0.01 0.01"
-flashOffset2 = "-0.29 -0.01 0.01"
+flashOffset1 = "-0.26 -0.01 0.01"
+flashOffset2 = "0.29 -0.01 0.01"
 flashOffset3 = "0.00 0.00 0.00"
 // CR CRAFT FLASH OFFSET END
 // CR CRAFT RECOIL BEGIN
