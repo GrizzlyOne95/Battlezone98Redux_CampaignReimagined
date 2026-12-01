@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6457,
+  "count": 6466,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3423,6 +3423,18 @@
       "runtime": "cr_casing_shell.mesh"
     },
     {
+      "source": "Assets\\Models\\crabrubb.geo",
+      "runtime": "crabrubb.geo"
+    },
+    {
+      "source": "Assets\\Models\\crabrubb.mesh",
+      "runtime": "crabrubb.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crabrubb.sdf",
+      "runtime": "crabrubb.sdf"
+    },
+    {
       "source": "Assets\\Models\\crambd.mesh",
       "runtime": "crambd.mesh"
     },
@@ -4007,6 +4019,14 @@
       "runtime": "cvturr_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\dropoff.mesh",
+      "runtime": "dropoff.mesh"
+    },
+    {
+      "source": "Assets\\Models\\dropoff.vdf",
+      "runtime": "dropoff.vdf"
+    },
+    {
       "source": "Assets\\Models\\j1711bda.geo",
       "runtime": "j1711bda.geo"
     },
@@ -4049,6 +4069,10 @@
     {
       "source": "Assets\\Models\\lme11ru1.geo",
       "runtime": "lme11ru1.geo"
+    },
+    {
+      "source": "Assets\\Models\\ndr11bdy.geo",
+      "runtime": "ndr11bdy.geo"
     },
     {
       "source": "Assets\\Models\\obheph.mesh",
@@ -4705,6 +4729,10 @@
     {
       "source": "Assets\\Sounds\\c17fell.wav",
       "runtime": "c17fell.wav"
+    },
+    {
+      "source": "Assets\\Sounds\\cr_demo_misn0231.wav",
+      "runtime": "cr_demo_misn0231.wav"
     },
     {
       "source": "Assets\\Sounds\\cr_snd_lhit.wav",
@@ -17255,6 +17283,10 @@
       "runtime": "cr16tow.odf"
     },
     {
+      "source": "ODF\\crabrubb.odf",
+      "runtime": "crabrubb.odf"
+    },
+    {
       "source": "ODF\\crfa0.odf",
       "runtime": "crfa0.odf"
     },
@@ -17845,6 +17877,10 @@
     {
       "source": "ODF\\dmgvhcl4.odf",
       "runtime": "dmgvhcl4.odf"
+    },
+    {
+      "source": "ODF\\dropoff.odf",
+      "runtime": "dropoff.odf"
     },
     {
       "source": "ODF\\dummy.odf",
