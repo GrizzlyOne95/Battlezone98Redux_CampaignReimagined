@@ -188,14 +188,16 @@ do
     check(M.cr04drop.phase == "done" and not locked() and camera.ready == 0, "stock opening untouched")
 end
 
--- 6. Dropship sounds: the descent roar, the door (open and close) and the take-off roar, each once per ship, on the ship
---    handle that exists after the swap. Nothing is played, and nothing breaks, when StartSound is absent.
+-- 6. Dropship sounds: the descent roar, the door (open and close) and the take-off roar, each once per ship, unattached
+--    (2D) with a volume of 35..100 by distance from the player. Nothing is played, and nothing breaks, when StartSound is absent.
 local function runWithSounds(withStub, skipAt)
     local Drop = reset()
     local M = {}
     local cues = {}
-    _G.StartSound = withStub and function(file, h)
-        cues[#cues + 1] = { file = file, odf = objects[h] and objects[h].odf, h = h, t = now }
+    _G.StartSound = withStub and function(file, where, prio, loop, vol)
+        -- unattached 2D one-shot (the engine drops an attached one beyond 150 m of the camera)
+        cues[#cues + 1] = { file = file, where = where, loop = loop, vol = vol, t = now,
+            plain = where == nil and loop == false and type(vol) == "number" and vol == math.floor(vol) and vol >= 35 and vol <= 100 }
     end or nil
     Drop.Update(M)
     if skipAt then
@@ -221,13 +223,13 @@ do
     check(#by["crddesc.wav"] == 2 and #by["crddoor.wav"] == 4 and #by["crdleav.wav"] == 2, "descend x2, door x4, leave x2")
     for i = 1, 2 do
         local d = by["crddesc.wav"][i]
-        check(d.odf == "avdropc" and math.abs(d.t - ((i - 1) * 2.5 + 16 - 12.28)) < 0.1,
+        check(d.plain and math.abs(d.t - ((i - 1) * 2.5 + 16 - 12.28)) < 0.1,
             "the descent roar starts on the flying ship so that it ends at touchdown (ship " .. i .. ")")
-        check(by["crddoor.wav"][i].odf == "avdropo" and math.abs(by["crddoor.wav"][i].t - ((i - 1) * 2.5 + 16)) < 0.1,
+        check(by["crddoor.wav"][i].plain and math.abs(by["crddoor.wav"][i].t - ((i - 1) * 2.5 + 16)) < 0.1,
             "the opening door sounds on the landed hull at touchdown (ship " .. i .. ")")
-        check(by["crddoor.wav"][2 + i].odf == "avdropx", "the closing door sounds on the closing hull (ship " .. i .. ")")
+        check(by["crddoor.wav"][2 + i].plain, "the closing door sounds on the closing hull (ship " .. i .. ")")
         local l = by["crdleav.wav"][i]
-        check(l.odf == "avdropx" and math.abs(l.t - by["crddoor.wav"][2 + i].t - 2.4) < 0.1,
+        check(l.plain and math.abs(l.t - by["crddoor.wav"][2 + i].t - 2.4) < 0.1,
             "the take-off roar follows the closing door by CLOSE_T (ship " .. i .. ")")
     end
     check(cues[1].file == "crddesc.wav" and cues[2].file == "crddesc.wav" and cues[3].file == "crddoor.wav"

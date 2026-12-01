@@ -49,6 +49,17 @@ local PlayerPilotMode = require("PlayerPilotMode")
 local PilotBranch = require("CRPilotBranch")
 -- CR PDA <<
 local LEADER_TEAM, ENEMY_TEAM, SUPPORT_TEAM = 1, 5, 7
+-- The dropship opening (CRDropIn). The ops are listed here, not read from the module, so a guest's stream never
+-- stalls on one when the module failed to load (it acknowledges and drops them).
+local CRDrop = { ops = { DropShip = true, DropCrew = true, DropGo = true } }
+do
+    local okDropIn, DropIn = pcall(require, "CRDropIn")
+    if okDropIn then
+        CRDrop.module = DropIn
+    else
+        print("[misn08] stock opening: CRDropIn unavailable: " .. tostring(DropIn))
+    end
+end
 -- CR difficulty >>
 -- Single-player difficulty (Scripts/CRDifficulty.lua): lexical wrappers for scrap/pilots and extra hostile combat units;
 -- a network game runs the mission as written.
@@ -180,6 +191,13 @@ local function FromLeader(from)
 end
 
 local function ApplyPresentation(op, ...)
+    if CRDrop.ops[op] then
+        if CRDrop.module then
+            M.dropin = M.dropin or {}
+            CRDrop.module.Apply(M.dropin, op, ...)
+        end
+        return
+    end
     if op == "Resources" then
         local team, scrap, pilots = ...
         -- Each human owns their team resources. Do not mutate a remote team.
@@ -586,7 +604,7 @@ function ReceivePresentationDecoded(from, kind, ...)
     end
     local seq, op, ttl = ...
     if type(seq) ~= "number" or type(op) ~= "string" or type(ttl) ~= "number" then return true end
-    if seq == receivedEvent + 1 and (native[op] or VENUS_OPS[op] or op == "Label" or op == "Resources") then
+    if seq == receivedEvent + 1 and (native[op] or CRDrop.ops[op] or VENUS_OPS[op] or op == "Label" or op == "Resources") then
         local args = { select(4, ...) }
         local count = select("#", ...) - 3
         local apply, unresolved = true, false
@@ -1643,6 +1661,10 @@ SetAIControl(ENEMY_TEAM, true)
 function Start()
     ResetState()
     InitializeCoop()
+    -- Only a new mission opens with the parked dropships; a save from before them must not start them on load.
+    M.cr08dropPending = true
+    CRDrop.Configure()
+    if CRDrop.module then CRDrop.module.Reset() end
     Setup()
     -- C++ Setup precedes AiMission::Load and its AddObject notifications.
     -- Redux may create map objects before Start; recover the four tracked slots
@@ -1691,6 +1713,7 @@ function Update(dt)
     if CRCoop.IsNetworkGame() then
         if CRCoop.HasLeaderDeparted() then
             M.coopResult = true
+            if CRDrop.module and M.dropin then pcall(CRDrop.module.Abort, M.dropin) end
             if localCameraActive then native.CameraFinish() end
             localCameraActive = false
             native.FailMission(GetTime() + 1.0)
@@ -1700,6 +1723,7 @@ function Update(dt)
             if not M.coopRestartWarned then
                 DisplayMessage("Use distinct teams 1-4 and start together. Late join/rejoin requires a mission restart.")
                 M.coopRestartWarned = true
+                if CRDrop.module and M.dropin then pcall(CRDrop.module.Abort, M.dropin) end
             end
             return
         end
@@ -1713,7 +1737,16 @@ function Update(dt)
 -- CR Venus weather >>
     UpdateVenusWeather(dt)
 -- CR Venus weather <<
+    if CRDrop.module and M.dropin and not CRCoop.IsAuthority() then CRDrop.module.Update(M.dropin) end
     if not CRCoop.IsAuthority() then return end
+-- CR dropship >>
+    -- The parked ships run beside the stock opening; nothing waits for them. This runs before the co-op bootstrap
+    -- below removes the player0_hover placeholder.
+    if M.cr08dropPending then
+        if CRDrop.module then CRDrop.Update() end
+        if not CRDrop.module or (M.dropin and M.dropin.phase == "done") then M.cr08dropPending = false end
+    end
+-- CR dropship <<
     if CRCoop.IsNetworkGame() and not M.coopBootstrapped then
         M.coopBootstrapped = true
         -- The authored offline placeholder must not remain beside the humans.
@@ -2366,6 +2399,65 @@ Here is where you put what happens every frame.
     end
 end
 
+-- CR dropship >>
+-- misn08's opening (CRDropIn), offline and co-op: two NSDF dropships sit landed with their ramps down, one between the
+-- Utah and the construction rig and one by the player start, then close up and fly away a few seconds in. No
+-- cutscene, no descent, no cargo and no camera: the stock opening runs unchanged and never waits for the ships.
+-- Every craft blocks a landing site, so the ships settle at least 45 m clear and can lift as soon as LIFT_AFTER passes.
+-- (the main chunk is near the 200-local limit: the constants and helpers live in CRDrop)
+CRDrop.rec = { x = 2325.68, z = 101138.0 }    -- avrecycle in Missions/misn08cr.bzn
+CRDrop.rig = { x = 2350.0, z = 101140.0 }     -- avcnst0_constructionrig
+CRDrop.spot = { x = 2335.35, z = 101194.0 }   -- player0_hover
+
+function CRDrop.Configure()
+    if not CRDrop.module then return end
+    CRDrop.module.Configure({
+        present = Present, exu = exu, log = print, owner = "mission:misn08drop",
+        isNetwork = CRCoop.IsNetworkGame, isLeader = CRCoop.IsAuthority,
+        myTeam = CRCoop.GetLocalTeam, player = GetPlayerHandle,
+        forEachHuman = function(fn) CRCoop.ForEachPlayerHandle(function(h) fn(h) end) end,
+    })
+end
+
+-- x/z of a labelled object, the authored fallback when it is gone.
+function CRDrop.At(label, fallback)
+    local h = GetHandle(label)
+    if IsValid(h) then local p = GetPosition(h); return { x = p.x, z = p.z } end
+    return fallback
+end
+
+-- Leader: start the parked ships once, then advance them every frame until they are gone.
+function CRDrop.Update()
+    local DropIn = CRDrop.module
+    if not M.dropin then
+        M.dropin = {}
+        local a, b = CRDrop.At("avrecycle", CRDrop.rec), CRDrop.At("avcnst0_constructionrig", CRDrop.rig)
+        local mid = { x = (a.x + b.x) / 2, z = (a.z + b.z) / 2 }
+        local spot = CRDrop.spot
+        local hover = GetHandle("player0_hover")
+        if IsValid(hover) then
+            local p = GetPosition(hover); spot = { x = p.x, z = p.z }
+        else
+            -- the placeholder is gone (co-op): the leader's craft stands on the start
+            local me = GetPlayerHandle()
+            if IsValid(me) then local p = GetPosition(me); spot = { x = p.x, z = p.z } end
+        end
+        local begun = pcall(DropIn.Begin, M.dropin, { exclude = {}, ships = {
+            { anchor = mid, delay = DropIn.PARKED },
+            { anchor = spot, delay = DropIn.PARKED },
+        } })
+        if not begun or M.dropin.phase == "done" then
+            -- Whatever was built goes; the stock opening runs.
+            print("[misn08] stock opening: the dropships could not start")
+            pcall(DropIn.Abort, M.dropin)
+            M.dropin.phase = "done"
+            return false
+        end
+    end
+    return DropIn.Update(M.dropin)
+end
+-- CR dropship <<
+
 -- Redux serializes this table's primitive/game values, including handles.
 -- Load must not rerun Setup or replay opening events. LuaMission handles remapping.
 function Save()
@@ -2387,6 +2479,8 @@ function Load(saved, pilotModeData)
 -- CR Venus weather <<
     assert(type(saved) == "table", "misn08: missing mission save state")
     M = saved
+    CRDrop.Configure()
+    if CRDrop.module then CRDrop.module.OnLoad(M.dropin) end
 -- CR PDA >>
     M.playerPilotModeState = pilotModeData or M.playerPilotModeState
     if not CRCoop.IsNetworkGame() then InitializePilotMode() end

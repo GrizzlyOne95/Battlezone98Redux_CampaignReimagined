@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Dropship descent, door and take-off sounds are now audible (played unattached, volume by distance to the ship; the engine dropped one-shots attached to an object more than 150 m from the camera).
 - misn06: the mission now opens with a dropship landing like misn04 and misn05: one NSDF dropship brings in the undeployed Wyoming, a second lands the player (and every co-op player) with the two starting tanks, right after the briefing flyover of the 5th Platoon. Offline and co-op.
+- misn08: two NSDF dropships now stand landed with their ramps open near the start (by the Utah and construction rig, and by the player start); a few seconds into the mission they close their ramps and fly away. There is no cutscene, descent or carried units, the controls are never locked for more than a frame, and the opening briefing and objectives run unchanged. Offline and co-op.
 - misn07: the mission now opens inside a dropship, with no cutscene: you ride down in first person (controls locked) through turbulence that bucks the hull and shakes the screen, the ship lands, the ramp opens and your wingman, tank, armory and turrets deploy to their posts. Offline and co-op. Not yet seen in game.
 - An Unexpected Connection (misn05): the mission now opens like misn04: one NSDF dropship brings in the Montana and armory, a second lands the player (and every co-op player). The briefing, AI and attack waves start once the ramp is down. Offline and co-op. Not yet seen in game.
 - Re-pinned OpenShim to release v1.0.0.83 (ac8399862): new `casingLength` ODF key for shell-casing size (#1034), machinegun Cannon parameters and a `dryFireSound` key (#1035), new Options rows (#1031), save slot labels (#1030), and a DXBC seed pack that includes CR's terrain shaders, so first loads compile fewer shaders (#1032). Version now reads 1.0.0.83. EXU and bzfile unchanged.

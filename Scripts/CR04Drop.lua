@@ -35,9 +35,22 @@ local function len(d) return math.sqrt(d.x * d.x + d.z * d.z) end
 local function unit(d) local n = len(d); if n < 1e-3 then return V(1, 0, 0) end; return V(d.x / n, 0, d.z / n) end
 local function log(fmt, ...) if api.log then api.log(string.format("[CR04Drop] " .. fmt, ...)) end end
 local function alive(h) return h ~= nil and IsValid(h) end
--- One-shot cue on the ship (it follows the handle); absent or failing StartSound is silence, never an error.
+-- The engine silently drops a one-shot attached to an object more than 150 m from the camera (the drop camera
+-- stands 150 m out), so cues play unattached (2D), louder the nearer the player is to the ship. Same curve as
+-- CRDropIn.CueVolume. Absent or failing StartSound is silence, never an error.
+local function cueVolume(d)
+    if type(d) ~= "number" or d ~= d or d <= 60.0 then return 100 end
+    return math.floor(100 - 65 * math.min(1, (d - 60.0) / 340.0) + 0.5)
+end
 local function play(file, h)
-    if type(StartSound) == "function" and alive(h) then pcall(StartSound, file, h) end
+    if type(StartSound) ~= "function" or not alive(h) then return end
+    local p, d = GetPosition(h), nil
+    local me = GetPlayerHandle and GetPlayerHandle()
+    if alive(me) then
+        local q = GetPosition(me)
+        d = math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2 + (q.z - p.z) ^ 2)
+    end
+    pcall(StartSound, file, nil, 60, false, cueVolume(d))
 end
 
 -- point on a ship's frame: S = stern (exit) direction, L = sideways; metres

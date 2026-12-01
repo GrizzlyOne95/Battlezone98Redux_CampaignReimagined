@@ -991,8 +991,7 @@ local function DriveHulls(t)
 end
 
 -- Dropship one-shot sounds (every peer, presentation only). Each cue fires once, from the same clock as the pose; the
--- leader puts it on the ship it drives (after DriveHulls has swapped the object for the cue's stage), a guest has no
--- ship handle and plays it at the ship's pose, where the plan puts it.
+-- cue plays unattached (2D), louder the nearer this peer's craft is to the ship's planned pose.
 local function CueExtraction()
     if type(StartSound) ~= "function" or not (X.go and Drop and Drop.CueTimes and X.sfx and not M.coopResult) then return end
     local t = GetTime() - X.t0
@@ -1003,13 +1002,14 @@ local function CueExtraction()
             if not X.sfx[key] and t >= cue.t then
                 X.sfx[key] = true
                 if Drop.Stage(i, t) == cue.stage then   -- a cue whose stage has already passed is skipped, not replayed late
-                    local hull = X.hulls[i]
-                    local h = hull and hull.odf == Drop.Odf(cue.stage) and Valid(hull.h) and hull.h or nil
-                    local ok = h and pcall(StartSound, cue.file, h)
-                    if not ok then
-                        local px, py, pz = Drop.HullPos(ship, i, t)
-                        pcall(StartSound, cue.file, SetVector(px, py, pz))
+                    -- unattached 2D: the engine drops a one-shot attached to an object over 150 m from the camera
+                    local px, py, pz = Drop.HullPos(ship, i, t)
+                    local me, d = native.GetPlayerHandle(), nil
+                    if Valid(me) then
+                        local q = GetPosition(me)
+                        d = math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2 + (q.z - pz) ^ 2)
                     end
+                    pcall(StartSound, cue.file, nil, 60, false, Drop.CueVolume and Drop.CueVolume(d) or 100)
                 end
             end
         end

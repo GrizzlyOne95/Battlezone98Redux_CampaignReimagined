@@ -153,6 +153,22 @@ Beats (leader/offline only, each once; guests follow `VenusState`):
 The director never damages anything, so the Colorado fight and the walkers are unaffected
 beyond knockback and brief radar scrambles near strikes.
 
+## Dropship departure [CR addition, offline and co-op]
+
+The mission opens with two NSDF dropships (`avdropo`, `CRDropIn`) already landed with their ramps down: one between the
+Utah (`avrecycle`) and the construction rig (`avcnst0_constructionrig`), one by the `player0_hover` start. They carry
+nothing and there is no camera, descent or cutscene. `Drop.PARKED` (a ship delay of minus the flight and ramp-open times)
+has each ship already landed at `DropGo`, so the drop releases on the first update and the control lock is cleared in
+the same frame. After `LIFT_AFTER` (6 s) each ship closes its ramps and lifts once no craft is within 45 m; every craft
+counts as blocking when the landing sites are chosen, so the sites land at least 45 m clear. The door-open sound is not
+played for a parked ship; the close and take-off sounds are.
+
+The leader plans the ships on its first authority update, before the co-op bootstrap removes the `player0_hover`
+placeholder (authored coordinates are the fallback), and advances them every frame; the stock opening (0800 and 0801
+objectives) runs in the same frame and never waits. Guests apply the `DropShip` and `DropGo` ops through the presentation
+stream and update their own copy each frame. Only a new mission starts the ships (`M.cr08dropPending`); a load never does.
+`Tools/MissionTests/Test-Misn08DropLive.ps1` is the live check (not yet run).
+
 ## Focused checks
 
 ```sh

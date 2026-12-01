@@ -729,9 +729,10 @@ end
 -- 4p. Dropship sounds: descend, door open, door close and take-off roar, once per ship per drop, on every peer.
 --     The engine loop is the ODFs' soundAmbient (checked by Validate-CampaignRepository's file rules, not here).
 local function recorder(cues)
-    return function(file, where)
-        cues[#cues + 1] = { file = file, t = now, odf = type(where) == "number" and objects[where] and objects[where].odf or nil,
-            vector = type(where) == "table" and where or nil }
+    return function(file, where, prio, loop, vol)
+        -- cues are unattached 2D one-shots (the engine drops an attached one beyond 150 m of the camera)
+        cues[#cues + 1] = { file = file, t = now, where = where, prio = prio, loop = loop, vol = vol,
+            plain = where == nil and loop == false and type(vol) == "number" and vol == math.floor(vol) and vol >= 35 and vol <= 100 }
     end
 end
 local function ofFile(cues, file)
@@ -739,7 +740,14 @@ local function ofFile(cues, file)
     for _, c in ipairs(cues) do if c.file == file then out[#out + 1] = c end end
     return out
 end
--- 4p-1. The leader (offline here; a co-op leader runs the same code): the cues sit on the hull that exists after the swap.
+-- 4p-0. Cue volume by distance: full inside SOUND_NEAR, falling to SOUND_MIN at SOUND_FAR.
+do
+    local V0 = Drop.CueVolume
+    check(V0(nil) == 100 and V0(60) == 100 and V0(400) == 35 and V0(1000) == 35, "cue volume: unknown/near is 100, far is 35")
+    local mid = V0(230)
+    check(mid > 35 and mid < 100 and math.floor(mid) == mid, "cue volume: in between at 230 m, got " .. tostring(mid))
+end
+-- 4p-1. The leader (offline here; a co-op leader runs the same code): the cues are unattached one-shots, volume 35..100.
 do
     local D, s = reset()
     local cues = {}
@@ -755,10 +763,10 @@ do
     check(#cues == 8 and #desc == 2 and #door == 4 and #leave == 2, "leader: descend x2, door x4, leave x2, got " .. #cues)
     for i = 1, 2 do
         local td = Drop.Touchdown(s.ships[i])
-        check(desc[i].odf == "avdropc" and near(desc[i].t, td - Drop.DESCEND_LEN, 0.1), "leader: descent roar ends at touchdown, on the flying hull")
-        check(door[i].odf == "avdropo" and near(door[i].t, td, 0.1), "leader: the opening door sounds at touchdown on the landed hull")
-        check(door[2 + i].odf == "avdropx", "leader: the closing door sounds on the closing hull")
-        check(leave[i].odf == "avdropx" and near(leave[i].t - door[2 + i].t, Drop.CLOSE_T, 0.1), "leader: the take-off roar follows the ramps by CLOSE_T")
+        check(desc[i].plain and near(desc[i].t, td - Drop.DESCEND_LEN, 0.1), "leader: descent roar ends at touchdown, on the flying hull")
+        check(door[i].plain and near(door[i].t, td, 0.1), "leader: the opening door sounds at touchdown on the landed hull")
+        check(door[2 + i].plain, "leader: the closing door cue is a plain 2D one-shot")
+        check(leave[i].plain and near(leave[i].t - door[2 + i].t, Drop.CLOSE_T, 0.1), "leader: the take-off roar follows the ramps by CLOSE_T")
     end
     for i = 2, #cues do check(cues[i - 1].t <= cues[i].t, "leader: cues are in time order") end
     check(D.Update(s) == false and #cues == 8, "no cue repeats once the drop is done")
@@ -832,18 +840,18 @@ do
     check(#cues == 8 and #desc == 2 and #door == 4 and #leave == 2, "guest: descend x2, door x4, leave x2, got " .. #cues)
     for i = 1, 2 do
         local td = Drop.Touchdown(s.ships[i])
-        check(desc[i].odf == "avdropc" and near(desc[i].t, td - Drop.DESCEND_LEN, 0.1), "guest: descent roar on the replicated flying hull")
-        check(door[i].odf == "avdropo" and near(door[i].t, td, 0.1), "guest: the opening door at touchdown on the landed hull")
-        check(door[2 + i].odf == "avdropx" and door[2 + i].t >= 30 and door[2 + i].t < 30 + Drop.SOUND_SCAN_T + 0.1,
+        check(desc[i].plain and near(desc[i].t, td - Drop.DESCEND_LEN, 0.1), "guest: descent roar on the replicated flying hull")
+        check(door[i].plain and near(door[i].t, td, 0.1), "guest: the opening door at touchdown on the landed hull")
+        check(door[2 + i].plain and door[2 + i].t >= 30 and door[2 + i].t < 30 + Drop.SOUND_SCAN_T + 0.1,
             "guest: the closing door sounds when the closing hull appears")
-        check(leave[i].odf == "avdropx" and near(leave[i].t - door[2 + i].t, Drop.CLOSE_T, 0.1), "guest: take-off roar CLOSE_T after the close")
+        check(leave[i].plain and near(leave[i].t - door[2 + i].t, Drop.CLOSE_T, 0.1), "guest: take-off roar CLOSE_T after the close")
     end
     check(s.phase == "done" and s.released, "the guest finishes once the take-off cue has played")
     -- without replicated hulls: the descent and the opening door sound at the plan's pose, the rest cannot be known
     local c2, s2 = guestRun(false)
     check(#c2 == 4 and #ofFile(c2, S.descend) == 2 and #ofFile(c2, S.door) == 2 and #ofFile(c2, S.leave) == 0,
         "guest without hulls: descend x2 and open door x2 at the plan's pose, got " .. #c2)
-    for _, c in ipairs(c2) do check(c.vector and c.vector.x and not c.odf, "guest without hulls: a vector, not a handle") end
+    for _, c in ipairs(c2) do check(c.plain, "guest without hulls: still an unattached 2D one-shot") end
     check(s2.phase == "done", "the guest does not wait forever for a take-off it cannot see")
     -- no StartSound: the guest is done at release as before
     local D3, s3 = reset({ network = true, leader = false, team = 2, player = 5 })
@@ -970,6 +978,45 @@ do
     check(math.abs(objects[4].pos.x - goal.x) < 1 and math.abs(objects[4].pos.z - goal.z) < 1,
         "a fixed cargo is set down on its goal at the release")
     check(not s.lead.cargo[3].path, "a fixed cargo never drives")
+end
+
+-- 6. Drop.PARKED: ships already landed with their ramps down at DropGo (misn08's opening). No crew, no cargo, no camera.
+do
+    check(near(Drop.PARKED, -(Drop.FLY_T + Drop.OPEN_T)), "PARKED is minus flight plus ramp time")
+    local ship = { x = 0, z = 0, y = 20, sx = 0, sz = 1, lx = 1, lz = 0, delay = Drop.PARKED }
+    local up, back = Drop.Offsets(ship, 0)
+    check(near(up, 0) and near(back, 0) and Drop.Stage(ship, 0) == "landed", "a parked ship is on the ground from t=0")
+    check(near(Drop.ReleaseTime({ ship }, 1), 0, 1e-9), "a parked drop releases at once")
+    local D, s = reset()
+    local cues = {}
+    _G.StartSound = recorder(cues)
+    local pr, pf = objects[1].pos, objects[3].pos
+    local ok = D.Begin(s, { exclude = {}, ships = {
+        { anchor = { x = (pr.x + objects[2].pos.x) / 2, z = (pr.z + objects[2].pos.z) / 2 }, delay = D.PARKED },
+        { anchor = { x = pf.x, z = pf.z }, delay = D.PARKED },
+    } })
+    check(ok and s.go and s.n == 2 and s.ships[1].delay == D.PARKED and s.ships[2].delay == D.PARKED, "two parked ships planned")
+    check(next(s.crew or {}) == nil and #s.lead.cargo == 0, "no crew or cargo (the mission omits cameraReady, so no camera)")
+    check(not locked(), "a parked DropGo takes no control mask (no one-frame lock or badge flash)")
+    step(D, s, 1 / 30)
+    check(s.released and not locked(), "released and unlocked on the first update")
+    check(count("BuildObject", "avdropo") == 2 and not (s.lead.hulls[1].odf ~= "avdropo"), "the landed ODF is built on frame one")
+    for i = 1, 2 do
+        local h = s.lead.hulls[i].h
+        check(objects[h].pos.y < 25, "ship " .. i .. " stands on the ground")
+    end
+    local S = Drop.SOUNDS
+    check(#ofFile(cues, S.descend) == 0 and #ofFile(cues, S.door) == 0, "no descent or door-open cue at the start")
+    for _ = 1, 30 * 120 do
+        step(D, s, 1 / 30, function() objects[3].pos = V(objects[3].pos.x, 20, objects[3].pos.z + 0.5) end)
+        if s.phase == "done" then break end
+    end
+    _G.StartSound = nil
+    check(s.phase == "done", "the parked ships close, lift and finish")
+    check(#ofFile(cues, S.descend) == 0 and #ofFile(cues, S.door) == 2 and #ofFile(cues, S.leave) == 2,
+        "only the door-close and leave cues play (got door " .. #ofFile(cues, S.door) .. ")")
+    for _, c in ipairs(ofFile(cues, S.door)) do check(c.plain and c.t > Drop.LIFT_AFTER, "the door cue is the closing one") end
+    check(count("RemoveObject") >= 2 and not locked(), "ships gone, nothing locked")
 end
 
 print(string.format("CRDropIn: %d checks passed", checks))
