@@ -41,6 +41,15 @@ assert 'aiCore.SetStrategyFromAip("misn05.aip", ENEMY_TEAM)' in lua
 raw, lua = active_lua('Scripts/misn04cr.lua')
 assert lua.count('manageBase = true,') >= 2 and lua.count('manageTacticalOrders = true,') >= 2
 
+# misn04/misn05: scripted CCA units get only the aiSpecial combat layer, never aiCore.AddObject.
+for name in ('misn04cr', 'misn05cr'):
+    raw, lua = active_lua('Scripts/' + name + '.lua')
+    m = re.search(r'local function RegisterScriptedCombat\(h\)(.*?)\nend\r?\n', lua, flags=re.S)
+    assert m, name + ' needs RegisterScriptedCombat'
+    assert 'pcall(aiCore.AddSpecialObject, h)' in m.group(1) and 'aiCore.AddObject' not in m.group(1)
+    assert 'CRCoop.IsAuthority()' in m.group(1) and 'IsHumanCraft' in m.group(1) and 'IsLocal(h)' in m.group(1)
+    assert lua.count('RegisterScriptedCombat(h)') >= 3, name + ' must call RegisterScriptedCombat from its hooks'
+
 # Pilot Mode never runs in multiplayer.
 ppm = (root / 'Scripts/PlayerPilotMode.lua').read_text(encoding='utf-8')
 assert 'local function IsMultiplayer()' in ppm and ppm.count('IsMultiplayer()') >= 8

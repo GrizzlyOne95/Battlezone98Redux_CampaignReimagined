@@ -753,6 +753,15 @@ local function PruneHandleList(list)
     return out
 end
 
+-- Scripted CCA units get only aiCore's per-unit combat layer (weapons, cloak,
+-- pilot sniping); they never enter production, squads or tactical retasking.
+local function RegisterScriptedCombat(h)
+    if not h or not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= ENEMY_TEAM then return end
+    if not CRCoop.IsAuthority() or CRCoop.IsHumanCraft(h) then return end
+    if CRCoop.IsNetworkGame() and not IsLocal(h) then return end
+    pcall(aiCore.AddSpecialObject, h)
+end
+
 local function RegisterScriptedEnemy(h, countsForPreAttack, countsForVictory)
     if not h or not IsValid(h) then return h end
 
@@ -763,6 +772,7 @@ local function RegisterScriptedEnemy(h, countsForPreAttack, countsForVictory)
     AddUniqueHandle(M.scriptedEnemies, h)
     if countsForPreAttack then AddUniqueHandle(M.preAttackEnemies, h) end
     if countsForVictory then AddUniqueHandle(M.victoryEnemies, h) end
+    RegisterScriptedCombat(h)
     return h
 end
 
@@ -913,6 +923,12 @@ function ApplyQOL()
     PhysicsImpact.Init()
 end
 
+local function RegisterScriptedEnemiesCombat()
+    for _, h in ipairs(M.scriptedEnemies or {}) do
+        RegisterScriptedCombat(h)
+    end
+end
+
 local function BootstrapWithoutScriptedEnemies()
     if CRCoop.IsNetworkGame() then
         local scripted = {}
@@ -925,6 +941,7 @@ local function BootstrapWithoutScriptedEnemies()
             end
         end
         aiCore.RefreshObjectCache(true)
+        RegisterScriptedEnemiesCombat()
         return
     end
     local restoreIndependence = {}
@@ -953,6 +970,7 @@ local function BootstrapWithoutScriptedEnemies()
             end
         end
     end
+    RegisterScriptedEnemiesCombat()
 end
 
 local function RehydrateMissionRuntime()

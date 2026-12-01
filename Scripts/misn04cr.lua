@@ -924,6 +924,21 @@ local function RebuildScriptedTeam2Registry()
     end
 end
 
+-- Scripted CCA units get only aiCore's per-unit combat layer (weapons, cloak,
+-- pilot sniping); they never enter production, squads or tactical retasking.
+local function RegisterScriptedCombat(h)
+    if not h or not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= ENEMY_TEAM then return end
+    if not CRCoop.IsAuthority() or CRCoop.IsHumanCraft(h) then return end
+    if CRCoop.IsNetworkGame() and not IsLocal(h) then return end
+    pcall(aiCore.AddSpecialObject, h)
+end
+
+local function RegisterScriptedTeam2Combat()
+    for _, h in ipairs(M.scriptedTeam2Handles or {}) do
+        RegisterScriptedCombat(h)
+    end
+end
+
 local function BootstrapPreservingScriptedTeam2()
     RebuildScriptedTeam2Registry()
     if CRCoop.IsNetworkGame() then
@@ -937,6 +952,7 @@ local function BootstrapPreservingScriptedTeam2()
             end
         end
         aiCore.RefreshObjectCache(true)
+        RegisterScriptedTeam2Combat()
         return
     end
     local restoreIndependence = {}
@@ -965,6 +981,7 @@ local function BootstrapPreservingScriptedTeam2()
             end
         end
     end
+    RegisterScriptedTeam2Combat()
 end
 
 local function MissionBuildObject(odf, team, spawn)
@@ -3090,7 +3107,12 @@ function AddObject(h)
 
         if nearBase then
             aiCore.AddObject(h)
+        else
+            RegisterScriptedCombat(h)
         end
+    elseif team == ENEMY_TEAM then
+        -- Scripted builds and restored defenders: combat layer only.
+        RegisterScriptedCombat(h)
     elseif team == 1 and not CRCoop.IsHumanCraft(h) then
         PlayerPilotMode.AddObject(h)
     end
