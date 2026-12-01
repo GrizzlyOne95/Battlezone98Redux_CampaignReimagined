@@ -2,8 +2,8 @@
   "version": 1,
   "profiles": {
     "minigun": {
-      "length": 0.72,
-      "radius": 0.18,
+      "length": 0.95,
+      "radius": 0.34,
       "petals": 4,
       "duration": 0.045,
       "cool": [
@@ -16,7 +16,7 @@
         0.9,
         1
       ],
-      "shape": "needle",
+      "shape": "crown",
       "animation": [
         4,
         0.18,
@@ -48,10 +48,10 @@
       ]
     },
     "atstab": {
-      "length": 2.96,
-      "radius": 0.77,
-      "petals": 6,
-      "duration": 0.085,
+      "length": 3.4,
+      "radius": 1.2,
+      "petals": 8,
+      "duration": 0.11,
       "cool": [
         1,
         0.19,
@@ -62,7 +62,7 @@
         0.97,
         0.83
       ],
-      "shape": "jet",
+      "shape": "cannon",
       "animation": [
         6.28,
         0.14,
@@ -70,13 +70,13 @@
         1.4
       ],
       "flash_scale": 1.5,
-      "flash_end_scale": 0.95
+      "flash_end_scale": 1.0
     },
     "spstab": {
-      "length": 2.5,
-      "radius": 0.67,
-      "petals": 6,
-      "duration": 0.095,
+      "length": 3.0,
+      "radius": 1.1,
+      "petals": 8,
+      "duration": 0.12,
       "cool": [
         1,
         0.34,
@@ -87,7 +87,7 @@
         1,
         0.92
       ],
-      "shape": "crown",
+      "shape": "cannon",
       "animation": [
         6.28,
         0.12,
@@ -95,13 +95,13 @@
         1.2
       ],
       "flash_scale": 1.5,
-      "flash_end_scale": 0.95
+      "flash_end_scale": 1.0
     },
     "spstabn": {
-      "length": 2.5,
-      "radius": 0.67,
-      "petals": 6,
-      "duration": 0.095,
+      "length": 3.0,
+      "radius": 1.1,
+      "petals": 8,
+      "duration": 0.12,
       "cool": [
         0.1,
         0.4,
@@ -112,7 +112,7 @@
         0.92,
         1
       ],
-      "shape": "crown",
+      "shape": "cannon",
       "animation": [
         6.28,
         0.12,
@@ -120,7 +120,7 @@
         1.2
       ],
       "flash_scale": 1.5,
-      "flash_end_scale": 0.95
+      "flash_end_scale": 1.0
     },
     "pulse": {
       "length": 1.4,
