@@ -1,7 +1,7 @@
 {
   "source_revision": "f09fec92f1d6da20facde0d095c45f19a913c866",
   "stage_revisions": {
-    "Assets/Models/svtank_cockpit.mesh": "92f828afdb5934be046b1e389aba401d42d997d8",
+    "Assets/Models/svtank_cockpit.mesh": "7653e46d0c66a96769cc6ad223d8417178e3e744",
     "Assets/Models/svhraz_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/avltnk_cockpit.mesh": "31825447978552f03856e40e6e08121f2f880dc5",
     "Assets/Models/bvltnk_cockpit.mesh": "31825447978552f03856e40e6e08121f2f880dc5",
@@ -37,7 +37,7 @@
     "Assets/Models/cvhtnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/cvltnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/cvrckt_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
-    "Assets/Models/cvtnk_cockpit.mesh": "92f828afdb5934be046b1e389aba401d42d997d8",
+    "Assets/Models/cvtnk_cockpit.mesh": "7653e46d0c66a96769cc6ad223d8417178e3e744",
     "Assets/Models/cvturr_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e",
     "Assets/Models/svltnk_cockpit.mesh": "66e3834d8bdc61f458a0f01ba116dc0546ec251e"
   },
@@ -1077,19 +1077,19 @@
             "CRV/cvtnkTankGuns"
           ],
           "cockpit_lo": [
-            -0.136,
-            1.336,
-            3.94
+            -0.11654700136184692,
+            1.9871032705307008,
+            4.211242126464843
           ],
           "cockpit_hi": [
-            0.154,
-            1.493,
-            4.552
+            0.13479999995231629,
+            2.3035929927825927,
+            4.770872665405274
           ],
           "cockpit_pivot": [
-            0.0091346068505785,
-            1.8545315488561327,
-            3.8254422466686435
+            0.009179416828340402,
+            2.0630703700913324,
+            4.643112738927205
           ]
         },
         {
