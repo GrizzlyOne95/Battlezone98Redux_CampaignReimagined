@@ -5,11 +5,11 @@
     "skeletonSha256": "4043ddea5148c1171f5b9aea8cf9c6d3786515cd92f102e3b3e2f891f3f7241e"
   },
   "outputs": {
-    "Assets/Models/bvtank_cockpit.mesh": "51bb5652a8532f7d648700e344c4bd70d53a3afb1259f94c2abea0eb971e2c30",
+    "Assets/Models/bvtank_cockpit.mesh": "db143526d219de7a6cde2b2932c83c3b8843b81b8fd6581aaeb94cfc5e70449a",
     "Assets/Models/bvtank_cockpit.skeleton": "4043ddea5148c1171f5b9aea8cf9c6d3786515cd92f102e3b3e2f891f3f7241e",
-    "Assets/Textures/crvbtkp_d.dds": "176c8d5b599c3fee1934b38f7eb6ac7656b8674a484799784320bd09d2ca542f",
-    "Assets/Textures/crvbtkp_e.dds": "8ec248a08f83af7c064bbd7710fcca255d4a1551771cd1f7aeded4094a1d3a76",
-    "Assets/Textures/crvbtkp_N.dds": "339ce338f17db42e77f16f81d85e8f1aaed69693dc3308296a5a938e06047b25",
+    "Assets/Textures/crvbtkp_d.dds": "325896546f982bf6fd5aac00c9e33d25be1359126210a2079be27f865f786c79",
+    "Assets/Textures/crvbtkp_e.dds": "864958dee8d709c4c49eaffd719765b1b61b2c3557ed3ccde6182be442cb81ee",
+    "Assets/Textures/crvbtkp_N.dds": "208a3d55934c6f6d0897f157fe77645051f40bd937930abf3695be1e9292fa0c",
     "Materials/CR_bvtank_cockpit.material": "aa13b7eae56ab84c86f1883f4734aabdf2a08d9f2a4fe6171231c2faaa3d0b98"
   },
   "alignment": {
@@ -148,6 +148,11 @@
       {
         "points": [
           [
+            -0.478,
+            -0.2995520138626099,
+            0.5508379778747559
+          ],
+          [
             -0.12,
             -0.2995520138626099,
             0.5508379778747559
@@ -161,11 +166,6 @@
             -0.478,
             -0.22855201386260982,
             0.6718379778747556
-          ],
-          [
-            -0.478,
-            -0.2995520138626099,
-            0.5508379778747559
           ]
         ],
         "chart": "pod",
@@ -173,6 +173,11 @@
       },
       {
         "points": [
+          [
+            0.478,
+            -0.2995520138626099,
+            0.5508379778747559
+          ],
           [
             0.12,
             -0.2995520138626099,
@@ -187,11 +192,6 @@
             0.478,
             -0.22855201386260982,
             0.6718379778747556
-          ],
-          [
-            0.478,
-            -0.2995520138626099,
-            0.5508379778747559
           ]
         ],
         "chart": "pod",
@@ -248,6 +248,7 @@
       0.0,
       0.0
     ],
+    "gunPitch": 0.0,
     "apronSourceIndices": [
       158,
       159,
@@ -753,8 +754,8 @@
   "glass": {
     "openFraction": 0.27182157817276126,
     "depth": [
-      0.8271433562474217,
-      2.7373020404783794
+      0.8271435261111021,
+      2.7373038360708217
     ],
     "bone": "bgr21bda",
     "vertices": 415,
@@ -762,7 +763,7 @@
   },
   "triangles": {
     "bvtank01": 56,
-    "CRV/bvtankTankPanels": 3470,
+    "CRV/bvtankTankPanels": 3468,
     "CRV/bvtankTankGuns": 150,
     "CRV/bvtankTankHull": 448
   },

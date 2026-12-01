@@ -7,14 +7,14 @@ import io, math
 import numpy as np
 import reddevilcockpit as shared
 import cockpitframes as frames
-import cvhrazcockpit, tankpanelatlas
+import cvhrazcockpit, tankpanelatlas, panelkit
 from bzmodellibs import legacy, legacy_port
 
 CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
- 'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39)}
+ 'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -59,14 +59,19 @@ def source_part(sub,mask=None):
 def geometry(source,skelpath,faction,game,root):
     cfg=CONFIG[faction];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=native_eye(w,eye,game,cfg['base'],root);w=raw_world(w);origin,R=w[eye.handle]
     mesh=shared.read_mesh(source);rows=[];ix=[];parts={};panels=[]
-    def face(points,chart='trim',hint=None,rect=None,uvs=None):
-        p=np.array(points,float);n=np.cross(p[1]-p[0],p[2]-p[0]);n/=np.linalg.norm(n);hint=-p.mean(0) if hint is None else np.array(hint)
-        if np.dot(n,hint)<0:p=p[::-1];n=-n;uvs=None if uvs is None else uvs[::-1]
-        x0,y0,x1,y1=cfg['charts'][chart] if rect is None else rect
-        uv=uvs if uvs is not None else ([(x1,y0),(x0,y0),(x0,y1),(x1,y1)] if len(p)==4 else [(x0+(x1-x0)*(.5+.5*math.cos(i*2*math.pi/len(p))),y0+(y1-y0)*(.5+.5*math.sin(i*2*math.pi/len(p)))) for i in range(len(p))])
-        start=len(rows)
-        for v,t in zip(p,uv):rows.append([*(origin+R@v),*(R@n),*t])
-        for i in range(1,len(p)-1):ix.extend([start,start+i,start+i+1])
+    def emitter(rows,ix,charts):
+        def face(points,chart='trim',hint=None,rect=None,uvs=None):
+            p=np.array(points,float);n=np.cross(p[1]-p[0],p[2]-p[0]);n/=np.linalg.norm(n);hint=-p.mean(0) if hint is None else np.array(hint)
+            if np.dot(n,hint)<0:p=p[::-1];n=-n;uvs=None if uvs is None else uvs[::-1]
+            x0,y0,x1,y1=charts[chart] if rect is None else rect
+            uv=uvs if uvs is not None else ([(x1,y0),(x0,y0),(x0,y1),(x1,y1)] if len(p)==4 else [(x0+(x1-x0)*(.5+.5*math.cos(i*2*math.pi/len(p))),y0+(y1-y0)*(.5+.5*math.sin(i*2*math.pi/len(p)))) for i in range(len(p))])
+            start=len(rows)
+            for v,t in zip(p,uv):rows.append([*(origin+R@v),*(R@n),*t])
+            for i in range(1,len(p)-1):ix.extend([start,start+i,start+i+1])
+        return face
+    face=emitter(rows,ix,cfg['charts'])
+    # Kit cassettes (cca/cra) go on their own panel-atlas submesh.
+    kit=cfg.get('kit');krows=[];kix=[];kface=emitter(krows,kix,tankpanelatlas.CHARTS)
     def tiled(points,chart,hint=None,u=None,anchor=None):
         """Clip a planar polygon into metric atlas cells in its own face frame
         (u along `u` projected onto the face), so seams follow the mesh."""
@@ -109,34 +114,7 @@ def geometry(source,skelpath,faction,game,root):
             mid=(np.mean(rings[k],0)+np.mean(rings[k+1],0))/2
             for i in range(8):j=(i+1)%8;q=[rings[k][i],rings[k+1][i],rings[k+1][j],rings[k][j]];face(q,chart,np.mean(q,0)-mid)
         face(rings[0],'trim',-axes[0]);face(rings[-1],'trim',axes[-1])
-    def panel(p,chart='switch',rect=None,depth=.012,hole=None):
-        p=np.array(p,float);c=p.mean(0);n=np.cross(p[1]-p[0],p[2]-p[0]);n/=np.linalg.norm(n)
-        if np.dot(n,-c)<0:n=-n
-        back=p+n*.003;front=c+(p-c)*.92+n*depth
-        if hole is None:face(front,chart,rect=rect)
-        else:
-            # Recessed scope: the face is four strips round a real opening and
-            # trim walls step back to the screen; no decal floating on the plate.
-            x0,y0,x1,y1=cfg['charts'][chart] if rect is None else rect;X0,_,X1,_=cfg['charts'][chart]
-            def at(s,t):return (1-t)*((1-s)*front[1]+s*front[0])+t*((1-s)*front[2]+s*front[3])
-            def strip(s0,t0,s1,t1):
-                st=((s1,t0),(s0,t0),(s0,t1),(s1,t1));face([at(*q) for q in st],chart,hint=n,uvs=[(x0+(x1-x0)*a,y0+(y1-y0)*b) for a,b in st])
-            sa,sb=sorted((X0+h*(X1-X0)-x0)/(x1-x0) for h in (hole[0],hole[2]));ta,tb=hole[1],hole[3]
-            strip(0,0,sa,1);strip(sb,0,1,1);strip(sa,0,sb,ta);strip(sa,tb,sb,1)
-            rim=[at(sb,ta),at(sa,ta),at(sa,tb),at(sb,tb)];pit=[q-n*.006 for q in rim];mid=np.mean(pit,0)
-            for i in range(4):j=(i+1)%4;face([rim[i],rim[j],pit[j],pit[i]],'trim',hint=mid-(rim[i]+rim[j])/2)
-            sx0,sy0,sx1,sy1=cfg['charts']['scope'];face(pit,'scope',hint=n,uvs=[(sx1,sy0),(sx0,sy0),(sx0,sy1),(sx1,sy1)])
-        for i in range(4):j=(i+1)%4;face([back[i],back[j],front[j],front[i]],'trim',hint=n)
-        frames.sweep(lambda q,c,h,uvs:face(q,c,h,uvs=uvs),cfg['charts'],list(front),depth*.65,depth*.65,closed=True,pref=n,fillet=.015,frame='frame',body='frame')
-        # Real eight-sided, capped fasteners and inset screw slots, not decals
-        # floating in the view. These live only on pilot-visible cassettes.
-        for corner in front:
-            fc=front.mean(0);at=fc+(corner-fc)*.89+n*.001;u=front[1]-front[0];u/=np.linalg.norm(u);v=np.cross(n,u);radius=depth*.25
-            ring=[at+radius*(math.cos(i*math.pi/4)*u+math.sin(i*math.pi/4)*v) for i in range(8)]
-            face(ring,'frame',hint=n)
-            for i in range(8):j=(i+1)%8;face([ring[i],ring[j],ring[j]-n*.002,ring[i]-n*.002],'trim',hint=ring[i]-at)
-            face([at-u*radius*.7-v*radius*.12+n*.0002,at+u*radius*.7-v*radius*.12+n*.0002,at+u*radius*.7+v*radius*.12+n*.0002,at-u*radius*.7+v*radius*.12+n*.0002],'trim',hint=n)
-        panels.append(dict(points=p.tolist(),chart=chart,depth=depth))
+    def panel(p,chart='switch',rect=None,depth=.012,hole=None):panels.append(panelkit.cassette(face,cfg['charts'],p,chart,rect,depth,hole))
     stock=mesh.submesh_list[cfg['batch']];stockdata,stockix,_=source_part(stock)
     if faction!='cca':parts[cfg['stock']]=(stockdata,stockix)
     if faction in ('nsdf','bdog'):
@@ -170,15 +148,18 @@ def geometry(source,skelpath,faction,game,root):
         # recessed scope per pod replaces the old uniform lamp grid.
         delta=np.array([0.,0.,0.]) if faction=='nsdf' else np.array([0.,-.633138,-.112862])
         for sign in (-1,1):
-            q=np.array([(sign*.12,.959,1.893),(sign*.172,1.030,2.014),(sign*.478,1.030,2.014),(sign*.478,.959,1.893)])+delta-origin
-            x0,y0,x1,y1=cfg['charts']['pod'];panel(q,'pod',(x1,y0,x0,y1) if sign>0 else None,depth=.009,hole=(.10,.08,.40,.92))
+            # Started at a low corner so the 2:1 pod art runs along the long
+            # edge (rows flipped to stay upright). The quad itself mirrors, so
+            # one rect gives mirrored pods.
+            q=np.array([(sign*.478,.959,1.893),(sign*.12,.959,1.893),(sign*.172,1.030,2.014),(sign*.478,1.030,2.014)])+delta-origin
+            x0,y0,x1,y1=cfg['charts']['pod'];panel(q,'pod',(x0,y1,x1,y0),depth=.009,hole=(.10,.08,.40,.92))
         # Central tactile switch unit follows the stepped stock bridge.
         panel([(-.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515),(-.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515)],'switch')
         replaced=sorted(GRIZZLY_WALLS+sum(GRIZZLY_SILLS,[]));keep=np.ones(len(tri),bool);keep[replaced]=False
         parts[cfg['stock']]=source_part(stock,keep)[:2]
     elif faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
-        # Small replacement cassettes fit the original banks; the center stays open.
+        # Small cassettes with the stock CRA panel art fit the original banks; the center stays open.
         for sign in (-1,1):
             panel([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)],'service' if sign>0 else 'switch',depth=.006)
             beam((sign*.30,-.10,.06),(sign*.32,-.33,.66),.012)
@@ -228,13 +209,27 @@ def geometry(source,skelpath,faction,game,root):
     weight=np.zeros(len(p))
     for a in body.bone_assignments():
         if cfg.get('gunSource',{}).get(a.bone_index,a.bone_index) in cfg['gun']:weight[a.vertex_index]+=a.weight
-    gun=(weight[tri]>.99).all(1);gunpart,gunix,used=source_part(body,gun);gunweights=[];remap={int(old):i for i,old in enumerate(used)}
+    gun=(weight[tri]>.99).all(1)
+    # CRA keeps only the barrel: the breech/mount ahead of it would hang in
+    # mid-air once moved forward (it joins a turret that is not in view).
+    barrel=gun&(p[tri][:,:,2].min(1)>=cfg['barrelFrom']) if 'barrelFrom' in cfg else gun
+    gunpart,gunix,used=source_part(body,barrel);gunweights=[];remap={int(old):i for i,old in enumerate(used)}
     for a in body.bone_assignments():
         if a.vertex_index in remap:gunweights.append((remap[a.vertex_index],cfg.get('gunSource',{}).get(a.bone_index,a.bone_index),a.weight))
-    # The stock CRA first-person barrel sits behind CYE11POV. Bring that same
-    # complete part forward as one rigid piece: just its distal underside peeks
-    # below the roof, without touching the aiming corridor or replacing the rig.
-    gunoffset=np.array([0.,-.48,4.30]) if faction=='cra' else np.zeros(3)
+    # The stock CRA first-person barrel sits behind CYE11POV. Move it forward
+    # as one rigid piece to past the cab front and pitch it down, so the
+    # cannon hangs from under the roof block above the aim corridor. The
+    # offset was swept offline so the roof hides the cut butt from the eye
+    # (Test-TankCockpits checks it); closer to the eye it reads as a slab.
+    gunoffset=np.array(cfg.get('gunOffset',(0.,0.,0.)))
+    # gunPitch tips the muzzle down (degrees, about the eye X axis through the
+    # butt) so a barrel sitting back under the roof angles into view.
+    pitch=math.radians(cfg.get('gunPitch',0.))
+    if pitch:
+        c,sn=math.cos(pitch),math.sin(pitch);Rm=R@np.array([[1,0,0],[0,c,-sn],[0,sn,c]])@R.T
+        local=(gunpart[:,:3]-origin)@R;pivot=gunpart[np.argmin(local[:,2]),:3].astype(float)
+        gunpart[:,:3]=((gunpart[:,:3]-pivot)@Rm.T+pivot).astype('<f4')
+        for col in (3,8):gunpart[:,col:col+3]=(gunpart[:,col:col+3]@Rm.T).astype('<f4')
     gunpart[:,:3]+=(R@gunoffset).astype('<f4')
     parts['CRV/'+cfg['base']+'TankGuns']=(gunpart,gunix)
     # Original-painted front glacis, not the whole exterior. Keep triangle
@@ -337,6 +332,19 @@ def geometry(source,skelpath,faction,game,root):
                     def uv(s,t):return ((px0+(px1-px0)*(s-c0)/(c1-c0))/1024,(py0+(py1-py0)*(t-r0)/(r1-r0))/1024)
                     q=[(sa,r0),(sb,r0),(sb,r1),(sa,r1)]
                     face([at(*p) for p in q],'plate',hint=[-(ax+bx)/2,0,-(az+bz)/2],uvs=[uv(*p) for p in q])
+        # Kit cassettes stand proud of the stock console walls (which stay as their backing): two
+        # scope pods flank a dial console on the front wall, a switch bank on each side wall.
+        def wall(side,s0,s1,t0,t1):
+            def pt(s,t):
+                k=min(int(s*K),K-1);f=s*K-k;i,j=side*K+k,(side*K+k+1)%n
+                la,lb=np.array(lower(*loop[i])),np.array(lower(*loop[j]));ta,tb=np.array([loop[i][0],lipy[i],loop[i][1]]),np.array([loop[j][0],lipy[j],loop[j][1]])
+                top=ta+(tb-ta)*f;return top+((la+(lb-la)*f)-top)*t
+            return [pt(s0,t0),pt(s1,t0),pt(s1,t1),pt(s0,t1)]
+        px0,py0,px1,py1=tankpanelatlas.CHARTS['pod']
+        for (s0,s1),mirror in (((.05,.33),False),((.67,.95),True)):
+            panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(0,s0,s1,.20,.56),'pod',(px1,py0,px0,py1) if mirror else None,depth=.012,hole=(.10,.10,.40,.90)))
+        panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(0,.37,.63,.20,.56),'console',depth=.012))
+        for side in (1,3):panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(side,.22,.78,.26,.60),'switch',depth=.012))
         face([lower(*c) for c in corners],'plate',hint=[0,1,0])
         # Open hatch lid hinged on the rear coaming: its rear plate is the bulkhead behind the
         # head and its top leaf the roof, front edge ~75 deg up (outside the forward view).
@@ -357,7 +365,8 @@ def geometry(source,skelpath,faction,game,root):
         floor_y=lip-drop*(zw-front)/(1.85-front)-.03
         for a in range(len(xs)-1):face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zt),(xs[a],tops[a],zt)],'frame',hint=[0,0,-1])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
-    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
+    if krows:parts[kit['material']]=(np.array(krows,dtype='<f4'),np.array(kix,dtype='<u2'))
+    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
     if grizzly:meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
     return parts,s,w,eye,shell,meta
 
