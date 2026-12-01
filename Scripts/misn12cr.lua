@@ -3227,6 +3227,7 @@ end
 -- order, wave and production. Team 5 only: never a human co-op team, Fury (6) or the hidden team (7).
 ;(function() -- an anonymous function: the main chunk is at the 200-local limit
     local okCombat, CRCombatAI = pcall(require, 'CRCombatAI')
+    if not okCombat then print('[CRCombatAI] not loaded: ' .. tostring(CRCombatAI)) end
     if okCombat then
         local COMBAT_TEAM = 5
         local bodyAddObject, bodyUpdate, bodySave, bodyLoad = AddObject, Update, Save, Load

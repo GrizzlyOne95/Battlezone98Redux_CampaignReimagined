@@ -53,6 +53,8 @@ function CRCombatAI.IsReady() return ready end
 -- Per frame. Creates the CCA combat-only team explicitly on first use, then ticks the combat layer.
 function CRCombatAI.Update(enemyTeam)
     if not Authority() or not TeamAllowed(enemyTeam) then return end
+    -- Co-op: wait for the session like the CCA runtime does (single player is always ready).
+    if CRCoop.IsSessionReady and not CRCoop.IsSessionReady() then return end
     if not ready then
         ready = true
         aiCore.EnableCombatOnly(enemyTeam, aiCore.Factions.CCA)

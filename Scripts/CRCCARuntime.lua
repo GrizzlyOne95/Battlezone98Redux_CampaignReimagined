@@ -89,7 +89,7 @@ local CRWire = require("CRWire")
 local CombatAI = nil
 if config.combatAI then
     local okCombat, module = pcall(require, "CRCombatAI") -- optional layer: harnesses without aiCore skip it
-    if okCombat then CombatAI = module end
+    if okCombat then CombatAI = module else print("[CRCombatAI] not loaded: " .. tostring(module)) end
 end
 -- Single-player difficulty (co-op locks it to Medium). Optional: without DiffUtils nothing is scaled.
 local hasDiff, DiffUtils = pcall(require, "DiffUtils")

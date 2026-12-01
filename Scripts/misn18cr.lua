@@ -983,6 +983,7 @@ function Receive(from,kind,...) if campaignRuntime then return campaignRuntime.R
 -- order, wave and production. Single player only (enemy team 2 is a human slot in co-op, so CRCombatAI skips network games).
 ;(function() -- an anonymous function: the main chunk is at the 200-local limit
     local okCombat, CRCombatAI = pcall(require, 'CRCombatAI')
+    if not okCombat then print('[CRCombatAI] not loaded: ' .. tostring(CRCombatAI)) end
     if okCombat then
         local COMBAT_TEAM = 2
         local bodyAddObject, bodyUpdate, bodySave, bodyLoad = AddObject, Update, Save, Load
