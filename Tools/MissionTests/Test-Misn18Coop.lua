@@ -459,6 +459,17 @@ local function hullsOf(peer,mark,odf)
     for _,b in ipairs(F.builds(peer,mark,odf)) do out[#out+1]=b end
     return out
 end
+-- A guest's local copies of the moving stages: how many it built and how many are still alive.
+local function guestCopies(peer)
+    local built,alive=0,0
+    for _,b in ipairs(F.builds(peer,0)) do
+        if b.odf=="avdropc" or b.odf=="avdropx" then
+            built=built+1
+            if F.alive(b.h) then alive=alive+1 end
+        end
+    end
+    return built,alive
+end
 local function toWin(n,options)
     options=options or {}
     options.storm=options.storm or RealStorm
@@ -591,6 +602,10 @@ for _,n in ipairs({1,4}) do
         check(F.count(p2[i],"SucceedMission")==1 and F.count(p2[i],"FailMission")==0,"one success after the ending on peer "..i)
         check(p2[i].camera==0,"cameras balanced after the ending on peer "..i)
     end
+    for i=2,n do
+        local built,alive=guestCopies(p2[i])
+        check(built>0 and alive==0,"guest "..i.." flew local ships and none outlive the ending: "..built.."/"..alive)
+    end
     local ph=F.callsOf(p2[1],"StormPhase");check(ph[#ph][2]=="won","the storm settles into won last")
     stormErrors(p2)
 end
@@ -684,6 +699,13 @@ do
     p2[2].coop.HasLeaderDeparted=function() return true end;F.run(2)
     check(clears(p2[2])>=1 and F.count(p2[2],"FailMission")==1,"leader departed: guest released and failed")
     check(not p2[2].badge,"leader departed: badge hidden")
+    -- the leader departing while the ships still fly in: the guest's local ships go with the ending
+    w2,p2,m2=toWin(2);mark(p2)
+    F.runUntil(function() return m2.missionwon end,60);F.run(1)
+    local builtBefore,aliveBefore=guestCopies(p2[2])
+    check(aliveBefore>0,"guest flies a local ship early in the ending: "..builtBefore.."/"..aliveBefore)
+    p2[2].coop.HasLeaderDeparted=function() return true end;F.run(2)
+    check(select(2,guestCopies(p2[2]))==0,"leader departed: the guest's local ships are removed")
     -- without the choreography module nothing is ever locked
     w2,p2,m2=toWin(1,{noDrop=true})
     F.runUntil(function() return m2.missionwon end,60);F.run(14)
