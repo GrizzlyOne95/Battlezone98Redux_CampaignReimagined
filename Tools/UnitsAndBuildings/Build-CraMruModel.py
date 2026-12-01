@@ -51,8 +51,7 @@ STAGE = _opt("--stage", os.path.join(BUILD, "vdf_export"))
 OUT = _opt("--out", os.path.join(BUILD, "model"))
 INSTALL = "--install" in _argv
 MATERIAL = "CR_cvmru"
-HARD_DEG = 50.0      # dihedral angle that cuts a seam
-MAJOR_AREA = 0.3     # m^2: charts at least this big (or a part's largest) get their own island
+HARD_DEG = 30.0      # dihedral angle that cuts a seam and splits vertex normals
 MARGIN = 0.006       # atlas margin as a fraction of the atlas (~12 px at 2048)
 PACK_ROTATE = "AXIS_ALIGNED"  # packer rotation; beat "ANY" (57.6% vs 53.4% fill)
 ATLAS_PX = 2048
@@ -95,11 +94,12 @@ def read_ported(pdir):
 
 
 def unwrap(pos, nrm, bones, tris):
-    """UV islands. Returns per-triangle uv [T,3,2], tangent hint [T,3], island id, kept triangles, major mask, stats.
+    """UV islands. Returns per-triangle uv [T,3,2], tangent hint [T,3], island id, kept triangles, per-corner normals
+    [T,3,3], chart id per triangle, stats.
 
-    Major charts (>= MAJOR_AREA, or the largest of their part) are unwrapped and packed. Smaller charts (recess
-    walls, slats) have no room for their own gutters: they are projected onto the plate they touch with that
-    island's own 3D->UV map, so they cost no atlas area and their tangent follows the plate."""
+    Every chart (faces joined across soft edges of one class) is its own island: no host/skirt projection, so no
+    triangle shares or collapses another chart's texels. Vertex normals are split per chart (area-weighted face
+    normals of that chart), so hard edges are real seams in the mesh."""
     key, wid, wpos = {}, np.zeros(len(pos), dtype=int), []
     for i, p in enumerate(pos):  # weld per bone so every part is its own connected set
         k = (int(bones[i]),) + tuple(np.round(p, 4))
@@ -144,47 +144,11 @@ def unwrap(pos, nrm, bones, tris):
         if len(fl) == 2 and float(fn[fl[0]] @ fn[fl[1]]) >= cos_hard and fcls[fl[0]] == fcls[fl[1]]:
             par[find(fl[0])] = find(fl[1])
     chart = np.array([find(i) for i in range(nf)])
-    carea = {}
-    for fi in range(nf):
-        carea[int(chart[fi])] = carea.get(int(chart[fi]), 0.0) + area[fi]
-    cpart = {int(chart[fi]): int(part_of[fi]) for fi in range(nf)}
-    # 2. major charts; a part with no big chart promotes its largest
-    major = {c for c, a in carea.items() if a >= MAJOR_AREA}
-    for pt in set(cpart.values()):
-        if not any(cpart[c] == pt for c in major):
-            major.add(max((c for c in carea if cpart[c] == pt), key=lambda c: carea[c]))
-    # 3. skirt charts: host = adjacent already-hosted chart of the same part with the longest shared border
-    cb = {}
-    for e, fl in edge_faces.items():
-        if len(fl) == 2 and chart[fl[0]] != chart[fl[1]] and part_of[fl[0]] == part_of[fl[1]]:
-            a, b = int(chart[fl[0]]), int(chart[fl[1]])
-            length = float(np.linalg.norm(wpos[e[0]] - wpos[e[1]]))
-            cb[(a, b)] = cb.get((a, b), 0.0) + length
-            cb[(b, a)] = cb.get((b, a), 0.0) + length
-    host = {c: c for c in major}
-    pending = sorted(c for c in carea if c not in major)
-    while pending:
-        best = None
-        for c in pending:
-            cand = {o: length for (x, o), length in cb.items() if x == c and o in host}
-            if cand:
-                o = max(sorted(cand), key=lambda k: cand[k])
-                if best is None or cand[o] > best[2]:
-                    best = (c, o, cand[o])
-        if best is None:  # disconnected from every major: becomes one
-            c = pending[0]
-            host[c] = c
-            major.add(c)
-            pending.remove(c)
-            continue
-        host[best[0]] = host[best[1]]
-        pending.remove(best[0])
-    majf = np.array([int(chart[fi]) in major for fi in range(nf)])
+    majf = np.ones(nf, dtype=bool)
 
-    # 4. unwrap the major faces only
+    # 2. unwrap every chart
     mf = np.where(majf)[0]
-    seams = {e for e, fl in edge_faces.items() if any(int(chart[f]) in major for f in fl)
-             and (len(fl) != 2 or chart[fl[0]] != chart[fl[1]])}
+    seams = {e for e, fl in edge_faces.items() if len(fl) != 2 or chart[fl[0]] != chart[fl[1]]}
     used = sorted({v for fi in mf for v in faces[fi]})
     vnew = {v: i for i, v in enumerate(used)}
     me = bpy.data.meshes.new("cvmru_uv")
@@ -247,37 +211,26 @@ def unwrap(pos, nrm, bones, tris):
     isl = np.zeros(nf, dtype=int)
     uv[mf] = muv
     order = {c: i for i, c in enumerate(cids)}
-    # Per major chart: 2D affine from in-plane coords (q.ax, q.ay) to UV. A 3D fit on a flat chart is
-    # rank-deficient along the normal and sends off-plane skirt vertices to UVs in the thousands.
-    maps = {}
-    for c in cids:
-        m = mchart == c
-        P = np.array([wpos[faces[mf[j]][k]] for j in np.where(m)[0] for k in range(3)])
-        Q = muv[m].reshape(-1, 2)
-        nn = (mfn[m] * marea[m][:, None]).sum(0)
-        nn /= np.linalg.norm(nn)
-        ax = np.cross(nn, [0.0, 1.0, 0.0] if abs(nn[1]) < 0.9 else [1.0, 0.0, 0.0])
-        ax /= np.linalg.norm(ax)
-        ay = np.cross(nn, ax)
-        sol = np.linalg.lstsq(np.c_[P @ ax, P @ ay, np.ones(len(P))], Q, rcond=None)[0]
-        maps[c] = (sol, ax, ay, P, Q)
     for fi in range(nf):
-        c = int(chart[fi])
-        if majf[fi]:
-            isl[fi] = order[c]
-            continue
-        M, ax, ay, P, Q = maps[int(host[c])]
-        isl[fi] = order[int(host[c])]
-        for k in range(3):  # nearest host vertex: a recess wall's floor edge projects into the plate's cut-out
-            q = wpos[faces[fi][k]]  # hole (empty texels), so snap to the rim instead of projecting
-            uv[fi, k] = Q[int(np.argmin(((P - q) ** 2).sum(1)))]
-        t = M[0, 0] * ax + M[1, 0] * ay  # dU/dx within the host plane
+        isl[fi] = order[int(chart[fi])]
+        t = np.cross(fn[fi], [0.0, 1.0, 0.0] if abs(fn[fi][1]) < 0.9 else [1.0, 0.0, 0.0])  # fallback tangent only
         tan[fi] = t / max(np.linalg.norm(t), 1e-12)
+    # split vertex normals: area-weighted face normals of the vertex's own chart (hard edges stay hard)
+    acc = {}
+    for fi, f in enumerate(faces):
+        for k in range(3):
+            key = (f[k], int(chart[fi]))
+            acc[key] = acc.get(key, 0.0) + fn[fi] * area[fi]
+    tn = np.zeros((nf, 3, 3))
+    for fi, f in enumerate(faces):
+        for k in range(3):
+            v = acc[(f[k], int(chart[fi]))]
+            tn[fi, k] = v / max(np.linalg.norm(v), 1e-12)
     assert np.isfinite(uv).all() and uv.min() >= 0.0 and uv.max() <= 1.0, (uv.min(), uv.max())
     fill = float(uv_a_sum(muv))
-    stats = dict(islands=len(cids), atlasFill=round(fill, 4), skirtTriangles=int((~majf).sum()), planarFallbackCharts=fallback,
-                 droppedSourceSlivers=int(dropped), seamEdges=len(seams), majorAreaM2=MAJOR_AREA)
-    return uv, tan, isl, tris, majf, stats
+    stats = dict(islands=len(cids), atlasFill=round(fill, 4), planarFallbackCharts=fallback,
+                 droppedSourceSlivers=int(dropped), seamEdges=len(seams), hardAngleNormals=True)
+    return uv, tan, isl, tris, tn, chart, stats
 
 
 def uv_a_sum(muv):
@@ -310,15 +263,15 @@ def tangents(rows, index, hint, hostn):
     return (t / ln[:, None]).astype("<f4")
 
 
-def build_mesh(src, pos, nrm, bones, uv, tan, tris):
+def build_mesh(src, pos, tn, chart, bones, uv, tan, tris):
     vmap, rows, vb, hint, idx = {}, [], [], [], []
     for t in range(len(tris)):
         for k in range(3):
             v = int(tris[t][k])
-            key = (v, round(float(uv[t, k, 0]), 6), round(float(uv[t, k, 1]), 6))
+            key = (v, int(chart[t]), round(float(uv[t, k, 0]), 6), round(float(uv[t, k, 1]), 6))
             if key not in vmap:
                 vmap[key] = len(rows)
-                rows.append(np.r_[pos[v], nrm[v], uv[t, k]])
+                rows.append(np.r_[pos[v], tn[t, k], uv[t, k]])
                 vb.append(int(bones[v]))
                 hint.append(tan[t])
             idx.append(vmap[key])
@@ -406,16 +359,16 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pdir = port()
     src, pos, nrm, bones, tris = read_ported(pdir)
-    uv, tan, island, tris2, majf, stats = unwrap(pos, nrm, bones, tris)
-    raw, rows, idx = build_mesh(src, pos, nrm, bones, uv, tan, tris2)
+    uv, tan, island, tris2, tn, chart, stats = unwrap(pos, nrm, bones, tris)
+    raw, rows, idx = build_mesh(src, pos, tn, chart, bones, uv, tan, tris2)
     skel = (pdir / "cvmru.skeleton").read_bytes()
     (OUT / "cvmru.mesh").write_bytes(raw)
     (OUT / "cvmru.skeleton").write_bytes(skel)
-    layout_png(uv[majf], island[majf], OUT / "uv_layout.png")
+    layout_png(uv, island, OUT / "uv_layout.png")
     isl_bones = {}
     for t in range(len(tris2)):
         isl_bones.setdefault(int(island[t]), set()).add(int(bones[tris2[t][0]]))
-    um = uv[majf].reshape(-1, 2)
+    um = uv.reshape(-1, 2)
     info = dict(stats, triangles=len(tris2), vertices=len(rows), hardAngleDeg=HARD_DEG, margin=MARGIN,
                 uvRange=[um.min(0).tolist(), um.max(0).tolist()],
                 islandBones={str(k): sorted(v) for k, v in sorted(isl_bones.items())},

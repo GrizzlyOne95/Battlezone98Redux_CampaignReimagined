@@ -35,6 +35,16 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 BUILD = os.environ.get("CVMRU_BUILD_DIR") or os.path.join(ROOT, ".build", "cvmru")
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index("--") + 1 < len(sys.argv) else os.path.join(BUILD, "blockout")
 
+SLIVER_ASPECT = 20.0  # longest edge^2 / (2 * area) = longest edge / altitude on it
+# Slivers (aspect > SLIVER_ASPECT) tolerated per object because the thin geometry is real, not a triangulation
+# artifact: the hull's recess walls are 0.3-25 mm deep (panel lines, vent slots, lamp/visor bands) x 0.1-1.9 m long,
+# its nose chamfer strips are 0.1 m wide x 1.6-1.9 m long, and the arms/feet/mast have 5-25 mm trim steps and
+# sub-5 mm boolean steps. Any triangulation of such a narrow quad is > 20:1, and the coplanar-only edge flips below
+# cannot change that (flipping across a crease would move the surface into the 0.3 mm arm pockets).
+# Counts measured after cleanup: cvmru 424 of 2972 triangles, arm 16/186, foot 10/72, mast 20/256.
+SLIVER_ALLOWANCE = {"cvmru": 424, "arm_r": 16, "arm_l": 16, "foot_r": 10, "foot_l": 10, "mast": 20}
+
+
 def clear():
     bpy.ops.wm.read_homefile(use_empty=True)
     addon_utils.enable("bz98tools", default_set=True)
@@ -573,6 +583,119 @@ def strip(cam, name, target, frames, direction, dist, elev, tile=800):
     print("wrote", img.filepath_raw, out.shape[1], "x", out.shape[0], flush=True)
 
 
+def mesh_stats(ob):
+    """(tris, ngons, degenerate, duplicate, slivers, overlap-free flag placeholder) of an object's polygons."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    ngons = sum(1 for f in bm.faces if len(f.verts) > 4)
+    deg = sum(1 for f in bm.faces if f.calc_area() < 1e-8)
+    seen, dup = set(), 0
+    for f in bm.faces:
+        k = frozenset(v.index for v in f.verts)
+        dup += k in seen
+        seen.add(k)
+    sliv = 0
+    for f in bm.faces:
+        if len(f.verts) != 3:
+            continue
+        a = f.calc_area()
+        lmax = max(e.calc_length() for e in f.edges)
+        if a < 1e-12 or lmax * lmax / (2.0 * a) > SLIVER_ASPECT:
+            sliv += 1
+    nt = sum(len(f.verts) - 2 for f in bm.faces)
+    bm.free()
+    return dict(tris=nt, ngons=ngons, degenerate=deg, duplicate=dup, slivers=sliv)
+
+
+def _min_angle(a, b, c):
+    def ang(p, q, r):
+        u, w = q - p, r - p
+        lu, lw = u.length, w.length
+        return math.acos(max(-1.0, min(1.0, u.dot(w) / (lu * lw)))) if lu > 0 and lw > 0 else 0.0
+    return min(ang(a, b, c), ang(b, c, a), ang(c, a, b))
+
+
+def flip_to_max_min_angle(bm, tol=2e-4):
+    """Delaunay-style edge flips, only where the two triangles are coplanar (within tol metres, so the surface moves < 0.2 mm; the hull/arm gap is >= 10 mm)."""
+    for _ in range(50):
+        flipped = 0
+        for e in bm.edges[:]:
+            if not e.is_valid or len(e.link_faces) != 2:
+                continue
+            f1, f2 = e.link_faces
+            if len(f1.verts) != 3 or len(f2.verts) != 3:
+                continue
+            a, b = e.verts
+            c = next(v for v in f1.verts if v not in (a, b))
+            d = next(v for v in f2.verts if v not in (a, b))
+            if abs((d.co - a.co).dot(f1.normal)) > tol or abs((c.co - a.co).dot(f2.normal)) > tol:
+                continue  # not coplanar: flipping would move the surface
+            old = min(_min_angle(a.co, b.co, c.co), _min_angle(a.co, b.co, d.co))
+            new = min(_min_angle(c.co, d.co, a.co), _min_angle(c.co, d.co, b.co))
+            if new > old + 1e-6 and not any(x for x in c.link_edges if d in x.verts):
+                # the new diagonal must lie inside the quad (convex): both new triangles keep the same winding
+                n0 = (c.co - a.co).cross(d.co - a.co).dot(f1.normal)
+                n1 = (d.co - b.co).cross(c.co - b.co).dot(f1.normal)
+                if n0 * n1 <= 0:
+                    continue
+                if bmesh.utils.edge_rotate(e, True) is not None:
+                    flipped += 1
+        if not flipped:
+            break
+
+
+def cleanup(ob):
+    """Full mesh hygiene before UV/export: merge, loose, degenerate, dup faces, coplanar dissolve, beauty triangulate."""
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges[:])
+    loose_e = [e for e in bm.edges if not e.link_faces]
+    bmesh.ops.delete(bm, geom=loose_e, context="EDGES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_edges], context="VERTS")
+    # duplicate faces (same vertex set): keep the first
+    seen, drop = set(), []
+    for f in bm.faces:
+        k = frozenset(v.index for v in f.verts)
+        if k in seen:
+            drop.append(f)
+        seen.add(k)
+    if drop:
+        bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), use_dissolve_boundaries=False,
+                             verts=bm.verts[:], edges=bm.edges[:], delimit={"MATERIAL"})
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges[:])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges[:])
+    flip_to_max_min_angle(bm)
+    # zero-area triangles (three collinear points) survive the passes above: collapse their shortest edge
+    for _ in range(20):
+        bad = [f for f in bm.faces if f.calc_area() < 1e-8]
+        if not bad:
+            break
+        for f in bad:
+            if f.is_valid:
+                bmesh.ops.collapse(bm, edges=[min(f.edges, key=lambda e: e.calc_length())])
+                break
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+
+
+def clean_and_assert(ob):
+    before = mesh_stats(ob)
+    cleanup(ob)
+    after = mesh_stats(ob)
+    allow = SLIVER_ALLOWANCE.get(ob.name, 0)
+    print("CLEAN", ob.name, "before", before, "after", after, flush=True)
+    assert manifold(ob), f"{ob.name} not manifold after cleanup"
+    assert after["degenerate"] == 0, f"{ob.name} degenerate faces {after['degenerate']}"
+    assert after["duplicate"] == 0, f"{ob.name} duplicate faces {after['duplicate']}"
+    assert after["slivers"] <= allow, f"{ob.name} slivers {after['slivers']} > allowance {allow}"
+
+
 def tris(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
@@ -600,6 +723,7 @@ def main():
     for p in parts.values():
         p.data.materials.append(amber)
     for o in [stowed] + list(parts.values()):
+        clean_and_assert(o)
         assert manifold(o) and len(o.data.polygons) > 0, o.name
         print("TRIS", o.name, tris(o))
     at_frame(0)
