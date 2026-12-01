@@ -541,7 +541,9 @@ def build():
     (EXPORT / "cvmru_cockpit.mesh").write_bytes(raw)
     (EXPORT / "CR_cvmru_cockpit.material").write_text(MATERIAL_TEXT.format(cab=CAB, deck=DECK), newline="\n")
     receipt = dict(
-        schema=1, hullBlend=HULL_BLEND.resolve().relative_to(BUILD.resolve()).as_posix(), hullBlendSha256=sha(HULL_BLEND.read_bytes()), hullTriangles=len(hull["T"]),
+        schema=1, hullBlend=(HULL_BLEND.resolve().relative_to(BUILD.resolve()).as_posix()
+                             if HULL_BLEND.resolve().is_relative_to(BUILD.resolve()) else HULL_BLEND.name),
+        hullBlendSha256=sha(HULL_BLEND.read_bytes()), hullTriangles=len(hull["T"]),
         eye=dict(blenderHullFrame=EYE_B.tolist(), skeletonSpace=EYE_GAME.tolist(), povBone=POVB, shellBone=SHELL,
                  basis="identity (+Z forward, +X screen-left, +Y up)", fovVertical=FOV_V, aspect="16:9"),
         materials=[CAB, DECK], atlas="crvchcp_d/N/e + crvcca_patch_s + CRV_CVBomberCockpit_ACT (existing CRA cockpit atlas)",

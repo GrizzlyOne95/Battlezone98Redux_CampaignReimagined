@@ -53,7 +53,8 @@ INSTALL = "--install" in _argv
 MATERIAL = "CR_cvmru"
 HARD_DEG = 50.0      # dihedral angle that cuts a seam
 MAJOR_AREA = 0.3     # m^2: charts at least this big (or a part's largest) get their own island
-MARGIN = 0.02        # atlas margin as a fraction of the atlas
+MARGIN = 0.006       # atlas margin as a fraction of the atlas (~12 px at 2048)
+PACK_ROTATE = "AXIS_ALIGNED"  # packer rotation; beat "ANY" (57.6% vs 53.4% fill)
 ATLAS_PX = 2048
 
 
@@ -235,7 +236,8 @@ def unwrap(pos, nrm, bones, tris):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.context.scene.tool_settings.use_uv_select_sync = True
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=False, margin_method="FRACTION", margin=MARGIN)
+    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, rotate_method=PACK_ROTATE, shape_method="CONCAVE",
+                            margin_method="FRACTION", margin=MARGIN)
     bpy.ops.object.mode_set(mode="OBJECT")
     uvl = me.uv_layers.active.data
     muv = np.array([[uvl[li].uv[0], uvl[li].uv[1]] for li in range(len(me.loops))]).reshape(len(mf), 3, 2)
@@ -264,9 +266,14 @@ def unwrap(pos, nrm, bones, tris):
             uv[fi, k] = np.r_[wpos[faces[fi][k]], 1.0] @ M
         t = M[:3, 0] - hn * (M[:3, 0] @ hn)
         tan[fi] = t / max(np.linalg.norm(t), 1e-12)
-    stats = dict(islands=len(cids), skirtTriangles=int((~majf).sum()), planarFallbackCharts=fallback,
+    fill = float(uv_a_sum(muv))
+    stats = dict(islands=len(cids), atlasFill=round(fill, 4), skirtTriangles=int((~majf).sum()), planarFallbackCharts=fallback,
                  droppedSourceSlivers=int(dropped), seamEdges=len(seams), majorAreaM2=MAJOR_AREA)
     return uv, tan, isl, tris, majf, stats
+
+
+def uv_a_sum(muv):
+    return (np.abs(np.cross(muv[:, 1] - muv[:, 0], muv[:, 2] - muv[:, 0])) / 2).sum()
 
 
 def tangents(rows, index, hint, hostn):
