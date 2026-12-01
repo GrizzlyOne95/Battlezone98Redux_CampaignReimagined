@@ -117,7 +117,14 @@ for name, expected in CO_OP_DISTANCE.items():
     check(lua_calls.count(name) == expected, f"{name} count changed: {lua_calls.count(name)} != {expected}")
 check(native_calls.count("Distance") - sum(CO_OP_DISTANCE.values()) == lua_calls.count("Distance"),
       "object-to-object Distance calls changed")
-normalized = ["Distance" if name in CO_OP_DISTANCE else name for name in lua_calls]
+# The stock win call SucceedMission(15 s, "misn09w1.des") now starts the dropship extraction (BeginExtraction), which
+# ends the mission with the same SucceedMission once every human is aboard: it keeps its call position.
+normalized = []
+for name in lua_calls:
+    if name == "BeginExtraction":
+        normalized += ["SucceedMission", "GetTime"]   # SucceedMission(GetTime() + 15.0, ...) in the source
+    else:
+        normalized.append("Distance" if name in CO_OP_DISTANCE else name)
 check(native_calls == normalized, "Execute API call order differs beyond the documented camera fix and co-op distance helpers")
 check(not re.search(r"Distance\s*\(\s*M\.user", lua_update), "player-handle distance test left in the mission body")
 

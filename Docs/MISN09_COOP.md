@@ -113,6 +113,13 @@ presentation adapter's lexical wrappers, so the DLL body keeps its own spelling.
     relic, Unit Factory and launch pad to be alive, so the stock fails (misn09f1/f3/misn0918) still
     land; it sets `M.game_over` so only one win can fire. The relic does not have to be secured by
     the MUF: that is deliberate.
+  * **Extraction.** Both wins (this one and the relic at the factory) call `BeginExtraction` instead of
+    `SucceedMission`: `Scripts/CRExtract.lua` flies an avdrop in beside the nearest living human (leader only;
+    guests only see and hear the replicated hull), opens its ramp and beacons it. When every living human's
+    object is inside the hold box (`CRExtract.HOLD_*`, derived from CRDropIn's rows, lanes and hinge) for
+    `BOARD_HOLD` = 1 s the ramp closes and, `CLOSE_T` + 1 s later, `SucceedMission(+3 s, misn09w1)` is called
+    once. The state is `M.extract`; after a load the hulls are removed by ODF and rebuilt open (a closing ship
+    just ends). Pilot Mode uses the same win paths, so it gets the same extraction.
   Leader only; the handles live in the saved state. 0903 stays at the DLL's time (seven seconds
   after the convoy starts); the platoon usually spawns well after it, which the line tolerates.
 * **Restored radio** (`CR cut VO`). `misn0917` (Collins: "why are you wasting time and

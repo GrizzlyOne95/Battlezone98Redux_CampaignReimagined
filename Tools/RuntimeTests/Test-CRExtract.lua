@@ -1,0 +1,127 @@
+-- Dropship extraction (Scripts/CRExtract.lua): the hold box derived from CRDropIn's constants, the phase machine against
+-- engine mocks, and the observational sounds. Verifies script decisions only: no Redux physics or SDF animation.
+-- Run from the repository root: lua5.1 Tools/RuntimeTests/Test-CRExtract.lua
+package.path = "Scripts/?.lua;" .. package.path
+assert(_VERSION == "Lua 5.1", "Run this suite with Lua 5.1")
+local checks = 0
+local function check(value, message) assert(value, message); checks = checks + 1 end
+
+local now, serial, objects, calls
+local function V(x, y, z) return { x = x, y = y, z = z } end
+_G.SetVector = V
+local function record(...) calls[#calls + 1] = { ... } end
+local function count(name, a)
+    local n = 0
+    for _, c in ipairs(calls) do if c[1] == name and (a == nil or c[2] == a) then n = n + 1 end end
+    return n
+end
+function GetTime() return now end
+function IsValid(h) return objects[h] ~= nil and objects[h].alive end
+IsAlive = IsValid
+function IsOdf(h, odf) return IsValid(h) and objects[h].odf == odf end
+function GetPosition(h) local p = objects[h].pos; return V(p.x, p.y, p.z) end
+function GetTerrainHeightAndNormal() return 20, V(0, 1, 0) end
+function BuildDirectionalMatrix(pos, dir) return { x = pos.x, y = pos.y, z = pos.z, dir = dir } end
+function BuildObject(odf, team, m)
+    serial = serial + 1
+    objects[serial] = { odf = odf, team = team, alive = true, pos = V(m.x, m.y, m.z) }
+    record("BuildObject", odf)
+    return serial
+end
+function RemoveObject(h) record("RemoveObject", h); objects[h].alive = false end
+function SetTransform(h, m) record("SetTransform", h); objects[h].pos = V(m.x, m.y, m.z) end
+function StartSound(file) record("StartSound", file) end
+function GetPlayerHandle() return objects.me and "me" or nil end
+function AllObjects()
+    local list = {}
+    for h, o in pairs(objects) do if type(h) == "number" and o.alive then list[#list + 1] = h end end
+    local i = 0
+    return function() i = i + 1; return list[i] end
+end
+
+package.loaded.CRDropIn, package.loaded.CRExtract = nil, nil
+local Drop = require("CRDropIn")
+local X = require("CRExtract")
+
+-- 1. The hold box follows CRDropIn's constants.
+check(X.HOLD_ALONG_MIN == Drop.ROWS[#Drop.ROWS] - 6 and X.HOLD_ALONG_MAX == Drop.HINGE, "the hold runs from the last row (less a margin) to the hinge")
+check(X.HOLD_LAT > Drop.LANES[2] and X.HOLD_LAT < 35 / 2, "the hold takes the cargo lanes and fits the 35 m hold")
+check(X.HOLD_Y_MIN < Drop.FLOOR and X.HOLD_Y_MAX < 16, "the hold is the deck up to under the roof")
+local ship = { x = 100, y = 20, z = 200, sx = 0, sz = 1, lx = 1, lz = 0 }
+local function at(along, lat, up) return X.Aboard(ship, 100 + lat, 20 + up, 200 + along) end
+check(at(0, 0, 6) and at(Drop.ROWS[1], -Drop.LANES[2], Drop.HOLD_UP) and at(Drop.ROWS[#Drop.ROWS], Drop.LANES[2], Drop.HOLD_UP),
+    "every cargo slot is aboard")
+check(not at(Drop.HINGE + 1, 0, 6) and not at(Drop.LIP, 0, 0) and not at(Drop.HINGE + 10, 0, 3), "the ramp is not aboard")
+check(not at(X.HOLD_ALONG_MIN - 1, 0, 6) and not at(0, X.HOLD_LAT + 1, 6) and not at(0, 0, 0) and not at(0, 0, 30), "outside the box is not aboard")
+
+-- 2. The phase machine.
+local function setup()
+    now, serial, objects, calls = 0, 0, { me = { odf = "avtank", team = 1, alive = true, pos = V(0, 20, 0) } }, {}
+    local finished = 0
+    X.Configure({
+        forEachHuman = function(fn) for _, h in ipairs({ "me", "friend" }) do if objects[h] then fn(h) end end end,
+        mark = function(h) record("mark", h) end, objective = function(c) record("objective", c) end,
+        finish = function() finished = finished + 1; record("finish") end,
+    })
+    return function() return finished end
+end
+local finished = setup()
+local s = {}
+check(X.Begin(s, { anchor = { x = 0, z = 0 }, team = 1 }) and s.phase == "fly" and count("BuildObject", "avdropc") == 1, "begin builds the flying hull")
+local f = s.ship
+check(math.abs((0 - f.x) * f.sx + (0 - f.z) * f.sz - 55) < 1e-6 or (0 - f.x) * f.sx + (0 - f.z) * f.sz >= 55,
+    "the stern faces the anchor from at least the nearest candidate distance")
+now = 8; X.Update(s)
+check(count("SetTransform") == 1 and s.phase == "fly", "the hull is flown each frame")
+now = Drop.FLY_T; X.Update(s)
+check(s.phase == "open" and count("BuildObject", "avdropo") == 1 and count("RemoveObject") == 1 and count("mark") == 1, "touchdown swaps in the open hull")
+local function board(along) objects.me.pos = V(f.x + f.sx * along, f.y + 6, f.z + f.sz * along) end
+board(0); objects.friend = { odf = "avtank", team = 2, alive = true, pos = V(f.x + 100, 20, f.z) }
+now = now + 5; X.Update(s); now = now + 5; X.Update(s)
+check(s.phase == "open", "one human still outside: it waits")
+objects.friend.pos = V(f.x + f.sx * -10 + f.lx * 7, f.y + 6, f.z + f.sz * -10 + f.lz * 7)
+X.Update(s); check(s.phase == "open", "everyone inside must hold for a moment")
+now = now + X.BOARD_HOLD; X.Update(s)
+check(s.phase == "closing" and count("BuildObject", "avdropx") == 1 and finished() == 0, "all aboard: the ramp closes")
+now = now + Drop.CLOSE_T; X.Update(s); check(finished() == 0, "the ramp is still settling")
+now = now + X.CLOSE_SETTLE + 0.01; X.Update(s)
+check(s.phase == "ended" and finished() == 1, "the result is requested once the ramp is shut")
+now = now + 10; X.Update(s); check(finished() == 1, "and never again")
+
+-- 3. A guest (not the leader) does nothing to the hull.
+finished = setup()
+X.Configure({ isLeader = function() return false end, finish = function() record("finish") end })
+s = { phase = "open", ship = f, team = 1, t0 = 0 }
+X.Update(s)
+check(#calls == 0 and s.phase == "open", "a guest's Update never builds, moves or ends")
+
+-- 4. A load rebuilds the phase.
+finished = setup()
+s = {}
+X.Begin(s, { anchor = { x = 0, z = 0 } }); now = Drop.FLY_T; X.Update(s)
+local stale = s.hull
+X.OnLoad(s); X.Update(s)
+check(s.phase == "open" and s.hull ~= stale and not IsValid(stale) and count("BuildObject", "avdropo") == 2, "a load while open rebuilds it open")
+s.phase, s.closeAt = "closing", now
+X.OnLoad(s); X.Update(s)
+check(s.phase == "ended" and finished() == 1, "a load while closing ends")
+local before = #calls
+X.OnLoad(s); X.Update(s)
+check(#calls == before, "an ended extraction stays ended")
+
+-- 5. Sounds are observed from the hulls, on every peer.
+finished = setup()
+X.OnLoad(nil)
+serial = serial + 1; objects[serial] = { odf = "avdropc", team = 1, alive = true, pos = V(0, 20, 200) }
+X.Observe(nil)
+check(count("StartSound") == 0, "the descent roar waits until it ends at touchdown")
+now = Drop.FLY_T - Drop.DESCEND_LEN + 0.1; X.Observe(nil)
+check(count("StartSound", "crddesc.wav") == 1, "descend cue")
+serial = serial + 1; objects[serial] = { odf = "avdropo", team = 1, alive = true, pos = V(0, 20, 200) }
+now = now + 1; X.Observe(nil); X.Observe(nil)
+check(count("StartSound", "crddoor.wav") == 1, "door cue once for the open hull")
+serial = serial + 1; objects[serial] = { odf = "avdropx", team = 1, alive = true, pos = V(0, 20, 200) }
+now = now + 1; X.Observe(nil)
+check(count("StartSound", "crddoor.wav") == 2, "door cue again for the closing hull")
+now = now + 5; X.Observe(nil); check(count("StartSound") == 3, "nothing plays twice")
+print("CRExtract: " .. checks .. " checks passed")
