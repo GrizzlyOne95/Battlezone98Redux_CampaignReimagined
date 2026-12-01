@@ -124,4 +124,26 @@ serial = serial + 1; objects[serial] = { odf = "avdropx", team = 1, alive = true
 now = now + 1; X.Observe(nil)
 check(count("StartSound", "crddoor.wav") == 2, "door cue again for the closing hull")
 now = now + 5; X.Observe(nil); check(count("StartSound") == 3, "nothing plays twice")
+-- 6. The leader announces the ship frame; a guest flies its own (never-moved) copy of the flying hull along that plan.
+finished = setup()
+local announced = nil
+X.Configure({ announce = function(sh) announced = sh end })
+local ls = {}
+check(X.Begin(ls, { anchor = { x = 0, z = 0 }, team = 1 }) and announced == ls.ship, "begin announces the ship frame")
+local stranded = 0
+for h, o in pairs(objects) do if o.odf == "avdropc" then stranded = h end end
+local built = GetPosition(stranded)
+X.Configure({})
+X.OnLoad(nil)
+now = 10
+X.GuestFly({ x = announced.x, y = announced.y, z = announced.z, sx = announced.sx, sz = announced.sz,
+    lx = announced.lx, lz = announced.lz, prof = announced.prof })
+now = 10 + Drop.FLY_T / 2; X.Observe(nil)
+local up, back = Drop.Offsets(announced, Drop.FLY_T / 2)
+local p = GetPosition(stranded)
+check(math.abs(p.y - (announced.y + up)) < 1e-6 and math.abs(p.z - (announced.z + announced.sz * back)) < 1e-6
+    and p.y < built.y, "a guest flies the stranded hull along the plan")
+local moves = count("SetTransform", stranded)
+now = 10 + Drop.FLY_T + 0.1; X.Observe(nil); X.Observe(nil)
+check(count("SetTransform", stranded) == moves, "a guest stops flying it at touchdown")
 print("CRExtract: " .. checks .. " checks passed")

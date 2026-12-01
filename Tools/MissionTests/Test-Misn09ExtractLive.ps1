@@ -1,7 +1,7 @@
 # Live check of misn09's dropship extraction: the win does not end the mission, a dropship lands beside the players and
 # opens its ramp, every client's craft is put inside the hold, the ramp closes, and only then the success result arrives.
 #
-# NOT YET RUN. Run with OpenShim/reverse_engineering/Run-BZRCoopMission.ps1 -Mission misn09cr
+Run with OpenShim/reverse_engineering/Run-BZRCoopMission.ps1 -Mission misn09cr
 # -Scenario <this file> -CampaignContent <content staged from THIS worktree> -Clients 2.
 # Dot-sourced by the runner; CRFlow helpers come from BZRCoopMission.ps1. Modeled on Test-Misn08DropLive.ps1.
 # The win is forced through the stock relic-at-the-factory path (M.relic within 100 m of the Unit Factory, no tug):
@@ -26,6 +26,16 @@ return true
     Wait-CRFlow 0 'return M.game_over == true and M.extract ~= nil' -TimeoutSeconds 30 | Out-Null
     $r = Invoke-CRFlow 0 'return { over = M.game_over, phase = M.extract and M.extract.phase, result = M.coopResult == true, pending = M.coopPendingResult ~= nil }'
     Add-CRFlowCheck 'the win started the extraction and did not publish the result' ($r.over -and $r.phase -eq 'fly' -and -not $r.result -and -not $r.pending) $r
+    # The leader's per-frame hull moves never reach guests; each guest flies its own copy along the announced plan.
+    # Mid-descent a guest's copy must be near the leader's (a stranded copy would sit ~300 m up at its build spot).
+    Wait-CRFlow 0 'return M.extract.phase == "fly" and GetTime() - M.extract.t0 > 8' -TimeoutSeconds 20 | Out-Null
+    $hullLua = 'for h in AllObjects() do if IsOdf(h, "avdropc") then local p = GetPosition(h); return { p.x, p.y, p.z } end end return false'
+    $lead = Invoke-CRFlow 0 $hullLua
+    foreach ($c in $extGuests) {
+        $g = Invoke-CRFlow $c $hullLua
+        $gap = if ($lead -and $g) { [math]::Sqrt([math]::Pow($g[0] - $lead[0], 2) + [math]::Pow($g[1] - $lead[1], 2) + [math]::Pow($g[2] - $lead[2], 2)) } else { 1e9 }
+        Add-CRFlowCheck "c$c flies its copy of the incoming hull with the leader's (gap under 60 m)" ($gap -lt 60) @{ lead = $lead; guest = $g; gap = $gap }
+    }
     $r
 }
 
@@ -64,7 +74,7 @@ Invoke-CRFlowStep 'one client aboard: the ramp stays open; then every client abo
         $x = $s.x + $s.sx * $along + $s.lx * $lat
         $z = $s.z + $s.sz * $along + $s.lz * $lat
         $y = $s.y + 6
-        $lua = "local p=SetVector($x,$y,$z);SetTransform(me(),BuildDirectionalMatrix(p,SetVector($($s.sx),0,$($s.sz))));SetVelocity(me(),SetVector(0,0,0));return true"
+        $lua = "local p=SetVector($x,$y,$z);SetTransform(GetPlayerHandle(),BuildDirectionalMatrix(p,SetVector($($s.sx),0,$($s.sz))));SetVelocity(GetPlayerHandle(),SetVector(0,0,0));return true"
         Invoke-CRFlow $c $lua | Out-Null
         if ($i -eq 0 -and $extClients.Count -gt 1) {
             Start-Sleep -Seconds 4

@@ -143,6 +143,7 @@ function X.Begin(s, spec)
         s.phase = "ended"
         return false
     end
+    if api.announce then api.announce(ship) end
     log("flying in at %.0f, %.0f", ship.x, ship.z)
     return true
 end
@@ -201,6 +202,39 @@ function X.Update(s)
     end
 end
 
+-- Guest flight (presentation only) -----------------------------------------------------------------------------------
+-- The leader's per-frame SetTransform moves of a flying hull never reach guests (measured live in misn07: a guest's
+-- copy stays where it was built). So the leader announces the ship frame (api.announce, at Begin) and each guest flies
+-- its own copy along the same plan, on its own clock from when the announcement arrived. The landed and closing hulls
+-- are fresh BuildObjects, which do replicate in place.
+local guest = nil
+
+function X.GuestFly(ship)
+    if type(ship) == "table" and type(ship.x) == "number" then guest = { ship = ship, t0 = GetTime() } end
+end
+
+local function guestStep(now)
+    local t = now - guest.t0
+    if t >= Drop.FLY_T then guest = nil; return end
+    local up, back = Drop.Offsets(guest.ship, t)
+    local m = hullMatrix(guest.ship, up, back)
+    local odf = Drop.Profile(guest.ship).flying
+    if not (alive(guest.h) and IsOdf(guest.h, odf)) then
+        guest.h = nil
+        local sh = guest.ship
+        local cx, cy, cz = sh.x + sh.sx * back, sh.y + up, sh.z + sh.sz * back
+        local bd = math.huge
+        for h in AllObjects() do
+            if IsOdf(h, odf) then
+                local p = GetPosition(h)
+                local d = (p.x - cx) ^ 2 + (p.y - cy) ^ 2 + (p.z - cz) ^ 2
+                if d < bd then guest.h, bd = h, d end
+            end
+        end
+    end
+    if alive(guest.h) then pcall(SetTransform, guest.h, m) end
+end
+
 -- Sounds (every peer; presentation only) -----------------------------------------------------------------------------
 local seen, pending, nextScan = {}, {}, 0
 
@@ -218,6 +252,7 @@ end
 function X.Observe(s)
     if type(s) == "table" and s.phase == "ended" then return end
     local now = GetTime()
+    if guest then guestStep(now) end
     for i = #pending, 1, -1 do
         if now >= pending[i].at then play(pending[i].file, pending[i].h); table.remove(pending, i) end
     end
@@ -240,7 +275,7 @@ end
 
 -- A load: the hull handle cannot be trusted and nothing fired before it is owed again.
 function X.OnLoad(s)
-    seen, pending, nextScan = {}, {}, 0
+    seen, pending, nextScan, guest = {}, {}, 0, nil
     if type(s) == "table" and s.phase and s.phase ~= "ended" then s.recover = true end
 end
 

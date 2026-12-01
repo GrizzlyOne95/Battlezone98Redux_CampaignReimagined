@@ -1052,16 +1052,20 @@ do
         check(count(p, "Play", "misn0909.wav") == 1, "the stock win line plays once")
     end)
     check(host.venus.targets[#host.venus.targets] == 1, "the win calms the storm")
-    -- only the leader builds, moves and removes the hull; guests do not touch it
+    -- only the leader builds and removes the hull; a guest moves only the flying one (the leader's moves never
+    -- reach it, so it flies its own copy along the announced plan)
     check(built(host, "avdropc") == 1 and s.extract.phase == "fly", "the leader built the flying dropship")
     for _, g in ipairs(guests) do
         check(built(g, "avdropc") == 0 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0, "a guest never builds the dropship")
-        check(count(g, "SetTransform") == 0, "a guest never moves the hull")
+        for _, c in ipairs(callsOf(g, "SetTransform")) do
+            check(objects[c[2]] and objects[c[2]].odf == "avdropc", "a guest moves only the flying hull")
+        end
         for _, c in ipairs(callsOf(g, "RemoveObject")) do
             check(not (objects[c[2]] and objects[c[2]].odf:find("^avdrop")), "a guest never removes the hull")
         end
     end
     check(count(host, "SetTransform") > 0, "the leader flies the hull in")
+    for _, g in ipairs(guests) do check(count(g, "SetTransform") > 0, "a guest flies its copy of the hull in") end
     landShip(s)
     run(2)
     check(built(host, "avdropo") == 1 and count(host, "SetObjectiveOn", s.extract.hull) == 1, "the open-ramp hull is built once and beaconed")

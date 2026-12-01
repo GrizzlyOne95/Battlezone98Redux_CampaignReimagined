@@ -326,6 +326,14 @@ local function ApplyPresentation(op, ...)
         -- Weather events carry no handles: never labelled, never waited on.
         return CRVenusWeather.ApplyNetEvent(op, ...)
 -- CR Venus weather <<
+-- CR extraction >>
+    elseif op == "ExtractFly" then
+        -- The extraction ship's frame: a guest flies its own copy of the flying hull (Scripts/CRExtract.lua).
+        if not CRCoop.IsAuthority() then
+            local x, y, z, sx, sz, lx, lz, prof = ...
+            CRExtract.GuestFly({ x = x, y = y, z = z, sx = sx, sz = sz, lx = lx, lz = lz, prof = prof })
+        end
+-- CR extraction <<
     elseif op == "Label" then
         local handle, label = ...
         if type(SetLabel) == "function" and IsValid(handle) and type(label) == "string" then
@@ -708,7 +716,8 @@ function ReceivePresentationDecoded(from, kind, ...)
     end
     local seq, op, ttl = ...
     if type(seq) ~= "number" or type(op) ~= "string" or type(ttl) ~= "number" then return true end
-    if seq == receivedEvent + 1 and (native[op] or VENUS_OPS[op] or op == "Label" or op == "Resources") then
+    if seq == receivedEvent + 1 and (native[op] or VENUS_OPS[op] or op == "Label" or op == "Resources"
+        or op == "ExtractFly") then
         local args = { select(4, ...) }
         local count = select("#", ...) - 3
         local apply, unresolved = true, false
@@ -1159,6 +1168,9 @@ local function BeginExtraction()
 end
 CRExtract.Configure({
     isLeader = CRCoop.IsAuthority, log = print,
+    announce = function(ship)
+        Present("ExtractFly", ship.x, ship.y, ship.z, ship.sx, ship.sz, ship.lx, ship.lz, ship.prof)
+    end,
     forEachHuman = function(fn) CRCoop.ForEachPlayerHandle(function(h) fn(h) end) end,
     mark = function(h) SetObjectiveName(h, "Dropship"); SetObjectiveOn(h) end,
     -- Inline text (no .otf file ships for it): the board order, then the boarded confirmation.
