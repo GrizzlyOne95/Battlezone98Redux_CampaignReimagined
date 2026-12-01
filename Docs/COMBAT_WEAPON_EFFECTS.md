@@ -97,20 +97,20 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avdemo` | 2: `gminigun` | `` | -0.04 0.00 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `avdemo` | 3: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
 | `avdemo` | 4: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent AGR11BDA is not a barrel node and has no geometry around the hardpoint |
-| `avfigh` | 1: `gminigun` | `animation:cr_fire_1` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avfigh` | 2: `gminigun` | `animation:cr_fire_2` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avfimp` | 1: `gminigun` | `animation:cr_fire_1` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avfimp` | 2: `gminigun` | `animation:cr_fire_2` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfigh` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfigh` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfimp` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avfimp` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avhraz` | 2: `grktbomb` | `ahr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avhraz` | 3: `grktbomb` | `ahr11bgb` | -0.01 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avhrmp` | 2: `grktbomb` | `ahr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avhrmp` | 3: `grktbomb` | `ahr11bgb` | -0.01 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `avlamp` | 1: `gtechno` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent lla11bda is not a barrel node and the hardpoint is 2.66 m behind its front geometry |
-| `avltmp` | 1: `gtminig` | `animation:cr_fire_1` | -0.01 0.01 0.42 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avltmp` | 2: `gtaggun` | `animation:cr_fire_2` | 0.04 -0.06 0.38 | none | native firing producer pending |
+| `avltmp` | 1: `gtminig` | `animation:cr_fire_1` | 0.01 0.01 0.42 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avltmp` | 2: `gtaggun` | `animation:cr_fire_2` | -0.04 -0.06 0.38 | none | native firing producer pending |
 | `avltmp` | 3: `gmitsmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `avltnk` | 1: `gminigun` | `animation:cr_fire_1` | -0.01 0.01 0.42 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avltnk` | 2: `ghornet` | `animation:cr_fire_2` | 0.04 -0.06 0.38 | none | native firing producer pending |
+| `avltnk` | 1: `gminigun` | `animation:cr_fire_1` | 0.01 0.01 0.42 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avltnk` | 2: `ghornet` | `animation:cr_fire_2` | -0.04 -0.06 0.38 | none | native firing producer pending |
 | `avltnk` | 3: `gflare` | `` | pending / omitted | none | native firing producer pending; countermeasure deployment |
 | `avmine` | 1: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `avpsav` | 1: `gbolt` | `` | 0.00 0.00 2.00 | none | accepted-shot path; live validation pending |
@@ -146,11 +146,11 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avturr` | 2: `gtmgav4` | `aDE11blf` | 0.04 -0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `avturr` | 3: `gtmgav4` | `aDE11bld` | -0.04 0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `avturr` | 4: `gtmgav4` | `aDE11ble` | 0.04 0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
-| `avwalk` | 1: `gatstaba` | `animation:cr_fire_1` | 0.12 0.07 0.84 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avwalk` | 2: `gatstaba` | `animation:cr_fire_2` | -0.10 0.12 0.81 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avwalk` | 1: `gatstaba` | `animation:cr_fire_1` | -0.12 0.07 0.84 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avwalk` | 2: `gatstaba` | `animation:cr_fire_2` | 0.10 0.12 0.81 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avwalk` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent age11ty1 is not a barrel node and the hardpoint is 0.49 m behind its front geometry |
-| `avwamp` | 1: `gmaggun` | `animation:cr_fire_1` | 0.12 0.07 0.84 | none | native firing producer pending |
-| `avwamp` | 2: `gmaggun` | `animation:cr_fire_2` | -0.10 0.12 0.81 | none | native firing producer pending |
+| `avwamp` | 1: `gmaggun` | `animation:cr_fire_1` | -0.12 0.07 0.84 | none | native firing producer pending |
+| `avwamp` | 2: `gmaggun` | `animation:cr_fire_2` | 0.10 0.12 0.81 | none | native firing producer pending |
 | `avwamp` | 3: `gsplint` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent age11ty1 is not a barrel node and the hardpoint is 0.49 m behind its front geometry |
 | `bbtowe` | 1: `gspstabn` | `agn11bgb` | -0.06 0.02 0.23 | large | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `bv0002` | 2: `grktbomb` | `bhr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
@@ -165,10 +165,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bvhraz` | 3: `gcomet` | `bhr11bga` | 0.03 -0.01 1.32 | none | native firing producer pending |
 | `bvhraza` | 2: `grktbomb` | `bhr11bga` | 0.03 -0.01 1.32 | none | accepted-shot path; live validation pending |
 | `bvhraza` | 3: `grktbomb` | `bhr11bgb` | -0.01 -0.01 1.32 | none | accepted-shot path; live validation pending |
-| `bvltnk` | 1: `gatstab` | `animation:cr_fire_1` | -0.01 0.01 0.42 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvltnk` | 1: `gatstab` | `animation:cr_fire_1` | 0.01 0.01 0.42 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvltnk` | 2: `gsandbag` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `bvltnk` | 3: `gphantom` | `` | pending / omitted | none | native firing producer pending; cloak device |
-| `bvltnka` | 1: `gatstab` | `animation:cr_fire_1` | -0.01 0.01 0.42 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvltnka` | 1: `gatstab` | `animation:cr_fire_1` | 0.01 0.01 0.42 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvmine` | 1: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `bvmru` | 1: `grepa` | `` | pending / omitted | none | native firing producer pending; repair dispenser |
 | `bvmru` | 2: `gammo` | `` | pending / omitted | none | native firing producer pending; supply dispenser |
@@ -179,15 +179,15 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bvrckt` | 1: `gtaggun` | `animation:cr_fire_1` | 0.00 -0.23 0.24 | none | native firing producer pending |
 | `bvrckt` | 2: `gtaggun` | `animation:cr_fire_2` | 0.00 -0.23 0.24 | none | native firing producer pending |
 | `bvrckt` | 3: `gredfld` | `` | pending / omitted | none | native firing producer pending; radar device |
-| `bvrdev` | 1: `gtminig` | `animation:cr_fire_2` | 0.00 0.02 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `bvrdev` | 2: `gtaggun` | `animation:cr_fire_2` | 0.02 -0.01 0.08 | none | native firing producer pending |
+| `bvrdev` | 1: `gtminig` | `animation:cr_fire_2` | -0.00 0.02 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvrdev` | 2: `gtaggun` | `animation:cr_fire_2` | -0.02 -0.01 0.08 | none | native firing producer pending |
 | `bvrdev` | 3: `gsitecam` | `` | pending / omitted | none | native firing producer pending; camera device |
-| `bvrdeva` | 1: `gspstab` | `animation:cr_fire_2` | 0.00 0.02 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `bvrdeva` | 2: `ghornet` | `animation:cr_fire_2` | 0.02 -0.01 0.08 | none | native firing producer pending |
-| `bvrmpa` | 1: `grktbomb` | `animation:cr_fire_2` | 0.00 0.02 -0.00 | none | accepted-shot path; live validation pending |
-| `bvrmpa` | 2: `grktbomb` | `animation:cr_fire_2` | 0.02 -0.01 0.08 | none | accepted-shot path; live validation pending |
-| `bvrmpb` | 1: `gspstab` | `animation:cr_fire_2` | 0.00 0.02 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `bvrmpb` | 2: `gspstab` | `animation:cr_fire_2` | 0.02 -0.01 0.08 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvrdeva` | 1: `gspstab` | `animation:cr_fire_2` | -0.00 0.02 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvrdeva` | 2: `ghornet` | `animation:cr_fire_2` | -0.02 -0.01 0.08 | none | native firing producer pending |
+| `bvrmpa` | 1: `grktbomb` | `animation:cr_fire_2` | -0.00 0.02 -0.00 | none | accepted-shot path; live validation pending |
+| `bvrmpa` | 2: `grktbomb` | `animation:cr_fire_2` | -0.02 -0.01 0.08 | none | accepted-shot path; live validation pending |
+| `bvrmpb` | 1: `gspstab` | `animation:cr_fire_2` | -0.00 0.02 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvrmpb` | 2: `gspstab` | `animation:cr_fire_2` | -0.02 -0.01 0.08 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `bvtank` | 1: `gspstab` | `bGR11BGA` | 0.04 0.00 0.00 | large | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `bvtank` | 3: `gmortar` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent bGR11BDA is not a barrel node and has no geometry around the hardpoint |
 | `bvtank` | 4: `gproxmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
@@ -206,95 +206,95 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `bvturr` | 2: `gtmgbv4` | `bDE11blf` | 0.04 -0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `bvturr` | 3: `gtmgbv4` | `bDE11bld` | -0.04 0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `bvturr` | 4: `gtmgbv4` | `bDE11ble` | 0.04 0.04 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
-| `bvwalk` | 1: `gspstab` | `animation:cr_fire_1` | 0.12 0.07 0.84 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `bvwalk` | 2: `gspstab` | `animation:cr_fire_2` | -0.10 0.12 0.81 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cblasr` | 1: `gspstaba` | `animation:cr_fire_1` | -0.00 0.00 0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvwalk` | 1: `gspstab` | `animation:cr_fire_1` | -0.12 0.07 0.84 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `bvwalk` | 2: `gspstab` | `animation:cr_fire_2` | 0.10 0.12 0.81 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cblasr` | 1: `gspstaba` | `animation:cr_fire_1` | 0.00 0.00 0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cbtowe` | 1: `gatstaba` | `cgt11tx1` | 0.10 0.00 0.26 | medium | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
-| `cbtowea` | 1: `gflashch` | `animation:cr_fire_1` | -0.00 0.00 0.00 | none | native firing producer pending |
+| `cbtowea` | 1: `gflashch` | `animation:cr_fire_1` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `cbtoweb` | 1: `gatstaba` | `cgt11tx1` | 0.10 0.00 0.26 | medium | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
-| `cbtowec` | 1: `gflashch` | `animation:cr_fire_1` | -0.00 0.00 0.00 | none | native firing producer pending |
+| `cbtowec` | 1: `gflashch` | `animation:cr_fire_1` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `cbtowed` | 1: `grktbomb` | `cgt11tx1` | 0.10 0.00 0.26 | none | accepted-shot path; live validation pending |
-| `cbtowee` | 1: `gflashch` | `animation:cr_fire_1` | -0.00 0.00 0.00 | none | native firing producer pending |
+| `cbtowee` | 1: `gflashch` | `animation:cr_fire_1` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `cbtowef` | 1: `gatstaba` | `cgt11tx1` | 0.10 0.00 0.26 | medium | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `cr16tow` | 1: `cr16bolt` | `sgn11bgb` | -0.02 0.47 3.23 | none | accepted-shot path; live validation pending |
 | `cr16tow` | 2: `cr16bolt` | `sgn11bga` | 0.01 0.47 3.22 | none | accepted-shot path; live validation pending |
 | `crfraz` | 1: `crfpuls` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent cfr11bda is not a barrel node; the hardpoint already sits at the wing-top cannon mount muzzle |
 | `crfraz` | 2: `crfarc` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent cfr11bdb is not a barrel node; the hardpoint already sits at the wing-top cannon mount muzzle |
-| `cvartl` | 1: `ghartill` | `animation:cr_fire_1` | 0.01 0.01 0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvartla` | 1: `cvwo003` | `animation:cr_fire_1` | 0.01 0.01 0.09 | none | accepted-shot path; live validation pending |
-| `cvfigh` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfigh` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfigha` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfigha` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvartl` | 1: `ghartill` | `animation:cr_fire_1` | -0.01 0.01 0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvartla` | 1: `cvwo003` | `animation:cr_fire_1` | -0.01 0.01 0.09 | none | accepted-shot path; live validation pending |
+| `cvfigh` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfigh` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfigha` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfigha` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighb` | 1: `gdummy` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
 | `cvfighb` | 2: `gdummy` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
-| `cvfighc` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighc` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighc` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighc` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvfighd` | 1: `gdummy` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
-| `cvfighe` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighe` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighf` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighf` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighg` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighg` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighh` | 1: `gminigrn` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfighh` | 2: `gminigrn` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfimp` | 1: `gminignc` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvfimp` | 2: `gminignc` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvhmpa` | 1: `gspstaba` | `animation:cr_fire_1` | 0.04 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvhmpa` | 2: `gspstaba` | `animation:cr_fire_2` | -0.03 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighe` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighe` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighf` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighf` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighg` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighg` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighh` | 1: `gminigrn` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfighh` | 2: `gminigrn` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfimp` | 1: `gminignc` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvfimp` | 2: `gminignc` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvhmpa` | 1: `gspstaba` | `animation:cr_fire_1` | -0.04 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvhmpa` | 2: `gspstaba` | `animation:cr_fire_2` | 0.03 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvhmpa` | 4: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
-| `cvhmpb` | 1: `gmaggun` | `animation:cr_fire_1` | 0.04 -0.01 0.02 | none | native firing producer pending |
-| `cvhmpb` | 2: `gmaggun` | `animation:cr_fire_2` | -0.03 -0.01 0.02 | none | native firing producer pending |
-| `cvhraz` | 1: `grktbomb` | `animation:cr_fire_1` | -0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
-| `cvhraz` | 2: `grktbomb` | `animation:cr_fire_2` | 0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
-| `cvhraza` | 2: `grktbomb` | `animation:cr_fire_1` | -0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
-| `cvhraza` | 3: `grktbomb` | `animation:cr_fire_2` | 0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
-| `cvhrazb` | 2: `grktbomb` | `animation:cr_fire_1` | -0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
-| `cvhrazb` | 3: `grktbomb` | `animation:cr_fire_2` | 0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
-| `cvhtnk` | 1: `gspstaba` | `animation:cr_fire_1` | 0.04 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvhtnk` | 2: `gspstaba` | `animation:cr_fire_2` | -0.03 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvhzmp` | 1: `grktbomb` | `animation:cr_fire_1` | -0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
-| `cvhzmp` | 2: `grktbomb` | `animation:cr_fire_2` | 0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
+| `cvhmpb` | 1: `gmaggun` | `animation:cr_fire_1` | -0.04 -0.01 0.02 | none | native firing producer pending |
+| `cvhmpb` | 2: `gmaggun` | `animation:cr_fire_2` | 0.03 -0.01 0.02 | none | native firing producer pending |
+| `cvhraz` | 1: `grktbomb` | `animation:cr_fire_1` | 0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
+| `cvhraz` | 2: `grktbomb` | `animation:cr_fire_2` | -0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
+| `cvhraza` | 2: `grktbomb` | `animation:cr_fire_1` | 0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
+| `cvhraza` | 3: `grktbomb` | `animation:cr_fire_2` | -0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
+| `cvhrazb` | 2: `grktbomb` | `animation:cr_fire_1` | 0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
+| `cvhrazb` | 3: `grktbomb` | `animation:cr_fire_2` | -0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
+| `cvhtnk` | 1: `gspstaba` | `animation:cr_fire_1` | -0.04 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvhtnk` | 2: `gspstaba` | `animation:cr_fire_2` | 0.03 -0.01 0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvhzmp` | 1: `grktbomb` | `animation:cr_fire_1` | 0.02 0.00 0.01 | none | accepted-shot path; live validation pending |
+| `cvhzmp` | 2: `grktbomb` | `animation:cr_fire_2` | -0.02 0.00 -0.11 | none | accepted-shot path; live validation pending |
 | `cvltnk` | 1: `gatstab` | `animation:cr_fire_1` | 0.00 0.07 0.08 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvltnk` | 3: `gsandbag` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `cvmine` | 1: `gctesla` | `` | pending / omitted | none | native firing producer pending; field deployment |
 | `cvminea` | 1: `gammoa` | `` | pending / omitted | none | native firing producer pending; supply dispenser |
 | `cvminea` | 2: `grepaa` | `` | pending / omitted | none | native firing producer pending; repair dispenser |
-| `cvraz` | 1: `gminigun` | `animation:cr_fire_1` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvraz` | 2: `gminigun` | `animation:cr_fire_2` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvrckt` | 1: `gshadow` | `animation:cr_fire_1` | 0.26 -0.01 0.01 | none | native firing producer pending |
-| `cvrckt` | 2: `gshadow` | `animation:cr_fire_2` | -0.29 -0.01 0.01 | none | native firing producer pending |
+| `cvraz` | 1: `gminigun` | `animation:cr_fire_1` | 0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvraz` | 2: `gminigun` | `animation:cr_fire_2` | -0.05 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvrckt` | 1: `gshadow` | `animation:cr_fire_1` | -0.26 -0.01 0.01 | none | native firing producer pending |
+| `cvrckt` | 2: `gshadow` | `animation:cr_fire_2` | 0.29 -0.01 0.01 | none | native firing producer pending |
 | `cvrckt` | 3: `gmdmgun` | `` | 0.00 0.00 0.00 | none | native firing producer pending |
 | `cvrckt` | 4: `gctesla` | `` | pending / omitted | none | native firing producer pending; field deployment |
-| `cvtank` | 1: `gspstabb` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtmpa` | 1: `gspstabb` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtmpa` | 2: `gmaggun` | `animation:cr_fire_1` | 0.00 0.06 -0.09 | none | native firing producer pending |
+| `cvtank` | 1: `gspstabb` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtmpa` | 1: `gspstabb` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtmpa` | 2: `gmaggun` | `animation:cr_fire_1` | -0.00 0.06 -0.09 | none | native firing producer pending |
 | `cvtmpa` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent CYE11BDA is not a barrel node and the hardpoint is 0.12 m ahead of its front geometry |
-| `cvtnk` | 1: `gspstabb` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnk` | 1: `gspstabb` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvtnk` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent CYE11BDA is not a barrel node and the hardpoint is 0.12 m ahead of its front geometry |
 | `cvtnka` | 1: `gdummy` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; paintball/debug effect |
-| `cvtnkb` | 1: `gspstabb` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtnkc` | 1: `gspstabb` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtnkc` | 2: `gspstabb` | `animation:cr_fire_1` | 0.00 0.06 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtnkd` | 1: `gspstabd` | `animation:cr_fire_2` | 0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvtnkd` | 2: `gspstabd` | `animation:cr_fire_1` | 0.00 0.06 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturr` | 1: `gmgrcv1` | `animation:cr_fire_1` | -0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturr` | 2: `gmgrcv1` | `animation:cr_fire_2` | -0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturr` | 3: `gmgrcv1` | `animation:cr_fire_3` | 0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturr` | 4: `gmgrcv1` | `animation:cr_fire_4` | 0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturra` | 1: `gtminis` | `animation:cr_fire_1` | -0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturra` | 2: `gtminis` | `animation:cr_fire_2` | -0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturra` | 3: `gtminis` | `animation:cr_fire_3` | 0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnkb` | 1: `gspstabb` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnkc` | 1: `gspstabb` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnkc` | 2: `gspstabb` | `animation:cr_fire_1` | -0.00 0.06 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnkd` | 1: `gspstabd` | `animation:cr_fire_2` | -0.01 0.05 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvtnkd` | 2: `gspstabd` | `animation:cr_fire_1` | -0.00 0.06 -0.09 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturr` | 1: `gmgrcv1` | `animation:cr_fire_1` | 0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturr` | 2: `gmgrcv1` | `animation:cr_fire_2` | 0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturr` | 3: `gmgrcv1` | `animation:cr_fire_3` | -0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturr` | 4: `gmgrcv1` | `animation:cr_fire_4` | -0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturra` | 1: `gtminis` | `animation:cr_fire_1` | 0.00 0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturra` | 2: `gtminis` | `animation:cr_fire_2` | 0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturra` | 3: `gtminis` | `animation:cr_fire_3` | -0.00 0.01 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvturra` | 4: `gsandbag` | `animation:cr_fire_4` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
-| `cvturrb` | 1: `gspbcv2` | `animation:cr_fire_1` | -0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrb` | 2: `gspbcv2` | `animation:cr_fire_2` | -0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrb` | 3: `gspbcv2` | `animation:cr_fire_3` | 0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrb` | 4: `gspbcv2` | `animation:cr_fire_4` | 0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrc` | 1: `gspccv4` | `animation:cr_fire_1` | -0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrc` | 2: `gspccv4` | `animation:cr_fire_2` | -0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrc` | 3: `gspccv4` | `animation:cr_fire_3` | 0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `cvturrc` | 4: `gspccv4` | `animation:cr_fire_4` | 0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrb` | 1: `gspbcv2` | `animation:cr_fire_1` | 0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrb` | 2: `gspbcv2` | `animation:cr_fire_2` | 0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrb` | 3: `gspbcv2` | `animation:cr_fire_3` | -0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrb` | 4: `gspbcv2` | `animation:cr_fire_4` | -0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrc` | 1: `gspccv4` | `animation:cr_fire_1` | 0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrc` | 2: `gspccv4` | `animation:cr_fire_2` | 0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrc` | 3: `gspccv4` | `animation:cr_fire_3` | -0.00 0.01 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `cvturrc` | 4: `gspccv4` | `animation:cr_fire_4` | -0.00 0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `cvwalk` | 1: `gblastg` | `` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
 | `cvwalk` | 2: `gblastg` | `` | -0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
 | `cvwalk` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent cvw11sup is not a barrel node and has no geometry around the hardpoint |
@@ -321,73 +321,73 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `sbtowed` | 2: `grktbomb` | `sgn11bga` | 0.01 0.47 3.22 | none | accepted-shot path; live validation pending |
 | `sbtowee` | 1: `gflashgn` | `sgn11bgb` | -0.02 0.47 3.23 | none | native firing producer pending |
 | `sbtowee` | 2: `gflashgn` | `sgn11bga` | 0.01 0.47 3.22 | none | native firing producer pending |
-| `svarmp` | 1: `ghartmp` | `animation:cr_fire_1` | -0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svartl` | 1: `ghartill` | `animation:cr_fire_1` | -0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svartla` | 1: `ghartila` | `animation:cr_fire_1` | -0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svdemo` | 1: `grktbomb` | `animation:cr_fire_1` | 0.06 -0.01 0.03 | none | accepted-shot path; live validation pending |
+| `svarmp` | 1: `ghartmp` | `animation:cr_fire_1` | 0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svartl` | 1: `ghartill` | `animation:cr_fire_1` | 0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svartla` | 1: `ghartila` | `animation:cr_fire_1` | 0.03 0.04 -0.02 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svdemo` | 1: `grktbomb` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | none | accepted-shot path; live validation pending |
 | `svdemo` | 2: `grktbomb` | `` | 0.00 0.00 0.00 | none | accepted-shot path; live validation pending |
-| `svfi12` | 1: `gminisov` | `animation:cr_fire_1` | 0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfi12` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svfi12` | 2: `gminisov` | `` | 0.00 0.00 0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svfi12` | 3: `gsitecam` | `` | pending / omitted | none | native firing producer pending; camera device |
-| `svfigh` | 1: `gminisov` | `animation:cr_fire_1` | 0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svfigh` | 2: `gminisov` | `animation:cr_fire_2` | -0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svfigha` | 1: `gminisov` | `animation:cr_fire_1` | 0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svfigha` | 2: `gminisov` | `animation:cr_fire_2` | -0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svfimp` | 1: `gminisov` | `animation:cr_fire_1` | 0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svfimp` | 2: `gminisov` | `animation:cr_fire_2` | -0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svhr13` | 2: `gsrkbomb` | `animation:cr_fire_1` | 0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
-| `svhr13` | 3: `gsrkbomb` | `animation:cr_fire_2` | 1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
-| `svhraz` | 2: `gsrkbomb` | `animation:cr_fire_1` | 0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
-| `svhraz` | 3: `gsrkbomb` | `animation:cr_fire_2` | 1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
+| `svfigh` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfigh` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfigha` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfigha` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfimp` | 1: `gminisov` | `animation:cr_fire_1` | -0.06 -0.01 0.03 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svfimp` | 2: `gminisov` | `animation:cr_fire_2` | 0.07 0.01 0.02 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svhr13` | 2: `gsrkbomb` | `animation:cr_fire_1` | -0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
+| `svhr13` | 3: `gsrkbomb` | `animation:cr_fire_2` | -1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
+| `svhraz` | 2: `gsrkbomb` | `animation:cr_fire_1` | -0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
+| `svhraz` | 3: `gsrkbomb` | `animation:cr_fire_2` | -1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
 | `svhrmp` | 1: `gtaggun` | `` | pending / omitted | none | native firing producer pending; parent shb11bdc is not a barrel node and the hardpoint is 0.79 m behind its front geometry |
-| `svhrmp` | 2: `gsrkbomb` | `animation:cr_fire_1` | 0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
-| `svhrmp` | 3: `gsrkbomb` | `animation:cr_fire_2` | 1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
-| `svlt13` | 1: `gtaggun` | `animation:cr_fire_1` | 0.04 -0.02 -0.00 | none | native firing producer pending |
+| `svhrmp` | 2: `gsrkbomb` | `animation:cr_fire_1` | -0.43 -1.30 1.36 | none | accepted-shot path; live validation pending |
+| `svhrmp` | 3: `gsrkbomb` | `animation:cr_fire_2` | -1.61 -0.27 1.48 | none | accepted-shot path; live validation pending |
+| `svlt13` | 1: `gtaggun` | `animation:cr_fire_1` | -0.04 -0.02 -0.00 | none | native firing producer pending |
 | `svlt13` | 3: `gsandbag` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
-| `svltnk` | 1: `gtaggun` | `animation:cr_fire_1` | 0.04 -0.02 -0.00 | none | native firing producer pending |
+| `svltnk` | 1: `gtaggun` | `animation:cr_fire_1` | -0.04 -0.02 -0.00 | none | native firing producer pending |
 | `svltnk` | 3: `gsandbag` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `svmine` | 1: `gbetmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `svrckt` | 1: `gshadow` | `animation:cr_fire_1` | -0.07 -0.16 0.11 | none | native firing producer pending |
+| `svrckt` | 1: `gshadow` | `animation:cr_fire_1` | 0.07 -0.16 0.11 | none | native firing producer pending |
 | `svrckt` | 2: `gsandbag` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; anchoring device |
 | `svrckt` | 3: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent srt11bda is not a barrel node and the hardpoint is 0.74 m ahead of its front geometry |
 | `svrckt` | 4: `gbetmin` | `` | pending / omitted | none | native firing producer pending; mine deployment |
 | `svsav` | 1: `gbolt` | `` | pending / omitted | none | accepted-shot path; live validation pending; parent ssv11bda is not a barrel node and the hardpoint is 17.29 m ahead of its front geometry |
 | `svsav` | 2: `gwasp` | `` | pending / omitted | none | native firing producer pending; mine deployment |
-| `svtank` | 1: `gsatstab` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | none | accepted-shot path; live validation pending |
-| `svtank` | 2: `gminisov` | `` | -0.04 -0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtank` | 1: `gsatstab` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | none | accepted-shot path; live validation pending |
+| `svtank` | 2: `gminisov` | `` | 0.04 -0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svtank` | 4: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
-| `svtanka` | 1: `gsatstab` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | none | accepted-shot path; live validation pending |
-| `svtanka` | 2: `gminisov` | `` | -0.04 -0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtanka` | 1: `gsatstab` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | none | accepted-shot path; live validation pending |
+| `svtanka` | 2: `gminisov` | `` | 0.04 -0.00 -0.00 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `svtanka` | 4: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
-| `svtas8` | 1: `gatstab` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svtas8` | 2: `gflashgn` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | none | native firing producer pending |
+| `svtas8` | 1: `gatstab` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtas8` | 2: `gflashgn` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | none | native firing producer pending |
 | `svtas8` | 3: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
 | `svtas8` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
-| `svtk13` | 1: `gspstab` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svtk13` | 2: `gflashgn` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | none | native firing producer pending |
+| `svtk13` | 1: `gspstab` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtk13` | 2: `gflashgn` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | none | native firing producer pending |
 | `svtk13` | 3: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
 | `svtk13` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
-| `svtnk7` | 1: `ga7stab` | `animation:cr_fire_1` | 0.04 -0.00 -0.00 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svtump` | 1: `gtmssv15` | `animation:cr_fire_1` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svtump` | 2: `gtmssv15` | `animation:cr_fire_2` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svtump` | 3: `gtmssv15` | `animation:cr_fire_3` | -0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturr` | 1: `gtmssv3` | `animation:cr_fire_1` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturr` | 2: `gtmssv3` | `animation:cr_fire_2` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturr` | 3: `gtmssv3` | `animation:cr_fire_3` | -0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturra` | 1: `gspssv3` | `animation:cr_fire_1` | -0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturra` | 2: `gspssv3` | `animation:cr_fire_2` | -0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturra` | 3: `gspssv3` | `animation:cr_fire_3` | -0.00 0.01 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrb` | 1: `gspssv3` | `animation:cr_fire_1` | -0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrb` | 2: `gspssv3` | `animation:cr_fire_2` | -0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrb` | 3: `gspssv3` | `animation:cr_fire_3` | -0.00 0.01 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrc` | 1: `gmgasv3` | `animation:cr_fire_1` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrc` | 2: `gmgasv3` | `animation:cr_fire_2` | -0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svturrc` | 3: `gmgasv3` | `animation:cr_fire_3` | -0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `svwalk` | 1: `gblast` | `animation:cr_fire_1` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
-| `svwalk` | 2: `gblast` | `animation:cr_fire_2` | -0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
+| `svtnk7` | 1: `ga7stab` | `animation:cr_fire_1` | -0.04 -0.00 -0.00 | medium | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtump` | 1: `gtmssv15` | `animation:cr_fire_1` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtump` | 2: `gtmssv15` | `animation:cr_fire_2` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svtump` | 3: `gtmssv15` | `animation:cr_fire_3` | 0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturr` | 1: `gtmssv3` | `animation:cr_fire_1` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturr` | 2: `gtmssv3` | `animation:cr_fire_2` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturr` | 3: `gtmssv3` | `animation:cr_fire_3` | 0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturra` | 1: `gspssv3` | `animation:cr_fire_1` | 0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturra` | 2: `gspssv3` | `animation:cr_fire_2` | 0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturra` | 3: `gspssv3` | `animation:cr_fire_3` | 0.00 0.01 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrb` | 1: `gspssv3` | `animation:cr_fire_1` | 0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrb` | 2: `gspssv3` | `animation:cr_fire_2` | 0.00 -0.00 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrb` | 3: `gspssv3` | `animation:cr_fire_3` | 0.00 0.01 0.07 | large | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrc` | 1: `gmgasv3` | `animation:cr_fire_1` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrc` | 2: `gmgasv3` | `animation:cr_fire_2` | 0.00 -0.00 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svturrc` | 3: `gmgasv3` | `animation:cr_fire_3` | 0.00 0.01 0.07 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `svwalk` | 1: `gblast` | `animation:cr_fire_1` | -0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
+| `svwalk` | 2: `gblast` | `animation:cr_fire_2` | 0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
 | `svwalk` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent svw11sup is not a barrel node and has no geometry around the hardpoint |
-| `svwalka` | 1: `gblast` | `animation:cr_fire_1` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
-| `svwalka` | 2: `gblast` | `animation:cr_fire_2` | -0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
+| `svwalka` | 1: `gblast` | `animation:cr_fire_1` | -0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
+| `svwalka` | 2: `gblast` | `animation:cr_fire_2` | 0.10 -0.73 0.66 | none | accepted-shot path; live validation pending |
 | `svwalka` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent svw11sup is not a barrel node and has no geometry around the hardpoint |
-| `svwamp` | 1: `gblast` | `animation:cr_fire_1` | 0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
+| `svwamp` | 1: `gblast` | `animation:cr_fire_1` | -0.21 -0.65 0.47 | none | accepted-shot path; live validation pending |
 | `svwamp` | 3: `gpopgun` | `` | pending / omitted | none | native firing producer pending; parent svw11sup is not a barrel node and has no geometry around the hardpoint |
