@@ -271,6 +271,9 @@ for route in routes:
         check(new.pop(RECYCLER_RADIUS,None)=='10.0' and RECYCLER_RADIUS not in old,'bvrecy geyser-deploy collisionRadius fix present: '+path.name)
         for key in RECYCLER_SPEEDS:
             check(new.pop(key,None)=='15.0' and old.pop(key,None)=='10.0','bvrecy '+key[1]+' matches avrecy: '+path.name)
+    # NSDF MRU (avmru, #648) is the one intended new build slot: avrecy buildItem9.
+    if path.name.lower()=='avrecy.odf':
+        check(new.pop(('[producerclass]','builditem9'),None)=='avmru' and ('[producerclass]','builditem9') not in old,'avrecy buildItem9 adds exactly avmru')
     check(old.keys()==new.keys(),'no build slots added/removed')
     for key,value in old.items():
         if re.fullmatch(r'(?:builditem|cannonitem|rocketitem|mortaritem|specialitem)\d+',key[1]) and value in route['sources']:
