@@ -2625,26 +2625,26 @@ end
 -- Scripted CCA units get aiCore's per-unit combat layer only (Scripts/CRCombatAI.lua); this script keeps every
 -- order, wave and production. Team 5 only: never a human co-op team, Fury (6) or the hidden team (7).
 ;(function() -- an anonymous function: the main chunk is at the 200-local limit
-    local okCombat, CRCombatAI = pcall(require, "CRCombatAI")
+    local okCombat, CRCombatAI = pcall(require, 'CRCombatAI')
     if okCombat then
         local COMBAT_TEAM = 5
-        local BodyAddObject, BodyUpdate, BodySave, BodyLoad = AddObject, Update, Save, Load
+        local bodyAddObject, bodyUpdate, bodySave, bodyLoad = AddObject, Update, Save, Load
         function AddObject(h)
-            local result = BodyAddObject(h)
+            local result = bodyAddObject(h)
             CRCombatAI.OnAddObject(h, COMBAT_TEAM)
             return result
         end
         function Update(dt)
-            BodyUpdate(dt)
+            bodyUpdate(dt)
             CRCombatAI.Update(COMBAT_TEAM)
         end
         -- aiCore's state is a new trailing Save value; a save without it enables the layer on the first Update.
         function Save()
-            local state, pilotModeData = BodySave()
+            local state, pilotModeData = bodySave()
             return state, pilotModeData, CRCombatAI.Save()
         end
         function Load(state, pilotModeData, combatData)
-            BodyLoad(state, pilotModeData)
+            bodyLoad(state, pilotModeData)
             CRCombatAI.Load(combatData)
         end
     end

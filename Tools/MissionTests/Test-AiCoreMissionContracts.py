@@ -43,6 +43,7 @@ assert lua.count('manageBase = true,') >= 2 and lua.count('manageTacticalOrders 
 
 # Shared combat-only layer: AddSpecialObject only, authority/human/remote guards, default ON, enemy teams 5 (and 2 in SP).
 raw, lua = active_lua('Scripts/CRCombatAI.lua')
+core_combat = lua
 m = re.search(r'function CRCombatAI\.Register\(h, enemyTeam\)(.*?)\nend\r?\n', lua, flags=re.S)
 assert m, 'CRCombatAI.Register missing'
 assert 'pcall(aiCore.AddSpecialObject, h)' in m.group(1) and 'aiCore.AddObject' not in lua
@@ -62,7 +63,7 @@ for name in ('misn04cr', 'misn05cr'):
 
 # Runtime-driven missions (bd*/ch*) turn the layer on per config; the runtime hooks only the enemy team.
 raw, lua = active_lua('Scripts/CRCCARuntime.lua')
-assert 'config.combatAI and require("CRCombatAI")' in lua
+assert 'if config.combatAI then' in lua and 'pcall(require, "CRCombatAI")' in lua
 for call in ('CombatAI.OnAddObject(h, ENEMY_TEAM)', 'CombatAI.Update(ENEMY_TEAM)', 'CombatAI.Save()', 'CombatAI.Load('):
     assert call in lua, 'CRCCARuntime must call ' + call
 RUNTIME_MISSIONS = [f'bd{n:02d}cr' for n in range(1, 16)] + [f'ch{n:02d}cr' for n in range(1, 9)]
@@ -72,6 +73,27 @@ for name in RUNTIME_MISSIONS:
     assert re.search(r'mapEnemyTeam = 2, combatAI = true,', lua), name + ' must set combatAI = true'
     assert re.search(r'enemyTeam = (5|ENEMY_TEAM)\b', lua), name + ' runtime enemy team must be 5'
     assert 'aiCore.AddObject' not in lua, name + ' must not use aiCore.AddObject on scripted units'
+
+RUNTIME_MISSIONS.append('misns2cr')
+raw, lua = active_lua('Scripts/misns2cr.lua')
+assert 'combatAI = true' in lua and re.search(r'enemyTeam = 5\b', lua)
+
+# Trailing-wrapper missions: the layer hooks AddObject/Update/Save/Load for exactly one enemy team.
+WRAPPED = {f'misn{n:02d}cr': '5' for n in range(6, 15)}
+WRAPPED.update({'misn17cr': '2', 'misn18cr': '2'})  # enemy team 2 is a human slot in co-op: single player only
+FORBIDDEN_TEAMS = {'1', '2', '3', '4', '6', '7'}
+for name, team in WRAPPED.items():
+    raw, lua = active_lua('Scripts/' + name + '.lua')
+    assert lua.count('CRCombatAI.OnAddObject(h, COMBAT_TEAM)') == 1, name
+    assert lua.count('CRCombatAI.Update(COMBAT_TEAM)') == 1, name
+    assert 'CRCombatAI.Save()' in lua and 'CRCombatAI.Load(combatData)' in lua, name
+    assert re.search(r'local COMBAT_TEAM = ' + team + r'\r?\n', lua), name + ' combat team must be ' + team
+    assert 'aiCore.AddObject' not in lua, name + ' must not use aiCore.AddObject on scripted units'
+    assert 'COMBAT_TEAM = ' + team in lua and team not in (FORBIDDEN_TEAMS - {'2'}), name
+    if team == '2':
+        # Single player only: CRCombatAI.TeamAllowed rejects team 2 in a network game.
+        assert 'enemyTeam == 2 and not CRCoop.IsNetworkGame()' in core_combat
+    assert raw.rstrip().endswith('-- aiCore combat-only layer <<'), name + ' wrapper must be installed last'
 
 # No mission may register a human co-op team (1-4), Fury (6) or team 7 with the combat layer.
 for path in sorted((root / 'Scripts').glob('*.lua')):

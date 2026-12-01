@@ -86,7 +86,11 @@ local pda = require("PersistentConfig")
 local Environment = require("Environment")
 local CRWire = require("CRWire")
 -- config.combatAI = true: aiCore combat layer for the scripted enemy team (Scripts/CRCombatAI.lua).
-local CombatAI = config.combatAI and require("CRCombatAI") or nil
+local CombatAI = nil
+if config.combatAI then
+    local okCombat, module = pcall(require, "CRCombatAI") -- optional layer: harnesses without aiCore skip it
+    if okCombat then CombatAI = module end
+end
 -- Single-player difficulty (co-op locks it to Medium). Optional: without DiffUtils nothing is scaled.
 local hasDiff, DiffUtils = pcall(require, "DiffUtils")
 if not hasDiff then DiffUtils = nil end

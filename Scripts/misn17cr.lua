@@ -1365,3 +1365,33 @@ function AddPlayer(id,name,team) if campaignRuntime then return campaignRuntime.
 function DeletePlayer(id) if campaignRuntime then return campaignRuntime.DeletePlayer(id) end end
 function Receive(from,kind,...) if campaignRuntime then return campaignRuntime.Receive(from,kind,...) end end
 -- CR co-op callbacks <<
+
+-- aiCore combat-only layer >>
+-- Scripted CCA units get aiCore's per-unit combat layer only (Scripts/CRCombatAI.lua); this script keeps every
+-- order, wave and production. Single player only (enemy team 2 is a human slot in co-op, so CRCombatAI skips network games).
+;(function() -- an anonymous function: the main chunk is at the 200-local limit
+    local okCombat, CRCombatAI = pcall(require, 'CRCombatAI')
+    if okCombat then
+        local COMBAT_TEAM = 2
+        local bodyAddObject, bodyUpdate, bodySave, bodyLoad = AddObject, Update, Save, Load
+        function AddObject(h)
+            local result = bodyAddObject(h)
+            CRCombatAI.OnAddObject(h, COMBAT_TEAM)
+            return result
+        end
+        function Update(dt)
+            bodyUpdate(dt)
+            CRCombatAI.Update(COMBAT_TEAM)
+        end
+        -- aiCore's state is a new trailing Save value; a save without it enables the layer on the first Update.
+        function Save()
+            local state, pilotModeData = bodySave()
+            return state, pilotModeData, CRCombatAI.Save()
+        end
+        function Load(state, pilotModeData, combatData)
+            bodyLoad(state, pilotModeData)
+            CRCombatAI.Load(combatData)
+        end
+    end
+end)()
+-- aiCore combat-only layer <<
