@@ -438,7 +438,10 @@ def measure(odf_dir, config):
                 row.update(offset=override["offset"], hardpoint=hard, reviewed_barrel=True, override=override["reason"])
                 continue
             if binding.get('flash_offset') is not None:
-                row.update(offset=binding['flash_offset'],hardpoint=hard,barrel=binding.get('animation',''),reviewed_barrel=True)
+                # Rig-fit vectors are in the mesh/skeleton frame (+x = engine -right, see
+                # Build-WeaponRigs local()); flashOffset is native right/up/forward, so flip x.
+                fo=binding['flash_offset']
+                row.update(offset=[-fo[0]+0.0,fo[1],fo[2]],hardpoint=hard,barrel=binding.get('animation',''),reviewed_barrel=True)
                 continue
             offset, detail = measure_slot(*cache[model], hard, binding.get("node"))
             if offset is None:

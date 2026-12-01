@@ -95,6 +95,23 @@ class WeaponContentTests(unittest.TestCase):
                     weapon=game['gameobjectclass']['weaponname'+key[len('flashoffset'):]].lower()
                     self.assertIn(weapon,builder.flash_weapons(config))
 
+    def test_rig_flash_offsets_use_native_frame(self):
+        # Rig-fit flash_offset is mesh frame (+x = engine -right); flashOffset<N> is native.
+        data=json.loads(builder.OFFSETS.read_text())['crafts']
+        rigs=json.loads((ROOT/'References/WeaponPresentation/combat-models.json').read_text())['models']
+        checked=0
+        for craft,entry in data.items():
+            for n,row in entry['slots'].items():
+                if 'offset' not in row or 'override' in row or 'anchor' in row:
+                    continue
+                fo=rigs.get(entry['model'],{}).get('bindings',{}).get(row.get('hardpoint','').upper(),{}).get('flash_offset')
+                if fo is None:
+                    continue
+                with self.subTest(craft=craft,slot=n):
+                    self.assertEqual(row['offset'],[-fo[0]+0.0,fo[1],fo[2]])
+                    checked+=1
+        self.assertGreater(checked,0)
+
     def test_weapon_recoil_kick_is_opt_in(self):
         kicked=set()
         for path in sorted((ROOT/'ODF').glob('*.odf')):

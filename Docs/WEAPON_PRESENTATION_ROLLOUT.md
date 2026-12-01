@@ -159,6 +159,14 @@ the keys inside a `// CR CRAFT FLASH OFFSET BEGIN/END` block directly under
 fails if a craft or slot is missing from the data, a weapon selection changed
 without re-measuring, or the ODF block differs.
 
+**Frames.** ODF offset keys (`flashOffset<N>`, `casingOffset`, `casingDirection`) are in
+the engine's native right/up/forward frame. Rig-fit vectors in
+`References/WeaponPresentation/combat-models.json` (`Tools/CockpitsAndRigs/Build-WeaponRigs.py`
+`local()`) are in the mesh/skeleton frame, whose +x is the engine's -right. Every
+generator that copies a rig-fit vector into an ODF key must negate x
+(`Build-WeaponFlashes.py measure()`, `Build-CombatPresentation.py native_vec`).
+Hand-fitted `flash-offset-overrides.json` values are already native and are used as-is.
+
 Measurement (`python Tools/Weapons/Build-WeaponFlashes.py --measure`, needs the installed
 game's Ogre meshes and skeletons via `BZR_GAME_DIR`; shipped `Assets/ModelFixes`
 meshes win): the hardpoint's parent must be a dedicated barrel node (`*BG?`);
