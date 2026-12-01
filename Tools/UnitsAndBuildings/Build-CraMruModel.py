@@ -247,25 +247,33 @@ def unwrap(pos, nrm, bones, tris):
     isl = np.zeros(nf, dtype=int)
     uv[mf] = muv
     order = {c: i for i, c in enumerate(cids)}
-    maps = {}  # per major chart: affine 3D->UV from its own corners (orthographic on a flat chart)
+    # Per major chart: 2D affine from in-plane coords (q.ax, q.ay) to UV. A 3D fit on a flat chart is
+    # rank-deficient along the normal and sends off-plane skirt vertices to UVs in the thousands.
+    maps = {}
     for c in cids:
         m = mchart == c
         P = np.array([wpos[faces[mf[j]][k]] for j in np.where(m)[0] for k in range(3)])
         Q = muv[m].reshape(-1, 2)
-        sol = np.linalg.lstsq(np.c_[P, np.ones(len(P))], Q, rcond=None)[0]
         nn = (mfn[m] * marea[m][:, None]).sum(0)
-        maps[c] = (sol, nn / np.linalg.norm(nn))
+        nn /= np.linalg.norm(nn)
+        ax = np.cross(nn, [0.0, 1.0, 0.0] if abs(nn[1]) < 0.9 else [1.0, 0.0, 0.0])
+        ax /= np.linalg.norm(ax)
+        ay = np.cross(nn, ax)
+        sol = np.linalg.lstsq(np.c_[P @ ax, P @ ay, np.ones(len(P))], Q, rcond=None)[0]
+        maps[c] = (sol, ax, ay, Q.min(0), Q.max(0))
     for fi in range(nf):
         c = int(chart[fi])
         if majf[fi]:
             isl[fi] = order[c]
             continue
-        M, hn = maps[int(host[c])]
+        M, ax, ay, lo, hi = maps[int(host[c])]
         isl[fi] = order[int(host[c])]
         for k in range(3):
-            uv[fi, k] = np.r_[wpos[faces[fi][k]], 1.0] @ M
-        t = M[:3, 0] - hn * (M[:3, 0] @ hn)
+            q = wpos[faces[fi][k]]
+            uv[fi, k] = np.clip(np.r_[q @ ax, q @ ay, 1.0] @ M, lo, hi)  # stay inside the host island
+        t = M[0, 0] * ax + M[1, 0] * ay  # dU/dx within the host plane
         tan[fi] = t / max(np.linalg.norm(t), 1e-12)
+    assert np.isfinite(uv).all() and uv.min() >= 0.0 and uv.max() <= 1.0, (uv.min(), uv.max())
     fill = float(uv_a_sum(muv))
     stats = dict(islands=len(cids), atlasFill=round(fill, 4), skirtTriangles=int((~majf).sum()), planarFallbackCharts=fallback,
                  droppedSourceSlivers=int(dropped), seamEdges=len(seams), majorAreaM2=MAJOR_AREA)
