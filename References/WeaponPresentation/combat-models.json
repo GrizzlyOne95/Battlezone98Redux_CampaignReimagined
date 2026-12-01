@@ -253,6 +253,11 @@
       "action": "Equipped slots deploy mines/support/utility objects. No firearm barrel recoil required. An optional deployment animation is a separate behavior and must not be triggered as cannon recoil.",
       "bindings": {}
     },
+    "avmru": {
+      "category": "Utility only",
+      "action": "Equipped slots deploy mines/support/utility objects. No firearm barrel recoil required. An optional deployment animation is a separate behavior and must not be triggered as cannon recoil.",
+      "bindings": {}
+    },
     "avrckt": {
       "category": "Authored closed gun rigs",
       "action": "Closed gun sections and EXU world/cockpit clips authored; 0 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending.",
