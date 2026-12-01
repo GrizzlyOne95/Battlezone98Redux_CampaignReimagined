@@ -9,7 +9,9 @@
 3. UV islands (for a later texture-projection pass): hull and parts are unwelded per bone, seams go on hard
    edges (> HARD_DEG) and between top/sides, underside and rear faces, the toolkit's angle-based unwrap
    flattens each island, every island is rescaled to one texel density (UV area proportional to 3D area),
-   and Blender's packer fits ONE atlas with MARGIN spacing. The moving parts (AR1/AR2, FT1/FT2, MST) are
+   and Blender's packer orients them with MARGIN spacing; repack() then re-places them pixel-accurately (conservative
+   raster per island, disk-dilated by PAD_PX/2, first fit, 90 degree turns for rectangles) at the largest uniform scale
+   that fits: ~68% atlas fill with every gap >= PAD_PX (8 px at 2048 = 4 px at 1024). The moving parts (AR1/AR2, FT1/FT2, MST) are
    separate bones, so they get their own islands in the same atlas.
 4. The submesh is renamed CR_cvmru and written with the stock two-stream layout via Tools/ogrelayout.py,
    with tangents from the UVs. Placeholder material (Materials/cvmru.material) points at the stock CRA
@@ -51,10 +53,10 @@ STAGE = _opt("--stage", os.path.join(BUILD, "vdf_export"))
 OUT = _opt("--out", os.path.join(BUILD, "model"))
 INSTALL = "--install" in _argv
 MATERIAL = "CR_cvmru"
-HARD_DEG = 50.0      # dihedral angle that cuts a seam
-MAJOR_AREA = 0.3     # m^2: charts at least this big (or a part's largest) get their own island
-MARGIN = 0.006       # atlas margin as a fraction of the atlas (~12 px at 2048)
+HARD_DEG = 30.0      # dihedral angle that cuts a seam and splits vertex normals
+MARGIN = 0.0040      # Blender packer margin (atlas fraction); only used to orient the islands for the repack
 PACK_ROTATE = "AXIS_ALIGNED"  # packer rotation; beat "ANY" (57.6% vs 53.4% fill)
+PAD_PX = 8           # gap kept between islands, in atlas pixels at ATLAS_PX: 8 px at 2048 = 4 px at 1024 (mip bleed)
 ATLAS_PX = 2048
 
 
@@ -94,12 +96,144 @@ def read_ported(pdir):
     return mesh, rows[:, :3], rows[:, 3:6], bones, np.asarray(sub.index_array, dtype=int).reshape(-1, 3)
 
 
-def unwrap(pos, nrm, bones, tris):
-    """UV islands. Returns per-triangle uv [T,3,2], tangent hint [T,3], island id, kept triangles, major mask, stats.
+def _disk(r):
+    return [(dy, dx) for dy in range(-r, r + 1) for dx in range(-r, r + 1) if dy * dy + dx * dx <= r * r]
 
-    Major charts (>= MAJOR_AREA, or the largest of their part) are unwrapped and packed. Smaller charts (recess
-    walls, slats) have no room for their own gutters: they are projected onto the plate they touch with that
-    island's own 3D->UV map, so they cost no atlas area and their tangent follows the plate."""
+
+def raster_core(tris):
+    """Conservative cell coverage of triangles [n,3,2] given in atlas pixels (min corner at 0,0): every cell the
+    triangle touches is set (each edge is pushed out by the cell's half-extent)."""
+    w = int(np.ceil(tris[..., 0].max())) + 1
+    h = int(np.ceil(tris[..., 1].max())) + 1
+    core = np.zeros((h, w), dtype=bool)
+    for t in tris:
+        a2 = (t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[2, 0] - t[0, 0]) * (t[1, 1] - t[0, 1])
+        if abs(a2) < 1e-12:
+            continue
+        x0, x1 = int(np.floor(t[:, 0].min())), int(np.ceil(t[:, 0].max())) + 1
+        y0, y1 = int(np.floor(t[:, 1].min())), int(np.ceil(t[:, 1].max())) + 1
+        gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        ok = np.ones(gx.shape, dtype=bool)
+        sg = 1.0 if a2 > 0 else -1.0
+        for i in range(3):
+            p, q = t[i], t[(i + 1) % 3]
+            d = q - p
+            ln = np.hypot(d[0], d[1])
+            if ln < 1e-12:
+                continue
+            nx, ny = -sg * d[1] / ln, sg * d[0] / ln
+            ok &= nx * (gx - p[0]) + ny * (gy - p[1]) + 0.5 * (abs(nx) + abs(ny)) >= 0
+        core[y0:y1, x0:x1] |= ok
+    return core
+
+
+def dilate(core, r):
+    pad = np.zeros((core.shape[0] + 2 * r, core.shape[1] + 2 * r), dtype=bool)
+    pad[r:r + core.shape[0], r:r + core.shape[1]] = core
+    out = np.zeros_like(pad)
+    for dy, dx in _disk(r):
+        out |= np.roll(pad, (dy, dx), axis=(0, 1))
+    return out
+
+
+def repack(muv, mchart, cids, atlas=ATLAS_PX, pad_px=PAD_PX):
+    """Re-place the islands of a Blender-packed layout (orientations kept, 90 degree turns tried for rectangles) with a
+    pixel-accurate first-fit packer: each island's conservative raster is dilated by pad_px / 2 and may not overlap any
+    other, so islands end >= pad_px apart, thin islands and recess holes get filled, and one scale factor k (uniform
+    texel density) is bisected to the largest that fits. Returns the new muv."""
+    r = pad_px // 2
+    n = len(cids)
+    base, rows = [], []
+    for c in cids:
+        sel = np.where(mchart == c)[0]
+        t = muv[sel]
+        base.append((t - t.reshape(-1, 2).min(0)) * atlas)
+        rows.append(sel)
+    area0 = float(uv_a_sum(muv))
+
+    def rect_pos(occ, frontier, h, w):
+        hc = min(atlas, frontier + h)
+        if h > atlas or w > atlas:
+            return None
+        s = np.zeros((hc + 1, atlas + 1), np.int32)
+        s[1:, 1:] = occ[:hc].cumsum(0, dtype=np.int32).cumsum(1, dtype=np.int32)
+        win = s[h:, w:] - s[:-h, w:] - s[h:, :-w] + s[:-h, :-w]
+        nz = np.flatnonzero(win == 0)
+        if not len(nz):
+            return None
+        return divmod(int(nz[0]), win.shape[1])
+
+    def mask_pos(occ, frontier, m):
+        h, w = m.shape
+        if h > atlas or w > atlas:
+            return None
+        hc = min(atlas, frontier + h)
+        corr = np.fft.irfft2(np.fft.rfft2(occ[:hc].astype(np.float64)) * np.conj(np.fft.rfft2(m.astype(np.float64), s=(hc, atlas))), s=(hc, atlas))
+        nz = np.flatnonzero(corr[:hc - h + 1, :atlas - w + 1] < 0.5)
+        if not len(nz):
+            return None
+        return divmod(int(nz[0]), atlas - w + 1)
+
+    def attempt(k):
+        occ = np.zeros((atlas, atlas), dtype=bool)
+        frontier = 0
+        out = [None] * n
+        order = sorted(range(n), key=lambda i: -(base[i][..., 0].max() * base[i][..., 1].max()))
+        for i in order:
+            best = None
+            for rot in (0, 1):
+                t = base[i] * k
+                if rot:
+                    t = np.stack([t[..., 1], t[..., 0].max() - t[..., 0]], axis=-1)
+                core = raster_core(t)
+                h, w = core.shape[0] + 2 * r, core.shape[1] + 2 * r
+                solid = core.mean() >= 0.9 or h * w < 1500
+                if rot and not solid:
+                    break
+                if solid:
+                    m = np.ones((h, w), dtype=bool)
+                    pos = rect_pos(occ, frontier, h, w)
+                else:
+                    m = dilate(core, r)
+                    pos = mask_pos(occ, frontier, m)
+                if pos is not None and (best is None or pos[0] + h < best[0][0] + best[2].shape[0]):
+                    best = (pos, t, m)
+            if best is None:
+                return None
+            (y, x), t, m = best
+            win = occ[y:y + m.shape[0], x:x + m.shape[1]]
+            assert win.shape == m.shape and not (win & m).any(), ("repack overlap", i, y, x)  # re-check rect_pos/FFT
+            win |= m
+            frontier = max(frontier, y + m.shape[0])
+            out[i] = t + np.array([x + r, y + r])
+        res = np.zeros_like(muv)
+        for i in range(n):
+            res[rows[i]] = out[i] / atlas
+        return res
+
+    lo, hi = 1.1, 1.35  # measured: k 1.24 fits (fill ~0.63), 1.26 does not; k = 1 is the Blender layout (fill 0.41)
+    best = None
+    for it in range(5):
+        k = (lo + hi) / 2
+        got = attempt(k)
+        print("REPACK", it, "k", round(k, 4), "fill", round(area0 * k * k, 4) if got is not None else "no fit", flush=True)
+        if got is None:
+            hi = k
+        else:
+            best, lo = got, k
+    if best is None:
+        best = attempt(lo)
+    assert best is not None, "repack found no layout"
+    return best
+
+
+def unwrap(pos, nrm, bones, tris):
+    """UV islands. Returns per-triangle uv [T,3,2], tangent hint [T,3], island id, kept triangles, per-corner normals
+    [T,3,3], chart id per triangle, stats.
+
+    Every chart (faces joined across soft edges of one class) is its own island: no host/skirt projection, so no
+    triangle shares or collapses another chart's texels. Vertex normals are split per chart (area-weighted face
+    normals of that chart), so hard edges are real seams in the mesh."""
     key, wid, wpos = {}, np.zeros(len(pos), dtype=int), []
     for i, p in enumerate(pos):  # weld per bone so every part is its own connected set
         k = (int(bones[i]),) + tuple(np.round(p, 4))
@@ -144,47 +278,11 @@ def unwrap(pos, nrm, bones, tris):
         if len(fl) == 2 and float(fn[fl[0]] @ fn[fl[1]]) >= cos_hard and fcls[fl[0]] == fcls[fl[1]]:
             par[find(fl[0])] = find(fl[1])
     chart = np.array([find(i) for i in range(nf)])
-    carea = {}
-    for fi in range(nf):
-        carea[int(chart[fi])] = carea.get(int(chart[fi]), 0.0) + area[fi]
-    cpart = {int(chart[fi]): int(part_of[fi]) for fi in range(nf)}
-    # 2. major charts; a part with no big chart promotes its largest
-    major = {c for c, a in carea.items() if a >= MAJOR_AREA}
-    for pt in set(cpart.values()):
-        if not any(cpart[c] == pt for c in major):
-            major.add(max((c for c in carea if cpart[c] == pt), key=lambda c: carea[c]))
-    # 3. skirt charts: host = adjacent already-hosted chart of the same part with the longest shared border
-    cb = {}
-    for e, fl in edge_faces.items():
-        if len(fl) == 2 and chart[fl[0]] != chart[fl[1]] and part_of[fl[0]] == part_of[fl[1]]:
-            a, b = int(chart[fl[0]]), int(chart[fl[1]])
-            length = float(np.linalg.norm(wpos[e[0]] - wpos[e[1]]))
-            cb[(a, b)] = cb.get((a, b), 0.0) + length
-            cb[(b, a)] = cb.get((b, a), 0.0) + length
-    host = {c: c for c in major}
-    pending = sorted(c for c in carea if c not in major)
-    while pending:
-        best = None
-        for c in pending:
-            cand = {o: length for (x, o), length in cb.items() if x == c and o in host}
-            if cand:
-                o = max(sorted(cand), key=lambda k: cand[k])
-                if best is None or cand[o] > best[2]:
-                    best = (c, o, cand[o])
-        if best is None:  # disconnected from every major: becomes one
-            c = pending[0]
-            host[c] = c
-            major.add(c)
-            pending.remove(c)
-            continue
-        host[best[0]] = host[best[1]]
-        pending.remove(best[0])
-    majf = np.array([int(chart[fi]) in major for fi in range(nf)])
+    majf = np.ones(nf, dtype=bool)
 
-    # 4. unwrap the major faces only
+    # 2. unwrap every chart
     mf = np.where(majf)[0]
-    seams = {e for e, fl in edge_faces.items() if any(int(chart[f]) in major for f in fl)
-             and (len(fl) != 2 or chart[fl[0]] != chart[fl[1]])}
+    seams = {e for e, fl in edge_faces.items() if len(fl) != 2 or chart[fl[0]] != chart[fl[1]]}
     used = sorted({v for fi in mf for v in faces[fi]})
     vnew = {v: i for i, v in enumerate(used)}
     me = bpy.data.meshes.new("cvmru_uv")
@@ -242,34 +340,32 @@ def unwrap(pos, nrm, bones, tris):
     uvl = me.uv_layers.active.data
     muv = np.array([[uvl[li].uv[0], uvl[li].uv[1]] for li in range(len(me.loops))]).reshape(len(mf), 3, 2)
 
+    muv = repack(muv, mchart, cids)
     uv = np.zeros((nf, 3, 2))
     tan = np.zeros((nf, 3))
     isl = np.zeros(nf, dtype=int)
     uv[mf] = muv
     order = {c: i for i, c in enumerate(cids)}
-    maps = {}  # per major chart: affine 3D->UV from its own corners (orthographic on a flat chart)
-    for c in cids:
-        m = mchart == c
-        P = np.array([wpos[faces[mf[j]][k]] for j in np.where(m)[0] for k in range(3)])
-        Q = muv[m].reshape(-1, 2)
-        sol = np.linalg.lstsq(np.c_[P, np.ones(len(P))], Q, rcond=None)[0]
-        nn = (mfn[m] * marea[m][:, None]).sum(0)
-        maps[c] = (sol, nn / np.linalg.norm(nn))
     for fi in range(nf):
-        c = int(chart[fi])
-        if majf[fi]:
-            isl[fi] = order[c]
-            continue
-        M, hn = maps[int(host[c])]
-        isl[fi] = order[int(host[c])]
-        for k in range(3):
-            uv[fi, k] = np.r_[wpos[faces[fi][k]], 1.0] @ M
-        t = M[:3, 0] - hn * (M[:3, 0] @ hn)
+        isl[fi] = order[int(chart[fi])]
+        t = np.cross(fn[fi], [0.0, 1.0, 0.0] if abs(fn[fi][1]) < 0.9 else [1.0, 0.0, 0.0])  # fallback tangent only
         tan[fi] = t / max(np.linalg.norm(t), 1e-12)
+    # split vertex normals: area-weighted face normals of the vertex's own chart (hard edges stay hard)
+    acc = {}
+    for fi, f in enumerate(faces):
+        for k in range(3):
+            key = (f[k], int(chart[fi]))
+            acc[key] = acc.get(key, 0.0) + fn[fi] * area[fi]
+    tn = np.zeros((nf, 3, 3))
+    for fi, f in enumerate(faces):
+        for k in range(3):
+            v = acc[(f[k], int(chart[fi]))]
+            tn[fi, k] = v / max(np.linalg.norm(v), 1e-12)
+    assert np.isfinite(uv).all() and uv.min() >= 0.0 and uv.max() <= 1.0, (uv.min(), uv.max())
     fill = float(uv_a_sum(muv))
-    stats = dict(islands=len(cids), atlasFill=round(fill, 4), skirtTriangles=int((~majf).sum()), planarFallbackCharts=fallback,
-                 droppedSourceSlivers=int(dropped), seamEdges=len(seams), majorAreaM2=MAJOR_AREA)
-    return uv, tan, isl, tris, majf, stats
+    stats = dict(islands=len(cids), atlasFill=round(fill, 4), planarFallbackCharts=fallback,
+                 droppedSourceSlivers=int(dropped), seamEdges=len(seams), hardAngleNormals=True)
+    return uv, tan, isl, tris, tn, chart, stats
 
 
 def uv_a_sum(muv):
@@ -302,15 +398,15 @@ def tangents(rows, index, hint, hostn):
     return (t / ln[:, None]).astype("<f4")
 
 
-def build_mesh(src, pos, nrm, bones, uv, tan, tris):
+def build_mesh(src, pos, tn, chart, bones, uv, tan, tris):
     vmap, rows, vb, hint, idx = {}, [], [], [], []
     for t in range(len(tris)):
         for k in range(3):
             v = int(tris[t][k])
-            key = (v, round(float(uv[t, k, 0]), 6), round(float(uv[t, k, 1]), 6))
+            key = (v, int(chart[t]), round(float(uv[t, k, 0]), 6), round(float(uv[t, k, 1]), 6))
             if key not in vmap:
                 vmap[key] = len(rows)
-                rows.append(np.r_[pos[v], nrm[v], uv[t, k]])
+                rows.append(np.r_[pos[v], tn[t, k], uv[t, k]])
                 vb.append(int(bones[v]))
                 hint.append(tan[t])
             idx.append(vmap[key])
@@ -364,7 +460,7 @@ def layout_png(uv, island, path):
             tt = np.linspace(0, 1, n)[:, None]
             pts = (q0 + (q1 - q0) * tt).round().astype(int)
             img[np.clip(pts[:, 1], 0, S - 1), np.clip(pts[:, 0], 0, S - 1)] = c
-    m = int(MARGIN * S)
+    m = PAD_PX // 2 * S // ATLAS_PX
     img[[m, S - 1 - m], m:S - m] = 0.5
     img[m:S - m, [m, S - 1 - m]] = 0.5
     rgba = np.ones((S, S, 4), dtype=np.float32)
@@ -398,17 +494,17 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pdir = port()
     src, pos, nrm, bones, tris = read_ported(pdir)
-    uv, tan, island, tris2, majf, stats = unwrap(pos, nrm, bones, tris)
-    raw, rows, idx = build_mesh(src, pos, nrm, bones, uv, tan, tris2)
+    uv, tan, island, tris2, tn, chart, stats = unwrap(pos, nrm, bones, tris)
+    raw, rows, idx = build_mesh(src, pos, tn, chart, bones, uv, tan, tris2)
     skel = (pdir / "cvmru.skeleton").read_bytes()
     (OUT / "cvmru.mesh").write_bytes(raw)
     (OUT / "cvmru.skeleton").write_bytes(skel)
-    layout_png(uv[majf], island[majf], OUT / "uv_layout.png")
+    layout_png(uv, island, OUT / "uv_layout.png")
     isl_bones = {}
     for t in range(len(tris2)):
         isl_bones.setdefault(int(island[t]), set()).add(int(bones[tris2[t][0]]))
-    um = uv[majf].reshape(-1, 2)
-    info = dict(stats, triangles=len(tris2), vertices=len(rows), hardAngleDeg=HARD_DEG, margin=MARGIN,
+    um = uv.reshape(-1, 2)
+    info = dict(stats, triangles=len(tris2), vertices=len(rows), hardAngleDeg=HARD_DEG, margin=MARGIN, padPx=PAD_PX, atlasPx=ATLAS_PX,
                 uvRange=[um.min(0).tolist(), um.max(0).tolist()],
                 islandBones={str(k): sorted(v) for k, v in sorted(isl_bones.items())},
                 meshSha256=sha(raw), skeletonSha256=sha(skel))
@@ -417,7 +513,9 @@ def main():
     if INSTALL:
         shutil.copyfile(OUT / "cvmru.mesh", ROOT / "Assets" / "Models" / "cvmru.mesh")
         shutil.copyfile(OUT / "cvmru.skeleton", ROOT / "Assets" / "Models" / "cvmru.skeleton")
-        (ROOT / "Materials" / "cvmru.material").write_text(MATERIAL_TEXT, newline="\n")
+        mat = ROOT / "Materials" / "cvmru.material"
+        if not mat.exists():  # never clobber the textured material with the placeholder
+            mat.write_text(MATERIAL_TEXT, newline="\n")
     print("CVMRU", stats, "tris", len(tris2), "verts", len(rows), "uv", um.min(0), um.max(0), flush=True)
 
 
