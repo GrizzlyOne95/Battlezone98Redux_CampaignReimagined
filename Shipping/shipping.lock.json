@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6489,
+  "count": 6491,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2987,6 +2987,10 @@
       "runtime": "bvltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\bvmru.vdf",
+      "runtime": "bvmru.vdf"
+    },
+    {
       "source": "Assets\\Models\\bvraz_cockpit.mesh",
       "runtime": "bvraz_cockpit.mesh"
     },
@@ -5775,8 +5779,16 @@
       "runtime": "bvmine_nacjet_S.dds"
     },
     {
-      "source": "Assets\\Textures\\BVMRU_ACT.dds",
-      "runtime": "BVMRU_ACT.dds"
+      "source": "Assets\\Textures\\bvmru_bd_d.dds",
+      "runtime": "bvmru_bd_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvmru_bd_e.dds",
+      "runtime": "bvmru_bd_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvmru_bd_s.dds",
+      "runtime": "bvmru_bd_s.dds"
     },
     {
       "source": "Assets\\Textures\\bvmuf00_ACT.dds",
@@ -7413,10 +7425,6 @@
     {
       "source": "Assets\\Textures\\crteam_bvmine_nacjet_d.dds",
       "runtime": "crteam_bvmine_nacjet_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crteam_bvmru_d.dds",
-      "runtime": "crteam_bvmru_d.dds"
     },
     {
       "source": "Assets\\Textures\\crteam_bvmuf_d.dds",
