@@ -190,6 +190,7 @@ local CRCoop = require("CRCoop")
 local CRWire = require("CRWire")
 local PlayerPilotMode = require("PlayerPilotMode")
 local PilotBranch = require("CRPilotBranch")
+local CRExtract = require("CRExtract")
 local LEADER_TEAM, ENEMY_TEAM, SUPPORT_TEAM = 1, 5, 7
 -- CR difficulty >>
 -- Single-player difficulty (Scripts/CRDifficulty.lua): lexical wrappers for scrap/pilots and extra hostile combat units;
@@ -325,6 +326,14 @@ local function ApplyPresentation(op, ...)
         -- Weather events carry no handles: never labelled, never waited on.
         return CRVenusWeather.ApplyNetEvent(op, ...)
 -- CR Venus weather <<
+-- CR extraction >>
+    elseif op == "ExtractFly" then
+        -- The extraction ship's frame: a guest flies its own copy of the flying hull (Scripts/CRExtract.lua).
+        if not CRCoop.IsAuthority() then
+            local x, y, z, sx, sz, lx, lz, prof = ...
+            CRExtract.GuestFly({ x = x, y = y, z = z, sx = sx, sz = sz, lx = lx, lz = lz, prof = prof })
+        end
+-- CR extraction <<
     elseif op == "Label" then
         local handle, label = ...
         if type(SetLabel) == "function" and IsValid(handle) and type(label) == "string" then
@@ -707,7 +716,8 @@ function ReceivePresentationDecoded(from, kind, ...)
     end
     local seq, op, ttl = ...
     if type(seq) ~= "number" or type(op) ~= "string" or type(ttl) ~= "number" then return true end
-    if seq == receivedEvent + 1 and (native[op] or VENUS_OPS[op] or op == "Label" or op == "Resources") then
+    if seq == receivedEvent + 1 and (native[op] or VENUS_OPS[op] or op == "Label" or op == "Resources"
+        or op == "ExtractFly") then
         local args = { select(4, ...) }
         local count = select("#", ...) - 3
         local apply, unresolved = true, false
@@ -1134,6 +1144,45 @@ local function PrescottVictory(platoon)
     return nil
 end
 
+-- CR extraction >>
+-- Both win paths end in a dropship: it lands beside the nearest living human, opens its ramp, and when every
+-- living human is aboard it closes and the mission ends (Scripts/CRExtract.lua). Leader/offline only (the win
+-- paths run nowhere else). The storm calms from the moment the ship is called.
+local EXTRACT_END_DELAY_S = 3.0
+local function BeginExtraction()
+    if M.extract then return end
+    if not M.venusCalm then
+        M.venusCalm = true
+        CRVenusWeather.SetTargetLevel(1)
+    end
+    local human = NearestLivingHuman(M.nsdfmuf)
+    if human == nil then CRCoop.ForEachPlayerHandle(function(h) human = human or h end) end
+    M.extract = {}
+    local at = human ~= nil and IsValid(human) and GetPosition(human) or nil
+    local ok, began = false, false
+    if at then ok, began = pcall(CRExtract.Begin, M.extract, { anchor = { x = at.x, z = at.z }, team = LEADER_TEAM }) end
+    if not (ok and began) then
+        -- No ship to board: the plain win, as before.
+        SucceedMission(GetTime() + 15.0, "misn09w1.des")
+    end
+end
+CRExtract.Configure({
+    isLeader = CRCoop.IsAuthority, log = print,
+    announce = function(ship)
+        Present("ExtractFly", ship.x, ship.y, ship.z, ship.sx, ship.sz, ship.lx, ship.lz, ship.prof)
+    end,
+    forEachHuman = function(fn) CRCoop.ForEachPlayerHandle(function(h) fn(h) end) end,
+    mark = function(h) SetObjectiveName(h, "Dropship"); SetObjectiveOn(h) end,
+    -- Inline text (no .otf file ships for it): the board order, then the boarded confirmation.
+    objective = function(color)
+        ClearObjectives()
+        AddObjective("misn09ex", color, 3600.0, color == "green" and "Everyone is aboard. Extraction under way."
+            or "Drive into the dropship and board it. Every pilot must be aboard.")
+    end,
+    finish = function() SucceedMission(GetTime() + EXTRACT_END_DELAY_S, "misn09w1.des") end,
+})
+-- CR extraction <<
+
 -- One win path: the stock relic win line, latched by M.game_over. Skipped while any stock
 -- fail condition holds (relic, Unit Factory or launch pad lost) so those fails still land.
 local function WinThroughPrescott(platoon)
@@ -1142,7 +1191,7 @@ local function WinThroughPrescott(platoon)
     if reason == nil then return end
     platoon.won = reason
     AudioMessage("misn0909.wav")
-    SucceedMission(GetTime() + 15.0, "misn09w1.des")
+    BeginExtraction()
     M.game_over = true
 end
 
@@ -1875,6 +1924,9 @@ function Update(dt)
 -- CR rally >>
     UpdateRally()
 -- CR rally <<
+-- CR extraction >>
+    if M.extract or not CRCoop.IsAuthority() then CRExtract.Observe(M.extract) end
+-- CR extraction <<
     if not CRCoop.IsAuthority() then return end
     if CRCoop.IsNetworkGame() and not M.coopBootstrapped then
         M.coopBootstrapped = true
@@ -1885,6 +1937,9 @@ function Update(dt)
 -- CR pilot mode >>
     PlayerPilotMode.Update()
 -- CR pilot mode <<
+-- CR extraction >>
+    CRExtract.Update(M.extract)
+-- CR extraction <<
     -- Misn09Mission::Execute body (DLL order preserved below).
     --[==[ Original C++ comment (inactive):
 /*
@@ -2571,7 +2626,7 @@ Here is where you put what happens every frame.
             --[==[ Original C++ comment (inactive):
 // you've won
             ]==]
-            SucceedMission(GetTime() + 15.0, "misn09w1.des")
+            BeginExtraction()
             M.game_over = true
         end
     end
@@ -2615,6 +2670,9 @@ function Load(state, pilotModeData)
     if Environment.InvalidateRenderer then Environment.InvalidateRenderer() end
 -- CR Venus weather <<
     if state ~= nil then M = state end
+-- CR extraction >>
+    CRExtract.OnLoad(M.extract)
+-- CR extraction <<
 -- CR pilot mode >>
     M.playerPilotModeState = pilotModeData or M.playerPilotModeState
     InitializePilotMode()

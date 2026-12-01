@@ -280,6 +280,15 @@ local function makePeer(id, team, network)
             if world.net then objects[h].removeAt = objects[h].removeAt or (now + 3) else objects[h].alive = false end
         end
     end
+    -- The dropship extraction (Scripts/CRExtract.lua): hulls are built at a matrix and moved with SetTransform.
+    e.BuildDirectionalMatrix = function(pos, dir) return {x = pos.x, y = pos.y, z = pos.z, front = dir} end
+    e.SetTransform = function(h, m)
+        record("SetTransform", h)
+        if objects[h] then objects[h].pos = {x = m.x, y = m.y, z = m.z} end
+    end
+    e.StartSound = function(file) record("StartSound", file) end
+    e.IsBuilding = function() return false end
+    e.IsCraft = function() return false end
     e.EjectPilot = function(h)
         record("EjectPilot", h)
         if world.eject and objects[h] then
@@ -380,6 +389,8 @@ local function makePeer(id, team, network)
     end}
     e.package = setmetatable({loaded = {exu = modules.exu}}, {__index = package})
     modules.CRCoop = setfenv(assert(loadfile("Scripts/CRCoop.lua")), e)()
+    modules.CRDropIn = setfenv(assert(loadfile("Scripts/CRDropIn.lua")), e)()
+    modules.CRExtract = setfenv(assert(loadfile("Scripts/CRExtract.lua")), e)()
     modules.CRDifficulty = assert(loadfile("Scripts/CRDifficulty.lua"))()
     modules.PlayerPilotMode = {Initialize = function() end, Update = function() end, Save = function() return {} end, IsEnabled = function() return false end}
     modules.CRPilotBranch = assert(loadfile("Scripts/CRPilotBranch.lua"))()
@@ -789,6 +800,33 @@ local function killConvoy(s)
     end
     for _, h in ipairs(s.convoy_extra or {}) do objects[h].alive = false end
 end
+-- The extraction that follows every win: the ship lands (16 s) and opens, `n` humans (default all) drive into the
+-- hold, the ramp closes and the result is published. Returns the ship frame.
+local function humansSorted()
+    local list = {}
+    for _, p in pairs(peers) do list[#list + 1] = p end
+    table.sort(list, function(a, b) return a.id < b.id end)
+    return list
+end
+local function boardHumans(s, n)
+    local f = s.extract.ship
+    for i, p in ipairs(humansSorted()) do
+        if i <= (n or 99) then
+            local along, lat = -4 * i, (i % 2 == 0) and 7 or -7
+            place(p.player, f.x + f.sx * along + f.lx * lat, f.y + 6, f.z + f.sz * along + f.lz * lat)
+        end
+    end
+end
+local function landShip(s)
+    local waited = 0
+    while not (s.extract and s.extract.phase == "open") and waited < 40 do run(1); waited = waited + 1 end
+    check(s.extract and s.extract.phase == "open", "the dropship landed and opened")
+end
+local function extractAndEnd(s)
+    landShip(s)
+    boardHumans(s)
+    run(20)
+end
 -- Lays the convoy out along the route (convoy1 rearmost on route point 2) and lets the stored rear settle.
 local function layOutConvoy(s)
     world.route = {vec(ROUTE[1]), vec(ROUTE[2]), vec(ROUTE[3])}
@@ -1009,11 +1047,50 @@ do
     check(s.game_over, "within 60 m of a human wins")
     run(5)
     eachPeer(function(p)
-        check(count(p, "SucceedMission") == 1 and last(p, "SucceedMission")[3] == "misn09w1.des", "the stock win debrief reaches every peer once")
+        check(count(p, "SucceedMission") == 0, "the win calls a dropship, not the result")
         check(count(p, "FailMission") == 0, "no failure")
         check(count(p, "Play", "misn0909.wav") == 1, "the stock win line plays once")
     end)
     check(host.venus.targets[#host.venus.targets] == 1, "the win calms the storm")
+    -- only the leader builds and removes the hull; a guest moves only the flying one (the leader's moves never
+    -- reach it, so it flies its own copy along the announced plan)
+    check(built(host, "avdropc") == 1 and s.extract.phase == "fly", "the leader built the flying dropship")
+    for _, g in ipairs(guests) do
+        check(built(g, "avdropc") == 0 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0, "a guest never builds the dropship")
+        for _, c in ipairs(callsOf(g, "SetTransform")) do
+            check(objects[c[2]] and objects[c[2]].odf == "avdropc", "a guest moves only the flying hull")
+        end
+        for _, c in ipairs(callsOf(g, "RemoveObject")) do
+            check(not (objects[c[2]] and objects[c[2]].odf:find("^avdrop")), "a guest never removes the hull")
+        end
+    end
+    check(count(host, "SetTransform") > 0, "the leader flies the hull in")
+    for _, g in ipairs(guests) do check(count(g, "SetTransform") > 0, "a guest flies its copy of the hull in") end
+    landShip(s)
+    run(2)
+    check(built(host, "avdropo") == 1 and count(host, "SetObjectiveOn", s.extract.hull) == 1, "the open-ramp hull is built once and beaconed")
+    for _, g in ipairs(guests) do
+        check(count(g, "SetObjectiveOn", s.extract.hull) == 1 and count(g, "AddObjective", "misn09ex") == 1,
+            "every guest gets the beacon and the board objective")
+        check(count(g, "StartSound", "crddesc.wav") == 1 and count(g, "StartSound", "crddoor.wav") == 1,
+            "a guest hears the descent and the door from the replicated hull")
+    end
+    -- partial boarding waits
+    boardHumans(s, 2)
+    run(8)
+    check(s.extract.phase == "open" and built(host, "avdropx") == 0 and count(host, "SucceedMission") == 0, "one human still outside: the ramp stays open")
+    boardHumans(s, 3)
+    run(2)
+    check(s.extract.phase == "closing" and built(host, "avdropx") == 1, "everyone aboard: the ramp closes")
+    eachPeer(function(p) check(count(p, "SucceedMission") == 0, "still closing: no result yet") end)
+    run(15)
+    eachPeer(function(p)
+        check(count(p, "SucceedMission") == 1 and last(p, "SucceedMission")[3] == "misn09w1.des", "the stock win debrief reaches every peer once")
+    end)
+    for _, g in ipairs(guests) do
+        check(count(g, "StartSound", "crddoor.wav") == 2, "a guest hears the ramp close too")
+        check(built(g, "avdropc") + built(g, "avdropo") + built(g, "avdropx") == 0, "and still built nothing")
+    end
     -- latch: every other trigger arrives afterwards and also the stock relic win
     objects[leader].alive = false
     s.relic_seized = false
@@ -1034,6 +1111,7 @@ do
     check(not s.game_over, "Prescott dead alone does not win while the convoy lives")
     killConvoy(s)
     run(8)
+    extractAndEnd(s)
     check(s.game_over and onAll(function(p) return count(p, "SucceedMission") == 1 end) == 2, "Prescott dead, convoy destroyed: win")
 end
 do
@@ -1044,6 +1122,7 @@ do
     check(not s.game_over, "driving in, nobody there yet")
     objects[s.prescott.leader].alive = false
     run(8)
+    extractAndEnd(s)
     check(s.game_over and onAll(function(p) return count(p, "SucceedMission") == 1 end) == 2, "Prescott dies while driving in: win")
 end
 do
@@ -1054,6 +1133,7 @@ do
     check(not s.game_over, "still driving in")
     for _, unit in ipairs(s.prescott.units) do objects[unit].alive = false end
     run(8)
+    extractAndEnd(s)
     check(s.game_over and count(host, "SucceedMission") == 1, "the whole platoon dead: win")
 end
 do
@@ -1068,6 +1148,7 @@ do
     runTo(start + 122)
     check(s.game_over, "the timeout wins")
     run(8)
+    extractAndEnd(s)
     check(count(host, "SucceedMission") == 1, "and publishes the result")
     run(30)
     check(count(host, "SucceedMission") == 1, "once")
@@ -1085,6 +1166,7 @@ do
     check(not s.game_over, "not yet")
     runTo(start + 122)
     run(8)
+    extractAndEnd(s)
     check(s.game_over and count(host, "SucceedMission") == 1, "and it times out into a win")
 end
 do
