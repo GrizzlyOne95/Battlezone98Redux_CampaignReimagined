@@ -913,11 +913,14 @@ def git_blob(rev, rel):
 
 def source_vdf(stock_dir, name):
     """The VDF a build starts from: the stock one, or for a CR-original model (no stock file,
-    e.g. crfraz) CR's own file at its hardpoint receipt's CR@<rev> base."""
+    e.g. crfraz) CR's own file at its hardpoint receipt's CR@<rev> base. A receipt's optional
+    `source` (CR@<rev>) overrides the stock file: bvwalk ships CR's copy of the avwalk VDF."""
+    r = hardpoint_receipt(os.path.splitext(name)[0])
+    if r and r.get("source", "").startswith("CR@"):
+        return git_blob(r["source"][3:], "Assets/ModelFixes/" + name)
     path = os.path.join(stock_dir, name)
     if os.path.exists(path):
         return open(path, "rb").read()
-    r = hardpoint_receipt(os.path.splitext(name)[0])
     if not (r and r["base"].startswith("CR@")):
         raise FileNotFoundError(path)
     return git_blob(r["base"][3:], "Assets/ModelFixes/" + name)

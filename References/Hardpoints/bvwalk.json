@@ -1,0 +1,50 @@
+{
+  "note": "Hardpoint alignment (Tools/CockpitsAndRigs/Build-UnitAnimSlots.py apply_hardpoints). owner = the VDF part that carries the weapon geometry; parent must equal it (Tools/CockpitsAndRigs/Test-UnitAnimSlots.py). GC1/GC2 move from the arm hull (0.5 m above and 0.85 m behind the muzzle) to the bore centre 3 cm inside the muzzle face, so shots, flashes and brass leave the barrel. bvwalk ships CR's copy of the avwalk VDF (AGe11 part names), so the build starts from that file (source), not the stock bvwalk.vdf.",
+  "model": "bvwalk",
+  "base": "CR@bb141dc9",
+  "source": "CR@bb141dc9",
+  "parts": [
+    {
+      "name": "AGe11GC1",
+      "klass": 71,
+      "existing": true,
+      "owner": "age11tx2",
+      "parent": "age11tx2",
+      "matrix": [
+        1.0,
+        -0.0,
+        0.0,
+        -0.0,
+        1.0,
+        -0.0,
+        0.0,
+        -0.0,
+        1.0,
+        0.036,
+        -0.5465,
+        5.1969
+      ]
+    },
+    {
+      "name": "AGe11GC2",
+      "klass": 71,
+      "existing": true,
+      "owner": "age11tx1",
+      "parent": "age11tx1",
+      "matrix": [
+        0.999995,
+        0.0023,
+        0.002,
+        -0.0023,
+        0.999997,
+        -0.0,
+        -0.002,
+        -4e-06,
+        0.999998,
+        0.0625,
+        -0.518,
+        5.1778
+      ]
+    }
+  ]
+}

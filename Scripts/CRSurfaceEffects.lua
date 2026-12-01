@@ -62,7 +62,7 @@ local S = { Enabled = true, Wetness = 0, Clock = 0, MaxEvents = 64,
     -- move. Chosen by a re-scan every DustScan seconds; written values are
     -- quantised to 1/32.
     DustWorlds = { mars = { 0.45, 0.17, 0.07, 0.5 } }, dust = nil,
-    DynamicDust = false, DustRange = 150, DustFade = 120, DustCount = 16, DustGrow = 60,
+    DynamicDust = true, DustRange = 150, DustFade = 120, DustCount = 16, DustGrow = 60,
     DustStill = 0.5, DustScan = 0.5, dustTimer = 0, dustLive = false, dustScanId = 0,
     dustNear = {}, dustDists = {},
     -- Thruster wash on shaped snow/dust terrain: craft hovering within

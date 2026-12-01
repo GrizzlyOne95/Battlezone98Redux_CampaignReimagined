@@ -2338,14 +2338,14 @@
         "return": 2.0,
         "kick_without_weapon": 1.0,
         "flash_offset": [
-          0.1154,
-          0.0709,
-          0.8371
+          0.1604,
+          0.6172,
+          -0.0057
         ],
         "casing_offset": [
-          1.5533,
-          0.5529,
-          -0.4604
+          1.5982,
+          1.0992,
+          -1.3032
         ],
         "casing_direction": [
           0.9328,
@@ -2380,14 +2380,14 @@
         "return": 2.0,
         "kick_without_weapon": 1.0,
         "flash_offset": [
-          -0.0979,
-          0.1228,
-          0.8131
+          -0.0444,
+          0.6406,
+          -0.0107
         ],
         "casing_offset": [
-          -1.5328,
-          0.5311,
-          -0.4478
+          -1.4793,
+          1.0489,
+          -1.2715
         ],
         "casing_direction": [
           -0.9362,
@@ -2416,10 +2416,40 @@
       }
     },
     "outputs": {
-      "Assets/Models/avwalk_recoil.skeleton": "a0653c4ba724e40a803bea05e5a818beace15f5e1422cb63f3c47c37faa6d46b",
+      "Assets/Models/avwalk_recoil.skeleton": "79c014b8d4768f60f987953d0868fc6d9548c1fd3603c878973425aab8256fb6",
       "Assets/ModelFixes/avwalk.mesh": "1a82180749a087e53652f5761115e963cbe3e0650cde00ff23754402b194e883",
       "Assets/ModelFixes/avwalk_c.mesh": "8cc25c0c416d02dc952a809647ba4c0030f04c0bbf025b7a0381dbaa05417865",
       "Assets/Models/avwalk_cockpit_recoil.skeleton": "649d2aae815f38477ed5d5a322145cf59021d1a71d6f4b9f309022909b18d2db"
+    },
+    "hardpoints": {
+      "AGe11GC1": {
+        "parent": "age11tx2",
+        "position": [
+          -0.036,
+          -0.5465,
+          5.1969
+        ],
+        "orientation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "AGe11GC2": {
+        "parent": "age11tx1",
+        "position": [
+          -0.0625,
+          -0.518,
+          5.1778
+        ],
+        "orientation": [
+          1.1514882557862293e-06,
+          0.001000323012899277,
+          -0.0011501372559283075,
+          0.9999988382677435
+        ]
+      }
     }
   },
   "avfigh": {
@@ -4622,14 +4652,14 @@
         "return": 2.0,
         "kick_without_weapon": 1.0,
         "flash_offset": [
-          0.1154,
-          0.0706,
-          0.8371
+          0.1604,
+          0.6168,
+          -0.0057
         ],
         "casing_offset": [
-          1.5532,
-          0.5529,
-          -0.4604
+          1.5982,
+          1.099,
+          -1.3032
         ],
         "casing_direction": [
           0.9328,
@@ -4664,14 +4694,14 @@
         "return": 2.0,
         "kick_without_weapon": 1.0,
         "flash_offset": [
-          -0.0979,
-          0.1227,
-          0.8131
+          -0.0444,
+          0.6404,
+          -0.0106
         ],
         "casing_offset": [
-          -1.5328,
-          0.5311,
-          -0.4478
+          -1.4793,
+          1.0489,
+          -1.2715
         ],
         "casing_direction": [
           -0.9362,
@@ -4700,10 +4730,40 @@
       }
     },
     "outputs": {
-      "Assets/Models/bvwalk_recoil.skeleton": "56a59a625704f0bbf521836328052d3129d14448d470d2568a3582e54ec814de",
+      "Assets/Models/bvwalk_recoil.skeleton": "b8c50c15e9fb75113008f141ce8c276260b8ddca24e715d04c3d2dcd85091ed3",
       "Assets/ModelFixes/bvwalk.mesh": "f888de3a10c108f852f3a438a1db94d78050daf3408d4986cdfea8680991bf21",
       "Assets/ModelFixes/bvwalk_c.mesh": "21b1a4724fb537e9f8442d0fed2d9116c7824236ad4a475e83ed22e7ca433ef2",
       "Assets/Models/bvwalk_cockpit_recoil.skeleton": "c0229261b14b3a20bb32a9b947d20de09bd0e83675d7935873915de6258c8e5a"
+    },
+    "hardpoints": {
+      "AGe11GC1": {
+        "parent": "age11tx2",
+        "position": [
+          -0.036,
+          -0.5465,
+          5.1969
+        ],
+        "orientation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "AGe11GC2": {
+        "parent": "age11tx1",
+        "position": [
+          -0.0625,
+          -0.518,
+          5.1778
+        ],
+        "orientation": [
+          6.556637706815572e-06,
+          0.0009860263755937816,
+          -0.0011292222882765984,
+          0.9999988762823789
+        ]
+      }
     }
   },
   "cblasr": {

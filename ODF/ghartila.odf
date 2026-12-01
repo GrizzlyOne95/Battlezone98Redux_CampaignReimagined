@@ -12,7 +12,8 @@ flashOffset = "0 0 0"
 // CR WEAPON CASING BEGIN
 // Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.
 casingType = "large"
-casingMesh = "cr_casing_cannon.mesh"
+casingMesh = "cr_casing_shell.mesh"
+casingLength = 0.57
 // CR WEAPON CASING END
 baseName = "ghartill"
 classLabel = "mortar"

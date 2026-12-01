@@ -68,7 +68,9 @@
         0.14,
         0.2,
         1.4
-      ]
+      ],
+      "flash_scale": 1.5,
+      "flash_end_scale": 0.95
     },
     "spstab": {
       "length": 2.5,
@@ -91,7 +93,9 @@
         0.12,
         0.22,
         1.2
-      ]
+      ],
+      "flash_scale": 1.5,
+      "flash_end_scale": 0.95
     },
     "spstabn": {
       "length": 2.5,
@@ -114,7 +118,9 @@
         0.12,
         0.22,
         1.2
-      ]
+      ],
+      "flash_scale": 1.5,
+      "flash_end_scale": 0.95
     },
     "pulse": {
       "length": 1.4,
@@ -563,7 +569,8 @@
       "decision": "authored flash",
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.35
     },
     "gammo": {
       "profile": null,
@@ -582,28 +589,32 @@
       "decision": "authored flash",
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.35
     },
     "gatstab": {
       "profile": "atstab",
       "decision": "authored flash",
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.35
     },
     "gatstaba": {
       "profile": "atstab",
       "decision": "authored flash",
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.35
     },
     "gatstabh": {
       "profile": "atstab",
       "decision": "authored flash",
       "casing_type": "medium",
       "casing_decision": "Ballistic medium cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.35
     },
     "gbetmin": {
       "profile": null,
@@ -682,7 +693,8 @@
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gcomet": {
       "profile": "rocket",
@@ -743,21 +755,24 @@
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.57
     },
     "ghartill": {
       "profile": "mortar",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.57
     },
     "ghartmp": {
       "profile": "mortar",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.74
     },
     "ghornet": {
       "profile": "rocket",
@@ -1024,14 +1039,16 @@
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspccv4": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gsplint": {
       "profile": "mortar",
@@ -1062,49 +1079,56 @@
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstab": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstaba": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstabb": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstabc": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstabd": {
       "profile": "spstab",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gspstabn": {
       "profile": "spstabn",
       "decision": "authored flash",
       "casing_type": "large",
       "casing_decision": "Ballistic large cannon case (rimmed, tapered; after the 105 mm M68 brass case); local cosmetic only.",
-      "casing_mesh": "cr_casing_cannon.mesh"
+      "casing_mesh": "cr_casing_shell.mesh",
+      "casing_length": 0.55
     },
     "gsrkbomb": {
       "profile": "rocket",

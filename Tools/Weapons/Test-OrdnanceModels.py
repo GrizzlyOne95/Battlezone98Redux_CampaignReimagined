@@ -115,7 +115,7 @@ def check_mesh(name, info):
     assert 0 < n <= 400, (name, 'triangles', n)
     assert material == 'crord', (name, material)
     ext = pos.max(0) - pos.min(0)
-    length, stock = ext[2], info['stockLength']
+    length, stock = ext[2], info['stockLength'] * info.get('scale', 1.0)
     assert 0.75 * stock <= length <= 1.25 * stock, (name, 'length', length, 'stock', stock)
     if not info.get('flat'):  # a flat puck (stock gtagg00) is wider than it is long
         assert ext[2] >= ext[0] and ext[2] >= ext[1], (name, 'long axis must be Z')

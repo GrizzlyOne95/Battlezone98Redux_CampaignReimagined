@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6432,
+  "count": 6436,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -833,6 +833,10 @@
     {
       "source": "Assets\\ModelFixes\\avwalk.mesh",
       "runtime": "avwalk.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avwalk.vdf",
+      "runtime": "avwalk.vdf"
     },
     {
       "source": "Assets\\ModelFixes\\avwalk_c.mesh",
@@ -3389,6 +3393,10 @@
     {
       "source": "Assets\\Models\\cr_casing_cannon.mesh",
       "runtime": "cr_casing_cannon.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cr_casing_shell.mesh",
+      "runtime": "cr_casing_shell.mesh"
     },
     {
       "source": "Assets\\Models\\crambd.mesh",
@@ -6285,6 +6293,14 @@
     {
       "source": "Assets\\Textures\\cr_casing_cannon_s.png",
       "runtime": "cr_casing_cannon_s.png"
+    },
+    {
+      "source": "Assets\\Textures\\cr_casing_shell_d.png",
+      "runtime": "cr_casing_shell_d.png"
+    },
+    {
+      "source": "Assets\\Textures\\cr_casing_shell_s.png",
+      "runtime": "cr_casing_shell_s.png"
     },
     {
       "source": "Assets\\Textures\\cr_cockpit_charred.png",

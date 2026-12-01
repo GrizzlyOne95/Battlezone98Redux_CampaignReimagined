@@ -34,8 +34,8 @@ flashOffset2 = "0.00 0.00 0.00"
 recoilAnimation1 = "cr_fire_1"
 recoilPlaybackRate1 = 1.0
 recoilCockpit1 = true
-casingOffset1 = "0.2799 -0.1288 -1.6555"
-casingDirection1 = "0.9345 0.3271 -0.1402"
+casingOffset1 = "-0.2799 -0.1288 -1.6555"
+casingDirection1 = "-0.9345 0.3271 -0.1402"
 recoilKick1 = 0.25
 // CR CRAFT RECOIL END
 rangeScan = 300.0f

@@ -26,6 +26,16 @@ Lengths are 0.12/0.24/0.40 using the native generated casing mesh scale.
 Every ejecting weapon also sets `casingMesh`: medium/large use
 `cr_casing_cannon.mesh` (rimmed, tapered; after the 105 mm M68 tank case) and
 small use `cr_casing_bullet.mesh` (rimless bottleneck; after the .50 BMG).
+Cannon casings (AT/SP-Stabbers, howitzers, mortar) now use
+`cr_casing_shell.mesh` with a fitted `casingLength` (profiles.json
+`casing_length`, meters): its mouth inner radius is 0.19 x length, so each
+length is the fired shell's radius / 0.19, slimmed where the barrel is
+narrow (crordats 0.35, crordsps 0.55,
+crordhow 0.57, crordmrt 0.74). Its body radius is 0.21 x length, the shim's
+rest-height ratio, so it lies flush. `casingLength` needs OpenShim with the
+`casingLength` key; older shims ignore it and use the `casingType` size.
+Flash profiles may set `flash_scale`/`flash_end_scale` (default 1/0.65);
+AT/SP-Stabbers use 1.5/0.95.
 `Tools/Weapons/Build-CasingMeshes.py` generates both meshes, their textures and
 `Materials/cr_casings.material`; its `--check` runs in CI.
 

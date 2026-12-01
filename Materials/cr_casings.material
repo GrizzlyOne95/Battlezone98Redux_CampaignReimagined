@@ -22,3 +22,14 @@ material CR_Casing_Bullet_Brass : CR_BZBase
 	set $shininess "64"
 	set $glow "0 0 0"
 }
+
+material CR_Casing_Shell_Brass : CR_BZBase
+{
+	set_texture_alias DiffuseMap cr_casing_shell_d.png
+	set_texture_alias SpecularMap cr_casing_shell_s.png
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular "1 1 1"
+	set $shininess "64"
+	set $glow "0 0 0"
+}

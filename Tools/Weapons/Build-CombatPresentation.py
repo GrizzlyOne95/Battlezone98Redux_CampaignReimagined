@@ -93,6 +93,7 @@ def selected_bindings(unit, docs, policy, choices):
         binding = policy['models'][unit['model']]['bindings'].get(slot['hardpoint'].upper())
         if binding:
             selected[n] = dict(binding)
+            # minigun_kick: craft kick for machinegun slots (default .25); turret tubes need more to read.
             # machinegun_kick false: a chaingun on a cannon barrel keeps its own (zero) kick,
             # so only cannon-type weapons fired from that slot move the barrel.
             mg_kick = binding.get('machinegun_kick', True)
@@ -102,8 +103,15 @@ def selected_bindings(unit, docs, policy, choices):
                 selected[n]['presentation_only'] = True
             selected[n]['kick'] = (None if float(weapon.get('recoilkick', 0)) > 0 else
                                    None if builder.is_machinegun(weapon) and not mg_kick else
-                                   .25 if builder.is_machinegun(weapon) else binding['kick_without_weapon'])
+                                   binding.get('minigun_kick', .25) if builder.is_machinegun(weapon) else binding['kick_without_weapon'])
     return selected
+
+
+def native_vec(v):
+    """Rig-fit vectors use the mesh/skeleton frame, whose +x is the engine's -right
+    (Build-WeaponRigs reads native positions with x negated). OpenShim applies
+    casingOffset/casingDirection along the native muzzle right, so flip x here."""
+    return ' '.join(str(x) for x in (-v[0] + 0.0, v[1], v[2]))
 
 
 def authored_odf(text, selected):
@@ -124,8 +132,8 @@ def authored_odf(text, selected):
             desired = {'recoilName'+n: binding['node'], 'recoilDistance'+n: str(binding['distance']),
                        'recoilReturn'+n: str(binding['return'])}
         if binding.get('casing_offset'):
-            desired['casingOffset'+n]=' '.join(str(v) for v in binding['casing_offset'])
-            desired['casingDirection'+n]=' '.join(str(v) for v in binding['casing_direction'])
+            desired['casingOffset'+n]=native_vec(binding['casing_offset'])
+            desired['casingDirection'+n]=native_vec(binding['casing_direction'])
         if binding['kick'] is not None and not binding.get('presentation_only'): desired['recoilKick'+n] = str(binding['kick'])
         # Retain the existing ten documented tank bindings without duplicating keys.
         for key, value in desired.items():

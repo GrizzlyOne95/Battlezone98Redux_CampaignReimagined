@@ -71,8 +71,9 @@ local function scene(first, last)
     for h = first, last do S.Register(h) end
 end
 
--- Off by default: no coat writes at all, however long the units stand.
-assert(S.DynamicDust == false, "DynamicDust defaults off")
+-- On by default (CR-only effect); switched off, no coat writes at all, however long the units stand.
+assert(S.DynamicDust == true, "DynamicDust defaults on")
+assert(S.SetDynamicDustEnabled(false) == true, "setter reports change to off")
 scene(2, 6); run(70)
 assert(coatWrites == 0, "off writes no surfaceDustCoat")
 
@@ -129,4 +130,4 @@ assert(coatWrites == 0 or nonZeroWrites == 0, "Europa gets no coat")
 for h = 2, 6 do assert(coat(h) == 0, "no coat on Europa") end
 
 S.ResetScene()
-print("SurfaceDustCoat: off by default, Mars ramp, move decay, edge fade, range, 16 nearest, other worlds, off writes 0 PASS")
+print("SurfaceDustCoat: on by default, Mars ramp, move decay, edge fade, range, 16 nearest, other worlds, off writes 0 PASS")

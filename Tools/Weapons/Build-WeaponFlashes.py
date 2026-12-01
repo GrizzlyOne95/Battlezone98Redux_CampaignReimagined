@@ -127,8 +127,8 @@ def authored_odf(source, name, choice, profiles):
 flashMesh = "crmf_{key}.mesh"
 flashMaterial = "CR/Muzzle/{key}"
 flashDuration = {p['duration']}
-flashScale = 1
-flashEndScale = 0.65
+flashScale = {p.get('flash_scale', 1)}
+flashEndScale = {p.get('flash_end_scale', 0.65)}
 flashOffset = "0 0 0"
 {END}
 '''

@@ -48,8 +48,8 @@ class CombatPresentationTests(unittest.TestCase):
                             ('avturr','1','aDE11blc'),('bvtump','2','bDE11blf'),('cbtowe','1','cgt11tx1')]:
             self.assertEqual(self.docs[name]['craftclass']['recoilname'+n],node)
         self.assertEqual(self.docs['avhraz']['craftclass']['recoilkick2'],'1.0')
-        self.assertEqual(self.docs['avturr']['craftclass']['recoilkick1'],'0.25')
-        self.assertEqual(self.docs['sbtowea']['craftclass']['recoilkick1'],'0.25')
+        self.assertEqual(self.docs['avturr']['craftclass']['recoilkick1'],'0.6')
+        self.assertEqual(self.docs['sbtowea']['craftclass']['recoilkick1'],'0.5')
         self.assertNotIn('recoilkick',self.docs['gtminig']['weaponclass'])
         # svtank's coax chaingun shares the cannon barrel: only cannon-type weapons kick it.
         for name in ('svtank','svtanka'):
@@ -77,6 +77,22 @@ class CombatPresentationTests(unittest.TestCase):
                 with self.subTest(unit=name,slot=n):
                     self.assertIn('casingoffset'+n,self.docs[name]['craftclass'])
                     self.assertIn('casingdirection'+n,self.docs[name]['craftclass'])
+
+    def test_casing_ports_eject_outward_in_native_frame(self):
+        # The rig fit's outward side is in mesh x (= -native right); the ODF keys must
+        # point the other way in x so the port and ejection face away from the hull.
+        for name,unit in self.units.items():
+            bindings=self.policy['models'][unit['model']]['bindings']
+            for n,slot in unit['slots'].items():
+                b=bindings.get(slot['hardpoint'].upper(),{})
+                raw=self.docs[name]['craftclass'].get('casingdirection'+n)
+                if not raw or not b.get('casing_outward_side'):continue
+                with self.subTest(unit=name,slot=n):
+                    dx=float(raw.strip('"').split()[0])
+                    ox=float(self.docs[name]['craftclass']['casingoffset'+n].strip('"').split()[0])
+                    self.assertEqual(dx>0,b['casing_outward_side']<0)
+                    self.assertAlmostEqual(dx,-b['casing_direction'][0],places=4)
+                    self.assertAlmostEqual(ox,-b['casing_offset'][0],places=4)
 
     def test_native_piece_evidence_and_no_animated_static_binding(self):
         evidence=json.loads((combat.DATA/'combat-model-evidence.json').read_text())
