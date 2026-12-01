@@ -297,6 +297,9 @@ function X.Observe(s)
     end
 end
 
+-- A mission result: Observe stops with the mission's Update, so a guest's copy still flying in goes now.
+function X.StopGuest() guestDrop() end
+
 -- A load: the hull handle cannot be trusted and nothing fired before it is owed again.
 function X.OnLoad(s)
     guestDrop()

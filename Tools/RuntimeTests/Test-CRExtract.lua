@@ -191,6 +191,14 @@ X.OnLoad(nil)
 check(not IsValid(again), "a load removes the guest's hull")
 now = 52; X.Observe(nil)
 check(serial == again, "and nothing flies after the load")
+-- a mission result mid-flight (Observe stops with the mission's Update) removes the guest's hull
+now = 60; X.GuestFly(plan); now = 61; X.Observe(nil)
+local ended = serial
+check(IsValid(ended) and objects[ended].odf == "avdropc", "the guest flies before the result")
+X.StopGuest()
+check(not IsValid(ended) and count("RemoveObject", ended) == 1, "a mission result removes the guest's hull")
+X.StopGuest()
+check(count("RemoveObject", ended) == 1, "stopping twice removes it once")
 
 -- 7. A network leader builds the flying hull out of sight (the guests' copy never moves), then sets it to its pose.
 finished = setup()

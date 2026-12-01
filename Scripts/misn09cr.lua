@@ -1894,6 +1894,7 @@ function Update(dt)
         -- The storm keeps easing while the result screen counts down.
         UpdateVenusWeather(dt)
 -- CR Venus weather <<
+        CRExtract.StopGuest() -- Observe stops here: no frozen local ship left in the sky
         return
     end
     if CRCoop.IsNetworkGame() then
