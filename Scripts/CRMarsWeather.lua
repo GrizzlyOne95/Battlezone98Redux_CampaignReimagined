@@ -118,10 +118,20 @@ CRMarsWeather.HaboobChance         = 0.55
 CRMarsWeather.HaboobFaceWidth      = { 620.0, 1150.0 }
 CRMarsWeather.HaboobTurbulence     = { 3.0, 12.0 }
 
--- Optional gust one-shot. Left nil because guessing a stock filename fails
--- silently: a wrong name plays nothing and looks exactly like working code.
--- Docs/CR_MARS_WEATHER.md lists the wanted asset.
-CRMarsWeather.GustSound            = nil
+-- Wind audio, cut from NASA Perseverance microphone recordings (credits in
+-- Docs/WEATHER_ART_CREDITS.md). Both play as local 2D sounds on each peer, like
+-- the rest of the weather FX. Sound names stay within the engine's 8.3 limit.
+CRMarsWeather.AllowSounds          = true
+-- Looping wind bed. The engine has no runtime volume control, so loudness moves
+-- in bands: each band change restarts the loop at that band's volume. Entries are
+-- { severity to enter, volume }; below the first band the bed is silent.
+CRMarsWeather.WindSound            = "crmwind.wav"
+CRMarsWeather.WindSoundBands       = { { 0.15, 35 }, { 0.45, 55 }, { 0.70, 75 }, { 0.95, 95 } }
+-- How far severity must fall back below a band's entry before the band drops,
+-- so a ladder resting on a threshold does not restart the loop over and over.
+CRMarsWeather.WindSoundHysteresis  = 0.06
+-- One-shot at the onset of each strong gust.
+CRMarsWeather.GustSound            = "crmgust.wav"
 CRMarsWeather.GustSoundMinSpeed    = 26.0
 CRMarsWeather.GustSoundVolume      = 70
 
@@ -392,6 +402,8 @@ CRMarsWeather.LastSyncSeverity   = -1.0
 CRMarsWeather.GravityOwned       = false
 CRMarsWeather.BaseGravity        = nil
 CRMarsWeather.LastGustSoundAt    = -1.0
+CRMarsWeather.WindBand           = 0
+CRMarsWeather.WindSoundPlaying   = nil
 
 -- =============================================================================
 -- Helpers
@@ -1244,7 +1256,7 @@ local function UpdateWindPush()
 end
 
 local function UpdateGustSound()
-    if CRMarsWeather.GustSound == nil or type(StartSound) ~= "function" then
+    if not CRMarsWeather.AllowSounds or CRMarsWeather.GustSound == nil or type(StartSound) ~= "function" then
         return
     end
     if CRMarsWeather.Gust == nil then
@@ -1259,7 +1271,55 @@ local function UpdateGustSound()
     end
     CRMarsWeather.LastGustSoundAt = CRMarsWeather.Gust.start
 
-    pcall(StartSound, CRMarsWeather.GustSound, nil, CRMarsWeather.GustSoundVolume, false, 100)
+    pcall(StartSound, CRMarsWeather.GustSound, nil, 100, false, math.floor(CRMarsWeather.GustSoundVolume))
+end
+
+-- The band the wind bed belongs in. A band already held is kept until severity
+-- falls the hysteresis margin below its entry; climbing needs the full entry.
+local function WindBandFor(severity, current)
+    local bands = CRMarsWeather.WindSoundBands or {}
+    local band = 0
+    for i = 1, #bands do
+        local enter = bands[i][1]
+        if i <= current then
+            enter = enter - CRMarsWeather.WindSoundHysteresis
+        end
+        if severity >= enter then
+            band = i
+        end
+    end
+    return band
+end
+
+local function StopWindSound()
+    if CRMarsWeather.WindSoundPlaying ~= nil and type(StopSound) == "function" then
+        pcall(StopSound, CRMarsWeather.WindSoundPlaying)
+    end
+    CRMarsWeather.WindSoundPlaying = nil
+    CRMarsWeather.WindBand = 0
+end
+
+local function UpdateWindSound()
+    if not CRMarsWeather.AllowSounds or CRMarsWeather.WindSound == nil or type(StartSound) ~= "function" then
+        if CRMarsWeather.WindSoundPlaying ~= nil then
+            StopWindSound()
+        end
+        return
+    end
+
+    local band = WindBandFor(CRMarsWeather.GetSeverity(), CRMarsWeather.WindBand)
+    if band == CRMarsWeather.WindBand then
+        return
+    end
+
+    StopWindSound()
+    if band > 0 then
+        local volume = math.floor(CRMarsWeather.WindSoundBands[band][2])
+        if pcall(StartSound, CRMarsWeather.WindSound, nil, 100, true, volume) then
+            CRMarsWeather.WindSoundPlaying = CRMarsWeather.WindSound
+        end
+    end
+    CRMarsWeather.WindBand = band
 end
 
 -- =============================================================================
@@ -1316,6 +1376,8 @@ function CRMarsWeather.Init(options)
     CRMarsWeather.GustValue = 0.0
     CRMarsWeather.LastGustSoundAt = -1.0
     CRMarsWeather.LastSyncSeverity = -1.0
+    CRMarsWeather.WindBand = 0
+    CRMarsWeather.WindSoundPlaying = nil
 
     CRMarsWeather.PrevailingBearing = tonumber(options.prevailingBearing)
         or RandomRange(0.0, 2.0 * math.pi)
@@ -1454,6 +1516,9 @@ function CRMarsWeather.Update(dt)
         CRMarsWeather.Init()
     end
     if not CRMarsWeather.Enabled then
+        if CRMarsWeather.WindSoundPlaying ~= nil then
+            StopWindSound()
+        end
         return
     end
 
@@ -1479,6 +1544,7 @@ function CRMarsWeather.Update(dt)
     UpdateSensors()
     UpdateWindPush()
     UpdateGustSound()
+    UpdateWindSound()
 
     local player = nil
     if type(GetPlayerHandle) == "function" then
@@ -1502,6 +1568,7 @@ function CRMarsWeather.Shutdown()
 
     CRMarsWeather.DestroyAllDevils()
     DestroyHaboob()
+    StopWindSound()
 
     local glass = Glass()
     if glass ~= nil then
@@ -1704,6 +1771,7 @@ function CRMarsWeather.Load(state)
     CRWeather.Blend = 1.0
     CRWeather.SetWindOverride(WindDirection(), CRMarsWeather.WindSpeed)
     CRMarsWeather.LastSyncSeverity = -1.0
+    StopWindSound()
 end
 
 function CRMarsWeather.OnObjectCreated(h)

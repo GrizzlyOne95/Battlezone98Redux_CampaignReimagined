@@ -207,7 +207,17 @@ local CRAFT = { 1001, 1002, 1003 }
 function GetTime() return now end
 function SetVector(x, y, z) return { x = x, y = y, z = z } end
 function AddTMsg() end
-function StartSound() end
+-- Sound stub: every call is recorded, and a looping sound counts as playing
+-- until StopSound names it.
+local sound = { starts = {}, stops = 0, looping = {} }
+function StartSound(file, h, priority, loop, volume, rate)
+    sound.starts[#sound.starts + 1] = { file = file, h = h, priority = priority, loop = loop, volume = volume }
+    if loop then sound.looping[file] = (sound.looping[file] or 0) + 1 end
+end
+function StopSound(file)
+    sound.stops = sound.stops + 1
+    if (sound.looping[file] or 0) > 0 then sound.looping[file] = sound.looping[file] - 1 end
+end
 function GetPlayerHandle() return PLAYER end
 function IsValid(h) return h ~= nil end
 function IsCraft() return true end
@@ -520,8 +530,90 @@ do
     CRMarsWeather.ReleaseForcedLevel()
 end
 
+-- --- wind audio --------------------------------------------------------------
+do
+    local function Step(seconds)
+        for _ = 1, math.floor(seconds * 30) do
+            now = now + dt
+            CRMarsWeather.Update(dt)
+            Environment.Update(dt)
+            check((sound.looping["crmwind.wav"] or 0) <= 1, "never more than one wind bed playing at once")
+        end
+    end
+    local function CheckSoundStarts()
+        for _, s in ipairs(sound.starts) do
+            check(#s.file <= 12 and s.file:match("^[%w_]+%.wav$") and #s.file:match("^([^.]+)") <= 8,
+                "sound names fit the 8.3 limit, got " .. tostring(s.file))
+            check(s.h == nil and s.priority == 100, "weather sounds are 2D at priority 100")
+            check(type(s.volume) == "number" and s.volume == math.floor(s.volume) and s.volume > 0 and s.volume <= 100,
+                "sound volume is a whole number in 1..100, got " .. tostring(s.volume))
+        end
+    end
+    CheckSoundStarts()
+    local gusts = 0
+    for _, s in ipairs(sound.starts) do
+        if s.file == "crmgust.wav" then gusts = gusts + 1; check(not s.loop, "the gust is a one-shot") end
+    end
+    check(gusts > 0, "strong gusts over the 25-minute run should play the gust sound")
+
+    -- The ladder walks a rung every ~18 s, so let each forced change settle.
+    CRMarsWeather.ForceLevel(1, 1e6, 0.5)
+    Step(90)
+    check(CRMarsWeather.WindBand == 0 and (sound.looping["crmwind.wav"] or 0) == 0, "calm keeps the wind bed silent")
+
+    CRMarsWeather.ForceLevel(#CRMarsWeather.Levels, 1e6, 0.5)
+    Step(90)
+    check(CRMarsWeather.WindBand == #CRMarsWeather.WindSoundBands, "the top rung plays the loudest wind band")
+    check(sound.looping["crmwind.wav"] == 1, "the top rung has the wind bed looping")
+    local last = nil
+    for _, s in ipairs(sound.starts) do
+        if s.file == "crmwind.wav" then last = s end
+    end
+    check(last ~= nil and last.loop and last.volume == CRMarsWeather.WindSoundBands[#CRMarsWeather.WindSoundBands][2],
+        "the bed restarts at the loudest band's volume")
+
+    -- Severity hovering on a band's entry must not keep restarting the loop.
+    -- Gust one-shots keep firing meanwhile, so count only the bed's starts.
+    local function BedStarts()
+        local n = 0
+        for _, s in ipairs(sound.starts) do
+            if s.file == "crmwind.wav" then n = n + 1 end
+        end
+        return n
+    end
+    local realSeverity = CRMarsWeather.GetSeverity
+    local enter = CRMarsWeather.WindSoundBands[2][1]
+    local fake = enter + 0.01
+    CRMarsWeather.GetSeverity = function() return fake end
+    Step(1)
+    check(CRMarsWeather.WindBand == 2, "fixture: severity just past band 2's entry selects band 2")
+    local startsBefore = BedStarts()
+    for i = 1, 60 do
+        fake = (i % 2 == 0) and (enter + 0.01) or (enter - 0.03)
+        Step(0.5)
+    end
+    check(BedStarts() == startsBefore, "hovering inside the hysteresis margin must not restart the bed")
+    fake = enter - CRMarsWeather.WindSoundHysteresis - 0.01
+    Step(1)
+    check(CRMarsWeather.WindBand == 1 and BedStarts() == startsBefore + 1,
+        "falling past the margin drops one band with a single restart")
+    CRMarsWeather.GetSeverity = realSeverity
+
+    CRMarsWeather.AllowSounds = false
+    Step(1)
+    check((sound.looping["crmwind.wav"] or 0) == 0, "AllowSounds = false stops the wind bed")
+    CRMarsWeather.AllowSounds = true
+
+    CRMarsWeather.ForceLevel(#CRMarsWeather.Levels, 1e6, 0.5)
+    Step(5)
+    check(sound.looping["crmwind.wav"] == 1, "turning sounds back on restarts the bed")
+    CRMarsWeather.ReleaseForcedLevel()
+    CheckSoundStarts()
+end
+
 -- --- teardown ----------------------------------------------------------------
 CRMarsWeather.Shutdown()
+check((sound.looping["crmwind.wav"] or 0) == 0, "shutdown stops the wind bed")
 check(glass.stops >= 1 and glass.grit == 0, "shutdown releases the cockpit-glass layers")
 
 check(countSystems() == 0, "shutdown must destroy every particle system, " .. tostring(countSystems()) .. " left")

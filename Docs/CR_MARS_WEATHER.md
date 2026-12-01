@@ -363,12 +363,23 @@ dome textures.
 
 ### Audio
 
-| Setting | Wanted |
-|---|---|
-| `CRMarsWeather.GustSound` | `cr_wind_gust.wav` — 2–4 s wind gust, no tail |
+Both sounds are cut from NASA Perseverance SuperCam microphone recordings
+(credits in `Docs/WEATHER_ART_CREDITS.md`). They play as local 2D sounds on each
+peer, like the rest of the weather FX. `CRMarsWeather.AllowSounds = false` turns
+both off. Names keep to the engine's 8-character limit.
 
-Left `nil` rather than pointed at a guessed stock filename, because a wrong
-filename plays nothing and looks exactly like working code.
+| Setting | Value | What it does |
+|---|---|---|
+| `CRMarsWeather.WindSound` | `crmwind.wav` | 27 s seamless wind bed, looped |
+| `CRMarsWeather.WindSoundBands` | `{0.15,35}, {0.45,55}, {0.70,75}, {0.95,95}` | `{severity to enter, volume}`; silent below the first |
+| `CRMarsWeather.WindSoundHysteresis` | `0.06` | how far severity falls below a band's entry before it drops |
+| `CRMarsWeather.GustSound` | `crmgust.wav` | 3 s one-shot at the onset of each gust at or above `GustSoundMinSpeed` |
+
+The engine has no runtime volume control on a playing sound, so the bed's
+loudness moves in bands: a band change stops the loop and restarts it at the new
+volume. The hysteresis keeps a ladder resting on a band's edge from restarting it
+over and over. `Shutdown`, a save load, and `Enabled = false` all stop the bed;
+the next update restarts it at the current severity.
 
 ---
 
