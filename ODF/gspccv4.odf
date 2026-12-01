@@ -6,9 +6,9 @@
 // Requires Muzzle Flashes ON and matching EXU; native SP/build guards remain.
 flashMesh = "crmf_spstab.mesh"
 flashMaterial = "CR/Muzzle/spstab"
-flashDuration = 0.095
+flashDuration = 0.12
 flashScale = 1.5
-flashEndScale = 0.95
+flashEndScale = 1.0
 flashOffset = "0 0 0"
 // CR WEAPON FLASH END
 // CR WEAPON CASING BEGIN

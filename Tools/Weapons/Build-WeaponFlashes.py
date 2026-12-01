@@ -47,7 +47,9 @@ def geometry(profile):
     shape = profile["shape"]
     widths = {"needle": [0.04,.16,.14,.05,0.005], "fork": [.05,.3,1,.32,.005],
               "jet": [.06,.35,.7,.35,.005], "crown": [.08,.9,1,.52,.005],
-              "pulse": [.08,.65,1,.40,.005]}[shape]
+              "pulse": [.08,.65,1,.40,.005],
+              # Cannon: fireball bulging right at the muzzle, short tail.
+              "cannon": [.30,1,.85,.45,.005]}[shape]
     depths = [0,.12,.36,.65,1]
     layers = []
     for role in range(3):

@@ -94,10 +94,10 @@ effect is retained. A mine's trigger is not treated as a craft muzzle.
 
 | Family | Art direction |
 | --- | --- |
-| Minigun, variants, turret minigun | Short narrow blue jet, pale blue-white core, 45 ms |
+| Minigun, variants, turret minigun | Small blue crown burst (wide enough to clear the barrel shroud), pale blue-white core, 45 ms |
 | Chaingun, variants, turret chaingun | Wider split orange-red plume, warm core, 55 ms |
-| AT-Stabber | Amber directional gas jet, 85 ms |
-| SP/CP-Stabber | Larger crown with a hotter pale core, 95 ms |
+| AT-Stabber | Amber cannon fireball bulging at the muzzle, short tail, 1.5x scale, 110 ms |
+| SP/CP-Stabber | Cannon fireball with a hotter pale core, 1.5x scale, 120 ms |
 | CCA Pulse Stabber | Compact orange pulse, 60 ms |
 | Blast cannon variants | Broad crown; green, blue or red presets, 90 ms |
 | Bolt/arc/flash families | Thin forked blue, green or red discharge, 55 ms |
