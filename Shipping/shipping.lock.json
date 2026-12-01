@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6447,
+  "count": 6457,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2775,6 +2775,18 @@
       "runtime": "avltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\avmru.mesh",
+      "runtime": "avmru.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avmru.skeleton",
+      "runtime": "avmru.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\avmru.vdf",
+      "runtime": "avmru.vdf"
+    },
+    {
       "source": "Assets\\Models\\avrckt_cockpit.mesh",
       "runtime": "avrckt_cockpit.mesh"
     },
@@ -5211,6 +5223,22 @@
       "runtime": "avmine_nacjet_S.dds"
     },
     {
+      "source": "Assets\\Textures\\avmru_BVMRU_BaseMap_sRGB.dds",
+      "runtime": "avmru_BVMRU_BaseMap_sRGB.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avmru_BVMRU_Emissive_sRGB.dds",
+      "runtime": "avmru_BVMRU_Emissive_sRGB.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avmru_BVMRU_Normal_Raw.dds",
+      "runtime": "avmru_BVMRU_Normal_Raw.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avmru_BVMRU_Specular_sRGB.dds",
+      "runtime": "avmru_BVMRU_Specular_sRGB.dds"
+    },
+    {
       "source": "Assets\\Textures\\avmuf00_ACT.dds",
       "runtime": "avmuf00_ACT.dds"
     },
@@ -7181,6 +7209,10 @@
     {
       "source": "Assets\\Textures\\crteam_avmine_nacjet_d.dds",
       "runtime": "crteam_avmine_nacjet_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crteam_avmru_bvmru_basemap_srgb.dds",
+      "runtime": "crteam_avmru_bvmru_basemap_srgb.dds"
     },
     {
       "source": "Assets\\Textures\\crteam_avmuf_d.dds",
@@ -12351,6 +12383,10 @@
       "runtime": "avmine.material"
     },
     {
+      "source": "Materials\\avmru.material",
+      "runtime": "avmru.material"
+    },
+    {
       "source": "Materials\\avmuf.material",
       "runtime": "avmuf.material"
     },
@@ -15917,6 +15953,10 @@
     {
       "source": "ODF\\avmine.odf",
       "runtime": "avmine.odf"
+    },
+    {
+      "source": "ODF\\avmru.odf",
+      "runtime": "avmru.odf"
     },
     {
       "source": "ODF\\avmu7.odf",

@@ -1,0 +1,60 @@
+import * from "CR_BZBase.material"
+
+material avmru_BZBase_bvmru : CR_BZBase
+{
+	set_texture_alias DiffuseMap avmru_BVMRU_BaseMap_sRGB.dds
+	set_texture_alias NormalMap avmru_BVMRU_Normal_Raw.dds
+	set_texture_alias SpecularMap avmru_BVMRU_Specular_sRGB.dds
+	set_texture_alias EmissiveMap avmru_BVMRU_Emissive_sRGB.dds
+	
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+}
+
+
+material avmru_BZBase_avscav : CR_BZBase
+{
+	set_texture_alias DiffuseMap avscav_D.dds
+	set_texture_alias NormalMap avscav_N.dds
+	set_texture_alias SpecularMap avscav_S.dds
+	set_texture_alias EmissiveMap avscav_E.dds
+	
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+}
+
+
+material avmru_BZBaseCockpit_avapc : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap avscav_cockpit_D.dds
+	set_texture_alias NormalMap avscav_cockpit_N.dds
+	set_texture_alias SpecularMap avscav_cockpit_S.dds
+	set_texture_alias EmissiveMap avscav_cockpit_E.dds
+	
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+}
+
+
+material avmru_BZBaseCockpit_bvmru : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap avmru_BVMRU_BaseMap_sRGB.dds
+	set_texture_alias NormalMap avmru_BVMRU_Normal_Raw.dds
+	set_texture_alias SpecularMap avmru_BVMRU_Specular_sRGB.dds
+	set_texture_alias EmissiveMap avmru_BVMRU_Emissive_sRGB.dds
+	
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+}
