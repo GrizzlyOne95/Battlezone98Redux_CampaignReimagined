@@ -96,6 +96,24 @@ checks the DLL body is otherwise unchanged):
 Deadlines and failure conditions are unchanged. The campaign briefing voice
 is the 0600 retrospective.
 
+## Dropship opening [CR addition, offline and co-op]
+
+The Wyoming and the players start undeployed, so the mission opens with two NSDF dropships, offline and in co-op, as
+in `misn04cr.lua` and `misn05cr.lua`: the first carries the Wyoming (`avrecy-1_recycler`) to its authored spot; the
+second lands 2.5 s later at the stock player spot (`player0_hover`) with every human craft (one lane slot per human
+team) and the two starting tanks (`avtank0_wingman`, `avtank1_wingman`), which then drive to their authored spots. It
+uses the generic `Scripts/CRDropIn.lua` (see `MISN04_COOP.md` "Dropship opening"). In co-op the leader removes the
+offline `player0_hover` before the ships are planned. The plan travels on the ordered presentation stream
+(`DropShip`/`DropCrew`/`DropGo`, listed statically in `CRDrop.ops` so a guest without the module still acknowledges
+them); every peer pins only its own craft and locks itself through the EXU control mask (owner
+`mission:misn06drop`). The stock opening plays first, unchanged: the `misn0601` briefing, the `openingcampath`
+flyover of the 5th Platoon, objectives and scrap. The drop starts when that camera ends, and the rest of the mission
+(patrols, pilot-mode orders) waits until the ramps are down (`M.cr06dropHold`). Only a new mission drops
+(`M.cr06dropPending`, set in `Start`), so an older save never starts one on load. A save/load
+mid-drop, host departure or a late-join warning ends the drop at once. Without `CRDropIn`, the Wyoming or the player
+spot, the mission logs `[misn06] stock opening: ...` and starts as stock. `Test-Misn06Presentation.lua` checks that
+the drop ops never stall a guest's stream; `Test-Misn06DropLive.ps1` is the co-op live scenario.
+
 ## Focused checks
 
 ```sh

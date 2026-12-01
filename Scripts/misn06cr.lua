@@ -46,6 +46,17 @@ local PilotBranch = require("CRPilotBranch")
 local InitAtmosphere, weatherStarted, nextWeatherSync = nil, false, 0
 -- CR atmosphere <<
 local LEADER_TEAM, ENEMY_TEAM, SUPPORT_TEAM = 1, 5, 7
+-- The dropship opening (CRDropIn). The ops are listed here, not read from the module, so a guest's
+-- stream never stalls on one when the module failed to load (it acknowledges and drops them).
+local CRDrop = { ops = { DropShip = true, DropCrew = true, DropGo = true } }
+do
+    local okDropIn, DropIn = pcall(require, "CRDropIn")
+    if okDropIn then
+        CRDrop.module = DropIn
+    else
+        print("[misn06] stock opening: CRDropIn unavailable: " .. tostring(DropIn))
+    end
+end
 -- CR difficulty >>
 -- Single-player difficulty (Scripts/CRDifficulty.lua): lexical wrappers for scrap/pilots and extra hostile combat units;
 -- a network game runs the mission as written.
@@ -134,6 +145,13 @@ local function FromLeader(from)
 end
 
 local function ApplyPresentation(op, ...)
+    if CRDrop.ops[op] then
+        if CRDrop.module then
+            M.dropin = M.dropin or {}
+            CRDrop.module.Apply(M.dropin, op, ...)
+        end
+        return
+    end
     if op == "Resources" then
         local team, scrap, pilots = ...
         -- Each human owns their team resources. Do not mutate a remote team.
@@ -555,7 +573,7 @@ function ReceivePresentationDecoded(from, kind, ...)
     end
     local seq, op, ttl = ...
     if type(seq) ~= "number" or type(op) ~= "string" or type(ttl) ~= "number" then return true end
-    if seq == receivedEvent + 1 and (native[op] or op == "Label" or op == "Resources"
+    if seq == receivedEvent + 1 and (native[op] or CRDrop.ops[op] or op == "Label" or op == "Resources"
         or op == "WeatherTarget" or op == "WeatherLevel"
 -- CR launch film >>
         or op == "RocketFX" or op == "RocketFXStop"
@@ -1249,6 +1267,71 @@ local function InitializePilotMode()
 end
 -- CR pilot mode <<
 
+
+-- CR dropship >>
+-- The dropship opening (CRDropIn), offline and co-op, as misn04/misn05: one NSDF ship brings the undeployed
+-- Wyoming to its authored spot, a second lands every human craft and the two starting wingmen at the stock
+-- player spot. The stock opening (misn0601 and the flyover of the 5th Platoon) plays first; the leader plans the
+-- drop once that camera ends, each peer then holds its own craft, and the rest of the mission waits for the ramps.
+function CRDrop.Configure()
+    if not CRDrop.module then return end
+    CRDrop.module.Configure({
+        present = Present, exu = exu, log = print, owner = "mission:misn06drop",
+        isNetwork = CRCoop.IsNetworkGame, isLeader = CRCoop.IsAuthority,
+        myTeam = CRCoop.GetLocalTeam, player = GetPlayerHandle,
+        forEachHuman = function(fn) CRCoop.ForEachPlayerHandle(function(h) fn(h) end) end,
+        cameraReady = CameraReady, cameraObject = CameraObject,
+        cameraFinish = CameraFinish, cameraCancelled = CameraCancelled,
+    })
+end
+
+-- Leader: true while the stock opening must wait (ships descending, ramps opening).
+function CRDrop.Update()
+    local DropIn = CRDrop.module
+    if not M.dropin then
+        M.dropin = {}
+        -- The stock player spot; offline it is the player's own craft.
+        local recy = GetHandle("avrecy-1_recycler")
+        local spot = GetHandle("player0_hover")
+        if not IsValid(spot) then spot = GetPlayerHandle() end
+        if not (IsValid(recy) and IsValid(spot)) then
+            print("[misn06] stock opening: Wyoming or player spot missing")
+            M.dropin.phase = "done"
+            return false
+        end
+        local pr, pp = GetPosition(recy), GetPosition(spot)
+        local exclude = { [recy] = true, [spot] = true }
+        -- Co-op: the authored offline hover must not sit in the landing zone beside the humans.
+        if CRCoop.IsNetworkGame() and not CRCoop.IsHumanCraft(spot) then RemoveObject(spot) end
+        CRCoop.ForEachPlayerHandle(function(h) exclude[h] = true end)
+        local teams = {}
+        CRCoop.ForEachHumanTeam(function(team) teams[#teams + 1] = team end)
+        table.sort(teams)
+        local riders = {}
+        for _, label in ipairs({ "avtank0_wingman", "avtank1_wingman" }) do
+            local wing = GetHandle(label)
+            if IsValid(wing) then
+                local p = GetPosition(wing)
+                exclude[wing] = true
+                riders[#riders + 1] = { h = wing, goal = { x = p.x, z = p.z } }
+            end
+        end
+        local begun = pcall(DropIn.Begin, M.dropin, { exclude = exclude, ships = {
+            { anchor = { x = pr.x, z = pr.z }, delay = 0, cargo = {
+                { h = recy, goal = { x = pr.x, z = pr.z }, along = 0, lat = 0 } } },
+            { anchor = { x = pp.x, z = pp.z }, delay = 2.5, crew = teams, cargo = riders },
+        } })
+        if not begun then
+            -- Whatever was built goes; the stock opening runs.
+            pcall(DropIn.Abort, M.dropin)
+            M.dropin.phase = "done"
+            return false
+        end
+    end
+    return DropIn.Update(M.dropin)
+end
+-- CR dropship <<
+
 function Save()
 -- CR atmosphere >>
     if weatherStarted then M.weatherState = CRMarsWeather.Save() end
@@ -1272,6 +1355,8 @@ function Load(state, pilotModeData)
     if weatherStarted then CRMarsWeather.Shutdown() end
     weatherStarted, nextWeatherSync = false, 0
 -- CR atmosphere <<
+    CRDrop.Configure()
+    if CRDrop.module then CRDrop.module.OnLoad(M.dropin) end
 -- CR pilot mode >>
     if CRCoop.IsAuthority() then InitializePilotMode() end
 -- CR pilot mode <<
@@ -1345,6 +1430,10 @@ function Start()
     M.identtime = 999999999.0
     M.timerstart = 999999999.0
     M.deathtime = 999999999999.0
+    -- Only a new mission drops; a save from before the dropship existed must not start one on load.
+    M.cr06dropPending = true
+    CRDrop.Configure()
+    if CRDrop.module then CRDrop.module.Reset() end
     subtit.Initialize()
 -- CR PDA >>
     missionPda.Init()
@@ -1404,6 +1493,7 @@ function Update(dt)
             if CRCoop.IsAuthority() then StopLaunchFilm() end
 -- CR launch film <<
             M.coopResult = true
+            if CRDrop.module and M.dropin then pcall(CRDrop.module.Abort, M.dropin) end -- never leave a peer locked
             if localCameraActive then native.CameraFinish() end
             localCameraActive = false
             native.FailMission(GetTime() + 1.0)
@@ -1413,6 +1503,7 @@ function Update(dt)
             if not M.coopRestartWarned then
                 DisplayMessage("Use distinct teams 1-4 and start together. Late join/rejoin requires a mission restart.")
                 M.coopRestartWarned = true
+                if CRDrop.module and M.dropin then pcall(CRDrop.module.Abort, M.dropin) end -- Update stops here
             end
             return
         end
@@ -1429,7 +1520,15 @@ function Update(dt)
     -- The orbital insert owns sky, fog and clip while it runs.
     if not CR06OrbitFilm.Active(M) then UpdateAtmosphere(tonumber(dt) or (1.0 / 20.0)) end
 -- CR atmosphere <<
+    -- Every peer holds its own craft in the dropship hold until the ramp is down.
+    if CRDrop.module and M.dropin and not CRCoop.IsAuthority() then CRDrop.module.Update(M.dropin) end
     if not CRCoop.IsAuthority() then return end
+    -- The drop starts when the stock flyover ends; the mission waits while the ships descend and open, then the
+    -- landing keeps running beside it.
+    if M.cr06dropPending and M.missionstart == false and not M.opencamdone then
+        M.cr06dropHold = CRDrop.module ~= nil and CRDrop.Update()
+        if M.cr06dropHold then return end
+    end
 -- CR pilot mode >>
     PlayerPilotMode.Update()
 -- CR pilot mode <<
