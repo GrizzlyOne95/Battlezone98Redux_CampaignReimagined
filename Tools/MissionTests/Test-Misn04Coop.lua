@@ -16,6 +16,20 @@ local function check(value, message)
     assert(value, message)
     checks = checks + 1
 end
+-- Guests fly local copies of the moving dropship stages (CRDropIn guestShips); building, moving and removing those
+-- copies is presentation, not gameplay, so the gameplay counts below leave them out.
+local function guestCopies(peer)
+    local own = {}
+    for _, c in ipairs(peer.calls) do
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+    end
+    return own
+end
+local function gameplayCount(peer, name)
+    local own, n = guestCopies(peer), 0
+    for _, c in ipairs(peer.calls) do if c[1] == name and not own[c[2]] then n = n + 1 end end
+    return n
+end
 local now, objects, peers, packets, nextObject = 0, {}, {}, {}, 0
 local labels = { "player-1_hover", "apcamr352_camerapod", "apcamr350_camerapod", "apcamr351_camerapod", "apcamr-1_camerapod", "avrecy-1_recycler", "svrecy-1_recycler", "svmuf-1_factory", "svscav-1_scavenger", "avmuf0_factory", "avfigh0_wingman" }
 local distances = {}
@@ -278,10 +292,10 @@ for _, mode in ipairs({ false, true }) do
     check(host.state.missionstart, "leader opening blocked")
     check(#host.state.scriptedTeam2Handles == 8, "opening defenders not isolated")
     for _, c in ipairs(clients) do
-        check(not c.state.missionstart and count(c, "BuildObject") == 0 and count(c, "aiUpdate") == 0, "guest ran simulation")
+        check(not c.state.missionstart and gameplayCount(c, "BuildObject") == 0 and count(c, "aiUpdate") == 0, "guest ran simulation")
         check(c.state.dropin and c.state.dropin.released and c.state.dropin.crew[c.team], "guest missed the drop plan")
         for _, call in ipairs(c.calls) do
-            if call[1] == "SetTransform" then check(call[2] == c.player, "guest pinned a craft it does not own") end
+            if call[1] == "SetTransform" then check(call[2] == c.player or guestCopies(c)[call[2]], "guest pinned a craft it does not own") end
         end
         check(count(c, "Play") == 1 and c.difficulty == 3, "opening/difficulty lost or duplicated")
         check(last(c, "SetScrap")[2] == c.team and count(c, "SetScrap") == 1, "resources not owner-local")
@@ -527,7 +541,7 @@ check(built(host, "avdropc") == 2 and built(host, "apcamr") == 1 and host.state.
 for _, g in ipairs(guests) do
     local d = g.state.dropin
     check(d and d.go and d.n == 2 and d.crew[g.team] and d.crew[g.team].ship == 2, "guest missing the drop plan")
-    check(count(g, "BuildObject") == 0 and pinned(g, g.player) > 0, "guest does not hold its own craft")
+    check(gameplayCount(g, "BuildObject") == 0 and pinned(g, g.player) > 0, "guest does not hold its own craft")
     check(count(g, "CameraObject") > 0, "guest does not see the shared dropship camera")
 end
 local crew = host.state.dropin.crew
@@ -555,7 +569,8 @@ end
 tick(1)
 for _, g in ipairs(guests) do check(pinned(g, g.player) == held, "guest still pins its craft after release") end
 for i = 1, 120 do tick(0.5) end -- the AI cargo hands back, the ships close and climb out
-check(host.state.dropin.phase == "done" and built(host, "avdropx") == 2, "ships did not close and leave")
+-- network game: each closing ship is rebuilt out of sight at lift-off (guests lift their own copy), so two builds per ship
+check(host.state.dropin.phase == "done" and built(host, "avdropx") == 4, "ships did not close and leave")
 for h, o in pairs(objects) do
     if o.alive and (o.odf == "avdropc" or o.odf == "avdropo" or o.odf == "avdropx" or o.odf == "apcamr" and tostring(h):find("built")) then
         check(false, "drop object left behind: " .. tostring(h) .. " " .. o.odf)

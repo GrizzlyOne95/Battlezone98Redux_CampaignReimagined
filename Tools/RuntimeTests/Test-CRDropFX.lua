@@ -252,4 +252,19 @@ do
     stub.CreateParticleSystem = stub.real
 end
 
+-- 7. Ignore: a hull this peer hides (a guest's view of the leader's parked ship) loses its systems and never gets new ones.
+do
+    local FX = fresh()
+    local a = hull("avdropc", 0, 300, 0)
+    hull("avdropc", 500, 300, 0)
+    FX.Watch()
+    tick(FX, 1 / 30)
+    check(#FX.Describe().tracks == 2, "two hulls tracked")
+    FX.Ignore(a)
+    check(#FX.Describe().tracks == 1, "Ignore drops that hull's systems")
+    tick(FX, 1 / 30, 30)
+    check(#FX.Describe().tracks == 1, "an ignored hull is not picked up again")
+    FX.Reset()
+end
+
 print(string.format("CRDropFX: %d checks passed", checks))

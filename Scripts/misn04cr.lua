@@ -370,6 +370,7 @@ local function UpdateRemoteCamera()
     if cameraSkipped then return end
     local ready, subject, target = ResolveCameraHandles(cam.kind == "O" and cam.subject or nil, cam.target)
     if not ready then return end
+    if DropIn and DropIn.StandIn then target = DropIn.StandIn(target) end   -- a guest's own copy of a flying dropship
     if not localCameraActive then
         native.CameraReady()
         localCameraActive = true

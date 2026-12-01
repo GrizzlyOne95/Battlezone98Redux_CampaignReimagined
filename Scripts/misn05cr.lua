@@ -345,6 +345,7 @@ local function UpdateRemoteCamera()
     local ready, resolvedSubject, resolvedTarget = ResolveCameraHandles(subject, target)
     if not ready then return end
     subject, target = resolvedSubject, resolvedTarget
+    if CRDrop.module and CRDrop.module.StandIn then target = CRDrop.module.StandIn(target) end   -- a guest's own copy of a flying dropship
     if not localCameraActive then
         native.CameraReady()
         localCameraActive = true

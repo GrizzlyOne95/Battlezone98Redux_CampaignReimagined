@@ -149,26 +149,63 @@ serial = serial + 1; objects[serial] = { odf = "avdropx", team = 1, alive = true
 now = now + 1; X.Observe(nil)
 check(count("StartSound", "crddoor.wav") == 2, "door cue again for the closing hull")
 now = now + 5; X.Observe(nil); check(count("StartSound") == 3, "nothing plays twice")
--- 6. The leader announces the ship frame; a guest flies its own (never-moved) copy of the flying hull along that plan.
+-- 6. The leader announces the ship frame; a guest flies its own local copy of the flying hull along that plan (it
+--    cannot move the leader's), and removes it at touchdown.
 finished = setup()
 local announced = nil
 X.Configure({ announce = function(sh) announced = sh end })
 local ls = {}
 check(X.Begin(ls, { anchor = { x = 0, z = 0 }, team = 1 }) and announced == ls.ship, "begin announces the ship frame")
-local stranded = 0
-for h, o in pairs(objects) do if o.odf == "avdropc" then stranded = h end end
+local stranded = ls.hull
 local built = GetPosition(stranded)
-X.Configure({})
+check(count("SetTransform") == 0, "a single-player leader builds the flying hull in place")
+-- on a guest the leader's copy is parked about 490 m up (the engine caps a new object's replicated height)
+local vis = {}
+X.Configure({ exu = { SetEntityVisible = function(h, v) vis[h] = v; return true end } })
+objects[stranded].pos = V(built.x, 20 + 490, built.z); built = GetPosition(stranded)
 X.OnLoad(nil)
 now = 10
-X.GuestFly({ x = announced.x, y = announced.y, z = announced.z, sx = announced.sx, sz = announced.sz,
-    lx = announced.lx, lz = announced.lz, prof = announced.prof })
+local plan = { x = announced.x, y = announced.y, z = announced.z, sx = announced.sx, sz = announced.sz,
+    lx = announced.lx, lz = announced.lz, prof = announced.prof }
+X.GuestFly(plan)
 now = 10 + Drop.FLY_T / 2; X.Observe(nil)
+local mine = serial
+check(count("BuildObject", "avdropc") == 2 and objects[mine].odf == "avdropc" and objects[mine].team == 1,
+    "a guest builds its own flying hull")
 local up, back = Drop.Offsets(announced, Drop.FLY_T / 2)
-local p = GetPosition(stranded)
-check(math.abs(p.y - (announced.y + up)) < 1e-6 and math.abs(p.z - (announced.z + announced.sz * back)) < 1e-6
-    and p.y < built.y, "a guest flies the stranded hull along the plan")
-local moves = count("SetTransform", stranded)
+local p = GetPosition(mine)
+check(math.abs(p.y - (announced.y + up)) < 1e-6 and math.abs(p.z - (announced.z + announced.sz * back)) < 1e-6,
+    "the guest's hull flies the plan")
+check(count("SetTransform", stranded) == 0 and GetPosition(stranded).y == built.y, "the leader's copy is left alone")
+X.Observe(nil)
+check(count("BuildObject", "avdropc") == 2, "it is built once")
+check(vis[stranded] == false, "the guest hides the leader's parked flying hull")
+check(vis[mine] == nil, "the guest never hides its own hull")
 now = 10 + Drop.FLY_T + 0.1; X.Observe(nil); X.Observe(nil)
-check(count("SetTransform", stranded) == moves, "a guest stops flying it at touchdown")
+check(not IsValid(mine) and count("RemoveObject", mine) == 1, "the guest's hull goes at touchdown")
+-- a load mid-flight removes the guest's hull
+now = 50; X.GuestFly(plan); now = 51; X.Observe(nil)
+local again = serial
+check(IsValid(again) and objects[again].odf == "avdropc", "the guest flies again")
+X.OnLoad(nil)
+check(not IsValid(again), "a load removes the guest's hull")
+now = 52; X.Observe(nil)
+check(serial == again, "and nothing flies after the load")
+
+-- 7. A network leader builds the flying hull out of sight (the guests' copy never moves), then sets it to its pose.
+finished = setup()
+X.Configure({ isNetwork = function() return true end })
+local ns, buildY = {}, nil
+local baseBuild = BuildObject
+BuildObject = function(odf, team, m) if odf == "avdropc" then buildY = m.y end; return baseBuild(odf, team, m) end
+check(X.Begin(ns, { anchor = { x = 0, z = 0 }, team = 1 }), "a network leader begins")
+local firstY = nil
+for _, c in ipairs(calls) do if c[1] == "BuildObject" and c[2] == "avdropc" then firstY = true end end
+local nh = ns.hull
+local up0 = Drop.Offsets(ns.ship, 0)
+BuildObject = baseBuild
+check(buildY and buildY > ns.ship.y + Drop.HIDE_UP - 1, "the network leader builds the flying hull out of sight")
+check(firstY and count("SetTransform", nh) == 1 and math.abs(GetPosition(nh).y - (ns.ship.y + up0)) < 1e-6,
+    "the network leader's hull is set to its real pose after the build")
+X.Configure({})
 print("CRExtract: " .. checks .. " checks passed")

@@ -270,6 +270,14 @@ end
 -- True while any hull is tracked or fading (a guest keeps its drop running for the lift-off).
 function FX.Busy() return #tracks > 0 end
 
+-- A hull this peer must not show (a guest's view of the leader's parked copy): no jets on it, now or later.
+function FX.Ignore(h)
+    refused[h] = true
+    for i = #tracks, 1, -1 do
+        if tracks[i].h == h then destroy(tracks[i]); table.remove(tracks, i) end
+    end
+end
+
 function FX.Reset()
     for _, t in ipairs(tracks) do destroy(t) end
     tracks, watchUntil, nextScan, FX.lastAt, refused = {}, nil, 0, nil, {}

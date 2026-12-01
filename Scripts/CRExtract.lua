@@ -11,7 +11,7 @@
 --
 -- api (X.Configure): forEachHuman(fn(h)) every human's current object (craft, or the pilot once ejected),
 -- mark(h) the board-here beacon, objective(color) "white" while boarding, "green" once everyone is in,
--- finish() the mission's result call, isLeader() (default true), log(line).
+-- finish() the mission's result call, isLeader() (default true), isNetwork() (default false), log(line).
 local Drop = require("CRDropIn")
 local X = {}
 
@@ -37,6 +37,7 @@ local function V(x, y, z) return SetVector(x, y, z) end
 local function alive(h) return h ~= nil and IsValid(h) end
 local function log(fmt, ...) if api.log then api.log(string.format("[CRExtract] " .. fmt, ...)) end end
 local function leading() return api.isLeader == nil or api.isLeader() == true end
+local function network() return api.isNetwork ~= nil and api.isNetwork() == true end
 local function ground(x, z)
     local ok, h = pcall(GetTerrainHeightAndNormal, V(x, 0, z))
     return ok and type(h) == "number" and h or 0
@@ -140,10 +141,13 @@ function X.Begin(s, spec)
     ship.delay = 0
     s.ship, s.team, s.t0, s.phase = ship, spec.team or 1, GetTime(), "fly"
     local up, back = Drop.Offsets(ship, 0)
-    if not swap(s, prof.flying, hullMatrix(ship, up, back), s.team) then
+    -- Network games: the guests' copy of a ship the leader moves stays where it was built, so build it out of sight
+    -- (CRDropIn's HIDE_UP) and let each guest fly its own (X.GuestFly).
+    if not swap(s, prof.flying, hullMatrix(ship, network() and Drop.HIDE_UP or up, back), s.team) then
         s.phase = "ended"
         return false
     end
+    if network() then pcall(SetTransform, s.hull, hullMatrix(ship, up, back)) end
     if api.announce then api.announce(ship) end
     log("flying in at %.0f, %.0f", ship.x, ship.z)
     return true
@@ -207,34 +211,48 @@ function X.Update(s)
 end
 
 -- Guest flight (presentation only) -----------------------------------------------------------------------------------
--- The leader's per-frame SetTransform moves of a flying hull never reach guests (measured live in misn07: a guest's
--- copy stays where it was built). So the leader announces the ship frame (api.announce, at Begin) and each guest flies
--- its own copy along the same plan, on its own clock from when the announcement arrived. The landed and closing hulls
--- are fresh BuildObjects, which do replicate in place.
+-- The leader's SetTransform moves never reach guests, and a guest cannot move the leader's copy (measured live in
+-- misn05). So the leader builds its flying hull out of sight (X.Begin) and announces the ship frame (api.announce);
+-- each guest builds and flies its own local copy along the same plan, on its own clock from when the announcement
+-- arrived, and removes it at touchdown. The landed and closing hulls are fresh BuildObjects, which replicate in place.
 local guest = nil
+X.HIDE_MIN = 100.0   -- metres over the ground: the leader's flying hull this high is its parked copy
+
+-- The engine caps a new object's height (a HIDE_UP build replicates about 490 m over the ground, measured live), so a
+-- guest still sees the leader's parked hull: it hides that entity (EXU). Once per handle.
+local hidden = {}
+local function hideParked(h)
+    if hidden[h] or (guest and h == guest.h) then return end
+    local p = GetPosition(h)
+    if not p or p.y < ground(p.x, p.z) + X.HIDE_MIN then return end
+    hidden[h] = true
+    local exu = api.exu
+    if exu and exu.SetEntityVisible then pcall(exu.SetEntityVisible, h, false) end
+    log("guest: hid the leader's parked flying ship")
+end
+
+local function guestDrop()
+    if guest then remove(guest.h) end
+    guest = nil
+end
 
 function X.GuestFly(ship)
-    if type(ship) == "table" and type(ship.x) == "number" then guest = { ship = ship, t0 = GetTime() } end
+    if type(ship) == "table" and type(ship.x) == "number" then
+        guestDrop()
+        guest = { ship = ship, t0 = GetTime() }
+    end
 end
 
 local function guestStep(now)
     local t = now - guest.t0
-    if t >= Drop.FLY_T then guest = nil; return end
+    if t >= Drop.FLY_T then guestDrop(); return end
     local up, back = Drop.Offsets(guest.ship, t)
     local m = hullMatrix(guest.ship, up, back)
-    local odf = Drop.Profile(guest.ship).flying
-    if not (alive(guest.h) and IsOdf(guest.h, odf)) then
-        guest.h = nil
-        local sh = guest.ship
-        local cx, cy, cz = sh.x + sh.sx * back, sh.y + up, sh.z + sh.sz * back
-        local bd = math.huge
-        for h in AllObjects() do
-            if IsOdf(h, odf) then
-                local p = GetPosition(h)
-                local d = (p.x - cx) ^ 2 + (p.y - cy) ^ 2 + (p.z - cz) ^ 2
-                if d < bd then guest.h, bd = h, d end
-            end
-        end
+    if not guest.built then
+        guest.built = true   -- one try: a failed build is not retried every frame
+        local ok, h = pcall(BuildObject, Drop.Profile(guest.ship).flying, 1, m)
+        guest.h = ok and alive(h) and h or nil
+        if not guest.h then log("guest: could not build the flying ship") end
     end
     if alive(guest.h) then pcall(SetTransform, guest.h, m) end
 end
@@ -264,8 +282,10 @@ function X.Observe(s)
     nextScan = now + X.SCAN_T
     local prof, files = Drop.Profile(), Drop.SOUNDS
     for h in AllObjects() do
+        if guest and IsOdf(h, prof.flying) then hideParked(h) end
         if not seen.fly and IsOdf(h, prof.flying) then
             seen.fly = true
+            if guest and alive(guest.h) then h = guest.h end   -- a guest hears its own copy, not the hidden one
             pending[#pending + 1] = { at = now + max(0, Drop.FLY_T - Drop.DESCEND_LEN), file = files.descend, h = h }
         elseif not seen.open and IsOdf(h, prof.landed) then
             seen.open = true
@@ -279,7 +299,8 @@ end
 
 -- A load: the hull handle cannot be trusted and nothing fired before it is owed again.
 function X.OnLoad(s)
-    seen, pending, nextScan, guest = {}, {}, 0, nil
+    guestDrop()
+    seen, pending, nextScan, hidden = {}, {}, 0, {}
     if type(s) == "table" and s.phase and s.phase ~= "ended" then s.recover = true end
 end
 
