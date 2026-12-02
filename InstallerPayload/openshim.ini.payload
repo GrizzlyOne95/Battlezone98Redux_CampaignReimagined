@@ -160,6 +160,10 @@ HowitzerUndeployedRetaliation = 1
 TugCargoPostLoad = 1
 ConstructorRemoteBuild = 1
 AIConstructionCounterRepair = 0
+; End the AI build stall (usually 30-45 min in) by moving idle AIP account
+; credit to unaffordable build-list nodes. Single player; in co-op the mission's
+; opt-in decides instead of this key.
+AIStrandedCredit = 1
 ; Keep a Daywrecker SeismicWave inside its terrain-delta buffer (stock overruns
 ; it and leaves spires/pits). Drops only zero-delta cells; applies online too.
 SeismicWaveExtentClamp = 1
@@ -926,8 +930,8 @@ StockFactionSet = as
 
 ; Smooths remote players and units on this machine with a time constant (ms)
 ; instead of stock's fixed per-frame blend, so motion looks the same at any
-; frame rate. Display only. 0 = stock. Try 100.
-RemoteSmoothingMs = 0
+; frame rate. Display only. 0 = stock; 50 is the default.
+RemoteSmoothingMs = 50
 
 [Mods]
 ; Also mount every subfolder of an addon/mods/packaged_mods/Workshop mod folder,
@@ -1025,6 +1029,10 @@ AutoStage = 1
 [Steam]
 ; Start the game directly instead of Rebellion's launcher (Steam on Windows only). OpenShim writes Launcher\d3d9.dll while this is 1 and removes it at 0. Hold Shift while launching to see the launcher; the first launch (no Ogre.cfg yet) always shows it. Default: 0.
 SkipRebellionLauncher = 0
+
+[Multiplayer]
+; Host only. In a network game where every player runs the same OpenShim build (checked by an automatic version handshake), signal that single-player-only OpenShim features may run for everyone (reported to mods through the SDK; features opt in one by one). Clients follow the host's setting; their own value is ignored. Any stock or different-version player turns it off again. Default: 0.
+LiftGatesWhenAllOpenShim = 0
 
 [Career]
 ; Career persistence is a feature rather than a crash/bug/netcode fix.

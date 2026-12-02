@@ -58,6 +58,7 @@ local missionPhase = 0
 local initialized = false
 local scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
 local rallyPointsApplied = false
+local aiStrandedCreditApplied = false
 local onOutOfLives = nil
 local outOfLivesLocal = false     -- this player has no lives left
 local outOfLivesHandled = false   -- host: the mission failure was requested
@@ -177,6 +178,7 @@ function CRCoop.Initialize(options)
     teamSkins.Reset()
     scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
     rallyPointsApplied = false
+    aiStrandedCreditApplied = false
     options = options or {}
 
     if type(options.getLocalPlayerId) == "function" then
@@ -497,6 +499,8 @@ function CRCoop.AddPlayer(id, name, team)
     RegisterPlayer(id, name, team)
     RefreshLocalHandle()
     mru.PlayerJoined()
+    -- A joining peer starts with fresh AI stall clocks; re-opt every machine.
+    aiStrandedCreditApplied = false
 end
 
 function CRCoop.DeletePlayer(id)
@@ -563,6 +567,15 @@ function CRCoop.Update()
             -- acts on this machine's own factories (in practice, the host's).
             if not rallyPointsApplied and type(x.AllowRallyPoints) == "function" then
                 rallyPointsApplied = pcall(x.AllowRallyPoints, true)
+            end
+            -- OpenShim's AI build-stall fix (stranded credit) is single-player
+            -- only unless every machine opts in; cleared on mission reset and
+            -- re-sent after a player joins so all peers share one rule.
+            if not aiStrandedCreditApplied and type(x.AllowAiStrandedCredit) == "function" then
+                -- One try per start/load/join: false means an older OpenShim, and
+                -- retrying every frame would not change that.
+                pcall(x.AllowAiStrandedCredit, true)
+                aiStrandedCreditApplied = true
             end
         end
     end
