@@ -958,6 +958,7 @@ function ExtractStop()
     if RemoveGuestHulls then RemoveGuestHulls() end
     X.go = false
     X.cargo = {}
+    X.holdStart = nil
     if DropFX then DropFX.Reset() end
 end
 
@@ -973,6 +974,35 @@ local function PinCargo(t)
             end
         end
     end
+end
+
+-- Network game, every peer: hold the other players' crafts where their own peers pin them (OpenShim remote pose
+-- hold). Without it a remote craft trails the moving hold by the network delay. The load glide starts from where
+-- this peer sees the craft when its load begins (it has stood still since the ending began). Older natives: no-op.
+local function HoldOthers(t)
+    if not (exu and exu.HoldRemotePose) then return end
+    X.holdStart = X.holdStart or {}
+    local mine = MyTeam()
+    CRCoop.ForEachPlayerHandle(function(h, id)
+        local player = CRCoop.GetPlayers()[id]
+        local team = player and player.team
+        if not team or team == mine or not Valid(h) then return end
+        for i = 1, X.n or 0 do
+            local ship = X.ships[i]
+            local stage = ship and ship.kind == 1 and ship.team == team and Drop.Stage(i, t)
+            if stage == "load" or stage == "close" or stage == "lift" then
+                local start = X.holdStart[h]
+                if not start then
+                    local p = GetPosition(h)
+                    local f = type(GetFront) == "function" and GetFront(h) or nil
+                    start = { x = p.x, y = p.y, z = p.z, dx = f and f.x or 0, dz = f and f.z or 1 }
+                    X.holdStart[h] = start
+                end
+                local x, y, z, dx, dz = Drop.CargoPos(ship, i, Drop.SLOTS.human, start, t, Ground)
+                pcall(exu.HoldRemotePose, h, BuildDirectionalMatrix(SetVector(x, y, z), SetVector(dx, 0, dz)))
+            end
+        end
+    end)
 end
 
 -- Leader: the dropship objects. A stage change swaps the object (floor collision is snapshotted at creation).
@@ -1337,6 +1367,7 @@ function R.Update(dt)
     if X.go and Drop and not M.coopResult and CRCoop.IsNetworkGame() then
         local t=GetTime()-X.t0
         HideStowed(t)
+        HoldOthers(t)
         if not CRCoop.IsAuthority() then GuestHulls(t) end
     end
     if not CRCoop.IsAuthority() or M.coopResult then CueExtraction(); return false end

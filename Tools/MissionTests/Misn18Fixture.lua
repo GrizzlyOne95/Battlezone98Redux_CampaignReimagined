@@ -403,7 +403,8 @@ function F.makePeer(id, team, network, options)
             IsEnabled = function() return false end},
         CRPilotBranch = assert(loadfile("Scripts/CRPilotBranch.lua"))(),
         exu = {GetMyNetID = function() return id end, DisableStartingRecycler = function() record("DisableStartingRecycler") end,
-            SetLives = function(n) record("SetLives", n) end},
+            SetLives = function(n) record("SetLives", n) end,
+            HoldRemotePose = (not options.noHold) and function(h, m) record("HoldRemotePose", h, m); return true end or nil},
         ScriptSubtitles = {
             Play = function(file) record("Play", file); return "audio:" .. file end,
             Queue = function(file) record("Queue", file); return "audio:" .. file end,

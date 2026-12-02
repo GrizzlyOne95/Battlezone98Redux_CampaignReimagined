@@ -595,6 +595,10 @@ for _,n in ipairs({1,4}) do
         for _,c in ipairs(p2[i].calls) do if c[1]=="BuildObject" then own[c[2]]=true end end
         for _,c in ipairs(F.callsOf(p2[i],"SetTransform")) do check(own[c[2]],"peer "..i.." only moves what it owns: "..tostring(c[2])) end
         check(#F.callsOf(p2[i],"SetTransform")>0,"peer "..i.." pins its ship")
+        -- the other players' crafts are held at their hold pose (a remote pose hold, not a SetTransform)
+        local holds=F.callsOf(p2[i],"HoldRemotePose")
+        check(n<2 or #holds>0,"peer "..i.." holds the other players' crafts in their ships")
+        for _,c in ipairs(holds) do check(c[2]~=p2[i].player,"peer "..i.." never holds its own craft") end
     end
     -- the mission succeeds only after shot 2
     F.run(Drop.SHOT2+Drop.Total())
