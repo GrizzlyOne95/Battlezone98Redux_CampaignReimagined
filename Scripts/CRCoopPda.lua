@@ -1,5 +1,6 @@
 -- Keyboard-only co-op page for the existing PDA.
--- Only actions that work right now are listed, one short row each;
+-- One short row per action. GIVE and SEND RIDE are always listed; when they
+-- cannot be used they show why and Enter just reports it;
 -- Enter does the selected row (CR unbinds it from chat online; ` and Ctrl+C
 -- still chat, Backspace is the stock satellite view). Urgent actions also have keys that work without
 -- opening the PDA: J pings, V calls for help (host: sends the selected vehicle
@@ -8,6 +9,7 @@
 -- besides J and X (input.map / gamekey.map; H is hop out).
 local M = {}
 local RECALL_CONFIRM = 3
+local HINT = "Press X for give, rides and help"
 local function name(p) return tostring(p and p.name or "Player"):gsub("[%c]", " "):sub(1, 16) end
 local function ordered(records)
     local ids = {}
@@ -62,7 +64,7 @@ function M.Create(d)
         ui.row, ui.selected, ui.pingId, ui.giveTo, ui.sendTo, ui.recallAt = 1, nil, nil, nil, nil, nil
         ui.replies, ui.wasActive = {}, false
         ui.diagPlayer, ui.nativeRows, ui.nextNativeSample = nil, {}, 0
-        ui.traffic = nil
+        ui.traffic, ui.hinted = nil, false
     end
     function ui.UpdatePage(state)
         local active = ui.IsActive()
@@ -72,6 +74,11 @@ function M.Create(d)
         end
         if state.pdaPage == d.pages.INTEL and d.pages.INTEL and not hasIntel() then state.pdaPage = d.pages.CRAFT end
         ui.wasActive = active
+        -- One reminder per mission, once the session is up: X opens this page.
+        if active and not ui.hinted and d.coop.IsSessionReady() then
+            ui.hinted = true
+            d.feedback(HINT)
+        end
     end
     local function selected()
         local ok, list = pcall(d.selected or function() return {} end)
@@ -159,6 +166,12 @@ function M.Create(d)
                 add({ key = "send", text = "SEND RIDE (V) > " .. name(strandedNow[ui.sendTo]) .. counter(strandedNow, ui.sendTo),
                     run = function() return c.Dispatch(units[1], ui.sendTo) end,
                     cycle = function(delta) ui.sendTo = choose(strandedNow, ui.sendTo, delta) end })
+            elseif not ui.sendTo then
+                add({ key = "send", text = "SEND RIDE (V) - no teammate on foot",
+                    run = function() return false, "Nobody is on foot." end })
+            else
+                add({ key = "send", text = "SEND RIDE (V) - select a vehicle",
+                    run = function() return false, "Select one of your vehicles first." end })
             end
             for _, id in ipairs(ordered(requests)) do
                 local request = requests[id]
@@ -189,6 +202,12 @@ function M.Create(d)
             add({ key = "give", text = "GIVE (Z) " .. #units .. " > " .. name(mates[ui.giveTo]) .. counter(mates, ui.giveTo),
                 run = function() return ui.GiveAll(c, units, ui.giveTo) end,
                 cycle = function(delta) ui.giveTo = choose(mates, ui.giveTo, delta) end })
+        elseif not ui.giveTo then
+            add({ key = "give", text = "GIVE (Z) - no teammate yet",
+                run = function() return false, "No teammate yet." end })
+        else
+            add({ key = "give", text = "GIVE (Z) - select own units",
+                run = function() return false, "Select your own units first." end })
         end
         if host then
             local armed = ui.recallAt and now() < ui.recallAt
