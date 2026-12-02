@@ -12,6 +12,7 @@ local players = { [20] = { name = "Ian", team = 1, ready = true }, [30] = { name
     [40] = { name = "Bo", team = 3, ready = true, handle = bo } }
 local function check(v, label) assert(v, label); checks = checks + 1 end
 local ping = { name = "Ian", kind = "object", position = { x = 0, y = 0, z = 100 }, expires = 10 }
+local msgs = {}
 local function log(text) calls[#calls + 1] = text; return true end
 local comms = { IsActive = function() return active end, GetPings = function() return { [20] = ping } end,
     GetRequests = function() return requests end,
@@ -34,13 +35,17 @@ local coop = { GetComms = function() return comms end, IsAuthority = function() 
     GetLocalPlayerId = function() return me end, GetPlayers = function() return players end,
     IsHumanTeam = function(team) return team >= 1 and team <= 4 end,
     IsSessionReady = function() return true end }
-local ui = Pda.Create({ coop = coop, pages = Data.PdaPages, feedback = error,
+local ui = Pda.Create({ coop = coop, pages = Data.PdaPages, feedback = function(t) msgs[#msgs + 1] = t end,
     exu = { GetReticleHit = function() return aimed[1], aimed[2], aimed[3] end },
     time = function() return now end, selected = function() return selection end })
 local state = { pdaPage = 1 }
+check(#msgs == 0, "no hint outside co-op")
 check(#ui.PageOrder() == 5, "five solo pages")
 check(ui.CyclePage(5, 1) == 1, "solo wrap skips co-op")
 active = true; ui.UpdatePage(state)
+check(#msgs == 1 and msgs[1] == "Press X for give, rides and help", "hint shown when co-op starts")
+ui.UpdatePage(state); ui.UpdatePage(state); ui.HandleInput(false, false, false, false, false)
+check(#msgs == 1, "hint shown only once")
 check(state.pdaPage == 6 and ui.PageNumber(6) == 1, "co-op opens first")
 state.pdaPage = 3; ui.UpdatePage(state)
 check(state.pdaPage == 3, "notifications do not force page")
@@ -61,15 +66,21 @@ end
 -- Guest on foot: four rows (host marker in place of recall), no host rows.
 local text = render()
 check(text:find("> CALL RIDE (V)", 1, true) and text:find("  TARGET Ian\n", 1, true), "guest rows")
-check(rows(text) == 4 and text:find("MARKERS ON", 1, true) and text:find("HOST MARKER OFF", 1, true),
-    "guest sees four rows")
-check(not text:find("SEND", 1, true) and not text:find("RECALL", 1, true) and not text:find("GIVE", 1, true), "no host rows")
+check(rows(text) == 5 and text:find("MARKERS ON", 1, true) and text:find("HOST MARKER OFF", 1, true),
+    "guest sees five rows")
+check(not text:find("SEND", 1, true) and not text:find("RECALL", 1, true), "no host rows")
+check(text:find("GIVE (Z) - select own units", 1, true), "give row lists why it is unusable")
+ui.selected = "give"; calls[#calls + 1] = "-"; msgs = {}
+ui.HandleInput(false, false, false, false, true)
+check(calls[#calls] == "-" and msgs[1] == "Select your own units first.", "Enter on unusable give does nothing")
+ui.selected = "help"
 check(text:find("Ann*  on foot", 1, true) and text:find("Ian^  H90 A80", 1, true), "team list")
 check(text:find("V help", 1, true) and text:find("Enter do", 1, true) and text:find("J ping", 1, true), "guest footer")
 ui.HandleInput(false, false, false, false, true)
 check(calls[#calls] == "help", "J calls for help")
 ui.HandleInput(false, true, false, false, true)
 check(calls[#calls] == "target 20", "J targets the teammate's mark")
+ui.HandleInput(false, true, false, false, false) -- skip the unusable GIVE row
 ui.HandleInput(false, true, false, false, true)
 check(calls[#calls] == "host marker true" and render():find("HOST MARKER ON", 1, true), "guest keeps the host marked")
 ui.HandleInput(false, false, false, false, true)
@@ -96,6 +107,16 @@ check(not ok and why == "Aim at a teammate first.", "Z needs an aimed teammate")
 aimed = { "object", bo }; calls[#calls + 1] = "-"
 check(ui.GiveKey() and calls[#calls] == "give tank 40", "Z gives to the aimed teammate")
 aimed = { "terrain", nil, { x = 1, y = 2, z = 3 } }
+-- No teammate at all: give still listed, with the reason.
+do
+    local saved = players
+    players = { [30] = saved[30] }
+    ui.selected = "give"
+    check(render():find("GIVE (Z) - no teammate yet", 1, true), "give row without teammates")
+    calls[#calls + 1] = "-"; msgs = {}; ui.HandleInput(false, false, false, false, true)
+    check(calls[#calls] == "-" and msgs[1] == "No teammate yet.", "Enter without teammates does nothing")
+    players = saved
+end
 -- Host: send ride, reply, give, recall, markers.
 me, host, selection = 20, true, { { name = "sabre", mine = true } }
 onFoot = { [40] = true }
@@ -107,6 +128,20 @@ check(text:find("RECALL ALL TO ME", 1, true) and not text:find("CALL RIDE", 1, t
     not text:find("HOST MARKER", 1, true), "host has recall, no help call or host marker")
 check(text:find("V send ride", 1, true) and not text:find("V help", 1, true), "host footer")
 check(ui.HelpKey() and calls[#calls] == "dispatch sabre 40", "V with a vehicle selected sends it")
+do
+    local savedSel, savedFoot = selection, onFoot
+    selection = {}; ui.selected = "send"; calls[#calls + 1] = "-"; msgs = {}
+    check(render():find("SEND RIDE (V) - select a vehicle", 1, true), "send row asks for a vehicle")
+    ui.HandleInput(false, false, false, false, true)
+    check(calls[#calls] == "-" and msgs[1] == "Select one of your vehicles first.", "Enter on unusable send does nothing")
+    selection, onFoot = savedSel, {}
+    requests = {}; msgs = {}
+    check(render():find("SEND RIDE (V) - no teammate on foot", 1, true), "send row without a stranded guest")
+    ui.selected = "send"; ui.HandleInput(false, false, false, false, true)
+    check(calls[#calls] == "-" and msgs[1] == "Nobody is on foot.", "Enter with nobody on foot does nothing")
+    onFoot = savedFoot
+    requests = { [40] = { name = "Bo", kind = 1, status = "Requested" } }
+end
 ui.HandleInput(false, true, false, false, false); ui.HandleInput(false, false, true, false, true)
 check(calls[#calls] == "respond 40 2", "Left flips the reply to NO")
 ui.selected = "recall"; ui.HandleInput(false, false, false, false, true)
