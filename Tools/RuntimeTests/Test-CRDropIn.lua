@@ -231,6 +231,7 @@ local function reset(opts)
     add("avfigh", V(1915, 20, 100770), "avfigh0_wingman")
     add("avtank", V(1950, 20, 100780), "guest_tank")
     _G.GetTime = function() return now end
+    _G.GetTeamNum = function(h) return h == 3 and 1 or h == 5 and 2 or 0 end -- the player 1, the guest 2
     _G.GetTerrainHeightAndNormal = function() return 20, V(0, 1, 0) end
     _G.BuildDirectionalMatrix = function(p, d) return { pos = V(p.x, p.y, p.z), dir = d } end
     _G.IsValid = function(h) return h ~= nil and objects[h] ~= nil end
@@ -290,6 +291,7 @@ local function reset(opts)
         GetPlayerControlState = function() return { reason = "multiplayer-unsupported" } end,
         ClearPlayerControlMask = function(owner) masks[owner] = nil end,
         SetEntityVisible = function(h, v) entityVisible[h] = v; return true end,
+        HoldRemotePose = function(h, m) if HOLD_SINK then return HOLD_SINK(h, m) end return false end,
     } or nil
     entityVisible = {}
     overlay = {}
@@ -1158,6 +1160,39 @@ do
         "only the door-close and leave cues play (got door " .. #ofFile(cues, S.door) .. ")")
     for _, c in ipairs(ofFile(cues, S.door)) do check(c.plain and c.t > Drop.LIFT_AFTER, "the door cue is the closing one") end
     check(count("RemoveObject") >= 2 and not locked(), "ships gone, nothing locked")
+end
+
+-- 4s. Network game: every peer holds the OTHER players' crafts in their slots (OpenShim remote pose hold), never its
+--     own, only until release; an older EXU without the call still drops.
+do
+    local D, s = reset({ network = true, leader = false, team = 2, player = 5 })
+    owned[5] = true
+    local holds = {}
+    local plan = {
+        { "DropShip", 1, 2, 1900, 100600, 20, 0, -1, 1, 0, 0 },
+        { "DropShip", 2, 2, 1910, 100700, 20, 0, -1, 1, 0, 2.5 },
+        { "DropCrew", 1, 2, 6, -7 }, { "DropCrew", 2, 2, 6, 7 },
+        { "DropGo" },
+    }
+    for _, e in ipairs(plan) do D.Apply(s, unpack(e)) end
+    HOLD_SINK = function(h, m) holds[#holds + 1] = { h = h, m = m, t = now } return true end
+    for _ = 1, 30 * 5 do step(D, s, 1 / 30) end
+    local own, other, bad = 0, 0, 0
+    for _, c in ipairs(holds) do
+        if c.h == 5 then own = own + 1 elseif c.h == 3 then other = other + 1 else bad = bad + 1 end
+    end
+    check(other >= 100 and own == 0 and bad == 0,
+        "a guest holds only the other player's craft every frame (other " .. other .. ", own " .. own .. ")")
+    local last = holds[#holds]
+    local x, y, z = Drop.HoldPos(s.ships[2], 6, -7, last.t)
+    check(last and near(last.m.pos.x, x) and near(last.m.pos.y, y) and near(last.m.pos.z, z),
+        "the held pose is the other player's slot")
+    for _ = 1, 30 * 60 do step(D, s, 1 / 30); if s.released then break end end
+    check(s.released, "released")
+    local n = #holds
+    step(D, s, 1 / 30)
+    check(#holds == n, "no holds after release")
+    HOLD_SINK = nil
 end
 
 print(string.format("CRDropIn: %d checks passed", checks))

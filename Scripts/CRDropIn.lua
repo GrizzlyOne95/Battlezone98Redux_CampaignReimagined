@@ -466,16 +466,20 @@ function Drop.QuakeStop(force)
     if type(StopEarthquake) == "function" then pcall(StopEarthquake) end
 end
 
+-- A carried craft's pose in its slot at time t.
+local function slotMatrix(ship, along, lat, t)
+    if turbulence() then
+        local x, y, z, ax, ay, az, roll = Drop.SlotPose(ship, along, lat, t)
+        return orient(x, y, z, ax, ay, az, roll)
+    end
+    local x, y, z, dx, dz = Drop.HoldPos(ship, along, lat, t)
+    return matrix(x, y, z, dx, dz)
+end
+
 -- Hold a carried craft in its slot and keep it whole.
 local function pin(h, ship, along, lat, t)
     if not alive(h) then return end
-    if turbulence() then
-        local x, y, z, ax, ay, az, roll = Drop.SlotPose(ship, along, lat, t)
-        setT(h, orient(x, y, z, ax, ay, az, roll))
-    else
-        local x, y, z, dx, dz = Drop.HoldPos(ship, along, lat, t)
-        setT(h, matrix(x, y, z, dx, dz))
-    end
+    setT(h, slotMatrix(ship, along, lat, t))
     SetVelocity(h, V(0, 0, 0))
     if type(SetCurHealth) == "function" and type(GetMaxHealth) == "function" then
         pcall(SetCurHealth, h, GetMaxHealth(h))
@@ -1127,6 +1131,21 @@ function recover(s, why)
     log(why or "recovered after load")
 end
 
+-- Network game, every peer: hold the other players' crafts where their own peers pin them (OpenShim remote pose
+-- hold). Without it a remote craft trails its descending ship by the network delay. Older natives: no-op.
+local function holdOthers(s, t)
+    local exu = api.exu
+    if not (network() and exu and exu.HoldRemotePose and s.crew and api.forEachHuman) then return end
+    local myTeam = call("myTeam")
+    api.forEachHuman(function(h)
+        if not alive(h) then return end
+        local team = GetTeamNum(h)
+        local seat = team ~= myTeam and s.crew[team]
+        local ship = seat and s.ships[seat.ship]
+        if ship then pcall(exu.HoldRemotePose, h, slotMatrix(ship, seat.along, seat.lat, t)) end
+    end)
+end
+
 -- Every peer, every frame. Returns true while the carried craft are still held (the mission's stock opening waits).
 function Drop.Update(s)
     if FX then pcall(FX.Update) end   -- presentation only: an FX error must never abort the drop
@@ -1145,6 +1164,7 @@ function Drop.Update(s)
     if t < rel then
         local mine = s.crew and s.crew[call("myTeam")]
         if mine then pin(call("player"), s.ships[mine.ship], mine.along, mine.lat, t) end
+        holdOthers(s, t)
         if quakeOn then
             local env = 0
             for i = 1, s.n do env = max(env, (select(5, Drop.Wobble(i, t, s.ships[i])))) end
