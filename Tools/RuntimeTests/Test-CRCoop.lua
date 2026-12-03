@@ -11,6 +11,7 @@ local hosting = false
 local localId = 10
 local sent = {}
 local alliances = {}
+local productionSharingCalls = 0
 local localHandle = { id = "local", valid = true, team = 1 }
 local remoteHandle = { id = "remote", valid = true, team = 2 }
 local target = { id = "target", valid = true }
@@ -18,6 +19,13 @@ local target = { id = "target", valid = true }
 IsNetGame = function() return netGame end
 IsHosting = function() return hosting end
 GetTime = function() return now end
+package.loaded.exu = {
+    AllowCoopProductionSharing = function(allowed)
+        assert(allowed == true, "co-op production sharing should be opted in")
+        productionSharingCalls = productionSharingCalls + 1
+        return productionSharingCalls > 1
+    end,
+}
 GetPlayerHandle = function() return localHandle end
 GetTeamNum = function(h) return h and h.team or -1 end
 IsValid = function(h) return h ~= nil and h.valid ~= false end
@@ -76,6 +84,14 @@ Coop.Update()
 assert(#sent >= 1, "handle broadcast was not sent")
 assert(sent[1].to == 0 and sent[1].kind == "H", "handle broadcast format changed")
 assert(sent[1].args[1] == localHandle, "local handle was not broadcast")
+assert(productionSharingCalls == 1, "failed production-sharing opt-in should be retried only after the interval")
+Coop.Update()
+assert(productionSharingCalls == 1, "production-sharing opt-in should not be retried every update")
+now = 1.0
+Coop.Update()
+assert(productionSharingCalls == 2, "production-sharing opt-in should retry after refusal")
+Coop.Update()
+assert(productionSharingCalls == 2, "accepted production-sharing opt-in should be applied only once")
 
 assert(Coop.Receive(20, "H", remoteHandle), "handle message was not consumed")
 assert(Coop.HasAllPlayerHandles(), "complete player registry was not recognized")
