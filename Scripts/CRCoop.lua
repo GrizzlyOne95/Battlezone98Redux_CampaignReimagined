@@ -568,6 +568,9 @@ function CRCoop.Update()
             if not rallyPointsApplied and type(x.AllowRallyPoints) == "function" then
                 rallyPointsApplied = pcall(x.AllowRallyPoints, true)
             end
+            if type(x.AllowCoopProductionSharing) == "function" then
+                pcall(x.AllowCoopProductionSharing, true)
+            end
             -- OpenShim's AI build-stall fix (stranded credit) is single-player
             -- only unless every machine opts in; cleared on mission reset and
             -- re-sent after a player joins so all peers share one rule.
