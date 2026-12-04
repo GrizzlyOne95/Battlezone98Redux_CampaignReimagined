@@ -1,9 +1,12 @@
 -- crtut01.lua
 -- Campaign Reimagined: NSDF Mission 01 - Lunar Proving Grounds
 -- Revamped interactive checkpoint tutorial on stitched misn01 + misn02 Lunar terrain.
--- Designed to guide a brand-new player step-by-step through flight, navigation,
--- radar/satellite view, combat, resupply, squad commands, base economy, power,
--- sniping/ship-stealing, and a graduation skirmish.
+-- Covers ALL core drills from stock Trainings 1-4 (flight, jump thrusters, strafing,
+-- targeting 'T', Badger Turret deploy, Nav Beacon spy camera '4'->'1', Recycler on
+-- Geyser, Scavenger + defense drone, Factory on Geyser, Wingman commands) PLUS new
+-- drills (Satellite View '9', Repair/Ammo resupply, Construction Rig + Solar Power
+-- + Powered Gun Tower, Pilot Sniping & Ship Stealing, and Graduation Skirmish),
+-- using authentic stock training VOs with subtitles throughout.
 
 local RequireFix = require("crreqfix")
 RequireFix.Initialize({ "campaignReimagined", "3686673790" })
@@ -44,22 +47,19 @@ do
     if ok and type(mod) == "table" then Environment = mod end
 end
 
-local unpackArgs = unpack or table.unpack
-
 local PLAYER_TEAM = 1
 local ENEMY_TEAM = 2
 
 -- Mission state (persisted in Save/Load)
 local M = {
     started = false,
-    checkpoint = 1,       -- 1..8, 9 = graduated
+    checkpoint = 1,       -- 1..9 (10 = graduated)
     step = 0,             -- sub-step within current checkpoint
     stepTimer = 0.0,
-    hintTimer = 0.0,
     respawnCooldown = 0.0,
     missionWon = false,
 
-    -- CP1 tracking
+    -- CP1: Suit Up, Drive, Strafe, Turn & Jump Thrusters
     cp1Spawned = false,
     cp1StartX = 0.0,
     cp1StartZ = 0.0,
@@ -68,30 +68,36 @@ local M = {
     cp1Moved = false,
     cp1Turned = false,
     cp1Strafed = false,
-    cp1TriedTank = false,
+    cp1Jumped = false,
 
-    -- CP2 tracking
+    -- CP2: Radar, Nav Beacons (Spy Camera 4->1) & Satellite View (9)
     cp2NavIndex = 0,
     cp2SatChecked = false,
     cp2SatStartTime = 0.0,
 
-    -- CP3 tracking
+    -- CP3: Live-Fire Range, Targeting (T), Weapons & Repair/Ammo Resupply
     cp3Wave = 0,
+    cp3TargetHinted = false,
 
-    -- CP4 tracking
+    -- CP4: Badger Turret Deploy & Squad Wingman Commands
+    cp4TurretDeployed = false,
+    cp4TurretWaveSpawned = false,
     cp4Ordered = false,
 
-    -- CP5 tracking
+    -- CP5: Recycler on Geyser, Scavenger & Scavenger Defense Drone
     cp5Deployed = false,
     cp5BuiltScav = false,
+    cp5ScavDroneSpawned = false,
     cp5ScrapBaseline = 0,
 
-    -- CP6 tracking
+    -- CP6: Factory on Geyser, Construction Rig, Solar Power & Powered Gun Tower
+    cp6BuiltFactory = false,
+    cp6FactoryDeployed = false,
     cp6BuiltPower = false,
     cp6BuiltTower = false,
     cp6PowerWarned = false,
 
-    -- CP7 tracking
+    -- CP7: Pilot Ops & Ship Stealing
     cp7StoleTank = false,
 
     -- Handles
@@ -100,11 +106,17 @@ local M = {
     activeNav = nil,
     supplyRepair = nil,
     supplyAmmo = nil,
+    badgerTurret = nil,
+    turretTarget = nil,
     wingman1 = nil,
     wingman2 = nil,
     cp4Enemy = nil,
+    geyser1 = nil,
+    geyser2 = nil,
     recycler = nil,
     scavenger = nil,
+    scavDrone = nil,
+    factory = nil,
     rig = nil,
     powerPlant = nil,
     gunTower = nil,
@@ -140,19 +152,20 @@ end
 
 local function SetGuideObjectives(header, lines)
     ClearObjectives()
-    AddObjective(header, "yellow", 12.0)
+    AddObjective(header, "yellow", 14.0)
     for i = 1, #lines do
         local entry = lines[i]
-        AddObjective(entry[1], entry[2] or "white", 12.0)
+        AddObjective(entry[1], entry[2] or "white", 14.0)
     end
 end
 
-local function PlaceAtPath(odf, team, pathName, pointIndex)
+local function PlaceAtPath(odf, team, pathName, pointIndex, offsetX, offsetZ)
     local pos = GetPosition(pathName, pointIndex or 0)
     if not pos then return nil end
-    local y = GetTerrainHeightAndNormal(pos)
-    local spawnPos = SetVector(pos.x, y + 1.5, pos.z)
-    return BuildObject(odf, team, spawnPos)
+    local x = pos.x + (offsetX or 0.0)
+    local z = pos.z + (offsetZ or 0.0)
+    local y = GetTerrainHeightAndNormal(SetVector(x, pos.y, z))
+    return BuildObject(odf, team, SetVector(x, y + 1.5, z))
 end
 
 local function SpawnNavMarker(pathName, label)
@@ -180,17 +193,6 @@ local function ClearNavMarker()
     M.activeNav = nil
 end
 
-local function CheckpointAnchorPath()
-    if M.checkpoint == 1 then return "cp1_pad"
-    elseif M.checkpoint == 2 then return "cp2_alpha"
-    elseif M.checkpoint == 3 then return "cp3_combat"
-    elseif M.checkpoint == 4 then return "cp4_command"
-    elseif M.checkpoint == 5 or M.checkpoint == 6 then return "cp5_base"
-    elseif M.checkpoint == 7 then return "cp7_snipe"
-    else return "cp5_base"
-    end
-end
-
 local function CountAlive(list)
     local n = 0
     for i = 1, #list do
@@ -207,7 +209,6 @@ local function IsTowerPowered(h)
             return powered
         end
     end
-    -- Fallback if EXU power query is unavailable: check proximity to our power plant
     if SafeIsAlive(M.powerPlant) then
         return GetDistance(h, M.powerPlant) <= 180.0
     end
@@ -228,12 +229,11 @@ local function EnsurePlayerHasCraft()
     if GetTime() < M.respawnCooldown then return end
     local player = GetPlayerHandle()
     if not SafeIsAlive(player) then return end
-    -- During CP1 step 0 (on foot before hopping in) or CP7 (sniping on foot), being on foot is intended!
+    -- On foot is expected before hopping in (CP1 step 0) and during Pilot Sniping (CP7)
     if (M.checkpoint == 1 and M.step == 0) or M.checkpoint == 7 then
         return
     end
     if IsOdf(player, "asuser") then
-        -- Check if any friendly craft is already within 70m
         local nearShip = (SafeIsAlive(M.tank) and GetDistance(player, M.tank) < 75.0)
             or (SafeIsAlive(M.scout) and GetDistance(player, M.scout) < 75.0)
         if not nearShip then
@@ -245,6 +245,7 @@ local function EnsurePlayerHasCraft()
                 M.tank = fresh
                 SetObjectiveOn(fresh)
                 SetObjectiveName(fresh, "Replacement Tank")
+                PlayVoice("misn0122.wav")
                 SafeToast("Fresh Grizzly Tank dropped nearby! Walk up and hop in.", "GREEN")
             end
         end
@@ -257,31 +258,31 @@ local function BeginCheckpoint(cp)
     M.checkpoint = cp
     M.step = 0
     M.stepTimer = GetTime()
-    M.hintTimer = GetTime() + 25.0
     ClearNavMarker()
 
     if cp == 1 then
-        SafeToast("CHECKPOINT 1 / 8: Suit Up & Basic Flight", "YELLOW")
+        SafeToast("CHECKPOINT 1 / 8: Suit Up, Flight & Jump Thrusters", "YELLOW")
         PlayVoice("misn0101.wav")
-        SetGuideObjectives("CHECKPOINT 1/8: SUIT UP & DRIVE", {
-            { "- Walk toward the Razor Scout in front of you.", "white" },
-            { "- Press your Hop-In key (E or C) to climb into the cockpit.", "green" },
+        SetGuideObjectives("CHECKPOINT 1/8: SUIT UP & FLIGHT", {
+            { "- Walk toward the Razor Scout ahead (press O anytime to review objectives).", "white" },
+            { "- Press your Hop-In key (E or C) to enter the cockpit.", "green" },
         })
 
     elseif cp == 2 then
-        SafeToast("CHECKPOINT 2 / 8: Radar, Nav Beacons & Satellite View", "YELLOW")
+        SafeToast("CHECKPOINT 2 / 8: Radar, Nav Beacons, Spy Camera & Satellite View", "YELLOW")
         PlayVoice("misn0105.wav")
         M.cp2NavIndex = 1
         SpawnNavMarker("cp2_alpha", "Nav Alpha")
         SetGuideObjectives("CHECKPOINT 2/8: NAVIGATION & RADAR", {
             { "- Follow the green radar blip to Nav Alpha.", "white" },
-            { "- Your radar at the bottom shows beacons and units around you.", "green" },
+            { "- Tip: Press 4 then 1 to view your Nav Beacon Spy Camera in the top-right HUD!", "green" },
         })
 
     elseif cp == 3 then
-        SafeToast("CHECKPOINT 3 / 8: Targeting, Weapons & Resupply", "YELLOW")
-        PlayVoice("misn0114.wav")
+        SafeToast("CHECKPOINT 3 / 8: Targeting (T), Weapons & Resupply", "YELLOW")
+        PlayVoice("misn0110.wav")
         M.cp3Wave = 1
+        M.cp3TargetHinted = false
         M.cp3Targets = {}
         for i = 0, 2 do
             local t = PlaceAtPath("svturr", ENEMY_TEAM, "cp3_targets", i)
@@ -295,56 +296,56 @@ local function BeginCheckpoint(cp)
             end
         end
         M.supplyRepair = PlaceAtPath("aprepa", PLAYER_TEAM, "cp3_supply", 0)
-        local sp = GetPosition("cp3_supply", 0)
-        if sp then
-            local sy = GetTerrainHeightAndNormal(sp)
-            M.supplyAmmo = BuildObject("apammo", PLAYER_TEAM, SetVector(sp.x + 12.0, sy + 1.0, sp.z))
-        end
+        M.supplyAmmo = PlaceAtPath("apammo", PLAYER_TEAM, "cp3_supply", 0, 12.0, 0.0)
         SetGuideObjectives("CHECKPOINT 3/8: LIVE-FIRE RANGE", {
-            { "- Aim your reticle at the 3 Practice Targets and fire (Left Click).", "white" },
-            { "- Press 1-4 to switch weapons. Drive over Repair/Ammo pods if needed.", "green" },
+            { "- Press T to lock a target on your Target Camera, then destroy all 3 Targets.", "white" },
+            { "- Watch your active weapon (bottom-right) and hull/ammo gauges.", "green" },
+            { "- Strafe (A/D) while firing; drive over green Repair/Ammo pods to refill.", "white" },
         })
 
     elseif cp == 4 then
-        SafeToast("CHECKPOINT 4 / 8: Squad Commands & Wingmen", "YELLOW")
-        PlayVoice("tran0201.wav")
+        SafeToast("CHECKPOINT 4 / 8: Turret Deployment & Squad Commands", "YELLOW")
+        PlayVoice("misn0117.wav")
+        M.cp4TurretDeployed = false
+        M.cp4TurretWaveSpawned = false
         M.cp4Ordered = false
-        M.wingman1 = PlaceAtPath("avfigh", PLAYER_TEAM, "cp4_wingmen", 0)
-        M.wingman2 = PlaceAtPath("avtank", PLAYER_TEAM, "cp4_wingmen", 1)
-        if M.wingman1 then
-            SetObjectiveOn(M.wingman1)
-            SetObjectiveName(M.wingman1, "Wingman Alpha-1")
-        end
-        if M.wingman2 then
-            SetObjectiveOn(M.wingman2)
-            SetObjectiveName(M.wingman2, "Wingman Alpha-2")
-        end
-        M.cp4Enemy = PlaceAtPath("svturr", ENEMY_TEAM, "cp4_enemy", 0)
-        if M.cp4Enemy then
-            SetIndependence(M.cp4Enemy, 0)
-            Stop(M.cp4Enemy, 1)
-            SetObjectiveOn(M.cp4Enemy)
-            SetObjectiveName(M.cp4Enemy, "Squad Target")
+        M.badgerTurret = PlaceAtPath("avturr", PLAYER_TEAM, "cp4_command", 0, -18.0, -12.0)
+        if M.badgerTurret then
+            SetObjectiveOn(M.badgerTurret)
+            SetObjectiveName(M.badgerTurret, "T-4 Badger Turret")
         end
         SpawnNavMarker("cp4_command", "Command Yard")
-        SetGuideObjectives("CHECKPOINT 4/8: COMMANDING WINGMEN", {
-            { "- Drive to the Command Yard to meet Alpha-1 and Alpha-2.", "white" },
-            { "- Select a wingman (1 or 2), then press Space -> Follow or Attack!", "green" },
+        SetGuideObjectives("CHECKPOINT 4/8: COMMANDING A TURRET", {
+            { "- Drive to the Command Yard to find your T-4 Badger Turret.", "white" },
+            { "- Point your reticle at it and press Space (or press 2 -> 1 in the command menu).", "green" },
+            { "- Point at the ground and press Space to move & DEPLOY the Turret!", "white" },
         })
 
     elseif cp == 5 then
-        SafeToast("CHECKPOINT 5 / 8: Recycler & Scrap Economy", "YELLOW")
-        PlayVoice("tran0301.wav")
+        SafeToast("CHECKPOINT 5 / 8: Recycler on Geyser & Scavenger Economy", "YELLOW")
+        PlayVoice("tran0302.wav")
         if SafeIsAlive(M.wingman1) then SetObjectiveOff(M.wingman1) end
         if SafeIsAlive(M.wingman2) then SetObjectiveOff(M.wingman2) end
+        if SafeIsAlive(M.badgerTurret) then SetObjectiveOff(M.badgerTurret) end
         M.cp5Deployed = false
         M.cp5BuiltScav = false
+        M.cp5ScavDroneSpawned = false
         M.cp5ScrapBaseline = GetScrap(PLAYER_TEAM)
-        M.recycler = PlaceAtPath("avrecy", PLAYER_TEAM, "cp5_base", 0)
+
+        -- Spawn 2 Geysers on the base plateau (1 for Recycler, 1 for Factory)
+        M.geyser1 = PlaceAtPath("eggeizr1", 0, "cp5_base", 0, 22.0, 12.0)
+        if M.geyser1 then
+            SetObjectiveOn(M.geyser1)
+            SetObjectiveName(M.geyser1, "Geyser Alpha (Recycler)")
+        end
+        M.geyser2 = PlaceAtPath("eggeizr1", 0, "cp5_base", 0, -32.0, -18.0)
+
+        M.recycler = PlaceAtPath("avrecy", PLAYER_TEAM, "cp5_base", 0, 0.0, -14.0)
         if M.recycler then
             SetObjectiveOn(M.recycler)
             SetObjectiveName(M.recycler, "NSDF Recycler")
         end
+
         for i = 0, 3 do
             local sp = GetPosition("cp5_scrap", i)
             if sp then
@@ -353,38 +354,46 @@ local function BeginCheckpoint(cp)
                 BuildObject("npscr2", 0, SetVector(sp.x + 8.0, sy + 0.5, sp.z + 6.0))
             end
         end
-        if GetScrap(PLAYER_TEAM) < 25 then
-            AddScrap(PLAYER_TEAM, 25 - GetScrap(PLAYER_TEAM))
+        if GetScrap(PLAYER_TEAM) < 30 then
+            AddScrap(PLAYER_TEAM, 30 - GetScrap(PLAYER_TEAM))
         end
-        SetGuideObjectives("CHECKPOINT 5/8: BASE & SCRAP ECONOMY", {
-            { "- Drive to the NSDF Recycler on the plateau ahead.", "white" },
-            { "- Select the Recycler and order it to DEPLOY.", "green" },
-            { "- Then build a Scavenger (avscav) to harvest the scrap field!", "white" },
+        SetGuideObjectives("CHECKPOINT 5/8: RECYCLER & GEYSER", {
+            { "- Select your NSDF Recycler, point at Geyser Alpha, and press Space to DEPLOY!", "green" },
+            { "- Recyclers and Factories need a Geyser power source to build units.", "white" },
         })
 
     elseif cp == 6 then
-        SafeToast("CHECKPOINT 6 / 8: Construction Rig, Power & Defense", "YELLOW")
-        PlayVoice("tran0401.wav")
+        SafeToast("CHECKPOINT 6 / 8: Factory, Construction Rig, Power & Gun Towers", "YELLOW")
+        PlayVoice("tran0403.wav")
+        M.cp6BuiltFactory = false
+        M.cp6FactoryDeployed = false
         M.cp6BuiltPower = false
         M.cp6BuiltTower = false
         M.cp6PowerWarned = false
         if SafeIsAlive(M.recycler) then SetObjectiveOff(M.recycler) end
+        if SafeIsAlive(M.geyser1) then SetObjectiveOff(M.geyser1) end
+        if SafeIsAlive(M.geyser2) then
+            SetObjectiveOn(M.geyser2)
+            SetObjectiveName(M.geyser2, "Geyser Bravo (Factory)")
+        end
         M.rig = PlaceAtPath("avcnst", PLAYER_TEAM, "cp5_rig", 0)
         if M.rig then
             SetObjectiveOn(M.rig)
             SetObjectiveName(M.rig, "Construction Rig")
         end
-        if GetScrap(PLAYER_TEAM) < 40 then
-            AddScrap(PLAYER_TEAM, 40 - GetScrap(PLAYER_TEAM))
+        if GetScrap(PLAYER_TEAM) < 55 then
+            AddScrap(PLAYER_TEAM, 55 - GetScrap(PLAYER_TEAM))
         end
-        SetGuideObjectives("CHECKPOINT 6/8: POWER & GUN TOWERS", {
-            { "- Select your Construction Rig and build a Solar Power Plant.", "white" },
-            { "- Then build a Gun Tower close enough to be POWERED by it!", "green" },
+        SetGuideObjectives("CHECKPOINT 6/8: FACTORY, POWER & DEFENSES", {
+            { "- Build a Unit Factory (avmuf) from your Recycler and deploy it on Geyser Bravo.", "white" },
+            { "- Select your Construction Rig: build a Solar Power Plant (abwpow).", "green" },
+            { "- Build a Gun Tower (abtowe) close enough to be POWERED by it!", "white" },
         })
 
     elseif cp == 7 then
         SafeToast("CHECKPOINT 7 / 8: Pilot Ops & Ship Stealing", "YELLOW")
         if SafeIsAlive(M.rig) then SetObjectiveOff(M.rig) end
+        if SafeIsAlive(M.geyser2) then SetObjectiveOff(M.geyser2) end
         M.cp7StoleTank = false
         M.snipeTarget = PlaceAtPath("svtank", ENEMY_TEAM, "cp7_snipe", 0)
         if M.snipeTarget then
@@ -401,7 +410,7 @@ local function BeginCheckpoint(cp)
 
     elseif cp == 8 then
         SafeToast("CHECKPOINT 8 / 8: Graduation Skirmish!", "YELLOW")
-        PlayVoice("misn0120.wav")
+        PlayVoice("tran0401.wav")
         M.cp8Raiders = {}
         local odfs = { "svfigh", "svfigh", "svtank" }
         for i = 1, #odfs do
@@ -425,13 +434,13 @@ local function BeginCheckpoint(cp)
         end
         SetGuideObjectives("FINAL CHECKPOINT 8/8: GRADUATION SKIRMISH", {
             { "- Defeat all 3 CCA Raiders approaching your Lunar outpost!", "white" },
-            { "- Use your wingmen, Gun Tower, and driving skills together!", "green" },
+            { "- Fight alongside your wingmen, Badger Turret, Gun Tower, and Factory units!", "green" },
         })
 
     elseif cp == 9 then
         M.missionWon = true
         SafeToast("CONGRATULATIONS! Lunar Proving Grounds Complete!", "GREEN")
-        PlayVoice("misn0123.wav")
+        PlayVoice("tran0315.wav")
         SetGuideObjectives("GRADUATION COMPLETE!", {
             { "- Outstanding work, Commander! You've mastered Battlezone basics.", "green" },
             { "- Preparing launch to Mission 2: Red Arrival...", "white" },
@@ -450,18 +459,13 @@ local function UpdateCP1(player)
             SetObjectiveOn(M.scout)
             SetObjectiveName(M.scout, "Your Razor Scout")
         end
-        local pad = GetPosition("cp1_pad", 0)
-        if pad then
-            local py = GetTerrainHeightAndNormal(pad)
-            M.tank = BuildObject("avtank", PLAYER_TEAM, SetVector(pad.x - 16.0, py + 1.5, pad.z + 18.0))
-            if M.tank then
-                SetObjectiveName(M.tank, "Grizzly Tank")
-            end
+        M.tank = PlaceAtPath("avtank", PLAYER_TEAM, "cp1_pad", 0, -16.0, 18.0)
+        if M.tank then
+            SetObjectiveName(M.tank, "Grizzly Tank")
         end
     end
 
     if M.step == 0 then
-        -- Waiting for player to hop into a ship
         if not IsOdf(player, "asuser") then
             M.step = 1
             if SafeIsAlive(M.scout) then SetObjectiveOff(M.scout) end
@@ -469,12 +473,12 @@ local function UpdateCP1(player)
             local xf = GetTransform(player)
             M.cp1StartX, M.cp1StartZ = pos.x, pos.z
             M.cp1StartFrontX, M.cp1StartFrontZ = xf.front_x, xf.front_z
-            SafeToast("Nice! Now test your thrusters: drive, strafe, and turn!", "GREEN")
-            PlayVoice("misn0103.wav")
-            SetGuideObjectives("CHECKPOINT 1/8: TEST YOUR THRUSTERS", {
+            SafeToast("Nice! Test your thrusters: drive, strafe, turn, and fire Jump Thrusters!", "GREEN")
+            PlayVoice("misn0104.wav")
+            SetGuideObjectives("CHECKPOINT 1/8: THRUSTERS & JUMP", {
                 { "- Drive forward/back (W / S) at least 20 metres.", "white" },
-                { "- Turn your nose left or right (Mouse / Arrows).", "white" },
-                { "- Strafe sideways (A / D).", "white" },
+                { "- Turn left/right (Mouse) and strafe sideways (A / D).", "white" },
+                { "- Tap your Jump Thrusters (Space / Jump) to lift off the Moon!", "green" },
             })
         end
     elseif M.step == 1 then
@@ -488,14 +492,16 @@ local function UpdateCP1(player)
         local dot = xf.front_x * M.cp1StartFrontX + xf.front_z * M.cp1StartFrontZ
         if dot < 0.82 then M.cp1Turned = true end
 
-        -- Lateral displacement relative to initial facing
         local rightX = M.cp1StartFrontZ
         local rightZ = -M.cp1StartFrontX
         local lat = math.abs(dx * rightX + dz * rightZ)
         if lat >= 6.0 then M.cp1Strafed = true end
 
-        if M.cp1Moved and M.cp1Turned and M.cp1Strafed then
-            SafeToast("Awesome piloting! Moving on to Navigation & Radar!", "GREEN")
+        local groundY = GetTerrainHeightAndNormal(pos)
+        if (pos.y - groundY) >= 2.8 then M.cp1Jumped = true end
+
+        if M.cp1Moved and M.cp1Turned and M.cp1Strafed and M.cp1Jumped then
+            SafeToast("Awesome piloting! Moving on to Navigation, Radar & Spy Cameras!", "GREEN")
             BeginCheckpoint(2)
         end
     end
@@ -506,17 +512,19 @@ local function UpdateCP2(player)
         if SafeIsAlive(M.activeNav) and GetDistance(player, M.activeNav) < 35.0 then
             M.cp2NavIndex = 2
             SpawnNavMarker("cp2_bravo", "Nav Bravo")
-            SafeToast("Nav Alpha reached! Follow your radar to Nav Bravo.", "GREEN")
-            SetGuideObjectives("CHECKPOINT 2/8: NAVIGATION & RADAR", {
-                { "- Nav Alpha reached!", "green" },
-                { "- Follow the radar blip through the canyon to Nav Bravo.", "white" },
+            PlayVoice("tran0408.wav")
+            SafeToast("Nav Alpha reached! Press 4 then 1 to test the Nav Beacon Spy Camera!", "GREEN")
+            SetGuideObjectives("CHECKPOINT 2/8: NAVIGATION & SPY CAMERA", {
+                { "- Nav Alpha reached! Follow your radar to Nav Bravo.", "white" },
+                { "- Press 4 then 1 to open the Nav Beacon Spy Camera (top-right HUD).", "green" },
             })
         end
     elseif M.cp2NavIndex == 2 then
         if SafeIsAlive(M.activeNav) and GetDistance(player, M.activeNav) < 35.0 then
             M.cp2NavIndex = 3
             SpawnNavMarker("cp2_charlie", "Nav Charlie")
-            SafeToast("Nav Bravo reached! Head to Nav Charlie ahead.", "GREEN")
+            PlayVoice("misn0109.wav")
+            SafeToast("Nav Bravo reached! Head to Nav Charlie at the canyon exit.", "GREEN")
             SetGuideObjectives("CHECKPOINT 2/8: NAVIGATION & RADAR", {
                 { "- Nav Alpha & Bravo reached!", "green" },
                 { "- Proceed to Nav Charlie at the canyon exit.", "white" },
@@ -548,22 +556,23 @@ local function UpdateCP2(player)
 end
 
 local function UpdateCP3(player)
-    -- Replenish supply pods if the player uses them during training
     if M.supplyRepair ~= nil and not SafeIsAlive(M.supplyRepair) then
         M.supplyRepair = PlaceAtPath("aprepa", PLAYER_TEAM, "cp3_supply", 0)
     end
     if M.supplyAmmo ~= nil and not SafeIsAlive(M.supplyAmmo) then
-        local sp = GetPosition("cp3_supply", 0)
-        if sp then
-            local sy = GetTerrainHeightAndNormal(sp)
-            M.supplyAmmo = BuildObject("apammo", PLAYER_TEAM, SetVector(sp.x + 12.0, sy + 1.0, sp.z))
-        end
+        M.supplyAmmo = PlaceAtPath("apammo", PLAYER_TEAM, "cp3_supply", 0, 12.0, 0.0)
+    end
+
+    if not M.cp3TargetHinted and GetTime() > M.stepTimer + 6.0 then
+        M.cp3TargetHinted = true
+        PlayVoice("misn0116.wav")
     end
 
     if M.cp3Wave == 1 then
         if CountAlive(M.cp3Targets) == 0 then
             M.cp3Wave = 2
             M.cp3Targets = {}
+            PlayVoice("misn0111.wav")
             for i = 0, 1 do
                 local s = PlaceAtPath("svfigh", ENEMY_TEAM, "cp3_targets", i)
                 if s then
@@ -573,15 +582,16 @@ local function UpdateCP3(player)
                     M.cp3Targets[#M.cp3Targets + 1] = s
                 end
             end
-            SafeToast("Bullseye! Now take down 2 moving CCA Scouts! Grab Repair/Ammo pods if needed.", "YELLOW")
+            SafeToast("Bullseye! Now take down 2 moving CCA Scouts! Strafe & grab Repair/Ammo pods.", "YELLOW")
             SetGuideObjectives("CHECKPOINT 3/8: MOVING TARGETS", {
-                { "- Destroy the 2 live CCA Scout drones!", "white" },
-                { "- Strafe to dodge shots, and drive over green Repair/Ammo pods to refill.", "green" },
+                { "- Press T to track & destroy the 2 live CCA Scout drones!", "white" },
+                { "- Strafe to dodge shots; drive over green Repair/Ammo pods to refill.", "green" },
             })
         end
     elseif M.cp3Wave == 2 then
         if CountAlive(M.cp3Targets) == 0 then
-            SafeToast("Sharpshooter! Next up: Commanding your own wingmen!", "GREEN")
+            PlayVoice("misn0114.wav")
+            SafeToast("Sharpshooter! Next up: Deploying a Badger Turret & Commanding Wingmen!", "GREEN")
             BeginCheckpoint(4)
         end
     end
@@ -591,28 +601,68 @@ local function UpdateCP4(player)
     if SafeIsAlive(M.activeNav) and GetDistance(player, M.activeNav) < 45.0 then
         ClearNavMarker()
     end
+
+    -- Sub-step A: Deploy the Badger Turret (Training 1 & 2)
+    if not M.cp4TurretDeployed then
+        if SafeIsAlive(M.badgerTurret) and (IsDeployed(M.badgerTurret) or GetCurrentCommand(M.badgerTurret) ~= 0) then
+            M.cp4TurretDeployed = true
+            PlayVoice("misn0120.wav")
+            -- Spawn a practice drone for the turret to engage, plus Wingmen Alpha-1 & Alpha-2!
+            M.turretTarget = PlaceAtPath("svfigh", ENEMY_TEAM, "cp4_enemy", 0, -15.0, 10.0)
+            if M.turretTarget then
+                SetObjectiveOn(M.turretTarget)
+                SetObjectiveName(M.turretTarget, "Incoming Drone")
+                if SafeIsAlive(M.badgerTurret) then
+                    Attack(M.turretTarget, M.badgerTurret, 0)
+                end
+            end
+            M.wingman1 = PlaceAtPath("avfigh", PLAYER_TEAM, "cp4_wingmen", 0)
+            M.wingman2 = PlaceAtPath("avtank", PLAYER_TEAM, "cp4_wingmen", 1)
+            if M.wingman1 then
+                SetObjectiveOn(M.wingman1)
+                SetObjectiveName(M.wingman1, "Wingman Alpha-1")
+            end
+            if M.wingman2 then
+                SetObjectiveOn(M.wingman2)
+                SetObjectiveName(M.wingman2, "Wingman Alpha-2")
+            end
+            M.cp4Enemy = PlaceAtPath("svturr", ENEMY_TEAM, "cp4_enemy", 0)
+            if M.cp4Enemy then
+                SetIndependence(M.cp4Enemy, 0)
+                Stop(M.cp4Enemy, 1)
+                SetObjectiveOn(M.cp4Enemy)
+                SetObjectiveName(M.cp4Enemy, "Squad Target")
+            end
+            SafeToast("Turret ordered! Now command Wingmen Alpha-1 & Alpha-2 to Follow or Attack!", "GREEN")
+            SetGuideObjectives("CHECKPOINT 4/8: COMMANDING WINGMEN", {
+                { "- Badger Turret ordered! Watch it defend the yard.", "green" },
+                { "- Select Alpha-1 or Alpha-2 (1 / 2 or Space), press T on Squad Target, and order ATTACK!", "white" },
+            })
+        end
+        return
+    end
+
+    -- Sub-step B: Wingman attack order (Training 4)
     if not M.cp4Ordered then
         local c1 = SafeIsAlive(M.wingman1) and GetCurrentCommand(M.wingman1) or 0
         local c2 = SafeIsAlive(M.wingman2) and GetCurrentCommand(M.wingman2) or 0
         if c1 ~= 0 or c2 ~= 0 then
             M.cp4Ordered = true
-            SafeToast("Order received! Now target the Squad Target and order them to ATTACK!", "GREEN")
-            SetGuideObjectives("CHECKPOINT 4/8: ATTACK ORDER", {
-                { "- Wingman order confirmed!", "green" },
-                { "- Target the Squad Target and order your wingmen to Attack (or help destroy it).", "white" },
-            })
+            PlayVoice("tran0420.wav")
+            SafeToast("Squad order received! Finish off the Squad Target together!", "GREEN")
         end
     end
 
-    if not SafeIsAlive(M.cp4Enemy) then
-        SafeToast("Squad Target destroyed! Time to deploy your mobile base!", "GREEN")
+    if not SafeIsAlive(M.cp4Enemy) and not SafeIsAlive(M.turretTarget) then
+        PlayVoice("misn0121.wav")
+        SafeToast("Command Yard cleared! Time to deploy your mobile base on a Geyser!", "GREEN")
         BeginCheckpoint(5)
     end
 end
 
 local function UpdateCP5(player)
     if not SafeIsAlive(M.recycler) then
-        M.recycler = PlaceAtPath("avrecy", PLAYER_TEAM, "cp5_base", 0)
+        M.recycler = PlaceAtPath("avrecy", PLAYER_TEAM, "cp5_base", 0, 0.0, -14.0)
         if M.recycler then
             SetObjectiveOn(M.recycler)
             SetObjectiveName(M.recycler, "NSDF Recycler")
@@ -623,16 +673,38 @@ local function UpdateCP5(player)
 
     if not M.cp5Deployed and IsDeployed(M.recycler) then
         M.cp5Deployed = true
-        SafeToast("Recycler deployed! Now open its menu and build a Scavenger (avscav).", "GREEN")
+        PlayVoice("tran0307.wav")
+        SafeToast("Recycler deployed on Geyser! Now build a Scavenger (avscav) to harvest scrap.", "GREEN")
         SetGuideObjectives("CHECKPOINT 5/8: BUILD A SCAVENGER", {
             { "- Recycler deployed!", "green" },
-            { "- Select the Recycler and build a Scavenger to collect Lunar scrap.", "white" },
+            { "- Select the Recycler and press 1 to build a Scavenger (avscav).", "white" },
         })
     end
 
     if M.cp5Deployed and M.cp5BuiltScav then
-        if GetScrap(PLAYER_TEAM) >= M.cp5ScrapBaseline + 10 or GetTime() > M.stepTimer + 35.0 then
-            SafeToast("Scrap is flowing! Next: Building Power & Base Defenses!", "GREEN")
+        if not M.cp5ScavDroneSpawned and GetTime() > M.stepTimer + 6.0 then
+            M.cp5ScavDroneSpawned = true
+            PlayVoice("tran0308.wav")
+            M.scavDrone = PlaceAtPath("svfigh", ENEMY_TEAM, "cp7_snipe", 0)
+            if M.scavDrone then
+                SetObjectiveOn(M.scavDrone)
+                SetObjectiveName(M.scavDrone, "Raider Drone")
+                if SafeIsAlive(M.scavenger) then
+                    Attack(M.scavDrone, M.scavenger, 0)
+                else
+                    Attack(M.scavDrone, player, 0)
+                end
+            end
+            SafeToast("Heads up! Protect your unarmed Scavenger from the incoming Raider Drone!", "YELLOW")
+            SetGuideObjectives("CHECKPOINT 5/8: PROTECT YOUR SCAVENGER", {
+                { "- Scavengers have no weapons! Destroy the Raider Drone attacking it!", "yellow" },
+                { "- Watch your Scrap meter rise as your Scavenger harvests bio-metal.", "white" },
+            })
+        end
+
+        if M.cp5ScavDroneSpawned and not SafeIsAlive(M.scavDrone) then
+            PlayVoice("tran0314.wav")
+            SafeToast("Scavenger protected & scrap flowing! Next: Factory, Power & Gun Towers!", "GREEN")
             BeginCheckpoint(6)
         end
     elseif M.cp5Deployed and GetScrap(PLAYER_TEAM) < 20 then
@@ -649,10 +721,17 @@ local function UpdateCP6(player)
         end
         return
     end
-    if GetScrap(PLAYER_TEAM) < 25 and not (M.cp6BuiltPower and M.cp6BuiltTower) then
-        AddScrap(PLAYER_TEAM, 25 - GetScrap(PLAYER_TEAM))
+    if GetScrap(PLAYER_TEAM) < 35 and not (M.cp6BuiltFactory and M.cp6BuiltPower and M.cp6BuiltTower) then
+        AddScrap(PLAYER_TEAM, 35 - GetScrap(PLAYER_TEAM))
     end
 
+    if M.cp6BuiltFactory and not M.cp6FactoryDeployed and SafeIsAlive(M.factory) and IsDeployed(M.factory) then
+        M.cp6FactoryDeployed = true
+        if SafeIsAlive(M.geyser2) then SetObjectiveOff(M.geyser2) end
+        SafeToast("Unit Factory deployed on Geyser Bravo! Now finish your Solar Power & Gun Tower!", "GREEN")
+    end
+
+    -- Advance once Power Plant + Powered Gun Tower are online (Factory is encouraged & rewarded!)
     if M.cp6BuiltPower and M.cp6BuiltTower then
         if IsTowerPowered(M.gunTower) then
             SafeToast("Gun Tower is ONLINE and POWERED! Outstanding base engineering!", "GREEN")
@@ -670,7 +749,6 @@ end
 
 local function UpdateCP7(player)
     if SafeIsAlive(M.snipeTarget) then
-        -- Did the player steal the enemy tank?
         if player == M.snipeTarget or GetTeamNum(M.snipeTarget) == PLAYER_TEAM then
             M.cp7StoleTank = true
             SetObjectiveOff(M.snipeTarget)
@@ -717,13 +795,19 @@ function AddObject(h)
         M.cp5BuiltScav = true
         M.scavenger = h
         M.stepTimer = GetTime()
-        SafeToast("Scavenger built! Watch it gather Lunar scrap automatically!", "GREEN")
+        PlayVoice("tran0310.wav")
+        SafeToast("Scavenger built! Watch your Scrap display as it gathers bio-metal!", "GREEN")
         SetGuideObjectives("CHECKPOINT 5/8: HARVESTING SCRAP", {
             { "- Scavenger launched!", "green" },
-            { "- Watch your Scrap meter rise as it collects scrap.", "white" },
+            { "- Watch your Scrap meter rise — stay ready to protect it!", "white" },
         })
     elseif M.checkpoint == 6 then
-        if IsOdf(h, "abwpow") then
+        if IsOdf(h, "avmuf") then
+            M.cp6BuiltFactory = true
+            M.factory = h
+            PlayVoice("tran0404.wav")
+            SafeToast("Unit Factory built! Order it to deploy on Geyser Bravo!", "GREEN")
+        elseif IsOdf(h, "abwpow") then
             M.cp6BuiltPower = true
             M.powerPlant = h
             M.cp6PowerWarned = false
