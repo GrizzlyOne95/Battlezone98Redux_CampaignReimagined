@@ -141,7 +141,7 @@
     "mesh_source": "Assets/ModelFixes/bvartl.mesh",
     "skeleton_source": null,
     "native_source": "Assets/ModelFixes/bvartl.vdf",
-    "mesh_sha256": "9ca2380a6fe57316313a29a361e3601bdf7d5e59b08365172e9ac891e270c374",
+    "mesh_sha256": "3d8e4b391ea4d9f73f1137ef7eb84199dcc033dd8d64e951459b75bd881364bf",
     "skeleton_sha256": "3b3e2d05696a90b7c6fff26b1797b03737fd24b3c80b7cb2e40628f2b60b0df6",
     "native_sha256": "1c10ef182d415af6d8ebab63e6ebd099476978d981050c6f436d428006d8c06d",
     "nodes": {
@@ -179,8 +179,8 @@
     "mesh_source": "Assets/ModelFixes/bvtank.mesh",
     "skeleton_source": "Assets/ModelFixes/bvtank.skeleton",
     "native_source": "Assets/ModelFixes/bvtank.vdf",
-    "mesh_sha256": "4aca0cf093b4e985ca5ac6d11f9a8784e8c746b9158fff8412cc47ee74040840",
-    "skeleton_sha256": "59f7b9bc8237b2b588ca481259865b626c1ade7aa199b93befcb23ae4a04f83d",
+    "mesh_sha256": "e76d02df13558ddf4dae59ffcfa58904f334d5317226e5fd75eddd350720efd9",
+    "skeleton_sha256": "3bfb14bc35679f8bba4e0536afb9323c43b7c05e5888b9aed8ae066143b6f365",
     "native_sha256": "ae5042eefb10a275c8f4239eb315421c9b594dceb4b76ed71ba1565f65751948",
     "nodes": {
       "bGR11BGA": {
@@ -195,8 +195,8 @@
     "mesh_source": "Assets/ModelFixes/bvturr.mesh",
     "skeleton_source": "Assets/ModelFixes/bvturr.skeleton",
     "native_source": "Assets/ModelFixes/bvturr.vdf",
-    "mesh_sha256": "d3e6f38bcaa3573f35c92c18b31001eb088449a976fd41c09c779e5c518a832c",
-    "skeleton_sha256": "d51f725c325d6fbb60b2b9c3dbf741fa8de8e378a60d4293459b6ab97979fb02",
+    "mesh_sha256": "3eb91e3227ef16ea68a71e0e7a9b8e17cc38c5497e458a79eeb36ef86a83fb17",
+    "skeleton_sha256": "2d171feeffa3e690d88cc88e87962162898e985f940672101beddca4232426e3",
     "native_sha256": "e9fed9b1292a9cbd857069f3eb855c577311b8ea0990215a6d359a7db4723066",
     "nodes": {
       "bDE11blc": {

@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6508,
+  "count": 6527,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -759,6 +759,10 @@
       "runtime": "avmuf.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\avmuf.skeleton",
+      "runtime": "avmuf.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\avmuf.vdf",
       "runtime": "avmuf.vdf"
     },
@@ -943,12 +947,20 @@
       "runtime": "bvapc.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\bvapc.skeleton",
+      "runtime": "bvapc.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\bvapc.vdf",
       "runtime": "bvapc.vdf"
     },
     {
       "source": "Assets\\ModelFixes\\bvartl.mesh",
       "runtime": "bvartl.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvartl.skeleton",
+      "runtime": "bvartl.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\bvartl.vdf",
@@ -1011,6 +1023,10 @@
       "runtime": "bvhaul.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\bvhaul.skeleton",
+      "runtime": "bvhaul.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\bvhaul.vdf",
       "runtime": "bvhaul.vdf"
     },
@@ -1035,12 +1051,20 @@
       "runtime": "bvmine.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\bvmine.skeleton",
+      "runtime": "bvmine.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\bvmru.mesh",
       "runtime": "bvmru.mesh"
     },
     {
       "source": "Assets\\ModelFixes\\bvmuf.mesh",
       "runtime": "bvmuf.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvmuf.skeleton",
+      "runtime": "bvmuf.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\bvmuf.vdf",
@@ -1077,6 +1101,10 @@
     {
       "source": "Assets\\ModelFixes\\bvscav.mesh",
       "runtime": "bvscav.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvscav.skeleton",
+      "runtime": "bvscav.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\bvslf.mesh",
@@ -1615,6 +1643,10 @@
       "runtime": "cvapc.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\cvapc.skeleton",
+      "runtime": "cvapc.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\cvartl.mesh",
       "runtime": "cvartl.mesh"
     },
@@ -1715,6 +1747,10 @@
       "runtime": "cvmine.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\cvmine.skeleton",
+      "runtime": "cvmine.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\cvmine.vdf",
       "runtime": "cvmine.vdf"
     },
@@ -1741,6 +1777,10 @@
     {
       "source": "Assets\\ModelFixes\\cvrecy.mesh",
       "runtime": "cvrecy.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cvrecy.skeleton",
+      "runtime": "cvrecy.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cvrecy.vdf",
@@ -1793,6 +1833,10 @@
     {
       "source": "Assets\\ModelFixes\\cvwalk.mesh",
       "runtime": "cvwalk.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cvwalk.skeleton",
+      "runtime": "cvwalk.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cvwalk.vdf",
@@ -2539,12 +2583,20 @@
       "runtime": "svmine.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\svmine.skeleton",
+      "runtime": "svmine.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\svmine.vdf",
       "runtime": "svmine.vdf"
     },
     {
       "source": "Assets\\ModelFixes\\svmuf.mesh",
       "runtime": "svmuf.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\svmuf.skeleton",
+      "runtime": "svmuf.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\svmuf.vdf",
@@ -2573,6 +2625,10 @@
     {
       "source": "Assets\\ModelFixes\\svscav.mesh",
       "runtime": "svscav.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\svscav.skeleton",
+      "runtime": "svscav.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\svscav.vdf",
@@ -5723,6 +5779,14 @@
       "runtime": "bvhaul01_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\bvheadlight00_d.dds",
+      "runtime": "bvheadlight00_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvheadlight00_e.dds",
+      "runtime": "bvheadlight00_e.dds"
+    },
+    {
       "source": "Assets\\Textures\\bvhraz00_ACT.dds",
       "runtime": "bvhraz00_ACT.dds"
     },
@@ -8449,6 +8513,14 @@
     {
       "source": "Assets\\Textures\\cvhaul_ACT.dds",
       "runtime": "cvhaul_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvheadlight00_d.dds",
+      "runtime": "cvheadlight00_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvheadlight00_e.dds",
+      "runtime": "cvheadlight00_e.dds"
     },
     {
       "source": "Assets\\Textures\\cvhraz01_ACT.dds",
@@ -12701,6 +12773,10 @@
     {
       "source": "Materials\\bvhaul.material",
       "runtime": "bvhaul.material"
+    },
+    {
+      "source": "Materials\\bvheadlight.material",
+      "runtime": "bvheadlight.material"
     },
     {
       "source": "Materials\\bvhraz.material",
