@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6508,
+  "count": 6512,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -8875,6 +8875,10 @@
       "runtime": "magpush_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\muz2.dds",
+      "runtime": "muz2.dds"
+    },
+    {
       "source": "Assets\\Textures\\nparr00_ACT.dds",
       "runtime": "nparr00_ACT.dds"
     },
@@ -10337,6 +10341,10 @@
     {
       "source": "Assets\\Textures\\sspilo_cockpit_ACT.dds",
       "runtime": "sspilo_cockpit_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\strail.dds",
+      "runtime": "strail.dds"
     },
     {
       "source": "Assets\\Textures\\svapc00_ACT.dds",
@@ -13631,6 +13639,10 @@
       "runtime": "mn_detail_atlas.material"
     },
     {
+      "source": "Materials\\muz2.material",
+      "runtime": "muz2.material"
+    },
+    {
       "source": "Materials\\nparr.material",
       "runtime": "nparr.material"
     },
@@ -13857,6 +13869,10 @@
     {
       "source": "Materials\\stars.material",
       "runtime": "stars.material"
+    },
+    {
+      "source": "Materials\\strail.material",
+      "runtime": "strail.material"
     },
     {
       "source": "Materials\\svapc.material",

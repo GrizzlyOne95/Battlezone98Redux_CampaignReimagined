@@ -8,6 +8,8 @@ xplVehicle = "hsnipv"
 xplBuilding = "hsnipb"
 // CR HIT FX end
 
+renderName = "snipe.render"
+
 ammoCost = 1
 lifeSpan = 0.5
 shotSpeed = 1000.0
@@ -19,4 +21,93 @@ damageImpact = 0
 [SniperShellClass]
 killRadius = 0.5
 killLength = 10.0
+
+[Render]
+renderBase = "draw_multi"
+renderCount = 3
+renderName1 = "snipe.BulletTrail"
+renderName2 = "snipe.SmokeyTrail"
+renderName3 = "snipe.flash"
+
+[BulletTrail]
+renderBase = "draw_tracer"
+textureBlend = "one one modulate"
+textureName = "spark2.tga"
+startColor = "232 155 64 250"
+finishColor = "232 155 64 0"
+startRadius = 0.35
+finishRadius = 0.30
+tracerLength = 5.6
+
+[SmokeyTrail]
+renderBase = "draw_trail"
+textureName = "strail.tga"
+textureBlend = "srcalpha invsrcalpha modulatealpha"
+textureRate = 0.3
+startColor = "255 128 64 40"
+finishColor = "105 105 107 0"
+startRadius = 0.2
+finishRadius = 0.03
+segmentTime = 0.3
+
+[Flash]
+renderBase = "draw_multi"
+renderCount = 3
+renderName1 = "snipe.smoke"
+renderName2 = "snipe.light"
+renderName3 = "snipe.muzflasha"
+
+[Smoke]
+renderBase = "draw_emit"
+emitName = "snipe.smokeemit"
+emitDelay = 1e6
+emitVelocity = "0.0 1.0 0.0"
+emitVariance = "0.3 1.0 0.3"
+
+[SmokeEmit]
+simulateBase = "sim_smoke"
+lifeTime = 2.0
+renderBase = "draw_twirl"
+textureName = "smokeb2.tga"
+textureBlend = "srcalpha invsrcalpha modulatealpha"
+startColor = "232 155 64 250"
+finishColor = "232 155 64 0"
+startRadius = 0.05
+finishRadius = 0.1
+animateTime = 2.0
+rotationRate = 5.0
+BottomInteractsWithTerrain = false
+
+[Light]
+renderBase = "draw_light"
+startColor = "232 155 64 250"
+finishColor = "232 155 64 0"
+startRadius = 15.0
+finishRadius = 0.0
+attenuateConstant = 1.0
+attenuateLinear = 0.0
+attenuateQuadratic = 15.0
+animateTime = 0.1
+lensFlare = 1
+
+[MuzFlashA]
+renderBase = "draw_emit"
+emitName = "snipe.muzemita"
+emitDelay = 1e6
+emitVelocity = "0.0 0.0 0.0"
+emitVariance = "0.0 0.0 0.0"
+
+[MuzEmitA]
+simulateBase = "sim_smoke"
+lifeTime = 0.1
+renderBase = "draw_twirl"
+textureName = "muz2.tga"
+textureBlend = "srcalpha invsrcalpha modulatealpha"
+startColor = "232 155 64 250"
+finishColor = "232 155 64 0"
+startRadius = 0.15
+finishRadius = 0.3
+animateTime = 0.1
+rotationRate = 5.0
+BottomInteractsWithTerrain = false
 

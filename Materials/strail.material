@@ -1,0 +1,7 @@
+import * from "sprites.material"
+
+// Sniper bullet smoke trail
+material strail.tga : BZSprite/Additive
+{
+	set_texture_alias DiffuseMap strail.dds
+}

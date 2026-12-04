@@ -1,0 +1,7 @@
+import * from "sprites.material"
+
+// Sniper muzzle flash
+material muz2.tga : BZSprite/Additive
+{
+	set_texture_alias DiffuseMap muz2.dds
+}
