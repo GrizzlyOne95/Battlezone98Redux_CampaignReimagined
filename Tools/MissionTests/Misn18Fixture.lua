@@ -370,7 +370,7 @@ function F.makePeer(id, team, network, options)
             end
             if n == "SetIndependence" then
                 local odf = W.objects[(...)].odf
-                assert(odf == "hvsat" or odf == "hvsav" or odf == "crfraz", "SetIndependence only on scripted Furies")
+                assert(odf == "hvsat" or odf == "hvsav" or odf == "crfraz" or odf == "hvwalk" or odf == "hvturr", "SetIndependence only on scripted Furies")
             end
             record(n, ...)
         end
@@ -409,7 +409,7 @@ function F.makePeer(id, team, network, options)
             Play = function(file) record("Play", file); return "audio:" .. file end,
             Queue = function(file) record("Queue", file); return "audio:" .. file end,
             Stop = function() record("Stop") end, Update = noop, Initialize = noop},
-        CRFuryRoster = assert(loadfile("Scripts/CRFuryRoster.lua"))(),
+        CRFuryRoster = setfenv(assert(loadfile("Scripts/CRFuryRoster.lua")), e)(),
         CRDrop18 = (not options.noDrop) and assert(loadfile("Scripts/CRDrop18.lua"))() or nil,
         CRWire = assert(loadfile("Scripts/CRWire.lua"))(),
         Environment = {Init=function(o) record("EnvironmentInit", o) end,

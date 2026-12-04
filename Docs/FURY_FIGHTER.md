@@ -86,6 +86,24 @@ claim to implement or qualify their future co-op conversions. `CR_TEST_FAITHFUL`
 bypasses only their roster adapter for archived source behavior tests; the
 production adapter is exercised separately by `Test-FuryRoster.lua`.
 
+### Fury Walker and Fury Turret
+
+`hvwalk` (Fury Walker) and `hvturr` (Fury Turret) are interspersed into the same
+NSDF Fury encounters from Mission 14 onward through `Scripts/CRFuryRoster.lua`
+(both single-player and co-op share the same mission script/runtime):
+
+| Mission | Walker (`hvwalk`) & Turret (`hvturr`) integration |
+| --- | --- |
+| 14 | From wave 2, `CRFuryRoster.Support(wave)` adds a `hvwalk` on even waves and a `hvturr` on odd waves, inside the existing 12-Fury cap and no-pop-in entry rules. |
+| 15 | Each authored denial encounter (`deny1`/`deny2`) brings a `hvturr` behind the fighter pair when cap room allows; every third hunter patrol alternates heavy `hvsav` and `hvwalk`, and walkers participate in target reacquisition. |
+| 16 | Every third recurring off-boundary raid includes a `hvwalk`; every second strike wave plants a `hvturr` down `strike1`/`strike2` (alternating). Both block the optional finale camera within 150 m of a human. |
+| 17 | `CRFuryRoster.Heavy` converts every second heavy slot kept by `Select` into `hvturr` for defend/escort orders (driven to its charge via `Goto` so it digs in there) or `hvwalk` for attack/roaming orders. Counter (`crFuryHeavyIndex`) is saved with mission state. |
+| 18 | Same `CRFuryRoster.Heavy` cadence: moving heavy waves intersperse `hvwalk`, while hold-ground/no-order ambushes and return blockers intersperse `hvturr`. |
+
+Host-side `CRFuryRoster.DigIn` checks tracked `hvturr` units every 3 s and calls
+`Deploy` once they are idle and undeployed so scripted turrets root in at their
+destinations.
+
 ## Validation and limits
 
 `Test-FuryFighterAssets.py` checks provenance, geometry/native byte preservation

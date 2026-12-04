@@ -601,10 +601,17 @@ local function Arrivals()
         if r and built<2 then
             local where=Entry(r)
             if where then
+                -- Every second kept heavy becomes a Fury Turret (escorts) or Fury Walker (attackers);
+                -- decided once, at build, from the saved counter.
+                local hold=r.order~=nil and (r.order[1]=="Defend2" or r.order[1]=="Defend")
+                r.odf=r.heavy or roster.Heavy(r.odf,M,hold);r.heavy=r.odf
                 local h=BuildObject(r.odf,r.team,where)
                 if Valid(h) then
                     ReplaceTickets(M,-id,h)
-                    if r.order then R.Order(r.order[1],h,r.order[2],r.order[3])
+                    roster.Track(M,h,r.odf)
+                    -- A turret escort drives to its charge and digs in beside it instead of trailing it.
+                    if r.odf==roster.TURRET and hold and Valid(r.order[2]) then Goto(h,r.order[2],r.order[3] or 1)
+                    elseif r.order then R.Order(r.order[1],h,r.order[2],r.order[3])
                     else R.Order("Attack",h,M.avrec,1) end
                     s.arrivals[id]=nil;built=built+1
                 end
@@ -699,6 +706,7 @@ function R.Update(dt)
         M.minesmade=true;s.fieldBound=true
     end
     Arrivals()
+    roster.DigIn(M)
     -- The 1.5 field includes mine54 in addition to the DLL's 53 slots.
     -- Collapse it on the final sweep update; there is no unaddressed live mine.
     if M.minesdestroyed and M.minecount==53 then

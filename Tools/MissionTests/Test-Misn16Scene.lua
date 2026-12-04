@@ -73,9 +73,16 @@ for _,q in ipairs(p) do F.nearTo(q.player,"avrecy0_recycler") end
 F.run(2)
 check(F.count(p[1],"BuildObject")>0,"hidden arrivals recover")
 check(#F.builds(p[1],0,"crfraz")==2,"recurring wave is a pair of restored fighters")
+-- Every third raid adds a Fury Walker; every second strike plants a Fury Turret on a strike route.
+for _=1,2 do m.cr16.nextSav=0;F.run(2) end
+check(#F.builds(p[1],0,"hvwalk")==1,"third recurring raid includes a Fury Walker")
+for _=1,2 do m.cr16.nextSat=0;F.run(3) end
+check(#F.builds(p[1],0,"hvturr")==1,"second strike wave adds a Fury Turret")
 -- Do not steal a player's view while the new enemy is fighting nearby.
-w,p,m=setup(1)
-local foe=F.spawn("crfraz",6,0,0);F.nearTo(foe,p[1].player)
-F.kill("alien_hq");F.kill("alien_hangar");F.run(2)
-check(not m.cr16.sceneCamera,"nearby restored fighter prevents optional finale camera")
+for _,odf in ipairs({"crfraz","hvwalk","hvturr"}) do
+    w,p,m=setup(1)
+    local foe=F.spawn(odf,6,0,0);F.nearTo(foe,p[1].player)
+    F.kill("alien_hq");F.kill("alien_hangar");F.run(2)
+    check(not m.cr16.sceneCamera,"nearby "..odf.." prevents optional finale camera")
+end
 print("misn16 scene: "..n.." checks passed")

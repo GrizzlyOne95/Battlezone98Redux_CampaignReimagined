@@ -776,9 +776,15 @@ local function Arrivals()
             else
                 local where=Entry(r)
                 if where then
+                    -- Every second kept heavy becomes a Fury Turret (an ambush or blocker that is
+                    -- given no order) or a Fury Walker (anything sent somewhere); decided once, at build.
+                    local first=r.orders[1]
+                    local hold=first==nil or first[1]=="Defend" or first[1]=="Defend2"
+                    r.odf=r.heavy or roster.Heavy(r.odf,M,hold);r.heavy=r.odf
                     local h=BuildObject(r.odf,r.team,where)
                     if Valid(h) then
                         ReplaceTickets(M,-id,h)
+                        roster.Track(M,h,r.odf)
                         for _,order in ipairs(r.orders) do Issue(order[1],h,order[2],order[3]) end
                         s.live[#s.live+1]=h
                         live=live+1
@@ -1376,6 +1382,7 @@ function R.Update(dt)
     Extraction()
     CueExtraction()
     Arrivals()
+    roster.DigIn(M)
     return true
 end
 function R.AfterUpdate()

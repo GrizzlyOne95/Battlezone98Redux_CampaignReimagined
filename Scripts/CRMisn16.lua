@@ -47,6 +47,7 @@ SetAIControl(FURY_TEAM, true)
 --   "shutdown"()        before a co-op re-initialization
 -- Every call is pcall-protected: a missing or broken director can never stop the mission.
 local Environment = require("Environment")
+local FuryRoster = require("CRFuryRoster")
 local TitanWeather, TitanSensorDirector
 do
     local ok, mod = pcall(require, "CRTitanWeather")
@@ -678,6 +679,7 @@ local function UpdateArrivals()
         local pos=Point(origin.x+(i-1)*12,origin.y+2,origin.z)
         local h=BuildObject(odf,group.kind=="ally" and 1 or FURY_TEAM,pos)
         if Valid(h) then
+            if group.kind~="ally" then FuryRoster.Track(s,h,odf) end
             if group.kind=="ally" then
                 local target=Alive(M.base1) and M.base1 or M.base2
                 if Alive(target) then
@@ -814,7 +816,8 @@ local function CameraSafe()
         for enemy in AllCraft() do
             if Alive(enemy) and GetTeamNum(enemy)==FURY_TEAM and Distance(h,enemy)<150
                     and (IsOdfBase(enemy,"hvsav") or IsOdfBase(enemy,"hvsat")
-                         or IsOdfBase(enemy,"crfraz") or IsOdfBase(enemy,"cr16tow")) then return true end
+                         or IsOdfBase(enemy,"crfraz") or IsOdfBase(enemy,"cr16tow")
+                         or IsOdfBase(enemy,FuryRoster.WALKER) or IsOdfBase(enemy,FuryRoster.TURRET)) then return true end
         end
         return false
     end)
@@ -896,11 +899,19 @@ local function UpdateStory()
     if age>=s.nextSav then
         -- Replace the recurring attacker with the light fighter; retain heavy
         -- SAT strikes and SAV counterattacks as distinct escalation roles.
-        Enqueue("enemy",{"crfraz","crfraz"});s.nextSav=age+s.gap;s.gap=math.max(60,s.gap-5)
+        -- Every third raid brings a Fury Walker behind the pair.
+        s.raids=(s.raids or 0)+1
+        Enqueue("enemy",s.raids%3==0 and {"crfraz","crfraz",FuryRoster.WALKER} or {"crfraz","crfraz"})
+        s.nextSav=age+s.gap;s.gap=math.max(60,s.gap-5)
     end
     if age>=s.nextSat then
         Enqueue("enemy",{"hvsat"},nil,nil,"strike1")
         Enqueue("enemy",{"hvsat"},nil,nil,"strike2")
+        -- Every second strike plants a Fury Turret at the end of a strike route, alternating routes.
+        s.strikes=(s.strikes or 0)+1
+        if s.strikes%2==0 then
+            Enqueue("enemy",{FuryRoster.TURRET},nil,nil,s.strikes%4==0 and "strike2" or "strike1")
+        end
         s.nextSat=s.nextSav+90
     end
     if not s.counter and ((not Alive(M.tow1) and not Alive(M.tow2))
@@ -914,6 +925,7 @@ local function UpdateStory()
     if age>=720 and hq and hangar and not s.flankHint then
         s.flankHint=true;AudioMessage("misn1611.wav")
     end
+    FuryRoster.DigIn(s)
     UpdateArrivals()
 end
 -- CR pilot mode >>

@@ -174,12 +174,21 @@ for n = 1, 4 do
     check(M().wave_count == n, "wave " .. n .. " counted")
 end
 local all = F.builds(host, 0)
-local tanks = 0
-for _, b in ipairs(all) do if b.odf == "hvsat" then tanks = tanks + 1 end end
+local tanks, walkers, turrets = 0, 0, 0
+for _, b in ipairs(all) do
+    if b.odf == "hvsat" then tanks = tanks + 1
+    elseif b.odf == "hvwalk" then walkers = walkers + 1
+    elseif b.odf == "hvturr" then turrets = turrets + 1 end
+end
 check(tanks == 1, "Fury Tanks join from wave 4 (one offline)")
+check(walkers >= 1 and turrets >= 1, "Fury Walker and Fury Turret join from waves 2 and 3")
 local live = 0
-for _, b in ipairs(all) do if (b.odf == "hvsav" or b.odf == "hvsat" or b.odf == "crfraz") and F.alive(b.h) then live = live + 1 end end
-check(live == 12, "3+3+3 then wave 4 (3 hvsav + 1 hvsat) trimmed to the cap of 12, got " .. live)
+for _, b in ipairs(all) do
+    if (b.odf == "hvsav" or b.odf == "hvsat" or b.odf == "crfraz" or b.odf == "hvwalk" or b.odf == "hvturr") and F.alive(b.h) then
+        live = live + 1
+    end
+end
+check(live == 12, "waves 1-4 trimmed to the cap of 12, got " .. live)
 check(tanks == 1, "the cap keeps the Fury Tank when it trims a wave")
 M().alien_time = W.now
 mark = #host.calls

@@ -36,6 +36,11 @@ check(F.count(p[1],"Defend2")==2,"concealed defenders keep their destination ord
 local fury,odfs=0,{}
 for _,b in ipairs(F.builds(p[1])) do odfs[#odfs+1]=b.odf;if b.odf=="crfraz" then fury=fury+1 end end
 check(fury>0 and (p[1].env.Save().crFuryIndex or 0)>0,"co-op Fury defenders use the restored fighter roster: "..table.concat(odfs,","))
+-- Additional tower defenders and factory attackers exercise Fury Turret (escorts) and Fury Walker (attackers).
+for i=2,4 do F.nearTo(p[4].player,m["tower"..i]);F.run(4) end
+m.spawntime1=0;m.spawntime2=0;m.spawntime3=0;m.spawntime4=0;F.run(6)
+check(#F.builds(p[1],0,"hvturr")>=1,"tower escorts intersperse Fury Turrets")
+check(#F.builds(p[1],0,"hvwalk")>=1,"factory attackers intersperse Fury Walkers")
 -- The full 54-position shipped field collapses; no mine survives the tower gate.
 for i=1,7 do F.kill("cr17_tower"..i) end
 F.run(18)

@@ -496,7 +496,7 @@ function F.makePeer(id, team, network, options)
             Play = function(file) record("Play", file); return "audio:" .. file end,
             Queue = function(file) record("Queue", file); return "audio:" .. file end,
             Stop = function() record("Stop") end, Update = noop, Initialize = noop},
-        CRFuryRoster = assert(loadfile("Scripts/CRFuryRoster.lua"))(),
+        CRFuryRoster = setfenv(assert(loadfile("Scripts/CRFuryRoster.lua")), e)(),
         CRWire = assert(loadfile("Scripts/CRWire.lua"))(),
         crreqfix = {Initialize = noop},
         PlayerPilotMode = {Initialize = noop, Update = noop, Save = function() return {} end,

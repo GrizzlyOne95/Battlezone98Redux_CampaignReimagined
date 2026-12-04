@@ -1177,6 +1177,8 @@ end
 --   * the first wave comes FURY_FIRST_WAVE_S after the intro (after the squad has turned), on FURY_TEAM;
 --   * +1 hvsav per extra human (owner decision), from the spare alien points;
 --   * from wave 4, hvsat Fury Tanks join (1, +1 with 3+ humans) (owner decision);
+--   * from wave 2, the Fury Walker (even waves) or Fury Turret (odd waves) joins (CRFuryRoster.Support);
+--     an idle turret digs in where it stands;
 --   * never more than FURY_LIVE_CAP live Furies of either kind, squad included (owner decision: 12);
 --   * no pop-in: a Fury is only built at a point no human is within FURY_CLEAR_M of (alien1/3/5 sit in the
 --     CCA base, alien2/4/6 near the NSDF drop zone); otherwise at the farthest unwatched corner of the play
@@ -1264,6 +1266,9 @@ local function FuryWaveOdfs(wave)
     -- The restored light fighter is the main wave unit; retain one heavy SAV.
     local odfs = { "hvsav", "crfraz", "crfraz" }
     for _ = 1, ExtraHumans() do odfs[#odfs + 1] = "crfraz" end
+    -- After the fighters, so a cap-trimmed wave keeps it (the cap keeps the last entries).
+    local support = require("CRFuryRoster").Support(wave)
+    if support then odfs[#odfs + 1] = support end
     if wave >= FURY_TANK_FROM_WAVE then
         odfs[#odfs + 1] = "hvsat"
         if HumanCount() >= 3 then odfs[#odfs + 1] = "hvsat" end
@@ -1288,6 +1293,7 @@ local function SpawnFuryWave(wave)
         if IsValid(unit) then
             M.fury_wave_units[#M.fury_wave_units + 1] = unit
             built[#built + 1] = unit
+            require("CRFuryRoster").Track(M, unit, odf)
         end
     end
     for i, unit in ipairs(built) do
@@ -1839,6 +1845,9 @@ function Update(dt)
         the way and ready to
         give us grief.
     ]]
+-- CR fury waves >>
+    require("CRFuryRoster").DigIn(M)
+-- CR fury waves <<
     if GetTime() > M.alien_time then
 -- CR fury waves >>
       if FURY_WAVES then

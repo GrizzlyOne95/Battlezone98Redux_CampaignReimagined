@@ -46,6 +46,7 @@ local PilotBranch = require("CRPilotBranch")
 --   "shutdown"()        before a co-op re-initialization
 -- Every call is pcall-protected: a missing or broken director can never stop the mission.
 local Environment = require("Environment")
+local FuryRoster = require("CRFuryRoster")
 local TitanWeather, TitanSensorDirector
 do
     local ok, mod = pcall(require, "CRTitanWeather")
@@ -786,6 +787,7 @@ local function BuildWave(odf,count,preferred,destination)
         local h=BuildObject(odf,FURY_TEAM,where)
         if Alive(h) then
             Remember(State().furies,h)
+            FuryRoster.Track(State(),h,odf)
             if destination then Goto(h,destination,1)
             else local target=Target(); if target then Attack(h,target,1) end end
         end
@@ -794,18 +796,27 @@ local function BuildWave(odf,count,preferred,destination)
 end
 local function UpdateFuries()
     local s=State();local now=GetTime()-s.started
+    FuryRoster.DigIn(s)
     -- Reserve four slots until both authored denial encounters have spawned.
     local reserved=(s.denial[1] and 0 or 2)+(s.denial[2] and 0 or 2)
     for i=1,2 do
         if not s.denial[i] and now>s.nextDenial[i] then
-            if BuildWave("crfraz",2,i==1 and "alien1" or "alien2","deny"..i) then s.denial[i]=true
+            if BuildWave("crfraz",2,i==1 and "alien1" or "alien2","deny"..i) then
+                s.denial[i]=true
+                -- A Fury Turret follows the pair to the denial point and digs in there, if the
+                -- cap still has room beside the other encounter's reserve.
+                local rest=(s.denial[1] and 0 or 2)+(s.denial[2] and 0 or 2)
+                if LiveFuries()+1<=10-rest then BuildWave(FuryRoster.TURRET,1,i==1 and "alien1" or "alien2","deny"..i) end
             else s.nextDenial[i]=now+15 end
         end
     end
     if now>s.nextHunter and (s.hunters or 0)<50 then
+        reserved=(s.denial[1] and 0 or 2)+(s.denial[2] and 0 or 2)
         local count=HumanCount()==1 and 1 or HumanCount()<4 and 2 or 3
-        -- Two light patrols per heavy SAV patrol, using the existing saved counter.
-        local odf=(s.hunters or 0)%3==2 and "hvsav" or "crfraz"
+        -- Two light patrols per heavy patrol, using the existing saved counter. The heavy
+        -- patrols alternate between the SAV and the Fury Walker.
+        local hunters=s.hunters or 0
+        local odf=hunters%3~=2 and "crfraz" or math.floor(hunters/3)%2==1 and FuryRoster.WALKER or "hvsav"
         if LiveFuries()+count<=10-reserved and BuildWave(odf,count,math.random(1,2)==1 and "alien1" or "alien2") then
             s.hunters=(s.hunters or 0)+1;s.nextHunter=now+240
         else s.nextHunter=now+15 end
@@ -813,7 +824,7 @@ local function UpdateFuries()
     if now>s.nextTargets then
         s.nextTargets=now+5
         for _,h in ipairs(s.furies) do
-            if Alive(h) and (IsOdfBase(h,"hvsav") or IsOdfBase(h,"crfraz")) then
+            if Alive(h) and (IsOdfBase(h,"hvsav") or IsOdfBase(h,"crfraz") or IsOdfBase(h,FuryRoster.WALKER)) then
                 local target=type(GetCurrentWho)=="function" and GetCurrentWho(h) or nil
                 if not Alive(target) then
                     target=Target()

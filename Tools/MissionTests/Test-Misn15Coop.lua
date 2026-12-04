@@ -88,7 +88,8 @@ s.nextHunter=0;s.nextDenial={0,0};F.run(2)
 check(#s.furies==0 and not s.denial[1] and not s.denial[2],"all watched sites defer every wave")
 for _,q in ipairs(p) do F.nearTo(q.player,"avrecy0_recycler") end
 F.run(18)
-check(s.denial[1] and s.denial[2] and #s.furies==6,"deferred two-tank pairs and scaled hunters recover")
+check(s.denial[1] and s.denial[2] and #s.furies==8,"deferred denial groups (pairs + turrets) and scaled hunters recover")
+check(#F.builds(p[1],0,"hvturr")==2,"each denial encounter brings a Fury Turret")
 check(F.count(p[2],"BuildObject")==0 and F.count(p[2],"random")==0,"guest has no gameplay authority")
 
 -- Damage provokes Tartarus without waiting for proximity, once, with cap/retry.
@@ -117,14 +118,14 @@ check(weatherInit.sites.mission=="misn15" and weatherInit.sites.sea.level==38.1,
 check(weatherUpdates>0 and F.count(peer,"WeatherSensors","Titan")==1,"director and sensor binding update")
 local weatherSave=peer.env.Save();peer.env.Load(weatherSave);F.run(2)
 check(weatherLoads==1,"saved weather restores once through runtime")
--- The restored fighter leads patrols, with heavy SAVs every third wave.
+-- The restored fighter leads patrols, with heavy patrols alternating SAV and Fury Walker every third wave.
 w,p,m=setup(4);s=m.cr15;s.denial={true,true}
-for wave=1,3 do
+for wave=1,6 do
     local mark=#p[1].calls
     s.nextHunter=-1;F.run(1)
-    local odf=wave==3 and "hvsav" or "crfraz"
+    local odf=wave==3 and "hvsav" or wave==6 and "hvwalk" or "crfraz"
     local built=F.builds(p[1],mark,odf)
-    check(#built==3,"four humans get three patrol craft with the saved light/light/heavy cadence")
+    check(#built==3,"four humans get three patrol craft with the saved light/light/heavy cadence (wave "..wave..")")
     for _,b in ipairs(built) do check(b.team==6,"new fighter patrol stays enemy-owned");F.kill(b.h) end
     for i=2,4 do check(F.count(p[i],"BuildObject")==0,"guests never spawn fighter patrols") end
 end

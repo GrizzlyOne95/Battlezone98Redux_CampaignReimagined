@@ -18,7 +18,7 @@ end
 local function furies()
     local list={}
     for h,o in pairs(F.world().objects) do
-        if o.alive and o.team==6 and (o.odf=="hvsav" or o.odf=="hvsat" or o.odf=="crfraz") then list[#list+1]=h end
+        if o.alive and o.team==6 and (o.odf=="hvsav" or o.odf=="hvsat" or o.odf=="crfraz" or o.odf=="hvwalk" or o.odf=="hvturr") then list[#list+1]=h end
     end
     table.sort(list)
     return list
@@ -113,9 +113,13 @@ check(m.wave1start and m.wave2start and m.wave3start,"discovery releases all thr
 F.run(20)
 check(#furies()==12,"three waves with extras fill the live cap exactly: "..#furies())
 do
-    local fighters,heavies=0,0
-    for _,h in ipairs(furies()) do if F.world().objects[h].odf=="crfraz" then fighters=fighters+1 else heavies=heavies+1 end end
-    check(fighters==8 and heavies==4 and m.crFuryIndex==12,"two-thirds restored fighters across scaled waves: "..fighters.."/"..heavies)
+    local fighters,heavies,walkers=0,0,0
+    for _,h in ipairs(furies()) do
+        local odf=F.world().objects[h].odf
+        if odf=="crfraz" then fighters=fighters+1
+        else heavies=heavies+1; if odf=="hvwalk" then walkers=walkers+1 end end
+    end
+    check(fighters==8 and heavies==4 and walkers==2 and m.crFuryIndex==12,"two-thirds restored fighters and interspersed Fury Walkers across scaled waves: "..fighters.."/"..heavies.."/"..walkers)
 end
 local mark=#p[1].calls
 F.run(145)
