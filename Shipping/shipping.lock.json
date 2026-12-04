@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6527,
+  "count": 6530,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -1633,6 +1633,10 @@
     {
       "source": "Assets\\ModelFixes\\cspilo_fp.mesh",
       "runtime": "cspilo_fp.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cspilo_fp.skeleton",
+      "runtime": "cspilo_fp.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cube_10x10x10.mesh",
@@ -10411,6 +10415,10 @@
       "runtime": "sspilo_cockpit_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\strail.dds",
+      "runtime": "strail.dds"
+    },
+    {
       "source": "Assets\\Textures\\svapc00_ACT.dds",
       "runtime": "svapc00_ACT.dds"
     },
@@ -13933,6 +13941,10 @@
     {
       "source": "Materials\\stars.material",
       "runtime": "stars.material"
+    },
+    {
+      "source": "Materials\\strail.material",
+      "runtime": "strail.material"
     },
     {
       "source": "Materials\\svapc.material",
