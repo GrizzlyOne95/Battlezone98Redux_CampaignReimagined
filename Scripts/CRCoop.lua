@@ -59,6 +59,9 @@ local initialized = false
 local scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
 local rallyPointsApplied = false
 local aiStrandedCreditApplied = false
+local coopProductionSharingOptInAccepted = false
+local nextCoopProductionSharingAttempt = 0.0
+local COOP_PRODUCTION_SHARING_RETRY_INTERVAL = 1.0
 local onOutOfLives = nil
 local outOfLivesLocal = false     -- this player has no lives left
 local outOfLivesHandled = false   -- host: the mission failure was requested
@@ -179,6 +182,8 @@ function CRCoop.Initialize(options)
     scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
     rallyPointsApplied = false
     aiStrandedCreditApplied = false
+    coopProductionSharingOptInAccepted = false
+    nextCoopProductionSharingAttempt = 0.0
     options = options or {}
 
     if type(options.getLocalPlayerId) == "function" then
@@ -567,6 +572,14 @@ function CRCoop.Update()
             -- acts on this machine's own factories (in practice, the host's).
             if not rallyPointsApplied and type(x.AllowRallyPoints) == "function" then
                 rallyPointsApplied = pcall(x.AllowRallyPoints, true)
+            end
+            if not coopProductionSharingOptInAccepted and type(x.AllowCoopProductionSharing) == "function" then
+                local now = type(GetTime) == "function" and GetTime() or 0.0
+                if now >= nextCoopProductionSharingAttempt then
+                    local ok, accepted = pcall(x.AllowCoopProductionSharing, true)
+                    coopProductionSharingOptInAccepted = ok and accepted == true
+                    nextCoopProductionSharingAttempt = now + COOP_PRODUCTION_SHARING_RETRY_INTERVAL
+                end
             end
             -- OpenShim's AI build-stall fix (stranded credit) is single-player
             -- only unless every machine opts in; cleared on mission reset and
