@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6537,
+  "count": 6543,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5261,6 +5261,10 @@
     {
       "source": "Assets\\Textures\\avcnst_nacjet_S.dds",
       "runtime": "avcnst_nacjet_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avdrne_D.dds",
+      "runtime": "avdrne_D.dds"
     },
     {
       "source": "Assets\\Textures\\avfigh00_ACT.dds",
@@ -12587,6 +12591,10 @@
       "runtime": "avcnst.material"
     },
     {
+      "source": "Materials\\avdrne.material",
+      "runtime": "avdrne.material"
+    },
+    {
       "source": "Materials\\avdropc.material",
       "runtime": "avdropc.material"
     },
@@ -16195,6 +16203,14 @@
       "runtime": "avdemo.odf"
     },
     {
+      "source": "ODF\\avdrne.odf",
+      "runtime": "avdrne.odf"
+    },
+    {
+      "source": "ODF\\avdrnl.odf",
+      "runtime": "avdrnl.odf"
+    },
+    {
       "source": "ODF\\avdropc.odf",
       "runtime": "avdropc.odf"
     },
@@ -18407,6 +18423,10 @@
       "runtime": "gobject.odf"
     },
     {
+      "source": "ODF\\gpaint.odf",
+      "runtime": "gpaint.odf"
+    },
+    {
       "source": "ODF\\gphantom.odf",
       "runtime": "gphantom.odf"
     },
@@ -19313,6 +19333,10 @@
     {
       "source": "ODF\\naptsmok.odf",
       "runtime": "naptsmok.odf"
+    },
+    {
+      "source": "ODF\\paintb.odf",
+      "runtime": "paintb.odf"
     },
     {
       "source": "ODF\\plasma.odf",

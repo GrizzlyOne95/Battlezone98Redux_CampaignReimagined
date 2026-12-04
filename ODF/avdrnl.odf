@@ -1,0 +1,56 @@
+// Live-fire Training Combat Drone armed with lower-power NSDF turret cannons (gtmgav4)
+[GameObjectClass]
+baseName = "avfigh"
+classLabel = "wingman"
+scrapValue = 3
+scrapCost = 6
+buildTime = 10.0
+hasPilot = 0
+maxHealth = 1200
+maxAmmo = 700
+unitName = "Combat Drone"
+aiName = "ScoutFriend"
+aiName2 = "ScoutEnemy"
+heatSignature = 2.0
+imageSignature = 1.5
+radarSignature = 0.1
+weaponHard1 = "GC1"
+weaponName1 = "gtmgav4"
+weaponHard2 = "GC2"
+weaponName2 = "gtmgav4"
+weaponMask = 00011
+explosionName = "xdnsdfi"
+
+[CraftClass]
+rangeScan = 280.0
+periodScan = 2.0
+velocJam = 2.0
+damageEffect1 = "dmgnsdf1"
+damageEffect2 = "dmgnsdf2"
+damageEffect3 = "dmgnsdf3"
+damageEffect4 = "dmgnsdf4"
+xplSnipe = "xdnsdfp"
+xplSecondary = "xdnsdfs"
+xplDetonate = "xdnsdfd"
+
+[HoverCraftClass]
+setAltitude = 1.0
+accelDragStop = 3.5
+accelDragFull = 1.0
+alphaTrack = 18.0
+alphaDamp = 5.0
+pitchPitch = 0.25
+pitchThrust = 0.1
+rollStrafe = 0.1
+rollSteer = 0.1
+velocForward = 26.0
+velocReverse = 18.0
+velocStrafe = 16.0
+accelThrust = 26.0
+accelBrake = 45.0
+omegaSpin = 2.8
+omegaTurn = 1.4
+alphaSteer = 6.0
+accelJump = 15.0
+soundThrust = "avfighe0.wav"
+soundTurbo = "avfighe3.wav"

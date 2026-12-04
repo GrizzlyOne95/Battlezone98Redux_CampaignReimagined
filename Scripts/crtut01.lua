@@ -168,6 +168,21 @@ local function PlaceAtPath(odf, team, pathName, pointIndex, offsetX, offsetZ)
     return BuildObject(odf, team, SetVector(x, y + 1.5, z))
 end
 
+local function ApplyDroneSkin(h)
+    if not SafeIsAlive(h) then return end
+    if exu and type(exu.SetSubEntityMaterial) == "function" then
+        pcall(exu.SetSubEntityMaterial, h, "avfigh00", "avdrne00")
+    end
+end
+
+local function SpawnTrainingDrone(odf, team, pathName, pointIndex, offsetX, offsetZ)
+    local h = PlaceAtPath(odf, team, pathName, pointIndex, offsetX, offsetZ)
+    if h then
+        ApplyDroneSkin(h)
+    end
+    return h
+end
+
 local function SpawnNavMarker(pathName, label)
     if SafeIsAlive(M.activeNav) then
         SetObjectiveOff(M.activeNav)
@@ -412,12 +427,12 @@ local function BeginCheckpoint(cp)
         SafeToast("CHECKPOINT 8 / 8: Graduation Skirmish!", "YELLOW")
         PlayVoice("tran0401.wav")
         M.cp8Raiders = {}
-        local odfs = { "svfigh", "svfigh", "svtank" }
+        local odfs = { "avdrnl", "avdrnl", "avdrnl" }
         for i = 1, #odfs do
-            local r = PlaceAtPath(odfs[i], ENEMY_TEAM, "cp8_raid", i - 1)
+            local r = SpawnTrainingDrone(odfs[i], ENEMY_TEAM, "cp8_raid", i - 1)
             if r then
                 SetObjectiveOn(r)
-                SetObjectiveName(r, "CCA Raider " .. tostring(i))
+                SetObjectiveName(r, "Combat Drone " .. tostring(i))
                 if SafeIsAlive(M.recycler) then
                     Attack(r, M.recycler, 0)
                 else
@@ -433,7 +448,7 @@ local function BeginCheckpoint(cp)
             Attack(M.wingman2, M.cp8Raiders[3], 0)
         end
         SetGuideObjectives("FINAL CHECKPOINT 8/8: GRADUATION SKIRMISH", {
-            { "- Defeat all 3 CCA Raiders approaching your Lunar outpost!", "white" },
+            { "- Defeat all 3 live-fire Combat Drones approaching your Lunar outpost!", "white" },
             { "- Fight alongside your wingmen, Badger Turret, Gun Tower, and Factory units!", "green" },
         })
 
@@ -574,18 +589,18 @@ local function UpdateCP3(player)
             M.cp3Targets = {}
             PlayVoice("misn0111.wav")
             for i = 0, 1 do
-                local s = PlaceAtPath("svfigh", ENEMY_TEAM, "cp3_targets", i)
+                local s = SpawnTrainingDrone("avdrne", ENEMY_TEAM, "cp3_targets", i)
                 if s then
                     SetObjectiveOn(s)
-                    SetObjectiveName(s, "Moving Drone " .. tostring(i + 1))
+                    SetObjectiveName(s, "Paintball Drone " .. tostring(i + 1))
                     Attack(s, player, 0)
                     M.cp3Targets[#M.cp3Targets + 1] = s
                 end
             end
-            SafeToast("Bullseye! Now take down 2 moving CCA Scouts! Strafe & grab Repair/Ammo pods.", "YELLOW")
-            SetGuideObjectives("CHECKPOINT 3/8: MOVING TARGETS", {
-                { "- Press T to track & destroy the 2 live CCA Scout drones!", "white" },
-                { "- Strafe to dodge shots; drive over green Repair/Ammo pods to refill.", "green" },
+            SafeToast("Bullseye! Now take down 2 Paintball Training Drones! Strafe & grab Repair/Ammo pods.", "YELLOW")
+            SetGuideObjectives("CHECKPOINT 3/8: MOVING DRONES", {
+                { "- Press T to track & destroy the 2 Paintball Training Drones!", "white" },
+                { "- Strafe to dodge their paintball cannons; drive over green pods to refill.", "green" },
             })
         end
     elseif M.cp3Wave == 2 then
@@ -608,10 +623,10 @@ local function UpdateCP4(player)
             M.cp4TurretDeployed = true
             PlayVoice("misn0120.wav")
             -- Spawn a practice drone for the turret to engage, plus Wingmen Alpha-1 & Alpha-2!
-            M.turretTarget = PlaceAtPath("svfigh", ENEMY_TEAM, "cp4_enemy", 0, -15.0, 10.0)
+            M.turretTarget = SpawnTrainingDrone("avdrne", ENEMY_TEAM, "cp4_enemy", 0, -15.0, 10.0)
             if M.turretTarget then
                 SetObjectiveOn(M.turretTarget)
-                SetObjectiveName(M.turretTarget, "Incoming Drone")
+                SetObjectiveName(M.turretTarget, "Paintball Drone")
                 if SafeIsAlive(M.badgerTurret) then
                     Attack(M.turretTarget, M.badgerTurret, 0)
                 end
@@ -685,10 +700,10 @@ local function UpdateCP5(player)
         if not M.cp5ScavDroneSpawned and GetTime() > M.stepTimer + 6.0 then
             M.cp5ScavDroneSpawned = true
             PlayVoice("tran0308.wav")
-            M.scavDrone = PlaceAtPath("svfigh", ENEMY_TEAM, "cp7_snipe", 0)
+            M.scavDrone = SpawnTrainingDrone("avdrne", ENEMY_TEAM, "cp7_snipe", 0)
             if M.scavDrone then
                 SetObjectiveOn(M.scavDrone)
-                SetObjectiveName(M.scavDrone, "Raider Drone")
+                SetObjectiveName(M.scavDrone, "Paintball Drone")
                 if SafeIsAlive(M.scavenger) then
                     Attack(M.scavDrone, M.scavenger, 0)
                 else
@@ -789,6 +804,9 @@ end
 
 function AddObject(h)
     if not SafeIsAlive(h) then return end
+    if IsOdf(h, "avdrne") or IsOdf(h, "avdrnl") then
+        ApplyDroneSkin(h)
+    end
     if GetTeamNum(h) ~= PLAYER_TEAM then return end
 
     if M.checkpoint == 5 and not M.cp5BuiltScav and IsOdf(h, "avscav") then
