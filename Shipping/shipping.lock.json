@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6512,
+  "count": 6510,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -8875,10 +8875,6 @@
       "runtime": "magpush_ACT.dds"
     },
     {
-      "source": "Assets\\Textures\\muz2.dds",
-      "runtime": "muz2.dds"
-    },
-    {
       "source": "Assets\\Textures\\nparr00_ACT.dds",
       "runtime": "nparr00_ACT.dds"
     },
@@ -13637,10 +13633,6 @@
     {
       "source": "Materials\\mn_detail_atlas.material",
       "runtime": "mn_detail_atlas.material"
-    },
-    {
-      "source": "Materials\\muz2.material",
-      "runtime": "muz2.material"
     },
     {
       "source": "Materials\\nparr.material",
