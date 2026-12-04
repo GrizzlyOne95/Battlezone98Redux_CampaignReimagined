@@ -149,7 +149,7 @@ asuser
 perceivedTeam [1] =
 1
 name = MultSTMission
-sObject = 00000002
+sObject = 00000000
 [AiMission]
 [AOIs]
 size [1] =

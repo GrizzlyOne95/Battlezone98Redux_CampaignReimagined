@@ -393,7 +393,7 @@ def build_bzn(heights_m: np.ndarray) -> None:
         "perceivedTeam [1] =",
         "1",
         "name = MultSTMission",
-        "sObject = 00000002",
+        "sObject = 00000000",
         "[AiMission]",
         "[AOIs]",
         "size [1] =",
