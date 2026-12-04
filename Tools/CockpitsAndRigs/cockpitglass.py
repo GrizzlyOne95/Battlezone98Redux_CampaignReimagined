@@ -514,51 +514,64 @@ def material_text():
     CRWX_CockpitGlass_R_W<a>C<b>: the same layers, then one pass of rain running over the
     glass (crwx_glassflow.hlsl; a scrolling streak texture where shaders do not compile).
     The rain pass is last in every technique, so pass indices line up across them."""
-    def pass_block(mode, sm4):
-        prog = ("\t\t\tvertex_program_ref CRWX_FF_Lit1_vertex\n\t\t\t{\n\t\t\t}\n"
-                "\t\t\tfragment_program_ref CRWX_FF_Mod_NoFog_fragment\n\t\t\t{\n\t\t\t}\n") if sm4 else ""
-        return ("\t\tpass\n\t\t{\n" + prog +
-                "\t\t\tlighting on\n\t\t\tambient 1 1 1\n\t\t\tdiffuse 0.45 0.45 0.45 0\n"
-                "\t\t\tspecular 0 0 0 1\n\t\t\temissive 0.06 0.06 0.06\n"
-                "\t\t\tscene_blend alpha_blend\n\t\t\tdepth_check on\n\t\t\tdepth_write off\n"
-                "\t\t\tcull_hardware none\n\t\t\tcull_software none\n\t\t\tfog_override true\n"
-                "\t\t\ttexture_unit\n\t\t\t{\n"
-                f"\t\t\t\ttexture {LAYER_TEX[mode]}\n\t\t\t\ttex_address_mode {mode}\n"
-                "\t\t\t\tfiltering trilinear\n\t\t\t}\n\t\t}\n")
+    def abstract_pass(name, body):
+        return f"abstract pass {name}\n{{\n" + body + "}\n"
 
-    def noop(scheme, sm4):
-        prog = ("\t\t\tvertex_program_ref CRWX_FF_Unlit1_vertex\n\t\t\t{\n\t\t\t}\n"
-                "\t\t\tfragment_program_ref CRWX_FF_Mod_NoFog_fragment\n\t\t\t{\n\t\t\t}\n") if sm4 else ""
-        return ("\ttechnique\n\t{\n" + (f"\t\tscheme {scheme}\n" if scheme else "") +
-                "\t\tpass\n\t\t{\n" + prog +
-                "\t\t\tlighting off\n\t\t\tcolour_write off\n\t\t\tdepth_check off\n\t\t\tdepth_write off\n"
-                "\t\t\tfog_override true\n\t\t\ttexture_unit\n\t\t\t{\n"
-                "\t\t\t\ttexture crwx_windcrack.png\n\t\t\t}\n\t\t}\n\t}\n")
+    def layer_pass_body(mode, sm4):
+        prog = ("\tvertex_program_ref CRWX_FF_Lit1_vertex\n\t{\n\t}\n"
+                "\tfragment_program_ref CRWX_FF_Mod_NoFog_fragment\n\t{\n\t}\n") if sm4 else ""
+        return (prog +
+                "\tlighting on\n\tambient 1 1 1\n\tdiffuse 0.45 0.45 0.45 0\n"
+                "\tspecular 0 0 0 1\n\temissive 0.06 0.06 0.06\n"
+                "\tscene_blend alpha_blend\n\tdepth_check on\n\tdepth_write off\n"
+                "\tcull_hardware none\n\tcull_software none\n\tfog_override true\n"
+                "\ttexture_unit\n\t{\n"
+                f"\t\ttexture {LAYER_TEX[mode]}\n\t\ttex_address_mode {mode}\n"
+                "\t\tfiltering trilinear\n\t}\n")
 
-    def flow_block(sm, depth="on", panel=False):
+    def noop_pass_body(sm4):
+        prog = ("\tvertex_program_ref CRWX_FF_Unlit1_vertex\n\t{\n\t}\n"
+                "\tfragment_program_ref CRWX_FF_Mod_NoFog_fragment\n\t{\n\t}\n") if sm4 else ""
+        return (prog +
+                "\tlighting off\n\tcolour_write off\n\tdepth_check off\n\tdepth_write off\n"
+                "\tfog_override true\n\ttexture_unit\n\t{\n"
+                "\t\ttexture crwx_windcrack.png\n\t}\n")
+
+    def flow_pass_body(sm, depth="on", panel=False):
         if sm:
-            head = (f"\t\t\tvertex_program_ref CRWX_GlassFlow_vertex_{sm}\n\t\t\t{{\n\t\t\t}}\n"
-                    f"\t\t\tfragment_program_ref CRWX_GlassFlow_fragment_{sm}\n\t\t\t{{\n\t\t\t}}\n"
-                    "\t\t\tlighting off\n\t\t\tdiffuse 1 1 1 0\n")
+            head = (f"\tvertex_program_ref CRWX_GlassFlow_vertex_{sm}\n\t{{\n\t}}\n"
+                    f"\tfragment_program_ref CRWX_GlassFlow_fragment_{sm}\n\t{{\n\t}}\n"
+                    "\tlighting off\n\tdiffuse 1 1 1 0\n")
             # An overlay panel builds one UV set per texture unit of its pass. With none, the
             # panel has no TEXCOORD0 for flow_vertex: DX11 throws "Unable to set D3D11 vertex
             # declaration" and the aborted frame leaves the pause menu black. The shader never
             # samples this unit; it only gives the panel its UVs. Glass meshes carry their own.
-            unit = ("\t\t\ttexture_unit\n\t\t\t{\n\t\t\t\ttexture crwx_wetstreak.png\n"
-                    "\t\t\t}\n") if panel else ""
+            unit = ("\ttexture_unit\n\t{\n\t\ttexture crwx_wetstreak.png\n"
+                    "\t}\n") if panel else ""
         else:   # fixed function (GL): streaks just scroll up the glass
-            head = ("\t\t\tlighting on\n\t\t\tambient 1 1 1\n\t\t\tdiffuse 0.45 0.45 0.45 0\n"
-                    "\t\t\tspecular 0 0 0 1\n\t\t\temissive 0.06 0.06 0.06\n")
-            unit = ("\t\t\ttexture_unit\n\t\t\t{\n\t\t\t\ttexture crwx_wetstreak.png\n"
-                    "\t\t\t\ttex_address_mode wrap\n\t\t\t\tscroll_anim 0 0.25\n"
-                    "\t\t\t\tfiltering trilinear\n\t\t\t}\n")
-        return ("\t\tpass\n\t\t{\n" + head +
-                f"\t\t\tscene_blend alpha_blend\n\t\t\tdepth_check {depth}\n\t\t\tdepth_write off\n"
-                "\t\t\tcull_hardware none\n\t\t\tcull_software none\n\t\t\tfog_override true\n"
-                + unit + "\t\t}\n")
+            head = ("\tlighting on\n\tambient 1 1 1\n\tdiffuse 0.45 0.45 0.45 0\n"
+                    "\tspecular 0 0 0 1\n\temissive 0.06 0.06 0.06\n")
+            unit = ("\ttexture_unit\n\t{\n\t\ttexture crwx_wetstreak.png\n"
+                    "\t\ttex_address_mode wrap\n\t\tscroll_anim 0 0.25\n"
+                    "\t\tfiltering trilinear\n\t}\n")
+        return (head +
+                f"\tscene_blend alpha_blend\n\tdepth_check {depth}\n\tdepth_write off\n"
+                "\tcull_hardware none\n\tcull_software none\n\tfog_override true\n"
+                + unit)
 
-    out = ["// Generated by Tools/cockpitglass.py --materials -- edit the generator, not this file.",
-           "// Cockpit glass submesh materials (see Tools/cockpitglass.py and CRWetGlass.lua).",
+    def pass_ref(mode, sm4):
+        tag = ("Wrap" if mode == "wrap" else "Clamp") + ("_SM4" if sm4 else "_FF")
+        return f"\t\tpass : CRWX_CockpitGlass_Pass{tag}\n\t\t{{\n\t\t}}\n"
+
+    def flow_ref(sm):
+        tag = sm if sm else "FF"
+        return f"\t\tpass : CRWX_CockpitGlass_Flow_{tag}\n\t\t{{\n\t\t}}\n"
+
+    glow_refs = ("\ttechnique : CRWX_CockpitGlass_GlowNoop_SM4\n\t{\n\t}\n"
+                 "\ttechnique : CRWX_CockpitGlass_GlowNoop_FF\n\t{\n\t}\n")
+
+    out = ["// Generated by Tools/CockpitsAndRigs/cockpitglass.py --materials -- edit the generator, not this file.",
+           "// Cockpit glass submesh materials (see Tools/CockpitsAndRigs/cockpitglass.py and CRWetGlass.lua).",
            "// CRWX_CockpitGlass is what every glass submesh ships with: it draws nothing, so the",
            "// glass costs nothing in third person or without EXU. On the player's cockpit entity",
            "// CRWetGlass.lua swaps in CRWX_CockpitGlass_W<a>C<b> (a wrap layers then b clamp layers,",
@@ -569,8 +582,23 @@ def material_text():
            "// rain pass only scrolls a streak texture. CRWX_GlassFlowOverlay is that rain pass alone",
            "// for the screen overlay's panel grid (F2/F5 and craft without a glass submesh).",
            "// The glow scheme draws nothing, so rain never blooms.", ""]
-    out.append(f"material {GLASS_MATERIAL}\n{{\n\treceive_shadows off\n" + noop(None, True) + noop(None, False)
-               + noop("glow", True) + noop("glow", False) + "}\n")
+
+    out.append(abstract_pass("CRWX_CockpitGlass_PassWrap_SM4", layer_pass_body("wrap", True)))
+    out.append(abstract_pass("CRWX_CockpitGlass_PassClamp_SM4", layer_pass_body("clamp", True)))
+    out.append(abstract_pass("CRWX_CockpitGlass_PassWrap_FF", layer_pass_body("wrap", False)))
+    out.append(abstract_pass("CRWX_CockpitGlass_PassClamp_FF", layer_pass_body("clamp", False)))
+    out.append(abstract_pass("CRWX_CockpitGlass_Flow_SM4", flow_pass_body("SM4")))
+    out.append(abstract_pass("CRWX_CockpitGlass_Flow_SM3", flow_pass_body("SM3")))
+    out.append(abstract_pass("CRWX_CockpitGlass_Flow_FF", flow_pass_body(None)))
+    out.append(abstract_pass("CRWX_CockpitGlass_Noop_SM4", noop_pass_body(True)))
+    out.append(abstract_pass("CRWX_CockpitGlass_Noop_FF", noop_pass_body(False)))
+    out.append("abstract technique CRWX_CockpitGlass_GlowNoop_SM4\n{\n\tscheme glow\n\tpass : CRWX_CockpitGlass_Noop_SM4\n\t{\n\t}\n}\n")
+    out.append("abstract technique CRWX_CockpitGlass_GlowNoop_FF\n{\n\tscheme glow\n\tpass : CRWX_CockpitGlass_Noop_FF\n\t{\n\t}\n}\n")
+
+    out.append(f"material {GLASS_MATERIAL}\n{{\n\treceive_shadows off\n"
+               "\ttechnique\n\t{\n\t\tpass : CRWX_CockpitGlass_Noop_SM4\n\t\t{\n\t\t}\n\t}\n"
+               "\ttechnique\n\t{\n\t\tpass : CRWX_CockpitGlass_Noop_FF\n\t\t{\n\t\t}\n\t}\n"
+               + glow_refs + "}\n")
     for a in range(MAX_WRAP + 1):
         for b in range(MAX_CLAMP + 1):
             if a + b == 0:
@@ -578,21 +606,21 @@ def material_text():
             modes = ["wrap"] * a + ["clamp"] * b
             body = f"material {GLASS_MATERIAL}_W{a}C{b}\n{{\n\treceive_shadows off\n"
             for sm4 in (True, False):
-                body += "\ttechnique\n\t{\n" + "".join(pass_block(m, sm4) for m in modes) + "\t}\n"
-            body += noop("glow", True) + noop("glow", False) + "}\n"
+                body += "\ttechnique\n\t{\n" + "".join(pass_ref(m, sm4) for m in modes) + "\t}\n"
+            body += glow_refs + "}\n"
             out.append(body)
     for a in range(MAX_WRAP + 1):
         for b in range(MAX_CLAMP + 1):
             modes = ["wrap"] * a + ["clamp"] * b
             body = f"material {GLASS_MATERIAL}_R_W{a}C{b}\n{{\n\treceive_shadows off\n"
             for sm4, sm in ((True, "SM4"), (False, "SM3"), (False, None)):
-                body += ("\ttechnique\n\t{\n" + "".join(pass_block(m, sm4) for m in modes)
-                         + flow_block(sm) + "\t}\n")
-            body += noop("glow", True) + noop("glow", False) + "}\n"
+                body += ("\ttechnique\n\t{\n" + "".join(pass_ref(m, sm4) for m in modes)
+                         + flow_ref(sm) + "\t}\n")
+            body += glow_refs + "}\n"
             out.append(body)
     body = "material CRWX_GlassFlowOverlay\n{\n"
     for sm in ("SM4", "SM3", None):
-        body += "\ttechnique\n\t{\n" + flow_block(sm, "off", panel=True) + "\t}\n"
+        body += "\ttechnique\n\t{\n\t\tpass\n\t\t{\n" + "\n".join("\t\t" + l if l else "" for l in flow_pass_body(sm, "off", panel=True).splitlines()) + "\n\t\t}\n\t}\n"
     out.append(body + "}\n")
     return "\n".join(out)
 

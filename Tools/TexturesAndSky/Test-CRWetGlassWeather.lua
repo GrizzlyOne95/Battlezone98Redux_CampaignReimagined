@@ -685,7 +685,7 @@ local n = 0
 for family in string.gmatch(families, '"(CRWX_[%w]+)"') do
     n = n + 1
     for step = 1, 16 do
-        check(string.find(allMaterials, "material " .. family .. "_A" .. step .. "\r?\n", 1) ~= nil,
+        check(string.find(allMaterials, "material " .. family .. "_A" .. step .. "[ :\r\n]", 1) ~= nil,
             family .. "_A" .. step .. " is defined")
     end
 end
