@@ -11,11 +11,13 @@ end
 
 -- Fury Walker (hvwalk) and Fury Turret (hvturr) are interspersed with the stock heavies from
 -- Mission 14 on (Docs/FURY_FIGHTER.md, "Fury Walker and Fury Turret").
+-- Walkers join mobile waves/raids/patrols; turrets hold defensive positions and deploy in place
+-- (a turrettank cannot fire while driving).
 R.WALKER, R.TURRET = "hvwalk", "hvturr"
 
 -- Missions 17/18: every second heavy slot that Select kept becomes a new heavy instead. A slot that
--- holds ground (a defend order, or no order at all) gets the turret; anything sent somewhere gets
--- the walker. Call once per craft, when it is built, so the saved counter repeats after a load.
+-- holds ground in place (no movement order) gets the turret; anything sent somewhere gets the
+-- walker. Call once per craft, when it is built, so the saved counter repeats after a load.
 function R.Heavy(odf, state, hold)
     if odf ~= "hvsav" and odf ~= "hvsat" then return odf end
     state.crFuryHeavyIndex = (state.crFuryHeavyIndex or 0) + 1
@@ -23,12 +25,11 @@ function R.Heavy(odf, state, hold)
     return hold and R.TURRET or R.WALKER
 end
 
--- Script-composed waves (Missions 14-16): the new heavy that joins the nth wave, or nil. From the
--- second wave on, even waves bring a walker and odd waves a turret.
+-- Script-composed mobile waves (Mission 14): a Fury Walker joins on even waves from wave 2 on.
 function R.Support(wave)
     wave = tonumber(wave) or 0
-    if wave < 2 then return nil end
-    return wave % 2 == 0 and R.WALKER or R.TURRET
+    if wave >= 2 and wave % 2 == 0 then return R.WALKER end
+    return nil
 end
 
 -- A scripted Fury turret with nothing left to do digs in where it stands. Host only; checked every
@@ -38,6 +39,19 @@ function R.Track(state, h, odf)
     if odf ~= R.TURRET then return end
     state.crFuryTurrets = state.crFuryTurrets or {}
     state.crFuryTurrets[#state.crFuryTurrets + 1] = h
+end
+function R.DeployNow(h)
+    if type(Deploy) == "function" and IsValid(h) and IsAlive(h) then
+        if type(IsDeployed) ~= "function" or not IsDeployed(h) then Deploy(h) end
+    end
+end
+function R.PlaceTurret(state, team, where)
+    local h = BuildObject(R.TURRET, team, where)
+    if IsValid(h) then
+        R.Track(state, h, R.TURRET)
+        R.DeployNow(h)
+    end
+    return h
 end
 function R.DigIn(state)
     local list = state.crFuryTurrets

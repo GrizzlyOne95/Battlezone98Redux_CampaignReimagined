@@ -34,11 +34,11 @@ do
     check(R.Heavy("hvsav",loaded,false)==R.Heavy("hvsav",state,false),"saved heavy counter resumes the same cadence")
 end
 
--- Wave support (Missions 14-16): nil on wave 1, hvwalk on even waves, hvturr on odd waves >= 3.
+-- Wave support (Mission 14): hvwalk on even waves >= 2; odd waves do not send turrets in mobile waves.
 check(R.Support(1)==nil,"wave 1 adds no extra heavy support")
 check(R.Support(2)=="hvwalk","wave 2 adds a Fury Walker")
-check(R.Support(3)=="hvturr","wave 3 adds a Fury Turret")
-check(R.Support(4)=="hvwalk","wave 4 alternates back to Fury Walker")
+check(R.Support(3)==nil,"odd waves do not add turrets to mobile attack waves")
+check(R.Support(4)=="hvwalk","wave 4 adds a Fury Walker")
 
 -- DigIn deploys idle undeployed Fury turrets on a 3 s cadence and prunes dead ones.
 do
@@ -50,24 +50,31 @@ do
         IsDeployed=function(h) return deployed[h]==true end,
         IsBusy=function(h) return busy[h]==true end,
         Deploy=function(h) calls[#calls+1]=h;deployed[h]=true end,
+        BuildObject=function(odf,team,where)
+            assert(odf=="hvturr" and team==6,"PlaceTurret builds hvturr on Fury team")
+            alive.t0=true
+            return "t0"
+        end,
     }
     setmetatable(env,{__index=_G})
     local isolated=setfenv(assert(loadfile("Scripts/CRFuryRoster.lua")),env)()
     local state={}
+    local placed=isolated.PlaceTurret(state,6,"post")
+    check(placed=="t0" and deployed.t0 and #calls==1,"PlaceTurret builds, tracks, and immediately deploys a defensive turret")
     busy.t2=true
     isolated.Track(state,"w1","hvwalk")
-    check(state.crFuryTurrets==nil,"non-turrets are not tracked for DigIn")
+    check(#state.crFuryTurrets==1,"non-turrets are not tracked for DigIn")
     isolated.Track(state,"t1","hvturr")
     isolated.Track(state,"t2","hvturr")
     isolated.Track(state,"t3","hvturr")
     isolated.DigIn(state)
-    check(#calls==1 and calls[1]=="t1","idle turret deploys; busy and dead turrets do not")
-    check(#state.crFuryTurrets==2,"dead turret is pruned")
+    check(#calls==2 and calls[2]=="t1","idle turret deploys; already deployed, busy, and dead turrets do not")
+    check(#state.crFuryTurrets==3,"dead turret is pruned")
     busy.t2=false
     now=1.0;isolated.DigIn(state)
-    check(#calls==1,"DigIn respects the 3 s check interval")
+    check(#calls==2,"DigIn respects the 3 s check interval")
     now=3.1;isolated.DigIn(state)
-    check(#calls==2 and calls[2]=="t2","newly idle turret deploys on next interval; already deployed turret is skipped")
+    check(#calls==3 and calls[3]=="t2","newly idle turret deploys on next interval; already deployed turrets are skipped")
 end
 
 for _,script in ipairs({"Scripts/misn14cr.lua","Scripts/CRMisn15.lua","Scripts/CRMisn16.lua"}) do

@@ -13,7 +13,7 @@ end
 local w,p,m=setup(4)
 check(m.start_done,"shared mission boots")
 for _,q in ipairs(p) do check(q.camera==0,"intro camera balanced") end
-check(F.count(p[1],"BuildObject")==0,"transport and evacuees preplaced")
+check(#F.builds(p[1],0,"hvturr")==3 and F.count(p[1],"BuildObject")==3,"transport and evacuees preplaced; only defensive base turrets spawn at boot")
 F.kill("alien_hq");F.run(1)
 check(m.cr16.evacuating and not m.cr16.victory,"first facility starts evacuation")
 check(F.count(p[1],"Goto","cr16_evac1")==1,"first evacuee uses authored route")
@@ -64,20 +64,22 @@ check(m.won and F.heardCount(p[1],"misn1615.wav")==before,"load resumes finale w
 w,p,m=setup(1);F.kill("alien_hq");F.kill("alien_hangar");F.run(53)
 F.nearTo("cr16_evac1","cr16_board");F.run(1)
 check(m.cr16.finale=="launch" and F.alive("cr16_evac1"),"boarding closes before launch; late survivors stay visible")
--- All humans observing both off-map entries postpone arrivals.
+-- All humans observing both off-map entries postpone arrivals (base defensive turrets deploy at start).
 w,p,m=setup(2)
+check(#F.builds(p[1],0,"hvturr")==3,"three defensive Fury Turrets deploy around the Fury base at mission start")
+local watchMark=#p[1].calls
 F.nearTo(p[1].player,"cr16_enemy_a");F.nearTo(p[2].player,"cr16_enemy_b")
 F.run(45)
-check(F.count(p[1],"BuildObject")==0,"watched enemy sites defer spawns")
+check(#F.builds(p[1],watchMark)==0,"watched enemy sites defer spawns")
 for _,q in ipairs(p) do F.nearTo(q.player,"avrecy0_recycler") end
 F.run(2)
-check(F.count(p[1],"BuildObject")>0,"hidden arrivals recover")
-check(#F.builds(p[1],0,"crfraz")==2,"recurring wave is a pair of restored fighters")
--- Every third raid adds a Fury Walker; every second strike plants a Fury Turret on a strike route.
+check(#F.builds(p[1],watchMark)>0,"hidden arrivals recover")
+check(#F.builds(p[1],watchMark,"crfraz")==2,"recurring wave is a pair of restored fighters")
+-- Every third raid adds a Fury Walker; strike waves stay mobile SATs (no turrets in offensive waves).
 for _=1,2 do m.cr16.nextSav=0;F.run(2) end
-check(#F.builds(p[1],0,"hvwalk")==1,"third recurring raid includes a Fury Walker")
+check(#F.builds(p[1],watchMark,"hvwalk")==1,"third recurring raid includes a Fury Walker")
 for _=1,2 do m.cr16.nextSat=0;F.run(3) end
-check(#F.builds(p[1],0,"hvturr")==1,"second strike wave adds a Fury Turret")
+check(#F.builds(p[1],watchMark,"hvturr")==0,"offensive strike waves do not send Fury Turrets")
 -- Do not steal a player's view while the new enemy is fighting nearby.
 for _,odf in ipairs({"crfraz","hvwalk","hvturr"}) do
     w,p,m=setup(1)

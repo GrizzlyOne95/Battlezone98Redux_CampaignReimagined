@@ -785,6 +785,7 @@ local function Arrivals()
                     if Valid(h) then
                         ReplaceTickets(M,-id,h)
                         roster.Track(M,h,r.odf)
+                        if r.odf==roster.TURRET then roster.DeployNow(h) end
                         for _,order in ipairs(r.orders) do Issue(order[1],h,order[2],order[3]) end
                         s.live[#s.live+1]=h
                         live=live+1

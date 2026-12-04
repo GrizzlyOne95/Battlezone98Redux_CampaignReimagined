@@ -90,19 +90,21 @@ production adapter is exercised separately by `Test-FuryRoster.lua`.
 
 `hvwalk` (Fury Walker) and `hvturr` (Fury Turret) are interspersed into the same
 NSDF Fury encounters from Mission 14 onward through `Scripts/CRFuryRoster.lua`
-(both single-player and co-op share the same mission script/runtime):
+(both single-player and co-op share the same mission script/runtime). Walkers
+join mobile waves, raids, and patrols; turrets hold defensive positions and
+deploy in place (`CRFuryRoster.PlaceTurret` / `DeployNow`) because a
+`turrettank` cannot fire while driving:
 
 | Mission | Walker (`hvwalk`) & Turret (`hvturr`) integration |
 | --- | --- |
-| 14 | From wave 2, `CRFuryRoster.Support(wave)` adds a `hvwalk` on even waves and a `hvturr` on odd waves, inside the existing 12-Fury cap and no-pop-in entry rules. |
-| 15 | Each authored denial encounter (`deny1`/`deny2`) brings a `hvturr` behind the fighter pair when cap room allows; every third hunter patrol alternates heavy `hvsav` and `hvwalk`, and walkers participate in target reacquisition. |
-| 16 | Every third recurring off-boundary raid includes a `hvwalk`; every second strike wave plants a `hvturr` down `strike1`/`strike2` (alternating). Both block the optional finale camera within 150 m of a human. |
-| 17 | `CRFuryRoster.Heavy` converts every second heavy slot kept by `Select` into `hvturr` for defend/escort orders (driven to its charge via `Goto` so it digs in there) or `hvwalk` for attack/roaming orders. Counter (`crFuryHeavyIndex`) is saved with mission state. |
-| 18 | Same `CRFuryRoster.Heavy` cadence: moving heavy waves intersperse `hvwalk`, while hold-ground/no-order ambushes and return blockers intersperse `hvturr`. |
+| 14 | From wave 2, even waves add a `hvwalk` (`CRFuryRoster.Support(wave)`). On odd waves from wave 3, a `hvturr` deploys directly at an unwatched Fury staging point (`alien3`/`alien5`/etc.) with no attack order to fortify the beachhead, inside the existing 12-Fury cap and no-pop-in rules. |
+| 15 | Each authored denial encounter (`deny1`/`deny2`) deploys a `hvturr` directly at the denial position when unwatched and cap room allows; every third hunter patrol alternates heavy `hvsav` and `hvwalk`, and walkers participate in target reacquisition. |
+| 16 | Three defensive `hvturr` units deploy around the Fury base perimeter (`sbtowe0_turret`, `sbtowe2_turret`, `alien_hangar`) at mission start; every third recurring off-boundary raid includes a `hvwalk`. Both block the optional finale camera within 150 m of a human. |
+| 17 | Four defensive `hvturr` units deploy at tower and factory perimeters (`cr17_tower1`, `cr17_tower5`, `savfactory1`, `savfactory4`) at mission start; `CRFuryRoster.Heavy` converts every second kept heavy in mobile waves/interceptors into `hvwalk`. Counter (`crFuryHeavyIndex`) is saved with mission state. |
+| 18 | Same `CRFuryRoster.Heavy` cadence: moving heavy waves intersperse `hvwalk`, while hold-ground/no-order ambushes (`dgs1..3`) and return blockers (`spawnreturn`) intersperse `hvturr` and deploy immediately on spawn. |
 
-Host-side `CRFuryRoster.DigIn` checks tracked `hvturr` units every 3 s and calls
-`Deploy` once they are idle and undeployed so scripted turrets root in at their
-destinations.
+Host-side `CRFuryRoster.DigIn` also rechecks tracked `hvturr` units every 3 s and
+calls `Deploy` on any idle, undeployed turret.
 
 ## Validation and limits
 

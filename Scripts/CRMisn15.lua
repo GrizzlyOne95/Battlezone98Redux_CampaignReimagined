@@ -803,10 +803,14 @@ local function UpdateFuries()
         if not s.denial[i] and now>s.nextDenial[i] then
             if BuildWave("crfraz",2,i==1 and "alien1" or "alien2","deny"..i) then
                 s.denial[i]=true
-                -- A Fury Turret follows the pair to the denial point and digs in there, if the
-                -- cap still has room beside the other encounter's reserve.
+                -- Place a Fury Turret directly at the denial position (when unwatched) and dig it
+                -- in immediately so it is ready to fight instead of driving across the map.
+                local post="deny"..i
                 local rest=(s.denial[1] and 0 or 2)+(s.denial[2] and 0 or 2)
-                if LiveFuries()+1<=10-rest then BuildWave(FuryRoster.TURRET,1,i==1 and "alien1" or "alien2","deny"..i) end
+                if LiveFuries()+1<=10-rest and not NearAny(post,400) then
+                    local t=FuryRoster.PlaceTurret(s,FURY_TEAM,post)
+                    if Alive(t) then Remember(s.furies,t) end
+                end
             else s.nextDenial[i]=now+15 end
         end
     end

@@ -713,6 +713,23 @@ local function Bootstrap()
     M.base1=GetHandle("alien_hq");M.base2=GetHandle("alien_hangar")
     for i=1,4 do M["tow"..i]=GetHandle("sbtowe"..(i-1).."_turret") end
     for i=1,3 do local h=GetHandle("hvsat"..(i-1).."_wingman");if Alive(h) then Defend(h,1) end end
+    -- Place defensive Fury Turrets around the Fury base perimeter and deploy them immediately.
+    for _,post in ipairs({
+        {label="sbtowe0_turret",dx=22,dz=-18},
+        {label="sbtowe2_turret",dx=24,dz=-14},
+        {label="alien_hangar",dx=32,dz=-26},
+    }) do
+        local anchor=GetHandle(post.label)
+        if Valid(anchor) then
+            local p=GetPosition(anchor)
+            local loc=Point(p.x+post.dx,p.y,p.z+post.dz)
+            if type(GetTerrainHeightAndNormal)=="function" then
+                local y=GetTerrainHeightAndNormal(loc)
+                if type(y)=="number" then loc.y=y end
+            end
+            FuryRoster.PlaceTurret(s,FURY_TEAM,loc)
+        end
+    end
     for i=1,2 do
         local h=GetHandle("cr16_evac"..i);s.evac[i]=h
         -- Only these known SAT craft get unit AI orders; the hull/engines/pod do not.
@@ -907,11 +924,6 @@ local function UpdateStory()
     if age>=s.nextSat then
         Enqueue("enemy",{"hvsat"},nil,nil,"strike1")
         Enqueue("enemy",{"hvsat"},nil,nil,"strike2")
-        -- Every second strike plants a Fury Turret at the end of a strike route, alternating routes.
-        s.strikes=(s.strikes or 0)+1
-        if s.strikes%2==0 then
-            Enqueue("enemy",{FuryRoster.TURRET},nil,nil,s.strikes%4==0 and "strike2" or "strike1")
-        end
         s.nextSat=s.nextSav+90
     end
     if not s.counter and ((not Alive(M.tow1) and not Alive(M.tow2))

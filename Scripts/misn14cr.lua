@@ -1177,8 +1177,8 @@ end
 --   * the first wave comes FURY_FIRST_WAVE_S after the intro (after the squad has turned), on FURY_TEAM;
 --   * +1 hvsav per extra human (owner decision), from the spare alien points;
 --   * from wave 4, hvsat Fury Tanks join (1, +1 with 3+ humans) (owner decision);
---   * from wave 2, the Fury Walker (even waves) or Fury Turret (odd waves) joins (CRFuryRoster.Support);
---     an idle turret digs in where it stands;
+--   * from wave 2, even waves add a Fury Walker (CRFuryRoster.Support); on odd waves from wave 3,
+--     a Fury Turret deploys directly at an unwatched staging point to fortify the Fury beachhead;
 --   * never more than FURY_LIVE_CAP live Furies of either kind, squad included (owner decision: 12);
 --   * no pop-in: a Fury is only built at a point no human is within FURY_CLEAR_M of (alien1/3/5 sit in the
 --     CCA base, alien2/4/6 near the NSDF drop zone); otherwise at the farthest unwatched corner of the play
@@ -1299,6 +1299,17 @@ local function SpawnFuryWave(wave)
     for i, unit in ipairs(built) do
         local target = NearestOf(unit, (i % 2) == 1) or NearestOf(unit, (i % 2) ~= 1)
         if target then Attack(unit, target, 0) end
+    end
+    -- Odd waves from wave 3: fortify an unwatched Fury staging point with a deployed Fury Turret
+    -- instead of sending a turret into an attack wave where it cannot fire while moving.
+    if wave >= 3 and wave % 2 == 1 and LiveFuries() < FURY_LIVE_CAP then
+        for _, name in ipairs({ "alien3", "alien5", "alien1", "alien6", "alien4", "alien2" }) do
+            if not Watched(name) then
+                local turret = require("CRFuryRoster").PlaceTurret(M, FURY_TEAM, name)
+                if IsValid(turret) then M.fury_wave_units[#M.fury_wave_units + 1] = turret end
+                break
+            end
+        end
     end
     -- Forget dead units so the list stays short over a long mission.
     local live = {}
