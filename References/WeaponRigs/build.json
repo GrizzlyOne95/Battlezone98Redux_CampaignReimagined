@@ -3580,8 +3580,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/bvraz_recoil.skeleton": "089c4d371310b5654c2d474000d996408a5a54a5f98530ec64da4eb77d78e45c",
-      "Assets/ModelFixes/bvraz.mesh": "6144090286af22fd86ee6f7d66fb79f87530047e8eb607eee618bdbc382e6ed3",
+      "Assets/Models/bvraz_recoil.skeleton": "5f83af74fde84cc54ba52ea14b2f4425f83b08391e744912ea12ffe88043f12b",
+      "Assets/ModelFixes/bvraz.mesh": "d2f9d0f768610def6f8bce12cfd3b4f58b1a237da3b63a522f38366157ddcef3",
       "Assets/Models/bvraz_cockpit.mesh": "de346ddb45efe019ce032f28e60c13602bb37c90f309822983b0be28858985df",
       "Assets/Models/bvraz_cockpit_recoil.skeleton": "7c13dc1fbc4cf02965860a0700b07a5bd051e0ebae31a383f6e29b408381c6f5"
     }
@@ -3859,8 +3859,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/bvrckt_recoil.skeleton": "71e5afc446dc4731966326ff7c01607143e6b9893a0cfa49e09f4d2dbd72e28e",
-      "Assets/ModelFixes/bvrckt.mesh": "828adb723010df8e254a100f087425069e5fdac360e70fec833d15e6b3cf7d4d"
+      "Assets/Models/bvrckt_recoil.skeleton": "ee191994e716d7fed8354bfc9144a163a7b499ee2cde945429903bc1103e7d09",
+      "Assets/ModelFixes/bvrckt.mesh": "1e30f5a1b04b01ee160ec81d1312c13c9536c4f439a052551f71113122c7d386"
     }
   },
   "bvwalk": {
@@ -5060,9 +5060,9 @@
         ],
         "HLGT0_ffffff": [
           [
-            -0.2839969992637634,
-            2.9262170791625977,
-            -0.23805899918079376
+            -0.006864000111818314,
+            1.3520569801330566,
+            1.6345720291137695
           ],
           [
             0.0,
@@ -5321,8 +5321,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvartl_recoil.skeleton": "a7428edc1c112c64150f09f84835db1a3677e584a3560f12f0be5ad19e04d618",
-      "Assets/ModelFixes/cvartl.mesh": "abc95ed3de07cbbc5791e61e1be6f6f104016717ef8d521cf1fe5bd926da8e57"
+      "Assets/Models/cvartl_recoil.skeleton": "c98472c1c15c3c6082b605a163ece6848c8e35d9dd48ca7a62175de88a9b9e5b",
+      "Assets/ModelFixes/cvartl.mesh": "da514217f380a1b66e8cc7a68175ef7fa516d52be52676b90629707c8ae5f1fc"
     }
   },
   "cvfigh": {
@@ -5449,12 +5449,12 @@
         ],
         "HLGT0_ffffff": [
           [
-            -0.2839969992637634,
-            2.926218032836914,
-            -0.23805899918079376
+            -0.0019870265386998653,
+            0.9151024222373962,
+            2.5485026836395264
           ],
           [
-            0.0,
+            -3.552713678800501e-15,
             0.0,
             0.0,
             1.0
@@ -5778,7 +5778,7 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvfigh_recoil.skeleton": "abca7cdf386bb97c60c3056e307a822e3a57ab6e52df614fdf6646cf62b9080f",
+      "Assets/Models/cvfigh_recoil.skeleton": "dfe023180759ab7a59c52e75b9d38e59eec098a1c9f0fbf42b710247245b0a22",
       "Assets/ModelFixes/cvfigh.mesh": "bdfba8b3ad4b8d2f2e7f5181b4e7fa7e1ecd31559cc4e68b4b2887a7dc3105a8",
       "Assets/Models/cvfigh_cockpit.mesh": "763da0f96ace2cb25ebb06190039a2a779b74cd94fd2ff54d33c40863b7ac30e",
       "Assets/Models/cvfigh_cockpit_recoil.skeleton": "9a2b5b7fd9adb2b65c502071920e839e43d338cd6926a7fa5af5ef83b5981e90"
@@ -6409,8 +6409,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvhtnk_recoil.skeleton": "9e71edfb84264e9bc39d704454af87d09c72576b7e13fa2de99b11b2c79a4398",
-      "Assets/ModelFixes/cvhtnk.mesh": "e960f6992da83dfa369945d7284bd904f98b3c3ce0018ff995de736f3a28ae75",
+      "Assets/Models/cvhtnk_recoil.skeleton": "f29902594cc70c2ae809cd6c0a897afe3654c0e4ab0fc190fc28a35f11954ce8",
+      "Assets/ModelFixes/cvhtnk.mesh": "42874f9dee62572ecbb68887057f83d48d04db975d2431e9f955607dda6ef87f",
       "Assets/Models/cvhtnk_cockpit.mesh": "093c4127e91bc1b170b238be47f9e0e0565de5ea1329a4149c4aecb99a5dde47",
       "Assets/Models/cvhtnk_cockpit_recoil.skeleton": "9e71edfb84264e9bc39d704454af87d09c72576b7e13fa2de99b11b2c79a4398"
     }
@@ -6539,12 +6539,12 @@
         ],
         "HLGT0_ffffff": [
           [
-            -0.2839969992637634,
-            2.9262189865112305,
-            -0.23805899918079376
+            -0.07960303872823715,
+            0.7505874037742615,
+            3.6269874572753906
           ],
           [
-            0.0,
+            -3.552713678800501e-15,
             0.0,
             0.0,
             1.0
@@ -6855,8 +6855,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvltnk_recoil.skeleton": "610443919ad370f57d7b4e15111ca4ea84fc1e3784cdf0da43ac088f45e4f012",
-      "Assets/ModelFixes/cvltnk.mesh": "0c32af0b1e345621c029fcf86c05ec3a8394e0158253a3bb77b64be03c986cdf",
+      "Assets/Models/cvltnk_recoil.skeleton": "414262c62e36d491bfe984c443cd6642b6feb39e76eb0a84fa11477e8029c482",
+      "Assets/ModelFixes/cvltnk.mesh": "2609bdf4f6771b95c383251079c81e5aaedb91b23c6ae45035d90e5df8d1ecbc",
       "Assets/Models/cvltnk_cockpit.mesh": "750e43f2036725d0da4b0c3c927541f645b67a9f4c0cc00b0c8133a0fef7e1d3",
       "Assets/Models/cvltnk_cockpit_recoil.skeleton": "25a37b61299ddbe08645da8c691853b331623b225255d0e6bd0751f458d861b2"
     }
@@ -7011,12 +7011,12 @@
         ],
         "HLGT0_ffffff": [
           [
-            -0.6738749742507935,
-            -0.06266400218009949,
-            2.9504599571228027
+            -0.07950116693973541,
+            1.3079431056976318,
+            2.950460195541382
           ],
           [
-            0.0,
+            -3.552713678800501e-15,
             0.0,
             0.0,
             1.0
@@ -7366,8 +7366,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvrckt_recoil.skeleton": "bc19399cc7050e255f10855361328e863a3347274a9979f7883fa60191be6723",
-      "Assets/ModelFixes/cvrckt.mesh": "0390b6b1c5bda4ace6d4e01f01af7735d753da526af41f5445da1f531e62a6b2",
+      "Assets/Models/cvrckt_recoil.skeleton": "b2d0d44d0f255d3bd2ff5aec606c65a6e27c2b82764c2538ea41cbdd0a951161",
+      "Assets/ModelFixes/cvrckt.mesh": "6082f7037a197d0eff29cedb026c2865d74cda8f53163c6506b908cc3d00a6b1",
       "Assets/Models/cvrckt_cockpit.mesh": "6e7db2331e90a60a8d5319ad0f44cfd190edf45397e7e30b59824171cb31499e",
       "Assets/Models/cvrckt_cockpit_recoil.skeleton": "169555f3cc42971f51727d5be184d41e6c1d59eb00b825054f9d2228fc1743e0"
     },
@@ -7913,8 +7913,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvtnk_recoil.skeleton": "cc69909e21b69455ad5ce9358736e2e23ce3c411f5f35b61677e6bd004f89555",
-      "Assets/ModelFixes/cvtnk.mesh": "cf037b4df9e5747d623f17eecae61cd1564f3ddcae886eb7efba5ff0c658b940",
+      "Assets/Models/cvtnk_recoil.skeleton": "ee0da16cc421333f6381a918f79805f16b4e9f0d2364c60a249665dfa695333e",
+      "Assets/ModelFixes/cvtnk.mesh": "6ef88fe4863459c5fa0faaf3723a745bfe7e869221df2e6e96cf617d5eb31d67",
       "Assets/Models/cvtnk_cockpit.mesh": "5f941a34a6f59d412805a29e4ab4396cdf489eda05384ab493eb6f93bdfe893e",
       "Assets/Models/cvtnk_cockpit_recoil.skeleton": "deb8efcebfd149e9b7921ecf71054c44b07e32d7f0d5d0cc3ccf0d004741ded6"
     }
@@ -8616,8 +8616,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvturr_recoil.skeleton": "b0ecebc1ac8f136221cdb00b294e27c56ccc24addef9be2da2a1f120657932f1",
-      "Assets/ModelFixes/cvturr.mesh": "286deb3cd3211e40c41eff9478af0792eae068694a664a8d7d6735f6ff56f898",
+      "Assets/Models/cvturr_recoil.skeleton": "eab1e05c7253d17f62c479a31d736431f9ad3a71a938a4275e018255f8477c00",
+      "Assets/ModelFixes/cvturr.mesh": "98e9cb8540bd2b171c732ca3a337ac27a99719f84680ee0ed062655dbebff8d3",
       "Assets/Models/cvturr_cockpit.mesh": "d8b2edb13e7e24de32a57773a26bb7f3ca77024005c926d31395c64d5633e2f4",
       "Assets/Models/cvturr_cockpit_recoil.skeleton": "8bfbf2d24fa6f863cf616e765662b1053883d231f7be6a2845c4276da70f763c"
     },
@@ -13869,7 +13869,7 @@
       }
     },
     "outputs": {
-      "Assets/Models/svwalk_recoil.skeleton": "3cb2eeba023067dc01f936d993d3c139d13583068de8d75e898cc3d59dab714a",
+      "Assets/Models/svwalk_recoil.skeleton": "c7e3a728306f8767ddd5fb0c1f854614fa13795c629d486dae3c811e90620a27",
       "Assets/ModelFixes/svwalk.mesh": "cec2ea64763daff901c189a299c79d8a44f285860a719ee6b89bb1a2233efcd9",
       "Assets/ModelFixes/svwalk_c.mesh": "07552dad71f7e99970157e1f8746f36a62b984da510b8c8355359d0112c03797",
       "Assets/Models/svwalk_cockpit_recoil.skeleton": "676991b115df601c8ac0095cdbef49150b76d0561e3bf179458e76bfc91e9801"
@@ -15037,8 +15037,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/bvrdev_recoil.skeleton": "6bf950bbaba901dde8c3d54277d89e0b75c759e2b193a5ba6b54d6aeb954fe35",
-      "Assets/ModelFixes/bvrdev.mesh": "c3d2ff627eda68d5fdc202b6c9b875e5b4b6c4f5595ab36a788749dc6e56c3d0",
+      "Assets/Models/bvrdev_recoil.skeleton": "99e332ad76765c1805bdbcc8cec46ef065d871e40b20e17a8a001b795c5ed48a",
+      "Assets/ModelFixes/bvrdev.mesh": "1c5dbd5d00208d8c74e0af0fd8302089b06a1ceb86aac42527b07c78cc4f37a5",
       "Assets/Models/bvrdev_cockpit.mesh": "773d8c273eeb9a1e69e211d5666426a87859a887c05455c9930f451edfedb5c9",
       "Assets/Models/bvrdev_cockpit_recoil.skeleton": "b13e04910cfde96433352b64d6adca3614e4e1e6d24472d8f0ad7ee6bef20fc8"
     },
@@ -15255,12 +15255,12 @@
         ],
         "HLGT0_ffffff": [
           [
-            -0.2839969992637634,
-            2.926218032836914,
-            -0.23805899918079376
+            -0.008053543977439404,
+            1.017853021621704,
+            3.1229703426361084
           ],
           [
-            0.0,
+            -3.552713678800501e-15,
             0.0,
             0.0,
             1.0
@@ -15596,8 +15596,8 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvhraz_recoil.skeleton": "f119c4a0d82af4676b7d962aafdae4059a40b9d7ecdbf39d094e22821fb7a49d",
-      "Assets/ModelFixes/cvhraz.mesh": "41b5e5c103dba62a2f2ba4f9df0ae68666f03122ee6d38f09c9f147866bc5419",
+      "Assets/Models/cvhraz_recoil.skeleton": "e862b7fdcc02773345451dd92ca2ee05900cbc20289620ae59e197a0e087228a",
+      "Assets/ModelFixes/cvhraz.mesh": "832a92f0fe004cb3812dca19e9c82cf1f6d7b408c8c12d443dc83baaece5e721",
       "Assets/Models/cvhraz_cockpit.mesh": "e3a6bf5b6a6c10af1b83b41366a817ab511695a1a99c7f8509cab8b38ff5ecb8",
       "Assets/Models/cvhraz_cockpit_recoil.skeleton": "c886ae09f56ffa56ce1caa4797398c5c82841ae57885f06fb5f8f99e049ecd59"
     }
