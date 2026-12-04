@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6510,
+  "count": 6511,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -1605,6 +1605,10 @@
     {
       "source": "Assets\\ModelFixes\\cspilo_fp.mesh",
       "runtime": "cspilo_fp.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cspilo_fp.skeleton",
+      "runtime": "cspilo_fp.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cube_10x10x10.mesh",

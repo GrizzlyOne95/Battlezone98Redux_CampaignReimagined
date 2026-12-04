@@ -18,6 +18,11 @@ weaponHard2 = "GC1"
 weaponName2 = "gsnipe"
 
 [PersonClass]
+// CR PILOT SNIPER PRESENTATION BEGIN
+flashOffset2 = "0 0 0"
+recoilAnimation2 = "fireRecoilSniper"
+recoilCockpit2 = 1
+// CR PILOT SNIPER PRESENTATION END
 painSound1 = "pain1.wav";
 painSound2 = "pain2.wav";
 painSound3 = "pain3.wav";
