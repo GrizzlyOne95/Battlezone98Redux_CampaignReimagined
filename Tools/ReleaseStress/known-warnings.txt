@@ -29,7 +29,7 @@
 *openshim.log ::: \[geometrycontact\] part=\w+ rejected: source vertices=\d+ limit=16384 ::: same opt-in feature: parts over the 16384-vertex qualification limit keep stock collision
 *openshim.log ::: \[RENDER\] \[DX11DRAWGUARD\] skipped shaderless draw material=pylon_BZBase_pylon2 \S+ technique=0 scheme=Default pass=0 missing=vs\+ps ::: addon\Resurgence pylon.mesh material has no DX11 programs; the draw guard (OpenShim cb125eb34) skips that pass instead of throwing. Addon content, not CR
 *openshim.log ::: \[TERRAIN-HD\] native tiles declined: paint pack has no map entry for this mission: actual=\{"boundsMeters":\[-2550\.0,-2570\.0, ::: addon\Resurgence camisn01 (Resurgence: Crimson Glory, harness mission) is not a CR mission and has no CR paint entry
-*openshim.log ::: \[TERRAINZONES\] height sample: zone pointer 0x[0-9A-F]+ \(table, index \d+\) is neither the default zone nor a \.hg2 block; reading flat default terrain height ::: fail-safe terrain-zone guard declines an invalid table pointer and retains stock/default height sampling
+*openshim.log ::: \[TERRAINZONES\] height sample: zone pointer 0x[0-9A-F]+ \(table, index \d+\) is neither the default zone nor a \.hg2 block; reading flat default terrain instead ::: fail-safe terrain-zone guard declines an invalid table pointer and retains stock/default height sampling
 *openshim.log ::: \[TERRAIN-HD\] native tiles declined: live paint needs a full rectangle of at least 2x2 zones; stock atlas retained ::: terrain live paint safely retains the stock atlas when the current render cluster is only a partial rectangle
 # --- crc32host.log ---
 *crc32host.log ::: ^(gmsslmin|netveh1)\.odf not found ::: the engine's MP CRC table lists two stock ODF names that no stock or CR archive ships
