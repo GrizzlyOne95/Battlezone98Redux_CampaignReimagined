@@ -258,8 +258,9 @@ ENGINE_REMAPS={'svrecy.odf':{'soundthrust':('avrecye6.wav','crsrecy0.wav')},'svr
 # NSDF Super pickups (Build-SuperPickups.py) take the base repair/ammo slots of the NSDF armory only.
 SUPER_PICKUPS={'napsrepa':'aprepa','napsammo':'apammo'}
 RECYCLER_RADIUS=('[gameobjectclass]','collisionradius')
-# bvrecy* reverse/strafe speeds raised 10 -> 15 to match avrecy (CHANGELOG).
+# All Black Dog recycler variants match avrecy movement: reverse/strafe 10 -> 15 and accelJump 5 -> 0.
 RECYCLER_SPEEDS=(('[hovercraftclass]','velocreverse'),('[hovercraftclass]','velocstrafe'))
+RECYCLER_JUMP=('[hovercraftclass]','acceljump')
 for route in routes:
     path=ROOT/route['path'];baseline=REF/'menus'/path.name
     check(hashlib.sha256(baseline.read_bytes()).hexdigest()==route['sha256'],'armory baseline pin: '+path.name)
@@ -269,10 +270,11 @@ for route in routes:
     old,new=({k:v for k,v in settings(f.read_text()).items() if not k[1].endswith('msg') and not k[1].startswith(('damageeffect','xplsnipe','xplsecondary','xpldetonate','explosionname')) and k not in NACELLE_PITCH} for f in (baseline,path))
     for skey,(sold,snew) in ENGINE_REMAPS.get(path.name.lower(),{}).items():
         check(new.pop(('[hovercraftclass]',skey),None)==snew and old.pop(('[hovercraftclass]',skey),None)==sold,'CR engine loop remap is exactly '+sold+' -> '+snew+': '+path.name)
-    if path.name.lower().startswith('bvrecy'):
+    if path.name.lower().startswith(('bvrec','bvremp')):
         check(new.pop(RECYCLER_RADIUS,None)=='10.0' and RECYCLER_RADIUS not in old,'bvrecy geyser-deploy collisionRadius fix present: '+path.name)
         for key in RECYCLER_SPEEDS:
             check(new.pop(key,None)=='15.0' and old.pop(key,None)=='10.0','bvrecy '+key[1]+' matches avrecy: '+path.name)
+        check(new.pop(RECYCLER_JUMP,None)=='0.0' and old.pop(RECYCLER_JUMP,None)=='5.0','bvrecy accelJump matches avrecy: '+path.name)
     # NSDF MRU (avmru, #648) is the one intended new build slot: avrecy buildItem9.
     # CRA MRU (cvmru) is the matching slot on cvrecy.
     for recycler,mru in (('avrecy.odf','avmru'),('cvrecy.odf','cvmru')):

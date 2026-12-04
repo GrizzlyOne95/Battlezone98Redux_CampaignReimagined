@@ -125,9 +125,9 @@ maxHealth [1] =
 ammoRatio [1] =
 1
 curAmmo [1] =
-1000
+1200
 maxAmmo [1] =
-1000
+1200
 priority [1] =
 0
 what = 00000000
@@ -3014,9 +3014,9 @@ maxHealth [1] =
 ammoRatio [1] =
 1
 curAmmo [1] =
-1500
+2000
 maxAmmo [1] =
-1500
+2000
 priority [1] =
 0
 what = 00000000
