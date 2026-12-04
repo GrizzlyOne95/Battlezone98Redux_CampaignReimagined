@@ -54,22 +54,24 @@ def colors(base_r: float, base_g: float, base_b: float, opacity: float):
     }
 
 
-def material(name: str, rgba: tuple[float, float, float, float]) -> str:
-    r, g, b, a = rgba
-    return f"""material {name}
-{{
+BASE_MATERIAL = """abstract material CR_PdaOverlay_Base
+{
+    set $rgba "1.0000 1.0000 1.0000 1.0000"
+    set $rgb "1.0000 1.0000 1.0000"
+    set $a "1.0000"
+
     // D3D11 path: explicit SM4 programs because D3D11 has no fixed pipeline.
     technique
-    {{
+    {
         pass
-        {{
+        {
             vertex_program_ref CR_OverlayPanel_vertexHLSL4
-            {{
-            }}
+            {
+            }
             fragment_program_ref CR_OverlayTint_fragmentHLSL4
-            {{
-                param_named overlayColor float4 {r:.4f} {g:.4f} {b:.4f} {a:.4f}
-            }}
+            {
+                param_named overlayColor float4 $rgba
+            }
 
             lighting off
             scene_blend alpha_blend
@@ -79,19 +81,19 @@ def material(name: str, rgba: tuple[float, float, float, float]) -> str:
             cull_software none
 
             texture_unit diffuseMap
-            {{
+            {
                 texture white.png
                 tex_address_mode clamp
                 filtering none none none
-            }}
-        }}
-    }}
+            }
+        }
+    }
 
     // DX9/GL compatibility: preserve the original fixed-function behavior.
     technique
-    {{
+    {
         pass
-        {{
+        {
             lighting off
             scene_blend alpha_blend
             depth_check off
@@ -99,25 +101,39 @@ def material(name: str, rgba: tuple[float, float, float, float]) -> str:
             cull_hardware none
             cull_software none
             texture_unit
-            {{
+            {
                 texture white.png
                 tex_address_mode clamp
                 filtering none none none
-                colour_op_ex source1 src_manual src_current {r:.4f} {g:.4f} {b:.4f}
-                alpha_op_ex source1 src_manual src_current {a:.4f}
-            }}
-        }}
-    }}
-}}
+                colour_op_ex source1 src_manual src_current $rgb
+                alpha_op_ex source1 src_manual src_current $a
+            }
+        }
+    }
+}
 """
+
+
+def material(name: str, rgba: tuple[float, float, float, float]) -> str:
+    r, g, b, a = rgba
+    return (
+        f"material {name} : CR_PdaOverlay_Base\n"
+        f"{{\n"
+        f"    set $rgba \"{r:.4f} {g:.4f} {b:.4f} {a:.4f}\"\n"
+        f"    set $rgb \"{r:.4f} {g:.4f} {b:.4f}\"\n"
+        f"    set $a \"{a:.4f}\"\n"
+        f"}}\n"
+    )
 
 
 def generate() -> str:
     out = [
         "// Auto-generated PDA overlay fill materials.\n",
         "// Keep in sync with PersistentConfig._GetPdaOverlayColorSet().\n",
-        "// Regenerate with Tools/Generate-PdaOverlayMaterials.py.\n",
+        "// Regenerate with Tools/Shaders/Generate-PdaOverlayMaterials.py.\n",
         "// D3D11 uses the first programmable technique; DX9/GL fall back to the second.\n\n",
+        BASE_MATERIAL,
+        "\n",
     ]
 
     for key, base_r, base_g, base_b in FAMILIES:

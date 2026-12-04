@@ -32,9 +32,9 @@ for name,record in sources.items():
     else:
         check(sha(path)==record['sha256'],'captured source: '+name)
         if record['source'].startswith('Assets/ModelFixes/'):
-            # The shipped mesh also carries the weapon-rig layer (re-cut, re-ordered gun vertices), so it is compared by submesh/material list; a byte-exact comparison needs the pre-rig stage.
-            shipped=[s.material_name for s in oms.MeshSerializer(io.BytesIO((ROOT/record['source']).read_bytes())).read().submesh_list if s.material_name!='bvrdev_hpmount']
-            check(shipped==[s.material_name for s in oms.MeshSerializer(io.BytesIO(path.read_bytes())).read().submesh_list],'cockpit-glass mesh keeps every original submesh/material, plus only the hardpoint mount')
+            # The shipped mesh also carries the weapon-rig layer (re-cut, re-ordered gun vertices), hardpoint mount, and matching headlight, so it is compared by submesh/material list; a byte-exact comparison needs the pre-rig stage.
+            shipped=[s.material_name for s in oms.MeshSerializer(io.BytesIO((ROOT/record['source']).read_bytes())).read().submesh_list if s.material_name not in ('bvrdev_hpmount','bvheadlight00')]
+            check(shipped==[s.material_name for s in oms.MeshSerializer(io.BytesIO(path.read_bytes())).read().submesh_list],'cockpit-glass mesh keeps every original submesh/material, plus only the hardpoint mount and headlight')
 recipe=json.loads((REF/'recipe.json').read_text());receipt=json.loads((REF/'build.json').read_text())
 master=REF/recipe['master'];target=ROOT/recipe['output']
 check(sha(master)==receipt['masterSha256'],'selected built-in ImageGen master pinned')
@@ -50,7 +50,7 @@ with Image.open(target) as im:
     actual=np.array(im.convert('RGB')).astype(float)
 check(np.abs(actual-expected).mean()<4,'compiled diffuse stays within BC1 error')
 mesh=oms.MeshSerializer(io.BytesIO(((ROOT/recipe['mesh'])).read_bytes())).read()
-check([s.material_name for s in mesh.submesh_list]==['bvrdev','bvrdev01','CRWX_CockpitGlass','bvrdev_hpmount'],'existing exterior/cockpit/weather-glass submesh bindings, then the hardpoint mount')
+check([s.material_name for s in mesh.submesh_list]==['bvrdev','bvrdev01','CRWX_CockpitGlass','bvrdev_hpmount','bvheadlight00'],'existing exterior/cockpit/weather-glass submesh bindings, then the hardpoint mount and headlight')
 check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='bvrdev.skeleton','stock skeleton resource identity')
 lock=json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'));members=[r for r in lock['files'] if r['source'].replace('\\','/')==recipe['output']]
 check(len(members)==1 and members[0]['runtime']==target.name,'existing diffuse ships once, no duplicate atlas alias')
