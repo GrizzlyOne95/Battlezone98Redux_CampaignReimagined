@@ -5,7 +5,6 @@ classLabel = "wingman"
 scrapValue = 2
 scrapCost = 6
 buildTime = 10.0
-hasPilot = 0
 maxHealth = 900
 maxAmmo = 700
 unitName = "Training Drone"
