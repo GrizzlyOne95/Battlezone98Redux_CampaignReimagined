@@ -1906,6 +1906,35 @@ local function ParseBzLogger(preferredSteamID)
     return latestID, latestName
 end
 
+-- Resolve the local Steam64 + BZRNet display name. EXU's Steam64 is a raw
+-- engine-memory read; accept it only when BZLogger has a matching BZRNet
+-- authentication record. Otherwise trust the latest BZLogger record, so a stale
+-- EXU address cannot hide both the alias and the display name (issue #1121).
+local function ResolveLocalIdentity()
+    local exuID
+    if exu and exu.GetSteam64 then
+        local ok, value = pcall(exu.GetSteam64)
+        if ok and value ~= nil then
+            exuID = tostring(value):match("^%s*(.-)%s*$")
+        end
+    end
+    if exuID == "" or exuID == "0" then exuID = nil end
+
+    if exuID then
+        local matchedID, matchedName = ParseBzLogger(exuID)
+        if matchedID then return exuID, matchedName end
+    end
+
+    local logID, logName = ParseBzLogger()
+    if logID then
+        if exuID and exuID ~= logID then
+            print("PersistentConfig: EXU Steam64 " .. exuID .. " has no BZRNet auth record; using BZLogger identity " .. logID .. ".")
+        end
+        return logID, logName
+    end
+    return exuID, nil
+end
+
 -- Optional aliases live in a normal BZR resource so mission Lua does not own
 -- personal data. UseItem resolves the asset through the active mod/resource
 -- search path; ordinary users need no entry because their BZRNet name is
@@ -6553,22 +6582,7 @@ function PersistentConfig.UpdateInputs(cinematicActive)
         if now - InputState.PollingStartTime < 10.0 then
             if now - (InputState.last_poll_time or 0) > 1.0 then
                 InputState.last_poll_time = now
-                local steamID, username
-                if exu and exu.GetSteam64 then
-                    steamID = exu.GetSteam64()
-                end
-
-                if not steamID or steamID == "" or steamID == "0" then
-                    -- Fallback to log for ID
-                    local logID, logName = ParseBzLogger()
-                    if logID then steamID = logID end
-                    if logName then username = logName end
-                elseif not username then
-                    -- Have a stable EXU Steam64; only accept a BZRNet name
-                    -- from a matching authentication record.
-                    local _, logName = ParseBzLogger(steamID)
-                    if logName then username = logName end
-                end
+                local steamID, username = ResolveLocalIdentity()
 
                 if steamID and #steamID >= 10 then
                     PersistentConfig.TriggerGreeting(steamID, username)
@@ -6978,23 +6992,8 @@ function PersistentConfig.Initialize()
     -- Initial Steam Check & Init Polling
     InputState.PollingStartTime = GetTime()
 
-    local steamID
-    local username
+    local steamID, username = ResolveLocalIdentity()
 
-    -- 1. Try Engine Call immediately
-    if exu and exu.GetSteam64 then
-        steamID = exu.GetSteam64()
-    end
-
-    -- 2. Resolve the latest BZRNet display name for the same stable identity.
-    -- If EXU could not supply Steam64, fall back to the latest auth record.
-    local logID, logName = ParseBzLogger(steamID)
-    if logName then username = logName end
-    if (not steamID or steamID == "" or steamID == "0") and logID then
-        steamID = logID
-    end
-
-    -- 3. Immediate check
     if steamID and #steamID >= 10 then
         PersistentConfig.TriggerGreeting(steamID, username)
         InputState.GreetingTriggered = true
