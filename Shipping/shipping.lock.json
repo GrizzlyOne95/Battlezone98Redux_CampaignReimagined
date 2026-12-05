@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6530,
+  "count": 6543,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5261,6 +5261,10 @@
     {
       "source": "Assets\\Textures\\avcnst_nacjet_S.dds",
       "runtime": "avcnst_nacjet_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avdrne_D.dds",
+      "runtime": "avdrne_D.dds"
     },
     {
       "source": "Assets\\Textures\\avfigh00_ACT.dds",
@@ -12587,6 +12591,10 @@
       "runtime": "avcnst.material"
     },
     {
+      "source": "Materials\\avdrne.material",
+      "runtime": "avdrne.material"
+    },
+    {
       "source": "Materials\\avdropc.material",
       "runtime": "avdropc.material"
     },
@@ -14667,6 +14675,30 @@
       "runtime": "crsetup.trn"
     },
     {
+      "source": "Missions\\crtut01.bzn",
+      "runtime": "crtut01.bzn"
+    },
+    {
+      "source": "Missions\\crtut01.hg2",
+      "runtime": "crtut01.hg2"
+    },
+    {
+      "source": "Missions\\crtut01.lgt",
+      "runtime": "crtut01.lgt"
+    },
+    {
+      "source": "Missions\\crtut01.mat",
+      "runtime": "crtut01.mat"
+    },
+    {
+      "source": "Missions\\crtut01.trn",
+      "runtime": "crtut01.trn"
+    },
+    {
+      "source": "Missions\\crtut01.vxt",
+      "runtime": "crtut01.vxt"
+    },
+    {
       "source": "Missions\\demo01.hg2",
       "runtime": "demo01.hg2"
     },
@@ -16169,6 +16201,14 @@
     {
       "source": "ODF\\avdemo.odf",
       "runtime": "avdemo.odf"
+    },
+    {
+      "source": "ODF\\avdrne.odf",
+      "runtime": "avdrne.odf"
+    },
+    {
+      "source": "ODF\\avdrnl.odf",
+      "runtime": "avdrnl.odf"
     },
     {
       "source": "ODF\\avdropc.odf",
@@ -18383,6 +18423,10 @@
       "runtime": "gobject.odf"
     },
     {
+      "source": "ODF\\gpaint.odf",
+      "runtime": "gpaint.odf"
+    },
+    {
       "source": "ODF\\gphantom.odf",
       "runtime": "gphantom.odf"
     },
@@ -19289,6 +19333,10 @@
     {
       "source": "ODF\\naptsmok.odf",
       "runtime": "naptsmok.odf"
+    },
+    {
+      "source": "ODF\\paintb.odf",
+      "runtime": "paintb.odf"
     },
     {
       "source": "ODF\\plasma.odf",
@@ -22005,6 +22053,10 @@
     {
       "source": "Scripts\\CRTitanWeather.lua",
       "runtime": "CRTitanWeather.lua"
+    },
+    {
+      "source": "Scripts\\crtut01.lua",
+      "runtime": "crtut01.lua"
     },
     {
       "source": "Scripts\\CRVenusMap.lua",

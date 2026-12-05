@@ -1,0 +1,73 @@
+// Paintball-armed NSDF Training Drone (avtest-styled avfigh reskin for crtut01)
+[GameObjectClass]
+baseName = "avfigh"
+classLabel = "wingman"
+scrapValue = 2
+scrapCost = 6
+pilotCost = 0
+pilotClass = ""
+buildTime = 10.0
+maxHealth = 900
+maxAmmo = 700
+unitName = "Training Drone"
+aiName = "ScoutFriend"
+aiName2 = "ScoutEnemy"
+heatSignature = 2.0
+imageSignature = 1.5
+radarSignature = 0.1
+weaponHard1 = "GC1"
+weaponName1 = "gpaint"
+weaponHard2 = "GC2"
+weaponName2 = "gpaint"
+weaponMask = 00011
+explosionName = "xdnsdfi"
+
+[CraftClass]
+// CR CRAFT RECOIL BEGIN
+// Reviewed independent gun pieces; preserve aiming and deployment parents.
+// Regenerate: python Tools/Build-CombatPresentation.py
+recoilAnimation1 = "cr_fire_1"
+recoilPlaybackRate1 = 1.0
+recoilCockpit1 = true
+casingOffset1 = "-0.2779 0.1951 -0.1999"
+casingDirection1 = "-0.9345 0.3271 -0.1402"
+recoilKick1 = 0.25
+recoilAnimation2 = "cr_fire_2"
+recoilPlaybackRate2 = 1.0
+recoilCockpit2 = true
+casingOffset2 = "0.2899 0.1951 -0.1999"
+casingDirection2 = "0.9345 0.3271 -0.1402"
+recoilKick2 = 0.25
+// CR CRAFT RECOIL END
+rangeScan = 260.0
+periodScan = 2.0
+velocJam = 2.0
+damageEffect1 = "dmgnsdf1"
+damageEffect2 = "dmgnsdf2"
+damageEffect3 = "dmgnsdf3"
+damageEffect4 = "dmgnsdf4"
+xplSnipe = "xdnsdfp"
+xplSecondary = "xdnsdfs"
+xplDetonate = "xdnsdfd"
+
+[HoverCraftClass]
+setAltitude = 1.0
+accelDragStop = 3.5
+accelDragFull = 1.0
+alphaTrack = 18.0
+alphaDamp = 5.0
+pitchPitch = 0.25
+pitchThrust = 0.1
+rollStrafe = 0.1
+rollSteer = 0.1
+velocForward = 24.0
+velocReverse = 16.0
+velocStrafe = 14.0
+accelThrust = 24.0
+accelBrake = 40.0
+omegaSpin = 2.5
+omegaTurn = 1.3
+alphaSteer = 5.5
+accelJump = 15.0
+soundThrust = "avfighe0.wav"
+soundTurbo = "avfighe3.wav"

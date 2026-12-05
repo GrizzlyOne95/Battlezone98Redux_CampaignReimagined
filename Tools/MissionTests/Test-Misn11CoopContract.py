@@ -77,7 +77,7 @@ assert (root / 'Missions/misn11cr.vxt').read_text(encoding='utf-8').splitlines()
 assert len((root / 'Missions/Descriptions/misn11cr.mpdes').read_text().strip()) <= 300
 campaign = (root / 'Config/crcampgn.ini').read_text()
 assert re.search(r'missionBZN = "misn11cr.bzn"', campaign), 'Campaign must launch the shared BZN'
-section = re.search(r'\[MISSION10\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
+section = re.search(r'\[MISSION11\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
 assert 'voice = "misn1100.wav"' in section, 'the campaign retrospective is the previously unused misn1100 line'
 assert 'planet = "custom"\nplanetDisplay = "crio.ogv"' in section
 

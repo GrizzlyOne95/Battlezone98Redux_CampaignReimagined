@@ -1,0 +1,80 @@
+// Live-fire Training Combat Drone armed with lower-power NSDF turret cannons (gtmgav4)
+[GameObjectClass]
+baseName = "avfigh"
+classLabel = "wingman"
+scrapValue = 3
+scrapCost = 6
+pilotCost = 0
+pilotClass = ""
+buildTime = 10.0
+maxHealth = 1200
+maxAmmo = 700
+unitName = "Combat Drone"
+aiName = "ScoutFriend"
+aiName2 = "ScoutEnemy"
+heatSignature = 2.0
+imageSignature = 1.5
+radarSignature = 0.1
+weaponHard1 = "GC1"
+weaponName1 = "gtmgav4"
+weaponHard2 = "GC2"
+weaponName2 = "gtmgav4"
+weaponMask = 00011
+explosionName = "xdnsdfi"
+
+[CraftClass]
+// CR CRAFT FLASH OFFSET BEGIN
+// Flash point from the hardpoint (right up forward, metres: barrel tip, or 0 0 0 at
+// a muzzle-face hardpoint); replaces the weapon's flashOffset for this craft.
+// Regenerate: Tools/Build-WeaponFlashes.py --measure
+flashOffset1 = "0.03 0.08 0.05"
+flashOffset2 = "-0.03 0.08 0.05"
+// CR CRAFT FLASH OFFSET END
+// CR CRAFT RECOIL BEGIN
+// Reviewed independent gun pieces; preserve aiming and deployment parents.
+// Regenerate: python Tools/Build-CombatPresentation.py
+recoilAnimation1 = "cr_fire_1"
+recoilPlaybackRate1 = 1.0
+recoilCockpit1 = true
+casingOffset1 = "-0.2779 0.1951 -0.1999"
+casingDirection1 = "-0.9345 0.3271 -0.1402"
+recoilKick1 = 0.25
+recoilAnimation2 = "cr_fire_2"
+recoilPlaybackRate2 = 1.0
+recoilCockpit2 = true
+casingOffset2 = "0.2899 0.1951 -0.1999"
+casingDirection2 = "0.9345 0.3271 -0.1402"
+recoilKick2 = 0.25
+// CR CRAFT RECOIL END
+rangeScan = 280.0
+periodScan = 2.0
+velocJam = 2.0
+damageEffect1 = "dmgnsdf1"
+damageEffect2 = "dmgnsdf2"
+damageEffect3 = "dmgnsdf3"
+damageEffect4 = "dmgnsdf4"
+xplSnipe = "xdnsdfp"
+xplSecondary = "xdnsdfs"
+xplDetonate = "xdnsdfd"
+
+[HoverCraftClass]
+setAltitude = 1.0
+accelDragStop = 3.5
+accelDragFull = 1.0
+alphaTrack = 18.0
+alphaDamp = 5.0
+pitchPitch = 0.25
+pitchThrust = 0.1
+rollStrafe = 0.1
+rollSteer = 0.1
+velocForward = 26.0
+velocReverse = 18.0
+velocStrafe = 16.0
+accelThrust = 26.0
+accelBrake = 45.0
+omegaSpin = 2.8
+omegaTurn = 1.4
+alphaSteer = 6.0
+accelJump = 15.0
+soundThrust = "avfighe0.wav"
+soundTurbo = "avfighe3.wav"

@@ -1,0 +1,24 @@
+[OrdnanceClass]
+classLabel = "tracer"
+
+shotGeometry = NULL
+xplGround = "hminig"
+xplVehicle = "hminiv"
+xplBuilding = "hminib"
+
+renderName = "bullet1.render"
+
+ammoCost = 1
+lifeSpan = 1.4
+shotSpeed = 95.0
+damageBallistic = 8
+damageConcussion = 0
+damageFlame = 0
+damageImpact = 0
+
+[TracerClass]
+tracerTexture = "bullet_b.1"
+shotColor = 200
+lodShift = 30.0
+tracerLength = 4.0
+tracerRadius = 0.0

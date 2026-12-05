@@ -60,11 +60,11 @@ assert mod_parser["WORKSHOP"]["mapType"] == '"campaign"'
 
 # Campaign progression must use the shipped Lua-backed rewrites, with setup
 # remaining independently discoverable in Instant Action. Stock training has
-# a Lua port but no CR BZN yet, so it must not masquerade as a playable rewrite.
+# a Lua port but no CR BZN; the revamped crtut01 tutorial opens the campaign.
 mission_sections = [section for section in mod_parser.sections() if section.startswith("MISSION")]
-assert mission_sections == [f"MISSION{i}" for i in range(1, 18)]
+assert mission_sections == [f"MISSION{i}" for i in range(1, 19)]
 campaign_maps = [mod_parser[section]["missionBZN"].strip('"') for section in mission_sections]
-assert campaign_maps == ["misn2bcr.bzn", "misn03cr.bzn", "misn04cr.bzn", "misn05cr.bzn", "misn06cr.bzn", "misn07cr.bzn", "misn08cr.bzn", "misn09cr.bzn", "misn10cr.bzn", "misn11cr.bzn", "misn12cr.bzn", "misn13cr.bzn", "misn14cr.bzn", "misn15.bzn", "misn16.bzn", "misn17cr.bzn", "misn18cr.bzn"]
+assert campaign_maps == ["crtut01.bzn", "misn2bcr.bzn", "misn03cr.bzn", "misn04cr.bzn", "misn05cr.bzn", "misn06cr.bzn", "misn07cr.bzn", "misn08cr.bzn", "misn09cr.bzn", "misn10cr.bzn", "misn11cr.bzn", "misn12cr.bzn", "misn13cr.bzn", "misn14cr.bzn", "misn15.bzn", "misn16.bzn", "misn17cr.bzn", "misn18cr.bzn"]
 for section, filename in zip(mission_sections, campaign_maps):
     assert mod_parser[section]["missionName"].strip('"')
     assert mod_parser[section]["planet"].strip('"') == "custom"

@@ -943,6 +943,12 @@
       "casing_type": "none",
       "casing_decision": "Energy, launcher, explosive or utility: no ejected brass."
     },
+    "gpaint": {
+      "profile": null,
+      "decision": "training paintball, keep existing tracer",
+      "casing_type": "none",
+      "casing_decision": "Energy, launcher, explosive or utility: no ejected brass."
+    },
     "gphantom": {
       "profile": null,
       "decision": "cloak device",

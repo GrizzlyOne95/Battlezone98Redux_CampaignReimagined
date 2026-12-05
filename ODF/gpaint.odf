@@ -1,0 +1,17 @@
+// Low-damage training paintball cannon for Lunar Proving Grounds drones (crtut01)
+[WeaponClass]
+// CR WEAPON CASING BEGIN
+// Energy, launcher, explosive or utility: no ejected brass.
+casingType = "none"
+// CR WEAPON CASING END
+classLabel = "cannon"
+ordName = "paintb"
+shotAlternate = 1
+wpnName = "Paintball"
+fireSound = "gmini00.wav"
+wpnReticle = "gminigun"
+wpnPriority = 1
+wpnCategory = "CANN"
+
+[CannonClass]
+shotDelay = 0.45

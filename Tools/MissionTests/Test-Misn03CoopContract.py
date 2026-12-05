@@ -71,7 +71,7 @@ assert dict(mp["MULTIPLAYER"]) == {
 }
 campaign = configparser.ConfigParser()
 campaign.read(root / "Config" / "crcampgn.ini", encoding="utf-8")
-assert campaign["MISSION2"]["missionBZN"] == '"misn03cr.bzn"'
+assert campaign["MISSION3"]["missionBZN"] == '"misn03cr.bzn"'
 assert campaign["WORKSHOP"]["mapType"] == '"campaign"'
 
 vehicles = [line.split(",")[0].strip() for line in
