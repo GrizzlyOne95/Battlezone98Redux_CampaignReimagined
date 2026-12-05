@@ -32,6 +32,8 @@
 --   splashes   a wake of methane droplets under any craft or pilot moving
 --              across wet ground near the local player (the generated wet
 --              mask, not a terrain query).
+--   steps      a splash on every footstep of a pilot or walker on wet ground
+--              (CRWadeStep: discrete, where the splashes above are continuous).
 --
 -- GAMEPLAY EFFECTS: NONE. The director never damages, shoves, scrambles, slows,
 -- spawns, removes, retargets or re-teams anything, never touches AI perception,
@@ -59,7 +61,7 @@
 -- PUBLIC API (host / offline unless noted; a guest's call is ignored)
 --   Init{ authority, seed, send, sites, startLevel, targetLevel, enabled, debug,
 --         quality, baseSky, drizzle, hazeBank, rolls, randomRolls, pools,
---         poolMist, ripples, splashes, episodes, surface, surfaceMaterial }
+--         poolMist, ripples, splashes, steps, episodes, surface, surfaceMaterial }
 --   Start(seed, sites)              shorthand for an offline / host Init
 --   Update(dt)                      every frame, every peer
 --   Shutdown()                      destroys every system, stands CRWeather down
@@ -89,6 +91,7 @@ local exu = require("exu")
 local CRWeather = require("CRWeather")
 local CRWeatherPresets = require("CRWeatherPresets")
 local Map = require("CRVenusMap")
+local WadeStep = require("CRWadeStep")
 
 local CRTitanWeather = {}
 local V = CRTitanWeather
@@ -109,6 +112,7 @@ V.AllowPools           = true    -- the sky sheen on the methane pools
 V.AllowPoolMist        = true    -- evaporation mist over the pools
 V.AllowRipples         = true    -- drizzle rings on the pools
 V.AllowSplashes        = true    -- wakes under craft crossing wet ground
+V.AllowSteps           = true    -- a splash per footstep of pilots and walkers on wet ground
 V.AllowEpisodes        = true    -- temporary intense spells
 V.AllowSurface         = true    -- the reflective liquid sheet (EXU StaticGeometry + cr_methane.material)
 
@@ -1302,7 +1306,7 @@ local function InitInner(options)
     local switches = {
         drizzle = "AllowDrizzle", hazeBank = "AllowHazeBank", rolls = "AllowRolls",
         randomRolls = "AllowRandomRolls", pools = "AllowPools", poolMist = "AllowPoolMist",
-        ripples = "AllowRipples", splashes = "AllowSplashes", episodes = "AllowEpisodes",
+        ripples = "AllowRipples", splashes = "AllowSplashes", steps = "AllowSteps", episodes = "AllowEpisodes",
         surface = "AllowSurface",
     }
     for key, field in pairs(switches) do
@@ -1465,6 +1469,19 @@ function V.Update(dt)
     if V.Disabled or not V.Enabled then return end
     local ok, err = pcall(UpdateInner, dt)
     if not ok then Fault("Update", err) end
+    if V.AllowSteps then
+        if not V.StepsStarted then
+            V.StepsStarted = true
+            pcall(WadeStep.Init, {
+                water = function(x, z)
+                    if V.IsWet(x, z) then return LiquidY(x, z) + V.SurfaceLift end
+                    return nil
+                end,
+                colour = { 0.94, 0.80, 0.52, 0.75 },   -- pale gold methane, as the splashes
+            })
+        end
+        pcall(WadeStep.Update, dt)
+    end
 end
 
 function V.Shutdown()
@@ -1473,6 +1490,8 @@ function V.Shutdown()
     pcall(SurfaceDestroy)
     V.Tracked = {}
     pcall(CRWeather.Shutdown)
+    pcall(WadeStep.Stop)
+    V.StepsStarted = false
     V.Initialized = false
 end
 

@@ -678,6 +678,7 @@ function Storm.Create(api)
         if tornadoFx and ensureTemplates() then tornadoFx.Update(dt, t, view, clock) end
         if water then water.Update(dt, lvl, P.wind or 1) end
         if api.vehicleWakes ~= false then pcall(Wake.Update, dt) end
+        if api.footSplashes ~= false then pcall(require("CRWadeStep").Update, dt) end
         if view and ground then ground.Update(dt, view, P.crack * smooth(min(1, lvl / max(0.01, P.level)))) end
         pcall(Glass.Update, 0)
         if state.phase >= 7 and (lvl or 0) > 0.85 then pcall(Glass.SetCrack, min(0.6, (lvl - 0.85) * 4), 0.62, 0.34) end
@@ -709,6 +710,7 @@ function Storm.Create(api)
         if ground then ground.Stop() end
         if water then water.Stop() end
         pcall(Wake.Stop)
+        pcall(require("CRWadeStep").Stop)
         if tornadoFx then tornadoFx.Destroy() end
         setSky(false)
         calmMaterials()
@@ -770,6 +772,12 @@ function Storm.Create(api)
             clock = function() return clock end, quality = function() return Weather.Quality or 1 end,
         })
         if api.vehicleWakes ~= false then pcall(Wake.Init, { surface = water.WakeSurface, surfaces = { "water", "mud" } }) end
+        if api.footSplashes ~= false then
+            pcall(require("CRWadeStep").Init, { water = function(x, z, ground)
+                local surface, _, lift = water.WakeSurface(x, z)
+                if surface == "water" then return ground + (lift or 0) end
+            end, colour = { 0.80, 0.86, 0.88, 0.8 } })
+        end
         tornadoFx = Tornado.NewFx({
             call = call, vec = vec, ready = ensureTemplates,
             ground = function(px, pz) return (terrain(px, pz)) or 0 end,

@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6543,
+  "count": 6544,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -22085,6 +22085,10 @@
     {
       "source": "Scripts\\CRVenusWeather.lua",
       "runtime": "CRVenusWeather.lua"
+    },
+    {
+      "source": "Scripts\\CRWadeStep.lua",
+      "runtime": "CRWadeStep.lua"
     },
     {
       "source": "Scripts\\CRWake.lua",
