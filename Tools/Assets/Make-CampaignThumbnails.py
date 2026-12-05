@@ -21,7 +21,7 @@ SIZE = 508
 
 # stem: (backdrop, title lines, subtitle)
 CAMPAIGNS = {
-    "crcampgn": ("emload.png", ["NSDF"], "18 missions"),
+    "crcampgn": ("emload.png", ["NSDF"], "17 missions + training"),
     "crbd": ("ganyload.png", ["BLACK DOG"], "15 missions"),
     "crch": ("elysload.png", ["CHINESE", "(CRA)"], "8 missions"),
     "crcca": ("vload.png", ["SOVIET", "(CCA)"], "8 missions"),
