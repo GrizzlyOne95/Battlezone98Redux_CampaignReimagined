@@ -646,6 +646,7 @@ do
         Environment = { RegisterEnvironmentModifier = function() end },
         CRFoliageWind = { Register = function() end, EnableLitter = function() end, Describe = function() return {} end },
         CRWake = w.Wake,
+        CRWadeStep = { Init = function() end, Update = function() end, Stop = function() end },
     }
     local base = w.env.require
     w.env.require = function(name) return modules[name] or base(name) end

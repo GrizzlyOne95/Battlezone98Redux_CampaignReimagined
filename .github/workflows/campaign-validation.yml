@@ -346,6 +346,13 @@ jobs:
           LUA="$(command -v lua5.1 || command -v lua)"
           "$LUA" Tools/TexturesAndSky/Test-VehicleWakes.lua Scripts
 
+      - name: Test per-step wade splashes (CRWadeStep)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/TexturesAndSky/Test-CRWadeStep.lua Scripts
+
       - name: Test aiCore singleton producer recovery
         shell: bash
         run: |

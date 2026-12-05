@@ -2656,6 +2656,332 @@ particle_system CRWX/StepDrops
     }
 }
 
+// Wading (CRWadeStep.lua): a pilot's boot in water, a ring a bit under a metre wide...
+particle_system CRWX/WadeRing
+{
+    material            CRWX_FX/SplashRing
+    particle_width      0.2
+    particle_height     0.2
+    quota               80
+    cull_each           false
+    sorted              false
+    local_space         false
+    billboard_type      perpendicular_self
+    common_up_vector    0 0 1
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.15
+        height              0.15
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.15
+        height              0.15
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.15
+        height              0.15
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.5
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.15
+        height              0.15
+        depth               0
+    }
+
+    affector Scaler
+    {
+        rate 1.0
+    }
+
+    affector ColourFader
+    {
+        red     -1.6
+        green   -1.6
+        blue    -1.6
+        alpha   -1.6
+    }
+}
+
+// ...and a dozen droplets flicked up to about 0.4 m (gravity is Earth's; Titan's is lower).
+particle_system CRWX/WadeDrops
+{
+    material            CRWX_FX/Rain
+    particle_width      0.04
+    particle_height     0.2
+    quota               300
+    cull_each           false
+    sorted              false
+    local_space         false
+    billboard_type      oriented_self
+
+    emitter Box
+    {
+        angle               40
+        emission_rate       0
+        time_to_live_min    0.4
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        1.5
+        velocity_max        3.0
+        width               0.2
+        height              0.2
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               40
+        emission_rate       0
+        time_to_live_min    0.4
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        1.5
+        velocity_max        3.0
+        width               0.2
+        height              0.2
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               40
+        emission_rate       0
+        time_to_live_min    0.4
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        1.5
+        velocity_max        3.0
+        width               0.2
+        height              0.2
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               40
+        emission_rate       0
+        time_to_live_min    0.4
+        time_to_live_max    0.7
+        direction           0 1 0
+        velocity_min        1.5
+        velocity_max        3.0
+        width               0.2
+        height              0.2
+        depth               0
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.8 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha   -1.4
+    }
+}
+
+// A walker's foot in water: a ring about 3 m wide...
+particle_system CRWX/StompRing
+{
+    material            CRWX_FX/SplashRing
+    particle_width      0.5
+    particle_height     0.5
+    quota               80
+    cull_each           false
+    sorted              false
+    local_space         false
+    billboard_type      perpendicular_self
+    common_up_vector    0 0 1
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    0.9
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.6
+        height              0.6
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    0.9
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.6
+        height              0.6
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    0.9
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.6
+        height              0.6
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               0
+        emission_rate       0
+        time_to_live_min    0.7
+        time_to_live_max    0.9
+        direction           0 1 0
+        velocity_min        0.01
+        velocity_max        0.01
+        width               0.6
+        height              0.6
+        depth               0
+    }
+
+    affector Scaler
+    {
+        rate 3.0
+    }
+
+    affector ColourFader
+    {
+        red     -1.2
+        green   -1.2
+        blue    -1.2
+        alpha   -1.2
+    }
+}
+
+// ...and a heavy spray thrown up to about 2 m.
+particle_system CRWX/StompSpray
+{
+    material            CRWX_FX/Rain
+    particle_width      0.09
+    particle_height     0.4
+    quota               600
+    cull_each           false
+    sorted              false
+    local_space         false
+    billboard_type      oriented_self
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.3
+        direction           0 1 0
+        velocity_min        4.0
+        velocity_max        6.5
+        width               1.4
+        height              1.4
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.3
+        direction           0 1 0
+        velocity_min        4.0
+        velocity_max        6.5
+        width               1.4
+        height              1.4
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.3
+        direction           0 1 0
+        velocity_min        4.0
+        velocity_max        6.5
+        width               1.4
+        height              1.4
+        depth               0
+    }
+
+    emitter Box
+    {
+        angle               35
+        emission_rate       0
+        time_to_live_min    0.8
+        time_to_live_max    1.3
+        direction           0 1 0
+        velocity_min        4.0
+        velocity_max        6.5
+        width               1.4
+        height              1.4
+        depth               0
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -9.8 0
+        force_application   add
+    }
+
+    affector ColourFader
+    {
+        alpha   -0.9
+    }
+}
+
 // Lightning (CRGroundFX.lua). At the ground strike: white-hot sparks thrown
 // out in arcs; emitter colours carry the palette (warm or white).
 particle_system CRWX/StrikeSparks

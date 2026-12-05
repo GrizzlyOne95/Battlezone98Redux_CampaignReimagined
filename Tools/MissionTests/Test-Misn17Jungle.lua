@@ -37,7 +37,7 @@ local Foliage={Register=function(m,o) foliage.registered[m]=o.slot;return true e
 local wakeLog={init=0,stop=0,updates=0}
 local WakeStub={Init=function(o) wakeLog.init=wakeLog.init+1;wakeLog.opts=o end,
     Stop=function() wakeLog.stop=wakeLog.stop+1 end,Update=function() wakeLog.updates=wakeLog.updates+1 end}
-local modules={CRWake=WakeStub,CRWeather=W,CRWeatherPresets=P,CRJungle17Sites=sites,
+local modules={CRWake=WakeStub,CRWadeStep={Init=noop,Update=noop,Stop=noop},CRWeather=W,CRWeatherPresets=P,CRJungle17Sites=sites,
     CRSplash={Set=noop,Update=noop,Stop=noop,SetWind=function(x,z,s) splashWind=s end},
     CRWetGlass={Update=noop,Stop=noop},
     CRParticleTemplates={EnsureExtra=function() return true end},
