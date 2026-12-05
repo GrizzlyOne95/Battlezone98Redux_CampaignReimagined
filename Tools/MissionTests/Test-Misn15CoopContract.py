@@ -47,7 +47,7 @@ for path in text.split('[AiPath]\n')[1:]:
     size=int(re.search(r'^size \[1\] =\n(\d+)$',path,re.M)[1])
     name=re.search(r'^label = (.*)$',path,re.M)
     assert size==len(name[1].encode('latin-1')) if name else size==0, 'native path label allocation size'
-assert '[MISSION14]' in (ROOT/'Config/crcampgn.ini').read_text()
+assert '[MISSION15]' in (ROOT/'Config/crcampgn.ini').read_text()
 assert 'voice = "misn1500.wav"' in (ROOT/'Config/crcampgn.ini').read_text()
 assert len((ROOT/'Missions/Descriptions/misn15.mpdes').read_bytes())<=300
 assert (ROOT/'Assets/Graphics/misn15.bmp').read_bytes()[:2]==b'BM'

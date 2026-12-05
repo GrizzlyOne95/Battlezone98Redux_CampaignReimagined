@@ -60,7 +60,7 @@ assert (root / 'Assets/Graphics/misn07cr.bmp').read_bytes()[:2] == b'BM'
 assert len((root / 'Missions/Descriptions/misn07cr.mpdes').read_text().strip()) <= 300
 
 campaign = (root / 'Config/crcampgn.ini').read_text()
-assert re.search(r'\[MISSION6\][^\[]*missionBZN = "misn07cr.bzn"', campaign), 'Campaign must launch the shared BZN'
+assert re.search(r'\[MISSION7\][^\[]*missionBZN = "misn07cr.bzn"', campaign), 'Campaign must launch the shared BZN'
 
 raw_lua = (root / 'Scripts/misn07cr.lua').read_text()
 lua = re.sub(r'--\[(=*)\[.*?\]\1\]', '', raw_lua, flags=re.S)

@@ -100,7 +100,7 @@ assert len(des.strip()) <= 300
 assert 'Unit Factory' in des and 'hangar' in des and 'silos' in des, 'the briefing must state the real win'
 campaign = (root / 'Config/crcampgn.ini').read_text().replace('\r\n', '\n')
 assert re.search(r'missionBZN = "misn13cr.bzn"', campaign), 'Campaign must launch the shared BZN'
-section = re.search(r'\[MISSION12\]\n((?:[^\[\n][^\n]*\n)+)', campaign)[1]
+section = re.search(r'\[MISSION13\]\n((?:[^\[\n][^\n]*\n)+)', campaign)[1]
 assert 'voice = "misn1305.wav"' in section, 'the campaign retrospective is the previously unused misn1305 line'
 assert 'planet = "custom"\nplanetDisplay = "creuropa.ogv"' in section
 

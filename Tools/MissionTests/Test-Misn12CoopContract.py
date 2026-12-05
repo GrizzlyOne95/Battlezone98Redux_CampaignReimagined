@@ -80,7 +80,7 @@ assert len(des.strip()) <= 300
 assert '60 m' in des and '45 s' in des and '50 m' not in des, 'the briefing must state the script\'s tap range and time'
 campaign = (root / 'Config/crcampgn.ini').read_text()
 assert re.search(r'missionBZN = "misn12cr.bzn"', campaign), 'Campaign must launch the shared BZN'
-section = re.search(r'\[MISSION11\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
+section = re.search(r'\[MISSION12\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
 assert 'voice = "misn1227.wav"' in section, 'the campaign retrospective is the previously unused misn1227 line'
 assert 'planet = "custom"\nplanetDisplay = "creuropa.ogv"' in section
 

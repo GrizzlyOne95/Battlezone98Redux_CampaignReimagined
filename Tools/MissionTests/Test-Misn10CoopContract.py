@@ -66,7 +66,7 @@ assert (root / 'Missions/misn10cr.vxt').read_text(encoding='utf-8').splitlines()
 assert len((root / 'Missions/Descriptions/misn10cr.mpdes').read_text().strip()) <= 300
 campaign = (root / 'Config/crcampgn.ini').read_text()
 assert re.search(r'missionBZN = "misn10cr.bzn"', campaign), 'Campaign must launch the shared BZN'
-section = re.search(r'\[MISSION9\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
+section = re.search(r'\[MISSION10\]\n((?:[^\[\n][^\n]*\n)+)', campaign.replace('\r\n', '\n'))[1]
 assert 'voice = "misn1007.wav"' in section, 'the campaign epilogue is the previously unused misn1007 line'
 
 raw_lua = (root / 'Scripts/misn10cr.lua').read_text().replace('\r\n', '\n')

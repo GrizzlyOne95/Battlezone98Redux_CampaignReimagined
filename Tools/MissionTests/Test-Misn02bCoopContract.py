@@ -85,7 +85,7 @@ assert dict(mp["MULTIPLAYER"]) == {
 }
 campaign = configparser.ConfigParser()
 campaign.read(root / "Config" / "crcampgn.ini", encoding="utf-8")
-assert campaign["MISSION1"]["missionBZN"] == '"misn2bcr.bzn"'
+assert campaign["MISSION2"]["missionBZN"] == '"misn2bcr.bzn"'
 assert campaign["WORKSHOP"]["mapType"] == '"campaign"'
 
 # Matches the offline start: everyone begins on foot beside the empty craft.
