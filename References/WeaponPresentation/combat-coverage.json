@@ -1,9 +1,9 @@
 {
   "totals": {
-    "slots": 318,
-    "recoil_slots": 225,
-    "flash_slots": 231,
-    "casing_slots": 146
+    "slots": 322,
+    "recoil_slots": 229,
+    "flash_slots": 233,
+    "casing_slots": 148
   },
   "units": {
     "abtowe": {
@@ -204,6 +204,76 @@
         }
       },
       "category": "Existing gun piece"
+    },
+    "avdrne": {
+      "name": "Training Drone",
+      "model": "avfigh",
+      "slots": {
+        "1": {
+          "weapon": "gpaint",
+          "hardpoint": "GC1",
+          "recoil_node": "animation:cr_fire_1",
+          "recoil_distance": 0.025,
+          "recoil_effective_kick": 0.25,
+          "flash_offset": null,
+          "flash_status": "training paintball, keep existing tracer",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "accepted-shot path; live validation pending"
+        },
+        "2": {
+          "weapon": "gpaint",
+          "hardpoint": "GC2",
+          "recoil_node": "animation:cr_fire_2",
+          "recoil_distance": 0.025,
+          "recoil_effective_kick": 0.25,
+          "flash_offset": null,
+          "flash_status": "training paintball, keep existing tracer",
+          "casing_type": "none",
+          "casing_status": "no brass by weapon design",
+          "runtime": "accepted-shot path; live validation pending"
+        }
+      },
+      "category": "Authored closed gun rigs"
+    },
+    "avdrnl": {
+      "name": "Combat Drone",
+      "model": "avfigh",
+      "slots": {
+        "1": {
+          "weapon": "gtmgav4",
+          "hardpoint": "GC1",
+          "recoil_node": "animation:cr_fire_1",
+          "recoil_distance": 0.025,
+          "recoil_effective_kick": 0.25,
+          "flash_offset": [
+            0.0255,
+            0.08,
+            0.048
+          ],
+          "flash_status": "fitted; live validation pending",
+          "casing_type": "small",
+          "casing_status": "fitted outboard port; companion native runtime required",
+          "runtime": "accepted-shot path; live validation pending"
+        },
+        "2": {
+          "weapon": "gtmgav4",
+          "hardpoint": "GC2",
+          "recoil_node": "animation:cr_fire_2",
+          "recoil_distance": 0.025,
+          "recoil_effective_kick": 0.25,
+          "flash_offset": [
+            -0.0265,
+            0.08,
+            0.048
+          ],
+          "flash_status": "fitted; live validation pending",
+          "casing_type": "small",
+          "casing_status": "fitted outboard port; companion native runtime required",
+          "runtime": "accepted-shot path; live validation pending"
+        }
+      },
+      "category": "Authored closed gun rigs"
     },
     "avfigh": {
       "name": "Scout",

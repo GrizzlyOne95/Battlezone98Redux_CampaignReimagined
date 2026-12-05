@@ -23,6 +23,22 @@ weaponMask = 00011
 explosionName = "xdnsdfi"
 
 [CraftClass]
+// CR CRAFT RECOIL BEGIN
+// Reviewed independent gun pieces; preserve aiming and deployment parents.
+// Regenerate: python Tools/Build-CombatPresentation.py
+recoilAnimation1 = "cr_fire_1"
+recoilPlaybackRate1 = 1.0
+recoilCockpit1 = true
+casingOffset1 = "-0.2779 0.1951 -0.1999"
+casingDirection1 = "-0.9345 0.3271 -0.1402"
+recoilKick1 = 0.25
+recoilAnimation2 = "cr_fire_2"
+recoilPlaybackRate2 = 1.0
+recoilCockpit2 = true
+casingOffset2 = "0.2899 0.1951 -0.1999"
+casingDirection2 = "0.9345 0.3271 -0.1402"
+recoilKick2 = 0.25
+// CR CRAFT RECOIL END
 rangeScan = 260.0
 periodScan = 2.0
 velocJam = 2.0

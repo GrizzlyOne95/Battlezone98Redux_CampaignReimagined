@@ -2,7 +2,7 @@
 
 Weapon-rig update, 2026-11-04. Generated from CR source, reviewed model policy and fitted flash data. See [the model-edit report](WEAPON_RIGS.md) for the requested 27-model pass and exported previews.
 
-**138 armed ODFs / 55 models / 318 equipped slots.** Authored recoil: 225 slots; fitted flash offsets: 231 slots; ballistic casing selections: 146 slots.
+**140 armed ODFs / 55 models / 322 equipped slots.** Authored recoil: 229 slots; fitted flash offsets: 233 slots; ballistic casing selections: 148 slots.
 
 Scope: CR vehicle/building definitions, including mission variants and utility carriers. People retain per-weapon effects; armories supply weapons. This source-only count excludes stock-only aliases from the earlier 139-definition/52-model audit.
 
@@ -36,7 +36,7 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 
 | Model | Unit ODFs | Result / qualification |
 |---|---|---|
-| `avfigh` | `avfigh`, `avfimp` | Closed gun sections and EXU world/cockpit clips authored; 0 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending. |
+| `avfigh` | `avdrne`, `avdrnl`, `avfigh`, `avfimp` | Closed gun sections and EXU world/cockpit clips authored; 0 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending. |
 | `avltnk` | `avltmp`, `avltnk` | Closed gun sections and EXU world/cockpit clips authored; 1 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending. |
 | `avrckt` | `avrckt` | Closed gun sections and EXU world/cockpit clips authored; 0 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending. |
 | `avtest` | `avtest` | Closed gun sections and EXU world/cockpit clips authored; 0 channels contain cockpit gun geometry. Original drivers, source UVs and closed receiver caps retained. Outboard casing ports are ray-fitted clear of the world hull; requires companion OpenShim spin/port support. Native visual qualification remains pending. |
@@ -97,6 +97,10 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avdemo` | 2: `gminigun` | `` | -0.04 0.00 0.00 | small | accepted-shot path; live validation pending; estimated native breech; model port fitting pending |
 | `avdemo` | 3: `gquake` | `` | pending / omitted | none | accepted-shot path; live validation pending; ground-contact seismic emitter |
 | `avdemo` | 4: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent AGR11BDA is not a barrel node and has no geometry around the hardpoint |
+| `avdrne` | 1: `gpaint` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; training paintball, keep existing tracer |
+| `avdrne` | 2: `gpaint` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; training paintball, keep existing tracer |
+| `avdrnl` | 1: `gtmgav4` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avdrnl` | 2: `gtmgav4` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |

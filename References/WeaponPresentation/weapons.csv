@@ -66,6 +66,7 @@ gmitsmin,dispenser,MITS Mine,,,CR override,SPEC,,other producer pending,,mine de
 gmortar,mortar,Mortar,grenade,,CR override,MORT,2.0,cannon factory,mortar,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gnavdrop,dispenser,Nav,,,CR override,SPEC,,other producer pending,,navigation beacon deployment,none,"Energy, launcher, explosive or utility: no ejected brass."
 gobject,lobber,NULL,NULL,,CR override,MORT,,other producer pending,,internal object lobber,none,"Energy, launcher, explosive or utility: no ejected brass."
+gpaint,cannon,Paintball,paintb,,CR,CANN,0.45,cannon factory,,"training paintball, keep existing tracer",none,"Energy, launcher, explosive or utility: no ejected brass."
 gphantom,imagerefract,Phantom VIR,NULL,,CR override,SPEC,,other producer pending,,cloak device,none,"Energy, launcher, explosive or utility: no ejected brass."
 gpopgun,poppergun,Pop Gun,popper,,CR override,MORT,,other producer pending,popper,authored flash,none,"Energy, launcher, explosive or utility: no ejected brass."
 gproxmin,dispenser,Prox Mine,,,CR override,SPEC,,other producer pending,,mine deployment,none,"Energy, launcher, explosive or utility: no ejected brass."

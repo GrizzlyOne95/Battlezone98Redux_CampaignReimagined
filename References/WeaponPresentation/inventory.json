@@ -1006,6 +1006,21 @@
       "casing_decision": "Energy, launcher, explosive or utility: no ejected brass."
     },
     {
+      "odf": "gpaint",
+      "class": "cannon",
+      "name": "Paintball",
+      "ordnance": "paintb",
+      "parent": "",
+      "scope": "CR",
+      "category": "CANN",
+      "delay": "0.45",
+      "producer": "cannon factory",
+      "flash_profile": "",
+      "flash_decision": "training paintball, keep existing tracer",
+      "casing_type": "none",
+      "casing_decision": "Energy, launcher, explosive or utility: no ejected brass."
+    },
+    {
       "odf": "gphantom",
       "class": "imagerefract",
       "name": "Phantom VIR",
