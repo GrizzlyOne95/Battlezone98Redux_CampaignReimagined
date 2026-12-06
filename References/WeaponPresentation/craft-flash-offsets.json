@@ -18,6 +18,19 @@
         }
       }
     },
+    "asheav": {
+      "model": "aspilo",
+      "slots": {
+        "1": {
+          "weapon": "handgun",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
+        },
+        "2": {
+          "weapon": "gsnipe",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
+        }
+      }
+    },
     "aspilo": {
       "model": "aspilo",
       "slots": {
@@ -1581,6 +1594,19 @@
         }
       }
     },
+    "csheav": {
+      "model": "cspilo",
+      "slots": {
+        "1": {
+          "weapon": "handgun",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
+        },
+        "2": {
+          "weapon": "gsnipe",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
+        }
+      }
+    },
     "cspilo": {
       "model": "cspilo",
       "slots": {
@@ -2797,6 +2823,19 @@
           "barrel": "sgn11bga",
           "vertices": 78,
           "reviewed_barrel": true
+        }
+      }
+    },
+    "ssheav": {
+      "model": "sspilo",
+      "slots": {
+        "1": {
+          "weapon": "handgun",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
+        },
+        "2": {
+          "weapon": "gsnipe",
+          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
         }
       }
     },

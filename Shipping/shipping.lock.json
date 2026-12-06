@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6543,
+  "count": 6546,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -16135,6 +16135,10 @@
       "runtime": "apwrckb.odf"
     },
     {
+      "source": "ODF\\asheav.odf",
+      "runtime": "asheav.odf"
+    },
+    {
       "source": "ODF\\aspilo.odf",
       "runtime": "aspilo.odf"
     },
@@ -17669,6 +17673,10 @@
     {
       "source": "ODF\\crstns.odf",
       "runtime": "crstns.odf"
+    },
+    {
+      "source": "ODF\\csheav.odf",
+      "runtime": "csheav.odf"
     },
     {
       "source": "ODF\\cspammo.odf",
@@ -19981,6 +19989,10 @@
     {
       "source": "ODF\\sscr_1.odf",
       "runtime": "sscr_1.odf"
+    },
+    {
+      "source": "ODF\\ssheav.odf",
+      "runtime": "ssheav.odf"
     },
     {
       "source": "ODF\\sspammo.odf",

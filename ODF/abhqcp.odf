@@ -1,7 +1,7 @@
 [GameObjectClass]
-classLabel = "i76building"
+classLabel = "techbuilding"
 collisionRadius = 5.0
-scrapCost = 0
+scrapCost = 50
 scrapValue = 0
 maxHealth = 20000
 maxAmmo = 0
@@ -13,3 +13,7 @@ radarSignature = 1.0
 [BuildingClass]
 soundAmbient = "abhqcpe0.wav"
 
+
+[TechBuildingClass]
+requirePower = 1
+techGroup = "hq"

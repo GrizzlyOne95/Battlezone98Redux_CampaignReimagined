@@ -1,6 +1,6 @@
 [GameObjectClass]
-classLabel = "i76building"
-scrapCost = 0
+classLabel = "techbuilding"
+scrapCost = 40
 scrapValue = 0
 maxHealth = 5950
 maxAmmo = 0
@@ -12,3 +12,7 @@ radarSignature = 0.7
 [BuildingClass]
 soundAmbient = "ablpade0.wav"
 
+
+[TechBuildingClass]
+pilotRate = 1
+pilotInterval = 30
