@@ -110,22 +110,24 @@ def main():
                 n = decode_dds(n_raw, tmp)
                 ao = height_ao(n[:, :, 3], paint["heightMeters"][i], repeat, args.radius)
                 factor = 1.0 + (ao - 1.0) * args.strength
+                factor /= factor.mean()  # mean-preserving: keeps the accepted per-layer palette
+                scaled = np.rint(d[:, :, :3] * factor[:, :, None])
+                clipped = int(np.count_nonzero(scaled > 255))
                 out = d.copy()
-                out[:, :, :3] = np.clip(np.rint(d[:, :, :3] * factor[:, :, None]), 0, 255).astype(np.uint8)
+                out[:, :, :3] = np.clip(scaled, 0, 255).astype(np.uint8)
                 path = ROOT / TEXTURES / diffuse
-                if not args.dry_run:
-                    save_bc(Image.fromarray(out, "RGBA"), path, "BC3_UNORM")
-                    o_sha = sha(path.read_bytes())
-                else:
-                    o_sha = None
+                target = path if not args.dry_run else Path(tmp) / diffuse
+                save_bc(Image.fromarray(out, "RGBA"), target, "BC3_UNORM")
+                o_sha = sha(target.read_bytes())
                 entries[diffuse] = {"material": name, "layer": i, "normal": normal,
                                     "repeatMeters": repeat, "heightMeters": paint["heightMeters"][i],
-                                    "inputSha256": sha(d_raw), "normalSha256": sha(n_raw), "outputSha256": o_sha}
+                                    "inputSha256": sha(d_raw), "normalSha256": sha(n_raw), "outputSha256": o_sha, "clippedChannelValues": clipped,
+                                    "clippedFraction": clipped / scaled.size}
                 q = np.percentile(ao, [1, 5, 50])
                 stats.setdefault(prefix, []).append(
-                    (float(ao.mean()), float(q[0]), float(ao.min()), float(factor.mean())))
+                    (float(ao.mean()), float(q[0]), float(ao.min()), float(out[:, :, :3].mean() / d[:, :, :3].mean()), clipped / scaled.size))
                 print(f"{name} L{i} {diffuse}: ao mean {ao.mean():.3f} p1 {q[0]:.3f} min {ao.min():.3f} "
-                      f"colour x{factor.mean():.3f}", flush=True)
+                      f"colour x{(out[:, :, :3].mean() / d[:, :, :3].mean()):.3f} clip {100 * clipped / scaled.size:.3f}%", flush=True)
                 if args.preview_dir and prefix in previews:
                     pd = Path(args.preview_dir)
                     pd.mkdir(parents=True, exist_ok=True)
@@ -136,11 +138,17 @@ def main():
     for prefix, rows in stats.items():
         a = np.array(rows)
         print(f"{prefix}: layers {len(rows)} ao_mean {a[:, 0].mean():.3f} ao_p1 {a[:, 1].mean():.3f} "
-              f"ao_min {a[:, 2].min():.3f} colour {a[:, 3].mean():.3f}")
+              f"ao_min {a[:, 2].min():.3f} colour {a[:, 3].mean():.3f} clip% {100 * a[:, 4].mean():.3f}")
+    if args.dry_run:
+        side = ROOT / "Tools/TerrainHD/height_ao.json"
+        if side.is_file():
+            old = json.loads(side.read_text())["files"]
+            same = sum(1 for k, v in entries.items() if old.get(k, {}).get("outputSha256") == v["outputSha256"])
+            print(f"IDEMPOTENCY: {same}/{len(entries)} would-be output sha256 match the sidecar")
     if not args.dry_run:
         sidecar = {"schema": "cr-terrain-height-ao-v1", "baseRef": args.base_ref,
-                   "strength": args.strength, "radiusMeters": args.radius,
-                   "method": "16-direction cosine-weighted horizon AO on wrapped alpha height; rgb *= lerp(1, ao, strength); alpha untouched",
+                   "strength": args.strength, "meanPreserving": True, "radiusMeters": args.radius,
+                   "method": "16-direction cosine-weighted horizon AO on wrapped alpha height; factor = lerp(1, ao, strength) normalised to mean 1 per layer; rgb *= factor (clipped to 255); alpha untouched",
                    "files": dict(sorted(entries.items()))}
         (ROOT / "Tools/TerrainHD/height_ao.json").write_text(json.dumps(sidecar, indent=2) + "\n", encoding="utf-8")
 
