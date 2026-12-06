@@ -1,5 +1,8 @@
 [GameObjectClass]
 classLabel = "daywrecker"
+requireCount = 1
+requireName1 = "hq"
+requireText1 = "Requires a powered HQ"
 baseName = "apwrck"
 scrapCost = 20
 scrapValue = 0

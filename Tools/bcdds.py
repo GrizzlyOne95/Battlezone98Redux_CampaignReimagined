@@ -20,8 +20,13 @@ def texconv_path():
     return path
 
 
-def save_bc(image, dest, fmt='BC1_UNORM'):
-    """Save a Pillow image as `dest` in fmt (BC1_UNORM, or BC3_UNORM for real alpha) with full mips."""
+def save_bc(image, dest, fmt='BC1_UNORM', separate_alpha=False):
+    """Save a Pillow image as `dest` in fmt (BC1_UNORM, or BC3_UNORM for real alpha) with full mips.
+
+    Alpha that is not coverage (specular, height, masks) needs separate_alpha=True: otherwise texconv
+    weights each mip's colour by alpha and the colour fades to black down the chain. The default keeps
+    the alpha-weighted behaviour that real-transparency FX textures rely on.
+    """
     dest = Path(dest)
     texconv = texconv_path()
     with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +34,7 @@ def save_bc(image, dest, fmt='BC1_UNORM'):
         image.convert('RGBA').save(src)
         out = Path(tmp) / 'out'
         out.mkdir()
-        subprocess.run([str(texconv), '-nologo', '-f', fmt, '-m', '0', '-y', '-o', str(out), str(src)],
+        subprocess.run([str(texconv), '-nologo', '-f', fmt, '-m', '0', '-y', *(['-sepalpha'] if separate_alpha else []), '-o', str(out), str(src)],
                        check=True, stdout=subprocess.DEVNULL)
         dest.write_bytes((out / dest.name).read_bytes())
 
