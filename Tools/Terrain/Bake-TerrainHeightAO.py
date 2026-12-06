@@ -50,6 +50,31 @@ def decode_dds(raw, tmp):
     return np.asarray(Image.open(out / "in.png").convert("RGBA")).copy()
 
 
+MIP_CHECK_LEVELS = (4, 7, 9)
+MIP_TOLERANCE = 8.0  # of 255, per RGB channel mean
+
+
+def mip_means(raw, tmp, size=2048):
+    """Per-channel RGB mean of the chosen mip levels (texconv decodes the BC chain to RGBA8)."""
+    src = Path(tmp) / "mip.dds"
+    src.write_bytes(raw)
+    out = Path(tmp) / "mipout"
+    out.mkdir(exist_ok=True)
+    subprocess.run([str(texconv_path()), "-nologo", "-ft", "dds", "-f", "R8G8B8A8_UNORM", "-y",
+                    "-o", str(out), str(src)], check=True, stdout=subprocess.DEVNULL)
+    data = (out / "mip.dds").read_bytes()
+    offset = 148 if data[84:88] == b"DX10" else 128
+    result = {}
+    for level in range(max(MIP_CHECK_LEVELS) + 1):
+        side = max(1, size >> level)
+        count = side * side * 4
+        if level in MIP_CHECK_LEVELS:
+            px = np.frombuffer(data, np.uint8, count, offset).reshape(-1, 4)
+            result[level] = px[:, :3].mean(axis=0)
+        offset += count
+    return result
+
+
 def height_ao(alpha, height_m, repeat_m, radius_m, directions=16, steps=16):
     """Cosine-weighted horizon AO (1 = open) on a wrapped height field."""
     size = alpha.shape[0]
@@ -85,7 +110,7 @@ def main():
     args = ap.parse_args()
 
     materials = json.loads((ROOT / "Config/cr_terrain_hd.json").read_text())["materials"]
-    entries, stats = {}, {}
+    entries, stats, mip_worst = {}, {}, {}
     previews = {p.strip().upper() for p in args.preview_worlds.split(",")}
     done = set()
     with tempfile.TemporaryDirectory() as tmp:
@@ -117,8 +142,19 @@ def main():
                 out[:, :, :3] = np.clip(scaled, 0, 255).astype(np.uint8)
                 path = ROOT / TEXTURES / diffuse
                 target = path if not args.dry_run else Path(tmp) / diffuse
-                save_bc(Image.fromarray(out, "RGBA"), target, "BC3_UNORM")
-                o_sha = sha(target.read_bytes())
+                save_bc(Image.fromarray(out, "RGBA"), target, "BC3_UNORM", separate_alpha=True)
+                o_raw = target.read_bytes()
+                o_sha = sha(o_raw)
+                # Reference is the pristine full-resolution mean, not the pristine mips: some
+                # pristine chains were encoded alpha-weighted (e.g. Moon L2 mip 9 is +6 off its own mip 0).
+                ref = d[:, :, :3].reshape(-1, 3).mean(axis=0)
+                before = {lv: ref for lv in MIP_CHECK_LEVELS}
+                after = mip_means(o_raw, tmp)
+                worst = max(float(np.abs(before[lv] - after[lv]).max()) for lv in MIP_CHECK_LEVELS)
+                mip_worst[prefix] = max(mip_worst.get(prefix, 0.0), worst)
+                if worst > MIP_TOLERANCE:
+                    raise SystemExit(f"{diffuse}: mip colour mean drifted {worst:.1f}/255 (> {MIP_TOLERANCE}) at mips "
+                                     f"{MIP_CHECK_LEVELS}; the encode is not preserving the chain")
                 entries[diffuse] = {"material": name, "layer": i, "normal": normal,
                                     "repeatMeters": repeat, "heightMeters": paint["heightMeters"][i],
                                     "inputSha256": sha(d_raw), "normalSha256": sha(n_raw), "outputSha256": o_sha, "clippedChannelValues": clipped,
@@ -139,6 +175,8 @@ def main():
         a = np.array(rows)
         print(f"{prefix}: layers {len(rows)} ao_mean {a[:, 0].mean():.3f} ao_p1 {a[:, 1].mean():.3f} "
               f"ao_min {a[:, 2].min():.3f} colour {a[:, 3].mean():.3f} clip% {100 * a[:, 4].mean():.3f}")
+    print("Worst mip 4/7/9 RGB-mean difference vs pristine mip 0 mean (of 255): "
+          + ", ".join(f"{k} {v:.2f}" for k, v in mip_worst.items()))
     if args.dry_run:
         side = ROOT / "Tools/TerrainHD/height_ao.json"
         if side.is_file():
@@ -147,7 +185,7 @@ def main():
             print(f"IDEMPOTENCY: {same}/{len(entries)} would-be output sha256 match the sidecar")
     if not args.dry_run:
         sidecar = {"schema": "cr-terrain-height-ao-v1", "baseRef": args.base_ref,
-                   "strength": args.strength, "meanPreserving": True, "radiusMeters": args.radius,
+                   "strength": args.strength, "meanPreserving": True, "separateAlphaMips": True, "radiusMeters": args.radius,
                    "method": "16-direction cosine-weighted horizon AO on wrapped alpha height; factor = lerp(1, ao, strength) normalised to mean 1 per layer; rgb *= factor (clipped to 255); alpha untouched",
                    "files": dict(sorted(entries.items()))}
         (ROOT / "Tools/TerrainHD/height_ao.json").write_text(json.dumps(sidecar, indent=2) + "\n", encoding="utf-8")
