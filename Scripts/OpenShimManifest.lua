@@ -17,7 +17,7 @@ return {
         helper = { source = "bzfile_replace_helper.exe", sha256 = "0698c9b868450eb8bf3d4ecad2f4e46852f54b777baca2525a5ff6df5d349a0d", size = 271360 },
     },
     assetSets = {
-        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "1abf4bbf4863e6f4c40ed3083d521e558e93cf4747e9dc95c59fc4908867d985", files = 118 },
+        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "467ce42460cf155e5b0d0b72d2a24674f5076c9524e8882c7a3effbc353fc3f4", files = 118 },
         customWidgets = { source = "OpenShimPayload\\ui", destination = "openshim\\ui", sha256 = "35e62fadcabafbfde029be43f46889d4f6e970d48f520ea0e0596b284a54aa4a", files = 25 },
     },
     assetFiles = {
@@ -26,12 +26,12 @@ return {
         { set = "renderer", path = "openshim_dxbc_seed.pack", sha256 = "2336e99fba9c4bde0fc075336611dd1854731c30fa19ddfe66c00df1d8f37247", size = 18056172 },
         { set = "renderer", path = "openshim_enhanced_base-fragment.glsl", sha256 = "a6ed270c27a711f91aad79d7dca219cfb09ea8f306015d9b84e4511e3dd10996", size = 14464 },
         { set = "renderer", path = "openshim_enhanced_base-sm3.hlsl", sha256 = "120759772caa534a34292fb6ee7d7abc6824c527ed03511f61167c1f45a8f253", size = 17635 },
-        { set = "renderer", path = "openshim_enhanced_base-sm4.hlsl", sha256 = "5e76185de869525da09177f08457b584e5dc003c2b154fc89ea287b4feef8d1b", size = 85969 },
+        { set = "renderer", path = "openshim_enhanced_base-sm4.hlsl", sha256 = "f3bf9d6fa17cbfc6b056135c048f83c51019255ea89991bcc570192910401d8b", size = 90832 },
         { set = "renderer", path = "openshim_enhanced_base-vertex.glsl", sha256 = "20d4f4e7b753f43c35e28e6fc599a05d04972c8880c66ec0f2843e661debe71a", size = 3141 },
         { set = "renderer", path = "openshim_enhanced_base.program", sha256 = "b88c5b6e9a2eb04666bf3652922c284b0116a25ea0d9d8164ac3685a6447b3c4", size = 114757 },
         { set = "renderer", path = "openshim_enhanced_terrain-fragment.glsl", sha256 = "c125e0afb274cf0d13fb0823b3e915d36214bc4d608c9a684f29505565a5ec80", size = 15263 },
         { set = "renderer", path = "openshim_enhanced_terrain-sm3.hlsl", sha256 = "731c2a786364d4e55611907de2c67fc84dc690c7bdfffc9e883ab6519cd04fd7", size = 20463 },
-        { set = "renderer", path = "openshim_enhanced_terrain-sm4.hlsl", sha256 = "801fef46ffa622407a82d21b2562673191eef060348653fcad08d492e0d5587d", size = 101248 },
+        { set = "renderer", path = "openshim_enhanced_terrain-sm4.hlsl", sha256 = "8340dd850e4d8f220cde794ae80d80a07f07bddd5b242113758740e494171cd1", size = 107102 },
         { set = "renderer", path = "openshim_enhanced_terrain-vertex.glsl", sha256 = "22d232bd9ce3d9fc252289f3becc37b0f1a206b09f59fb46a41d6e69bda90d88", size = 3483 },
         { set = "renderer", path = "openshim_enhanced_terrain.program", sha256 = "572cfaf063dc1f1f2bf4757557d7faeaa995b02f5adadd6a03e6f6590f20cd70", size = 89900 },
         { set = "renderer", path = "openshim_enhanced_terrain_glow-fragment.glsl", sha256 = "28d63b83d31180dc9489d7a5e0764a6d85df3190eecf77f95e0f1f7d7d20c14c", size = 626 },
