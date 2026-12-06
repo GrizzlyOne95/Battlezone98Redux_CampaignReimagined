@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6550,
+  "count": 6546,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -16431,20 +16431,12 @@
       "runtime": "b_cnavrt.odf"
     },
     {
-      "source": "ODF\\b_cnavtc.odf",
-      "runtime": "b_cnavtc.odf"
-    },
-    {
       "source": "ODF\\b_cnbvmr.odf",
       "runtime": "b_cnbvmr.odf"
     },
     {
       "source": "ODF\\b_cnbvrt.odf",
       "runtime": "b_cnbvrt.odf"
-    },
-    {
-      "source": "ODF\\b_cnbvtc.odf",
-      "runtime": "b_cnbvtc.odf"
     },
     {
       "source": "ODF\\b_cncvmr.odf",
@@ -16455,20 +16447,12 @@
       "runtime": "b_cncvrt.odf"
     },
     {
-      "source": "ODF\\b_cncvtc.odf",
-      "runtime": "b_cncvtc.odf"
-    },
-    {
       "source": "ODF\\b_cnsvmr.odf",
       "runtime": "b_cnsvmr.odf"
     },
     {
       "source": "ODF\\b_cnsvrt.odf",
       "runtime": "b_cnsvrt.odf"
-    },
-    {
-      "source": "ODF\\b_cnsvtc.odf",
-      "runtime": "b_cnsvtc.odf"
     },
     {
       "source": "ODF\\b_misn13.odf",
