@@ -412,6 +412,8 @@ local function GetOpenShimManifest()
     local patches = payloads and NormalizePayload(payloads.patches) or nil
     local playerConfig = payloads and NormalizePayload(payloads.playerConfig) or nil
     local assetManifest = payloads and NormalizePayload(payloads.assetManifest) or nil
+    -- Optional: absent in manifests generated before the early-addresses payload.
+    local earlyAddresses = payloads and NormalizePayload(payloads.earlyAddresses) or nil
     if manifest.formatVersion ~= 3 or
         not manifest.sha256 or not manifest.sha256:match("^[0-9a-f]+$") or #manifest.sha256 ~= 64 or
         type(manifest.version) ~= "string" or manifest.version == "" or
@@ -433,6 +435,10 @@ local function GetOpenShimManifest()
         type(playerConfig.overwrite) ~= "boolean" or
         assetManifest.source ~= "OpenShimAssets.ini.payload" or
         assetManifest.destination ~= "openshim\\OpenShimAssets.ini" or
+        (payloads.earlyAddresses ~= nil and
+            (not earlyAddresses or
+                earlyAddresses.source ~= "openshim_early_addresses.ini.payload" or
+                earlyAddresses.destination ~= "openshim\\early_addresses.ini")) or
         winmm.sha256 ~= manifest.sha256 or winmm.version ~= manifest.version or winmm.size ~= manifest.size or
         winmm.architecture ~= "x86" then
         print("PersistentConfig: OpenShim manifest is malformed or unsupported.")
@@ -684,6 +690,10 @@ function OpenShimInstaller.Inspect()
         { name = "playerConfig", payload = manifest.payloads.playerConfig },
         { name = "assetManifest", payload = manifest.payloads.assetManifest },
     }
+    if manifest.payloads.earlyAddresses then
+        definitions[#definitions + 1] =
+            { name = "earlyAddresses", payload = manifest.payloads.earlyAddresses }
+    end
 
     local destinationPaths = {
         winmm = workingDirectory .. "\\winmm.dll",
@@ -696,6 +706,7 @@ function OpenShimInstaller.Inspect()
             false),
         playerConfig = ResolvePlayerConfigPath(workingDirectory),
         assetManifest = workingDirectory .. "\\openshim\\OpenShimAssets.ini",
+        earlyAddresses = workingDirectory .. "\\openshim\\early_addresses.ini",
     }
 
     local sourceFailure = nil
@@ -771,7 +782,8 @@ function OpenShimInstaller.Inspect()
         network.state == "CURRENT" and
         patches.state == "CURRENT" and
         playerConfig.state ~= "MISSING" and
-        report.installed.assetManifest.state == "CURRENT"
+        report.installed.assetManifest.state == "CURRENT" and
+        (not report.installed.earlyAddresses or report.installed.earlyAddresses.state == "CURRENT")
 
     local pendingState = report.updateStatus.matchesBundled and
         (report.updateStatus.state == "staged" or
@@ -901,6 +913,7 @@ function OpenShimInstaller.FormatDiagnosticReport(report)
         "ACTION_DETAIL=" .. tostring(report.actionDetail or ""),
         "ACTION_PLAYER_CONFIG=" .. tostring(report.actionPlayerConfig or ""),
         "ACTION_ASSET_MANIFEST=" .. tostring(report.actionAssetManifest or ""),
+        "ACTION_EARLY_ADDRESSES=" .. tostring(report.actionEarlyAddresses or ""),
         "ACTION_STAGE_STATE=" .. tostring(report.actionStageState or ""),
     }
 
@@ -919,6 +932,8 @@ function OpenShimInstaller.FormatDiagnosticReport(report)
     AddDiagnosticPayloadLine(lines, "INSTALLED_PATCHES", report.installed and report.installed.patches, report)
     AddDiagnosticPayloadLine(lines, "INSTALLED_PLAYER_CONFIG", report.installed and report.installed.playerConfig, report)
     AddDiagnosticPayloadLine(lines, "INSTALLED_ASSET_MANIFEST", report.installed and report.installed.assetManifest, report)
+    AddDiagnosticPayloadLine(lines, "PAYLOAD_EARLY_ADDRESSES", report.payloads and report.payloads.earlyAddresses, report)
+    AddDiagnosticPayloadLine(lines, "INSTALLED_EARLY_ADDRESSES", report.installed and report.installed.earlyAddresses, report)
 
     -- OpenShim refreshes these from the Workshop item at the next game start.
     for _, assetName in ipairs({ "renderer", "customWidgets" }) do
@@ -1026,20 +1041,20 @@ end
 -- exists. The Workshop bundle carries every asset, so the sentinel is always
 -- replaced with the bundled copy. It is plain text read at startup, so it is
 -- copied directly instead of joining the staged (locked-file) suite.
-local function CopyAssetManifestIfNeeded(report, manifest)
-    local entry = report.installed and report.installed.assetManifest
-    local payload = manifest and manifest.payloads and manifest.payloads.assetManifest
+local function CopyDataPayloadIfNeeded(report, manifest, key, fileName)
+    local entry = report.installed and report.installed[key]
+    local payload = manifest and manifest.payloads and manifest.payloads[key]
     if not entry or not payload then
-        return false, "asset manifest diagnostics are unavailable"
+        return false, fileName .. " diagnostics are unavailable"
     end
     if entry.state == "CURRENT" then
         return true, "current"
     end
 
-    local sourcePath = report.payloads and report.payloads.assetManifest and
-        report.payloads.assetManifest.source or nil
+    local sourcePath = report.payloads and report.payloads[key] and
+        report.payloads[key].source or nil
     if not sourcePath then
-        return false, "bundled OpenShimAssets.ini payload is unavailable"
+        return false, "bundled " .. fileName .. " payload is unavailable"
     end
     if not (bzfile and type(bzfile.CopyFile) == "function") then
         return false, "bzfile.CopyFile is unavailable"
@@ -1060,10 +1075,23 @@ local function CopyAssetManifestIfNeeded(report, manifest)
     if not copyOk or not copied or installedHash ~= payload.sha256 then
         local detail = not copyOk and tostring(copied) or
             tostring(copyError or "installed hash mismatch")
-        return false, "OpenShimAssets.ini install failed: " .. detail
+        return false, fileName .. " install failed: " .. detail
     end
 
     return true, entry.exists and "updated" or "installed"
+end
+
+local function CopyAssetManifestIfNeeded(report, manifest)
+    return CopyDataPayloadIfNeeded(report, manifest, "assetManifest", "OpenShimAssets.ini")
+end
+
+-- <game>\openshim\early_addresses.ini is data read before the plugin loads.
+-- Older bundled manifests do not carry the payload: skip it silently.
+local function CopyEarlyAddressesIfNeeded(report, manifest)
+    if not (manifest and manifest.payloads and manifest.payloads.earlyAddresses) then
+        return true, "current"
+    end
+    return CopyDataPayloadIfNeeded(report, manifest, "earlyAddresses", "early_addresses.ini")
 end
 
 local function NewApplyResult(report)
@@ -1080,6 +1108,7 @@ local function NewApplyResult(report)
         stageState = nil,
         playerConfigAction = "preserved",
         assetManifestAction = "current",
+        earlyAddressesAction = "current",
     }
 end
 
@@ -1145,6 +1174,10 @@ function OpenShimInstaller.Apply(report)
         { name = "playerConfig", payload = manifest.payloads.playerConfig },
         { name = "assetManifest", payload = manifest.payloads.assetManifest },
     }
+    if manifest.payloads.earlyAddresses then
+        payloadOrder[#payloadOrder + 1] =
+            { name = "earlyAddresses", payload = manifest.payloads.earlyAddresses }
+    end
     for _, definition in ipairs(payloadOrder) do
         local sourceEntry = report.payloads and report.payloads[definition.name]
         local sourcePath = sourceEntry and sourceEntry.source or nil
@@ -1176,15 +1209,20 @@ function OpenShimInstaller.Apply(report)
     if coreCurrent then
         local configOk, configAction = CopyPlayerConfigIfNeeded(report, manifest)
         local assetsOk, assetsAction = CopyAssetManifestIfNeeded(report, manifest)
+        local earlyOk, earlyAction = CopyEarlyAddressesIfNeeded(report, manifest)
         result.playerConfigAction = configAction
         result.assetManifestAction = assetsAction
-        result.action = configOk and assetsOk and "config_installed" or "config_failed"
-        result.success = configOk and assetsOk
-        result.changed = configAction ~= "preserved" or assetsAction ~= "current"
+        result.earlyAddressesAction = earlyAction
+        result.action = configOk and assetsOk and earlyOk and "config_installed" or "config_failed"
+        result.success = configOk and assetsOk and earlyOk
+        result.changed = configAction ~= "preserved" or assetsAction ~= "current" or
+            earlyAction ~= "current"
         if not configOk then
             result.detail = configAction
         elseif not assetsOk then
             result.detail = assetsAction
+        elseif not earlyOk then
+            result.detail = earlyAction
         else
             result.detail = "support files installed (openshim.ini " .. tostring(configAction) ..
                 ", OpenShimAssets.ini " .. tostring(assetsAction) ..
@@ -1236,6 +1274,13 @@ function OpenShimInstaller.Apply(report)
         -- Settings page reports the asset pack missing until setup reruns.
         configOk = false
         configAction = tostring(configAction) .. "; " .. tostring(assetsAction)
+    end
+    local earlyOk, earlyAction = CopyEarlyAddressesIfNeeded(report, manifest)
+    result.earlyAddressesAction = earlyAction
+    if not earlyOk then
+        -- Not fatal: OpenShim switches the early-address fixes off until setup reruns.
+        configOk = false
+        configAction = tostring(configAction) .. "; " .. tostring(earlyAction)
     end
     if not configOk then
         -- The core suite is already staged and will still install on exit.

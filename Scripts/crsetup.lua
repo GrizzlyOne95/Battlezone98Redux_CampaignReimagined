@@ -66,6 +66,7 @@ local function AttachActionToReport(currentReport, result)
     currentReport.actionDetail = result.detail
     currentReport.actionPlayerConfig = result.playerConfigAction
     currentReport.actionAssetManifest = result.assetManifestAction
+    currentReport.actionEarlyAddresses = result.earlyAddressesAction
     currentReport.actionStageState = result.stageState
 end
 

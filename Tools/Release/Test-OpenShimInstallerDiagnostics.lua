@@ -322,6 +322,47 @@ result = Installer.Apply(Installer.Inspect())
 assert(result.success == true and result.assetManifestAction == "updated", result.detail)
 assert(fileHashes[working .. "\\openshim\\OpenShimAssets.ini"] == hashes.assetManifest)
 
+-- Optional early-addresses payload. Absent from the manifest (every test above):
+-- no state, no action, install stays CURRENT.
+ResetInstalledCurrent()
+report = Installer.Inspect()
+assert(report.state == Installer.States.CURRENT, report.state)
+assert(report.installed.earlyAddresses == nil and report.payloads.earlyAddresses == nil)
+
+-- Present in the manifest but missing from the game dir: needs install, copied
+-- directly without staging, then current; a stale copy is overwritten.
+hashes.earlyAddresses = string.rep("7", 64)
+manifest.payloads.earlyAddresses = {
+    size = 100,
+    source = "openshim_early_addresses.ini.payload",
+    destination = "openshim\\early_addresses.ini",
+    sha256 = hashes.earlyAddresses,
+}
+Put(modRoot .. "\\openshim_early_addresses.ini.payload", hashes.earlyAddresses)
+report = Installer.Inspect()
+assert(report.state == Installer.States.UPDATE_REQUIRED, report.state)
+assert(report.installed.earlyAddresses.state == "MISSING")
+local stagesBeforeEarly = stageCalls
+result = Installer.Apply(report)
+assert(result.success == true, tostring(result.detail))
+assert(result.action == "config_installed", result.action)
+assert(result.earlyAddressesAction == "installed", result.earlyAddressesAction)
+assert(result.after.state == Installer.States.CURRENT, result.after.state)
+assert(stageCalls == stagesBeforeEarly and result.restartRequired == false)
+assert(fileHashes[working .. "\\openshim\\early_addresses.ini"] == hashes.earlyAddresses)
+Put(working .. "\\openshim\\early_addresses.ini", string.rep("8", 64))
+result = Installer.Apply(Installer.Inspect())
+assert(result.success == true and result.earlyAddressesAction == "updated", tostring(result.detail))
+assert(Installer.Inspect().state == Installer.States.CURRENT)
+
+-- A malformed entry fails closed.
+manifest.payloads.earlyAddresses.destination = "early_addresses.ini"
+assert(Installer.Inspect().state == Installer.States.MANIFEST_INVALID)
+manifest.payloads.earlyAddresses = nil
+Remove(modRoot .. "\\openshim_early_addresses.ini.payload")
+Remove(working .. "\\openshim\\early_addresses.ini")
+assert(Installer.Inspect().state == Installer.States.CURRENT)
+
 -- Missing OpenShim: stage the core suite and preserve an existing custom config.
 ResetInstalledCurrent()
 Remove(working .. "\\winmm.dll")
