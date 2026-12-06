@@ -2940,6 +2940,56 @@
       "identity": "GameObject::FindByHandle(uint32 handle), __cdecl (FUN_00462630) on exact GOG Redux 2.2.301. Calls GetObj (0x004DA060) and filters out dead/flagged-0x200 objects. Called by ReloadProcess::Execute (0x005FC68A) and ReloadProcess::SelectTarget (0x005FC3C1); service_depot.cpp uses it to validate servicedepot reload targets."
     },
     {
+      "name": "HealthPowerupClass::BuildClass",
+      "pattern": "55 8B EC 6A FF 68 6C 5F 84 00 64 A1 00 00 00 00 50 83 EC 10 A1 00 70 8E 00 33 C5 50 8D 45 F4 64 A3 00 00 00 00 89 4D E8 68 78 01 00 00 FF 15 28 94 86 00 83 C4 04 89 45 F0 C7 45 FC 00 00 00 00 83 7D F0 00 74 19 8B 45 0C 50 8B 4D 08 51 8B 55 E8 52 8B 4D F0 E8 36 FE",
+      "offset": 0,
+      "mode": "address",
+      "fallback": "0x004E94F0",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "HealthPowerupClass::BuildClass(uint32 lo, uint32 hi), __thiscall ret 8 (FUN_004e94f0) on exact GOG Redux 2.2.301. Allocates 0x178 bytes and constructs HealthPowerupClass (FUN_004e9380). service_pod.cpp inline-detours the 5-byte prologue to stamp classLabel=\"servicepod\" and parse [AmmoPowerupClass]/[ServicePowerup] keys."
+    },
+    {
+      "name": "HealthPowerup::ctor",
+      "pattern": "55 8B EC 51 89 4D FC 8B 45 0C 50 8B 4D 08 51 8B 4D FC E8 59 E8 0B 00 8B 55 FC C7 02 E0 AA 87 00 8B 45 FC C7 40 18 88 AA 87 00 8B 45 FC 8B E5 5D",
+      "offset": 0,
+      "mode": "address",
+      "fallback": "0x004E9180",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "HealthPowerup::HealthPowerup(proto, HealthPowerupClass*), __thiscall ret 8 (FUN_004e9180) on exact GOG Redux 2.2.301. Sets main vftable 0x0087AAE0 and interface vftable 0x0087AA88. service_pod.cpp inline-detours the 7-byte prologue to swap servicepod instances onto its 26-slot vtable copy."
+    },
+    {
+      "name": "HealthPowerup::vftable",
+      "pattern": "55 8B EC 51 89 4D FC 8B 45 0C 50 8B 4D 08 51 8B 4D FC E8 59 E8 0B 00 8B 55 FC C7 02 E0 AA 87 00 8B 45 FC C7 40 18 88 AA 87 00 8B 45 FC 8B E5 5D",
+      "offset": 28,
+      "mode": "abs32_operand",
+      "fallback": "0x0087AAE0",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "HealthPowerup::vftable (0x0087AAE0) read from the mov dword ptr [edx], 0x0087AAE0 immediate at HealthPowerup::ctor+28 (0x004E919C) on exact GOG Redux 2.2.301. 26-slot vtable with CanGivePower in slot 24 and GivePower in slot 25."
+    },
+    {
+      "name": "HealthPowerup::CanGivePower",
+      "pattern": "55 8B EC 83 EC 14 89 4D EC 8B 4D 08 E8 FF 69 F8 FF D9 5D F8 F3 0F 10 45 F8 8B 4D 08 F3 0F 11 45 F0 E8 0A 93 F7 FF D9 5D",
+      "offset": 0,
+      "mode": "address",
+      "fallback": "0x004E91C0",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "HealthPowerup::CanGivePower(GameObject* target), HealthPowerup::vftable slot 24 (+0x60) (FUN_004e91c0) on exact GOG Redux 2.2.301. Used by service_pod.cpp to verify HealthPowerup::vftable slot 24 before copying the vtable."
+    },
+    {
+      "name": "Obj76::SetFlags",
+      "pattern": "55 8B EC 83 7D 08 00 74 31 8B 45 08 8B 48 14 0B 4D 0C 8B 55 08 89 4A 14 8B 45 08 83 B8 80 00 00",
+      "offset": 0,
+      "mode": "address",
+      "fallback": "0x0062DE40",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "Obj76::SetFlags(_OBJ76* obj, uint32 flags), __cdecl (FUN_0062de40) on exact GOG Redux 2.2.301. Called by HealthPowerup::GivePower (0x004E9220) and AmmoPowerup::GivePower (0x0046D1C0) with flag 0x200 to mark a consumed powerup pod for removal."
+    },
+    {
       "name": "Ogre76ArchiveClearOverlays",
       "pattern": "55 8B EC 83 EC 1C 89 4D F8 8D 45 F4 50 8B 4D F8 83 C1 38 E8 ?? ?? ?? ?? 8D 4D F0 51 8B 4D F8 83 C1 38",
       "offset": 0,
@@ -3522,6 +3572,12 @@
       "address": "0x004AAD3F",
       "expected": "F3 0F 10 85 04 FF FF FF F3 0F 59 05 70 28 8A 00 F3 0F 5E 05 64 28 8A 00 F3 0F 11 85 04 FF FF FF",
       "identity": "GOG Redux 2.2.301 FUN_004AA630 Craft::DamageAlloc (static analysis, Ghidra; bytes read from the shipped image 2026-12-05): `movss xmm0,[ebp-0xFC] / mulss xmm0,[0x008A2870] (7.0f) / divss xmm0,[0x008A2864] (6.0f) / movss [ebp-0xFC],xmm0`, the stock MP damage x7/6. Both constants are shared with many other sites and stay untouched; mp_match_modifiers.cpp rewrites only the mulss disp32 at +0x0C (0x004AAD4B) to a float in openshim.dll (7.0f for the stock value; 6.0f, i.e. x1, while a host-picked value is latched, because that value is applied to every hit at the DamageAlloc entry instead); the divss keeps the stock 6.0f. Clear of unit_damage.cpp's 8-byte detour at 0x004AA6A0."
+    },
+    {
+      "name": "MpModsDamageMulConstant",
+      "address": "0x008A2870",
+      "kind": "data",
+      "identity": "Released GOG 2.2.301 (SHA256 8D71F56C...3377413) float 7.0f, the operand of the mulss at MpModsDamageScale + 0x0C (0x004AAD4B) in Craft::DamageAlloc (the stock MP damage x7/6, with the divss constant 6.0f). mp_match_modifiers.cpp builds the stock operand bytes from this address to check the site before it repoints the mulss at its own float."
     },
     {
       "name": "MpModsDamageValueRead",
@@ -4716,6 +4772,18 @@
       "identity": "Pointer to the HUD 2D draw buffer (DAT_00917580). FUN_005c6f70 passes its value as the first argument of FUN_004c0100 and FUN_0068ca30; HudFillRect takes the same pointer."
     },
     {
+      "name": "DisplayMessageEntry",
+      "address": "0x00624550",
+      "expected": "55 8B EC 83 EC 08 56 83 3D 68 01 92 00 00 0F 84 EF 00 00 00",
+      "identity": "Stock DisplayMessage(short sender, const char* text) entry FUN_00624550 on GOG Redux 2.2.301. Starts with 6-byte prologue (55 8B EC 83 EC 08) followed by push esi and cmp dword ptr [0x00920168], 0; je +0xEF. Whole-image exact 20-byte scan verified unique (1 match). Detoured by offline_display_message.cpp when [Display] OfflineDisplayMessage = 1 to display messages via HudGaugeOverlay when the native MP message box is absent."
+    },
+    {
+      "name": "DisplayMessageBoxPointer",
+      "address": "0x00920168",
+      "kind": "data",
+      "identity": "DAT_00920168: pointer to the native MP chat/message box object tested at FUN_00624550+7 (cmp dword ptr [0x00920168], 0). Non-null in multiplayer, null in Instant Action / single-player offline mode."
+    },
+    {
       "name": "HudFadeRadarRender",
       "address": "0x00493EC0",
       "expected": "55 8B EC 81 EC 48 03 00 00 A1 00 70 8E 00 33 C5 89 45 FC 56",
@@ -5304,6 +5372,18 @@
       "identity": "Render-node sync FUN_00680BD0 on exact GOG Redux 2.2.301, void __cdecl(renderData*): node = renderData+0x98, entity = renderData+0x94; with a node it calls node vtbl+0x24 (setOrientation) and +0x2C (setPosition) and then entity vtbl+0xC8 (Ogre::MovableObject::setVisibilityFlags, call at 0x00680DC0) unchecked; with no node and renderData+0x74 set it builds them via FUN_0067F480 (createEntity vtbl+0x17C, createChildSceneNode +0x180, attachObject +0x124). Only caller 0x004DB498. Bytes read from the shipped image in Ghidra 2026-11-21."
     },
     {
+      "name": "RenderNodeSyncCreateCall",
+      "address": "0x00680C3E",
+      "expected": "E8 3D E8 FF FF 83 C4 04 8B 55 94 52 E8 61 F6 FF FF 83 C4 04",
+      "identity": "Inside the render-node sync FUN_00680BD0 on exact GOG Redux 2.2.301: with renderData+0x98 (SceneNode) null and the name byte renderData+0x74 set, `push ecx(renderData); call rel32; add esp,4` at 0x00680C3D..0x00680C45 calls FUN_0067F480 (0x00680C43 + 0xFFFFE83D) to rebuild the entity, then FUN_006802B0(owner) and re-reads +0x98/+0x94. One of exactly two E8 calls to FUN_0067F480 in the image (the other is the first build at 0x004E16FD in FUN_004E1190); FUN_00680BD0's only caller is 0x004DB498. failed_mesh_retry.cpp redirects this rel32 to retry a mesh that failed to load at most every 5 s. Bytes read from the shipped image 2026-12-06."
+    },
+    {
+      "name": "RenderObjectCreate",
+      "address": "0x0067F480",
+      "expected": "55 8B EC 6A FF 68 D1 F7 84 00 64 A1 00 00 00 00 50 51 81 EC DC 01 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "Object render build FUN_0067F480 on exact GOG Redux 2.2.301, void __cdecl(renderData*) (callers `add esp,4`): sprintf \"%.*s.mesh\" (fmt 0x008929D0, precision 10) from renderData+0x74, then SceneManager vtbl+0x17C createEntity under a try; the catch at 0x0067F582 logs \"ERROR: could not load %s\" (0x008929DC) through BzrNetLogger and leaves renderData+0x98 null; on success it builds and stores the SceneNode. Callers: 0x004E16FD (first build, FUN_004E1190) and 0x00680C3E (retry in the render-node sync). Bytes read from the shipped image 2026-12-06."
+    },
+    {
       "name": "GameObjectSimulate",
       "address": "0x004DEEC0",
       "expected": "55 8B EC 81 EC A8 01 00 00 A1 00 70 8E 00 33 C5 89 45 FC 56 57 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 85 08 FF FF FF 83 BD 08 FF FF FF 00 75 05 E9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ??",
@@ -5837,6 +5917,42 @@
       "identity": "movss xmm0,[pan speed] in the satellite pan step; operand at +4 is the .data pan speed"
     },
     {
+      "name": "SatelliteTerrainGridCall",
+      "address": "0x00780D25",
+      "expected": "83 3D D8 AA 8E 00 03 75 0E 8B 4D 08 51 E8 E9 1E 00 00 83 C4 04 EB 57",
+      "identity": "Submit_Terrain_Mesh 0x00780C70 (cdecl CAMERA*): cmp [view mode 0x008EAAD8],3; jne; push [ebp+8]; call 0x00782C20 at +0xD = 0x00780D32 (the satellite line grid, every 2nd vertex, cdecl CAMERA*); add esp,4; jmp. SatelliteTerrainStyle redirects that call (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
+      "name": "SatelliteTerrainSiteBranch",
+      "address": "0x00780D53",
+      "expected": "81 7D 08 E0 AA 8E 00 75 2B 83 3D BC 54 94 00 00 74 22 8B 45 08 50 E8 42 1C 00 00 83 C4 04 C7 05 BC 54 94 00 00 00 00 00 C7 05 80 99 CD 02 01 00 00 00",
+      "identity": "Submit_Terrain_Mesh 0x00780C70, SITE-camera branch: camera == main camera 0x008EAAE0 and [0x009454BC] (set by TerrainExpose) -> call 0x007829B0 at +0x16 (full-density line grid, cdecl CAMERA*), clear 0x009454BC, mov [0x02CD9980],1 (operand at +0x2A: the flag that makes the frame render 0x00682540 hide the Ogre terrain). SatelliteTerrainStyle calls the grid and clears the flag; patches nothing here (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
+      "name": "SatelliteTerrainRenderModeCmp",
+      "address": "0x006831D3",
+      "expected": "83 3D D8 AA 8E 00 03 74 1B 83 3D D8 AA 8E 00 09 74 12 83 3D 80 99 CD 02 00 75 09 83 3D AC 54 94 00 00 74 16 6A 06",
+      "identity": "Frame render 0x00682540: mode == 3 || mode == 9 || [0x02CD9980] || [0x009454AC] -> push 6; call 0x0077C5F0; push 0; call 0x006864F0 (Ogre terrain hidden), else 7 / 1 (shown). SatelliteTerrainStyle 2 rewrites the cmp immediate at +6 (3) to a mode that never occurs so satellite draws the shaded terrain, and writes 3 back for the other styles (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
+      "name": "SatelliteTerrainSiteColorLoad",
+      "address": "0x00782AF8",
+      "expected": "6B C8 03 81 C1 40 91 CD 02 66 8B 11 66 89 55 FC 8A 41 02",
+      "identity": "Full-density grid 0x007829B0: imul ecx,eax,3; add ecx,0x02CD9140 (operand at +5: the 256-entry r,g,b byte table, filled by 0x0077EA10); load the cell colour. Index from 0x00780DC0 (terrain material). SatelliteTerrainStyle 1 swaps that table for one dull green around its call (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
+      "name": "SatelliteTerrainSiteBoundsCall",
+      "address": "0x007829D9",
+      "expected": "8D 4D D8 51 8D 55 E8 52 8D 45 E4 50 8D 4D EC 51 8B 55 08 52 E8 FE E5 FF FF 83 C4 14",
+      "identity": "Full-density grid 0x007829B0: push &z1,&x1,&z0,&x0,camera; call 0x00780FF0 at +0x14 (cdecl, the grid-cell range: in mode 3 the camera's ground footprint clamped to +/- [0x02CE99C8] x cells/metre around the camera; no map clamp). The grid then writes (x1-x0+1)*(z1-z0+1) 12-byte points. SatelliteTerrainStyle 1 calls it first and falls back to the stock grid when they would not fit the scratch (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
+      "name": "SatelliteTerrainScratchAlloc",
+      "address": "0x00618D96",
+      "expected": "68 00 00 40 00 FF 15 AC 94 86 00 83 C4 04 A3 70 CF CE 02",
+      "identity": "Startup 0x00618C10: push 0x400000; call [malloc]; mov [0x02CECF70],eax: the only allocation of the terrain-line vertex scratch every grid builder writes through 0x007825E0 unchecked. SatelliteTerrainStyle reads the size immediate at +1 (GOG 2.2.301 bytes 2026-12-05)."
+    },
+    {
       "name": "OverViewSetObjectByHandle",
       "address": "0x00588BA0",
       "expected": "55 8B EC 8B 45 08 50 E8 84 13 EF FF 83 C4 04 50 B9 70 91 9C 00 E8 B6 FD FF FF",
@@ -5975,6 +6091,96 @@
       "identity": "byte, non-zero in a network game; AutoSave gate input"
     },
     {
+      "name": "ReduxLanguageInitializer",
+      "address": "0x0081DF00",
+      "expected": "55 8B EC 83 EC 0C 68 5C 1E 8A 00 6A 00 FF 15 44 95 86 00",
+      "identity": "language/locale initializer called right before the Redux numeric locale patch site; calls setlocale(LC_ALL, ...) through the CRT IAT"
+    },
+    {
+      "name": "CrtSetLocaleIat",
+      "address": "0x00869544",
+      "kind": "data",
+      "identity": "msvcr120 setlocale import slot (the language initializer's call [0x00869544]); the Redux locale hook reads the function pointer from it and checks it belongs to msvcr120"
+    },
+    {
+      "name": "LuaFormationNameString",
+      "address": "0x0087CF64",
+      "expected": "46 6F 72 6D 61 74 69 6F 6E 00",
+      "identity": "\"Formation\" in .rdata; the Lua global-table name key the Lua Formation fix matches against the registration row"
+    },
+    {
+      "name": "LuaGetIndependenceNameString",
+      "address": "0x0087CC24",
+      "expected": "47 65 74 49 6E 64 65 70 65 6E 64 65 6E 63 65 00",
+      "identity": "\"GetIndependence\" in .rdata; the Lua global-table name key the GetIndependence guard matches against the registration row"
+    },
+    {
+      "name": "FloatConst5",
+      "address": "0x008A285C",
+      "expected": "00 00 A0 40 7B 14 A6 40",
+      "identity": "shared .rdata 5.0f (guard includes the following 5.19f): the stock scavenger wait addss operand and the terrain zone bounds scale"
+    },
+    {
+      "name": "FloatConst0_5",
+      "address": "0x008A2584",
+      "expected": "00 00 00 3F CD CC 0C 3F",
+      "identity": "shared .rdata 0.5f (guard includes the following 0.55f); the scavenger wait floor operand"
+    },
+    {
+      "name": "AppActiveFlag",
+      "address": "0x008EAAA4",
+      "kind": "data",
+      "identity": "int app-active flag the main WndProc tests on WM_ACTIVATEAPP (operand of BgRunActivateBranch/BgRunDeactivateBranch/BgRunDeactivateClear); background_run.cpp holds it at 1"
+    },
+    {
+      "name": "FullscreenFlag",
+      "address": "0x009183B8",
+      "kind": "data",
+      "identity": "int, non-zero in exclusive fullscreen; background_run.cpp stays off when set"
+    },
+    {
+      "name": "BgRunWndProc",
+      "address": "0x00619340",
+      "expected": "55 8B EC 81 EC 88 00 00 00",
+      "identity": "main game WndProc prologue (handles WM_ACTIVATEAPP); background_run.cpp checks it before subclassing the window"
+    },
+    {
+      "name": "BgRunActivateBranch",
+      "address": "0x0061992C",
+      "expected": "83 3D A4 AA 8E 00 00 75",
+      "identity": "WndProc WM_ACTIVATEAPP activate branch: cmp [AppActiveFlag],0 / jne"
+    },
+    {
+      "name": "BgRunDeactivateBranch",
+      "address": "0x0061998E",
+      "expected": "83 3D A4 AA 8E 00 00 74",
+      "identity": "WndProc WM_ACTIVATEAPP deactivate branch: cmp [AppActiveFlag],0 / je"
+    },
+    {
+      "name": "BgRunDeactivateClear",
+      "address": "0x00619997",
+      "expected": "C7 05 A4 AA 8E 00 00 00 00 00",
+      "identity": "WndProc deactivate path: mov [AppActiveFlag],0"
+    },
+    {
+      "name": "ScreenFlashInstance",
+      "address": "0x0097838C",
+      "kind": "data",
+      "identity": "global ScreenFlash object; every explosion/damage flash site loads it with mov ecx,imm32 before calling AddFlash/AddColorFlash (screen_flash.cpp checks that operand)"
+    },
+    {
+      "name": "ScreenFlashAddFlash",
+      "address": "0x0049B4C0",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 FC F3 0F 10 40 28 F3",
+      "identity": "ScreenFlash::AddFlash, thiscall(float); accumulates into this+0x28. Callee of the explosion and sun flash call sites (the globals rel32 operands resolve here)"
+    },
+    {
+      "name": "ScreenFlashAddColorFlash",
+      "address": "0x0049B430",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 FC F3 0F 10 40 2C F3",
+      "identity": "ScreenFlash::AddColorFlash; callee of the three damage flash call sites (the globals rel32 operands resolve here)"
+    },
+    {
       "name": "TerrainMasterLight",
       "address": "0x00920CA0",
       "kind": "data",
@@ -6101,6 +6307,12 @@
       "identity": "Build_ConstructBuild(record, typeInfo) cdecl (FUN_006a4380): sibling of AiBuildConstructUnit for non-unit prereqs; the prereq id is the ushort at typeInfo+0. AIConstructionCounterRepair hook."
     },
     {
+      "name": "AiBuildConstructBuildEnd",
+      "address": "0x006A44D0",
+      "expected": "55 8B EC 83 EC 5C A1 00 70 8E 00 33 C5 89 45 FC",
+      "identity": "Function after Build_ConstructBuild (which ends in int3 padding at 0x006A44CC); exclusive end of the [AiBuildConstructUnit, here) return-address range the AI build ledger trace attributes to the two Build_Construct* callers."
+    },
+    {
       "name": "AiBuildCnstDoneCCAddCall",
       "address": "0x006A35E0",
       "expected": "8B 55 A8 52 8B 45 A8 0F BE 48 10 8B 15 04 0F 92 00 8B 04 8A 50 E8",
@@ -6123,6 +6335,42 @@
       "address": "0x00930F80",
       "kind": "data",
       "identity": "int [16]: 1 while the team's AiConstructionCounts table is allocated (AIBuild_ConstructionNew/Delete)."
+    },
+    {
+      "name": "LobbyPopulateMapCheck",
+      "address": "0x00742EE0",
+      "expected": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 81 EC E8 05 00 00",
+      "identity": "CNetGameLobby map check thiscall(record, flag), ret 8 (FUN_00742ee0, only caller 0x00744755 in PopulateLobbyFromData 0x00743F40). Looks the record's map (+0xDC) up locally, stores the local CRC at record+0x4C and map-OK at +0x48 (cWorkshop vtable +4 result at 0x007431F0, or 1 for no Workshop id). Workshop download log hook; first 5 bytes relocated."
+    },
+    {
+      "name": "WorkshopSteamEnsureItem",
+      "address": "0x00773D80",
+      "expected": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 51 83 EC 40 53 56 57",
+      "identity": "cWorkshopSteam vtable +4 thiscall(const std::string* id, bool download), ret 8 (FUN_00773d80): returns (ISteamUGC::GetItemState(+0xE8) & 0x28) == 0; with download set and the item not downloading (0x10) calls DownloadItem (+0xF4) at most once per 300 s. Workshop download log hook; first 5 bytes relocated."
+    },
+    {
+      "name": "WorkshopSteamOnItemInstalled",
+      "address": "0x00773C10",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 08 81 38 52 9A 04 00 74 02 EB 0A 8B 4D FC C7 41 7C 02 00 00 00",
+      "identity": "cWorkshopSteam ItemInstalled_t handler thiscall(payload), ret 4 (FUN_00773c10, registered by CCallback<cWorkshopSteam,ItemInstalled_t> in ctor 0x00773AA0): app 301650 sets this+0x7C = 2. Workshop download log hook; first 7 bytes relocated."
+    },
+    {
+      "name": "WorkshopSteamOnDownloadItemResult",
+      "address": "0x00773BD0",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 08 81 38 52 9A 04 00 74 02 EB 1F 8B 4D 08 83 79 10 00 74 0C",
+      "identity": "cWorkshopSteam DownloadItemResult_t handler thiscall(payload), ret 4 (FUN_00773bd0, registered by CCallback<cWorkshopSteam,DownloadItemResult_t> in ctor 0x00773AA0): app 301650 sets this+0x7C = 2 when m_eResult (+0x10) == 0, else 1. Workshop download log hook; first 7 bytes relocated."
+    },
+    {
+      "name": "WorkshopPendingTick",
+      "address": "0x0076EE40",
+      "expected": "55 8B EC 83 EC 08 89 4D FC 8B 45 FC 83 78 7C 00 74 3A 83 3D ?? ?? ?? ?? 00 74 31",
+      "identity": "cWorkshop per-frame tick thiscall() (FUN_0076ee40, called from 0x00764A10 when the workshop global is set): while the shell UI runs, consumes this+0x7C; > 1 rescans the map list (0x007682A0), then rechecks the lobby (0x00743CB0). Workshop download log hook; first 6 bytes relocated."
+    },
+    {
+      "name": "WorkshopSteamUgc",
+      "address": "0x00773A50",
+      "expected": "55 8B EC E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 5D C3",
+      "identity": "Returns the ISteamUGC interface, cdecl() (FUN_00773a50; 0x00773D80 calls it before GetItemState +0xE8 and DownloadItem +0xF4). Workshop download log only calls it."
     },
     {
       "name": "AIBuildConstructionBegin",
@@ -6291,6 +6539,30 @@
       "address": "0x00820E00",
       "expected": "55 8B EC 83 EC 08 C7 45 FC 00 00 00 00",
       "identity": "Engine VFS source-table registration, cdecl bool(const char* path): case-insensitive de-dup then strncpy(0xFF) into a 0x800 x 0x100 table (DAT_02C41B08/DAT_00946730). Called with each mod folder from the mount builders FUN_0076A030..FUN_0076B7A0 (e.g. 0x0076A130, 0x0076B46A). RecurseModSubfolders detours it to also register descendant folders."
+    },
+    {
+      "name": "MpBuildResources",
+      "address": "0x0076A240",
+      "expected": "55 8B EC 6A FF 68 A0 D5 85 00 64 A1 00 00 00 00",
+      "identity": "buildMPResources (FUN_0076A240): mounts every MP mod folder through ModSourceRegister. Start of the return-address range mod_subfolders/global_cr_assets treat as an MP mount."
+    },
+    {
+      "name": "MpBuildResourcesEnd",
+      "address": "0x0076A430",
+      "expected": "55 8B EC 6A FF 68 F0 D5 85 00 64 A1 00 00 00 00",
+      "identity": "The function after buildMPResources (its ret is at 0x0076A426, then int3 padding); exclusive end of the MpBuildResources range."
+    },
+    {
+      "name": "MpBuildSingleResource",
+      "address": "0x0076B350",
+      "expected": "55 8B EC 6A FF 68 A7 D7 85 00 64 A1 00 00 00 00",
+      "identity": "buildSingleMPResource (FUN_0076B350): mounts one MP mod folder through ModSourceRegister (call at 0x0076B46A). Start of the second MP-mount return-address range."
+    },
+    {
+      "name": "MpBuildSingleResourceEnd",
+      "address": "0x0076B7A0",
+      "expected": "55 8B EC 6A FF 68 0B D8 85 00 64 A1 00 00 00 00",
+      "identity": "The function after buildSingleMPResource (its ret 4 is at 0x0076B790, then int3 padding); exclusive end of the MpBuildSingleResource range."
     },
     {
       "name": "MpWhitelistMatch",
@@ -6665,6 +6937,12 @@
       "identity": "shared cdecl BZRNet logger (fmt, ...); 272 call sites"
     },
     {
+      "name": "StockLogWriteLine",
+      "address": "0x0081E1E0",
+      "expected": "55 8B EC 83 EC 08 E8 ?? ?? ?? ?? 89 45 F8 8B 4D F8 E8 ?? ?? ?? ?? 89 45 FC 8B 45 08 50 8B 4D FC 51 E8 ?? ?? ?? ?? 83 C4 08 8B 4D FC FF 15 ?? ?? ?? ?? 8B E5 5D C3",
+      "identity": "GOG Redux 2.2.301 BZLogger.txt line writer, void __cdecl(const char* text) (body to 0x0081E215, no internal branches): logger singleton 0x0081E820, stream getter 0x0081E660 (logger+0x10, and writes the localtime timestamp through manipulator 0x006B2190, so `text` carries no timestamp), operator<<(ostream&, const char*) 0x004BC590, then call [0x008692C0] ostream::flush. 11 E8 callers and no pointer references: 0x00439F18 (\"FirstGAS Called\"), 0x0043E98A, 0x0043EACB, 0x0043EC79, 0x00619272, 0x00619877, 0x006198AF, 0x007C735D, and the three vsnprintf loggers 0x007D6B53 (BzrNetLogger), 0x007D6C53, 0x007D6D53. The stock log throttle detours its first 6 bytes to rate-limit identical repeated lines"
+    },
+    {
       "name": "LuaCheckStatus",
       "address": "0x004FF600",
       "expected": "55 8B EC 51 83 7D 08 00 74 27 6A 00 6A FF 8B 45 0C 50 E8 60 DD 32 00 83 C4 0C 89 45 FC 8B 4D FC 51 8B 55 10 52 E8 06 72 2D 00 83 C4 08 32 C0 EB 02 B0 01",
@@ -6911,6 +7189,12 @@
       "identity": "json value assign from std::string: __thiscall(this=value slot, const std::string* value), ret 4"
     },
     {
+      "name": "BzrJsonSerialize",
+      "address": "0x007D7970",
+      "expected": "55 8B EC 6A FF 68 FB 2E 86 00 64 A1 00 00 00 00",
+      "identity": "JSON serialize routine the BzrNetAuthContentSerializeCall call targets; community_key_auth checks the call resolves here."
+    },
+    {
       "name": "BzrNetGetLobby",
       "address": "0x00764760",
       "expected": "55 8B EC A1 70 54 94 00 5D C3",
@@ -7011,6 +7295,12 @@
       "address": "0x007453DF",
       "expected": "8B 85 48 FE FF FF 0F B7 48 28 51 8B 95 48 FE FF FF 8B 82 80 00 00 00 50 8B 8D 48 FE FF FF 83 C1 2C E8 6B A4 CD FF 50 68 20 A6 89 00",
       "identity": "in user populate 0x00744A50: pushes cUser+0x28 (miniid, word), +0x80 (team) and c_str(+0x2C name) into 'Player %s set to Team %d and Player %d' (0x0089A620)"
+    },
+    {
+      "name": "NetGameLobbyRecordPrivateRead",
+      "address": "0x0079A28B",
+      "expected": "0F B6 88 48 01 00 00 85 C9 74 0E",
+      "identity": "in the game-room refresh 0x00799D70: movzx ecx,byte [record+0x148]; test ecx,ecx -- the flag shown as Private/Public (record from FindRecord(lobby+0x28,0))"
     },
     {
       "name": "NetGameLobbyOwnerRestore",
@@ -8165,6 +8455,12 @@
       "identity": "per-frame main-menu refresh that writes the multiplayer caption"
     },
     {
+      "name": "PersonSimulate",
+      "address": "0x0059D340",
+      "expected": "55 8B EC 6A FF 68 D6 C1 84 00 64 A1 00 00 00 00",
+      "identity": "Person::Simulate entry (SEH prologue); detoured by the env-gated jump-snipe probe."
+    },
+    {
       "name": "MainScreenNoInetMessageCall",
       "address": "0x0078EC38",
       "expected": "E8 03 DF 08 00 83 C4 08",
@@ -8704,6 +9000,18 @@
       "identity": "Released GOG 2.2.301 (SHA256 8D71F56C...3377413) movss xmm0,[0x008A2E20] at 0x005833CA in OffensiveProcess::ChangesState (0x005833A0), followed by movss [ecx+0x6C],xmm0; its 4-byte absolute operand at 0x005833CE loads [0x008A2E20] = 15625.0 (125^2) and stores it to followRange [process+0x6C] for CMD_FOLLOW. The opt-in Follow-as-Formation toggle repoints the operand at [0x008A2498] (0.0) and restores it."
     },
     {
+      "name": "AiFollowStockConstant",
+      "address": "0x008A2E20",
+      "kind": "data",
+      "identity": "Released GOG 2.2.301 (SHA256 8D71F56C...3377413) float 15625.0 (125^2) read by the movss at AiFollowRangeConstantSite (0x005833CA, operand at +4) and stored to followRange [process+0x6C] for CMD_FOLLOW. ai_native_orders.cpp builds the site's stock operand bytes from this address, to check the site before the Follow-as-Formation toggle repoints it and to restore it."
+    },
+    {
+      "name": "AiFollowFormationConstant",
+      "address": "0x008A2498",
+      "kind": "data",
+      "identity": "Released GOG 2.2.301 (SHA256 8D71F56C...3377413) float 0.0 in .rdata, the value the opt-in Follow-as-Formation toggle points the movss operand at AiFollowRangeConstantSite (0x005833CA +4) to, so a followed craft gets followRange 0 and holds formation. ai_native_orders.cpp builds the replacement operand bytes from this address."
+    },
+    {
       "name": "FollowTaskDoState",
       "address": "0x004D3B80",
       "expected": "55 8B EC 83 EC 44 A1 00 70 8E 00 33 C5 89 45 FC",
@@ -9044,6 +9352,111 @@
       "address": "0x008ED0DC",
       "kind": "data",
       "identity": "float preview camera z distance: FUN_0067d4d3 line 31 sets it to boundingRadius*2, FUN_0067ccf0 line 19 places the camera at (0, 1, it); operand at 0x0067D5D5."
+    },
+    {
+      "name": "EarlyCliDelimiter",
+      "address": "0x008F068C",
+      "kind": "data",
+      "early": true,
+      "identity": "ProcessCommandLine's private strtok delimiter set \" ,\t\" (20 2C 09 00) in .data, which SteamStub never encrypts. cli_multiparam_parser.cpp rewrites it to \" \t\" so a comma no longer ends a token. Early row: read from DllMain before patches.json loads, through early_addresses.ini."
+    },
+    {
+      "name": "EarlyCliFirstTokenSite",
+      "address": "0x007D5156",
+      "expected": "68 8C 06 8F 00 8B 4D 08 51 FF 15 CC 94 86 00",
+      "early": true,
+      "identity": "ProcessCommandLine first strtok(cmdline, delims): push offset delimiters, mov ecx,[ebp+8], push ecx, call ds:[strtok IAT]. The guard spans the push and the IAT displacement so it cannot land on an unrelated push of the same constant. Best-effort corroboration only: SteamStub ciphertext at DllMain reads as unverified. Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyCliNextTokenSite",
+      "address": "0x007D5FD1",
+      "expected": "68 8C 06 8F 00 6A 00 FF 15 CC 94 86 00",
+      "early": true,
+      "identity": "ProcessCommandLine loop strtok(NULL, delims): push offset delimiters, push 0, call ds:[strtok IAT]. Best-effort corroboration like EarlyCliFirstTokenSite. Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyCliShellmapFormatSite",
+      "address": "0x007D5600",
+      "expected": "68 80 0E 8A 00 B9 01 00 00 00",
+      "early": true,
+      "identity": "The -shellmap handler's push offset of the comma-bearing \":%d,%d\" sscanf format, which contradicts the strtok delimiter set. Best-effort corroboration (proves the grammar is still present). Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyCliShellmapFormat",
+      "address": "0x008A0E80",
+      "kind": "data",
+      "early": true,
+      "identity": "The \":%d,%d\" sscanf format string the -shellmap handler pushes (EarlyCliShellmapFormatSite). Read-only corroboration. Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyLogSiteBzOgreLog",
+      "address": "0x00663FF6",
+      "expected": "68 50 20 89 00 8D 4D D4",
+      "early": true,
+      "identity": "Push of the \"BZOgreLogfile.log\" name (string at 0x00892050); bootstrap_file_io.cpp rewrites the push operand to the redirected log path. Rewritten at runtime, so never compare this row's bytes against live memory after attach. Early row (DllMain / CRT seam, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyLogSiteBzLogger",
+      "address": "0x0081E864",
+      "expected": "68 E0 1E 8A 00 B9 ?? ?? ?? ??",
+      "early": true,
+      "identity": "Push of the \"BZLogger.txt\" name (string at 0x008A1EE0); operand rewritten by bootstrap_file_io.cpp to the redirected path. Early row, rewritten at runtime."
+    },
+    {
+      "name": "EarlyLogSiteCrc32Host1",
+      "address": "0x00743E55",
+      "expected": "68 94 A7 89 00 E8 ?? ?? ?? ?? 83 C4 04",
+      "early": true,
+      "identity": "First push of the \"crc32host.log\" name (string at 0x0089A794); operand rewritten by bootstrap_file_io.cpp. Early row, rewritten at runtime."
+    },
+    {
+      "name": "EarlyLogSiteCrc32Host2",
+      "address": "0x0079631F",
+      "expected": "68 94 A7 89 00 E8 ?? ?? ?? ?? 83 C4 04",
+      "early": true,
+      "identity": "Second push of the \"crc32host.log\" name (string at 0x0089A794); operand rewritten by bootstrap_file_io.cpp. Early row, rewritten at runtime."
+    },
+    {
+      "name": "EarlyLogSiteCrc32Mission",
+      "address": "0x00743109",
+      "expected": "68 60 A7 89 00 E8 ?? ?? ?? ?? 83 C4 04",
+      "early": true,
+      "identity": "Push of the \"crc32mission.log\" name (string at 0x0089A760); operand rewritten by bootstrap_file_io.cpp. Early row, rewritten at runtime."
+    },
+    {
+      "name": "EarlyBackendConfigFileLoadIat",
+      "address": "0x00869D08",
+      "kind": "data",
+      "early": true,
+      "identity": "IAT slot of Ogre::ConfigFile::load in the exe's OgreMain import. startup_backend_seam.cpp checks it still binds OgreMain's export, then repoints it at the transport hook. Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyBackendStartupCfgLoadCall",
+      "address": "0x006640E4",
+      "expected": "FF 15 08 9D 86 00 C6 45 FC 0B",
+      "early": true,
+      "identity": "The one startup call through the ConfigFile::load IAT slot (call ds:[EarlyBackendConfigFileLoadIat]); its return address (+6) is the only caller the backend transport gate acts on. Early row (read through early_addresses.ini)."
+    },
+    {
+      "name": "EarlyBackendOgreCfgMarker",
+      "address": "0x00892030",
+      "kind": "data",
+      "early": true,
+      "identity": "\"Ogre.cfg\" string in .rdata, a plaintext layout anchor for the backend seam (SteamStub never encrypts .rdata). Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyEditorOverViewRegister",
+      "address": "0x0058755E",
+      "expected": "6A 01 6A 03 8B 4D F0 E8 D6 F3 F2 FF",
+      "early": true,
+      "identity": "OverView::OverView -> AddView(view 3, priority 1): push 1, push 3, mov ecx,[ebp-0x10], call DisplayInterface::AddView. editor_view_order.cpp rewrites the priority byte (offset 1) to 0, so never compare this row's bytes against live memory after attach. Early row (DllMain, early_addresses.ini)."
+    },
+    {
+      "name": "EarlyEditorControlPanelRegister",
+      "address": "0x0049F95C",
+      "expected": "6A 00 6A 03 8B 4D F0 E8 D8 6F 01 00",
+      "early": true,
+      "identity": "ControlPanel ctor -> AddView(view 3, priority 0): same sequence as EarlyEditorOverViewRegister. editor_view_order.cpp rewrites the priority byte (offset 1) to 1. Early row, rewritten at runtime."
     }
   ],
   "module_addresses": [
