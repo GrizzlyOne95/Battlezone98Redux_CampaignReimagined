@@ -24,6 +24,7 @@ function Jungle.Create(api)
     local E=require("Environment")
     local Foliage=require("CRFoliageWind")
     local Wake=require("CRWake")
+    local WadeStep=require("CRWadeStep")
     local J={Initialized=false,Enabled=true}
     local state,level,intensity,windSpeed,bearing,nextLayer,groups,waters,mist,error
     local flash,flashAt,flashPower,thunder,thunderAt,rainSound,fallSound,nextRain,nextFalls
@@ -244,6 +245,7 @@ function Jungle.Create(api)
 
     function J.Stop()
         Wake.Stop()
+        pcall(WadeStep.Stop)
         if Damage then for _,name in ipairs(floraNames) do Damage.Unregister(name) end end
         floraNames={}
         J.Initialized=false
@@ -318,6 +320,12 @@ function Jungle.Create(api)
         end
         if api.vehicleWakes~=false then
             pcall(Wake.Init,{surface=J.WakeSurface,surfaces={"water","grass"}})
+        end
+        if api.footSplashes~=false then
+            pcall(WadeStep.Init,{water=function(x,z,ground)
+                local surface,_,lift=J.WakeSurface(x,z)
+                if surface=="water" then return ground+(lift or 0) end
+            end,colour={0.80,0.88,0.90,0.8}})
         end
         J.Initialized=true
         E.RegisterEnvironmentModifier("CR17Lightning",function(frame)
@@ -487,6 +495,7 @@ function Jungle.Create(api)
         local splash=level and intensity or 0
         Splash.Set("rain",splash);Splash.Update();Glass.Update(splash)
         Wake.Update(tonumber(dt) or 0)
+        if api.footSplashes~=false then pcall(WadeStep.Update,tonumber(dt) or 0) end
         if thunder and GetTime()>=thunderAt then
             thunder=false
             if type(StartSound)=="function" then StartSound("thunder.wav") end

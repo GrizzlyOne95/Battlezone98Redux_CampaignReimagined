@@ -86,6 +86,15 @@ local KINDS = {
 		{ key = "ripple", template = "CRWX/StepRipple", slots = 2, on = 0.1, rate = 10, colour = { 0.85, 0.90, 0.95, 1.0 } },
 		{ key = "drops",  template = "CRWX/StepDrops",  slots = 2, on = 0.1, rate = 90, colour = { 0.86, 0.90, 0.95, 0.75 } },
 	},
+	-- Wading (CRWadeStep): a pilot's step in water, a walker's stomp.
+	wadestep = {
+		{ key = "ring",  template = "CRWX/WadeRing",  slots = 4, on = 0.1, rate = 10, colour = { 0.85, 0.90, 0.95, 0.9 } },
+		{ key = "drops", template = "CRWX/WadeDrops", slots = 4, on = 0.1, rate = 120, colour = { 0.86, 0.90, 0.95, 0.75 } },
+	},
+	wadestomp = {
+		{ key = "ring",  template = "CRWX/StompRing",  slots = 4, on = 0.1, rate = 10, colour = { 0.85, 0.90, 0.95, 0.9 } },
+		{ key = "drops", template = "CRWX/StompSpray", slots = 4, on = 0.1, rate = 300, colour = { 0.86, 0.90, 0.95, 0.75 } },
+	},
 }
 
 -- One boot per heading; Print lights a slot for a moment (about one print).
@@ -194,7 +203,7 @@ local function ensure(kind)
 	return live[kind] or nil
 end
 
---- An event of a kind ("lava", "toxic", "sulfur", "stepdust", "stepwet") at a
+--- An event of a kind ("lava", "toxic", "sulfur", "stepdust", "stepwet", "wadestep", "wadestomp") at a
 --- sim-space ground point, its rates times scale (default 1). mask optionally
 --- multiplies one system's rate by its key (mask.smoke = 0.3; 0 skips that
 --- system). Returns true when the particles draw it.
