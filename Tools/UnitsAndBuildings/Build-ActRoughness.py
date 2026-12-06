@@ -18,15 +18,16 @@ after the map (avtank00 for avtank00_ACT.dds) sets it; with no such material
 the map is skipped. The diffuse map is not an input.
 
 Heuristic (perceptual roughness, per texel at ACT resolution):
-  t      = specular luminance (shader weights) stretched over the map's own
-           2nd..98th percentile, so bright spec reads smooth, dull spec rough
-  h      = lerp(0.85, 0.25, t)
-  h     -= 0.06 * convex           convex = saturate((curvature - 0.5) * 4): worn edges
+  t      = saturate((L - 0.03) / (0.40 - 0.03)), L = specular luminance (shader
+           weights) on an absolute scale shared by every map: spec 0.40+ (bright
+           painted metal) reads glossy, spec 0.03 or less (dirt, rubber, concrete) matte
+  h      = lerp(0.88, 0.22, t)
+  h     -= 0.10 * convex           convex = saturate((curvature - 0.5) * 4): worn edges
   h     += 0.15 * crevice          crevice = 1 - smoothstep(0.10, 0.60, AO)
-  h     += legacyMean - mean(h)    anchored: the map's mean equals the mean of
-                                   today's derive_legacy_roughness(shininess, spec),
-                                   so the toggle adds variation, not a new overall gloss
   h      = lerp(h, 0.15, smoothstep(0.05, 0.30, emissive max channel))
+  Not anchored to today's derive_legacy_roughness(shininess, spec) (about 0.37
+  for $shininess 127): the map sets the absolute gloss, so a dull map reads
+  rougher overall and bright metal glossier. legacyMean stays in the sidecar.
   alpha  = clamp(round(h * 255), 31, 234)
 
 Idempotent: ACT and CR-owned inputs are read from git at --base-ref, never the
@@ -64,9 +65,11 @@ SHININESS = re.compile(r'^\s*set\s+\$shininess\s+"([^"]+)"', re.M)
 
 MIN_R, MAX_R = 0.12, 0.92           # OSE_PBR_MIN/MAX_ROUGHNESS
 ALPHA_LO, ALPHA_HI = 31, 234         # ceil(0.12 * 255), floor(0.92 * 255)
-ALPHA_SAFE_MAX = 240                 # shader treats >= 0.96 (245) as "no data"
-ROUGH_DULL, ROUGH_GLOSSY = 0.85, 0.25
-CONVEX_SMOOTH, CREVICE_ROUGH = 0.06, 0.15
+ALPHA_SAFE_MAX = 244                 # shader treats >= 0.96 (244.8) as "no data"; BC3 alpha
+                                     # endpoints overshoot a flat 234 block by up to ~7
+ROUGH_DULL, ROUGH_GLOSSY = 0.88, 0.22
+SPEC_DULL, SPEC_GLOSSY = 0.03, 0.40          # absolute specular luminance end points
+CONVEX_SMOOTH, CREVICE_ROUGH = 0.10, 0.15
 EMISSIVE_ROUGHNESS = 0.15
 MIP_CHECK_LEVELS = (2, 4, 5)                # 128, 32, 16 px; 8 px and below sit on BC1 565 steps (8/255 blue)
 MIP_TOLERANCE = 8.0                  # of 255, per RGB channel mean vs the pristine mip 0
@@ -135,12 +138,11 @@ def bake(act, spec, emissive, shininess):
     """Return (roughness in 0..1 at ACT resolution, stats). Inputs are float RGBA at ACT size."""
     lum = spec[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)
     lo, hi = np.percentile(lum, [2, 98])
-    t = np.clip((lum - lo) / (hi - lo), 0.0, 1.0) if hi - lo > 0.02 else np.full_like(lum, 0.5)
+    t = np.clip((lum - SPEC_DULL) / (SPEC_GLOSSY - SPEC_DULL), 0.0, 1.0)
     h = ROUGH_DULL + (ROUGH_GLOSSY - ROUGH_DULL) * t
     h -= CONVEX_SMOOTH * np.clip((act[..., 1] - 0.5) * 4.0, 0.0, 1.0)
     h += CREVICE_ROUGH * (1.0 - smoothstep(0.10, 0.60, act[..., 0]))
     legacy = legacy_roughness(shininess, np.clip(lum, 0.0, 1.0))
-    h += float(legacy.mean() - h.mean())
     if emissive is not None:
         h = h + (EMISSIVE_ROUGHNESS - h) * smoothstep(0.05, 0.30, emissive[..., :3].max(-1))
     h = np.clip(h, MIN_R, MAX_R)
