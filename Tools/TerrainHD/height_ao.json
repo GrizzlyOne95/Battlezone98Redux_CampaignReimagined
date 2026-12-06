@@ -1,0 +1,649 @@
+{
+  "schema": "cr-terrain-height-ao-v1",
+  "baseRef": "49ceca9baef8b29875ae5d587cb3a0c7f9280e31",
+  "strength": 0.6,
+  "radiusMeters": 0.4,
+  "method": "16-direction cosine-weighted horizon AO on wrapped alpha height; rgb *= lerp(1, ao, strength); alpha untouched",
+  "files": {
+    "openshim_achilles_auto_layer0.dds": {
+      "material": "AC_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_achilles_auto_layer0_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.6,
+      "inputSha256": "b8c0747764beca7194719a15eeaf18acea8dc0777cd75b9a1340135934c45ffc",
+      "normalSha256": "941c3781ac460dbe6e88e8ce362c0005933423b863739c379ab4d954334b497c",
+      "outputSha256": "1f545c5959d9ea55362b0f600998251b286403ffe1f4527c60e2708fc5383dd2"
+    },
+    "openshim_achilles_auto_layer1.dds": {
+      "material": "AC_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_achilles_auto_layer1_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.4,
+      "inputSha256": "6e371694cab806986480852af0ef2b116327bdb63a3fb1516d3c30121c7266c0",
+      "normalSha256": "329af1204f60b78c135b4ff5f19be3a23c95f5b1e32bec5c00970ea9261d8785",
+      "outputSha256": "643bfe768182748318db16ad26e5b4097d9d51525a9fe52f3d16527f0b5e4052"
+    },
+    "openshim_achilles_auto_layer2.dds": {
+      "material": "AC_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_achilles_auto_layer2_n.dds",
+      "repeatMeters": 12,
+      "heightMeters": 1.2,
+      "inputSha256": "0dfd079fcc37acd66c448bca87fe48bedd2a983f8e78ddaefa527b8e00af210c",
+      "normalSha256": "75d2ac341bcf07dbbafaf5a300922c3847a14f4541302830769ed999d8fcb17a",
+      "outputSha256": "7c9e9a48e1f1412f9dde21e97628f10519d36ead778cddbf796536c860dd84a4"
+    },
+    "openshim_achilles_auto_layer3.dds": {
+      "material": "AC_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_achilles_auto_layer3_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.4,
+      "inputSha256": "45a41014b382acb4e5a6c0fb0470450c1d47e041a76bf0f996842a4049f2443a",
+      "normalSha256": "62ac4305f3a3f76ad9ebe58f2a321ea380712bc77836a4746311b58aa276d463",
+      "outputSha256": "1c1c75acf9c9b90c1bb112c73a81ff8e76c5cf49f669bd54b3df5ed94a41e218"
+    },
+    "openshim_elysium_auto_layer0.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_elysium_auto_layer0_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.4,
+      "inputSha256": "33505f73b5fb0c1cc374ded0497c17750fb816119170e17434fbe8612e962066",
+      "normalSha256": "3d382bfa51c6c38ba91321cca30a5a2064fb62eed4c4067a2323873b4ef7028b",
+      "outputSha256": "801fea539b757afd09d15b0b29ca76519cddaf747ca64217ad4fb0c1cf188864"
+    },
+    "openshim_elysium_auto_layer1.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_elysium_auto_layer1_n.dds",
+      "repeatMeters": 12,
+      "heightMeters": 0.5,
+      "inputSha256": "b2b39cbafb531a205585aff003226eed61014a54be3ed28234a72270e5014047",
+      "normalSha256": "cff55514bd8f959f91c58b5642f25d6796cc73b1e451099c4eee1191d721310e",
+      "outputSha256": "64e5fb70bc8c89851ea27fb54c54ee6d10c5753308c070fffd80c030dce16476"
+    },
+    "openshim_elysium_auto_layer2.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_elysium_auto_layer2_n.dds",
+      "repeatMeters": 24,
+      "heightMeters": 2.0,
+      "inputSha256": "d0f283fbc1088efd8a46473a9123617d5a15ec508ffa11a05e5730ca2476cd7d",
+      "normalSha256": "a857186d948abbb7451c26f9f4ae088daa426609911cac3625bca1f42b7cb369",
+      "outputSha256": "d6cf0ccc2e1a05699cc87fdabca4005506e3fccca57d83b48800e8bedd62cfef"
+    },
+    "openshim_elysium_auto_layer3.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_elysium_auto_layer3_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.8,
+      "inputSha256": "f726f2054eefcdb2e2f2d2a318f562db0506e23b8d1e7f9bd68888715243255b",
+      "normalSha256": "fe3a825bb67d8289dd31a4315606a6ebc9f084ada67cfa0b6f00782f669552d2",
+      "outputSha256": "cfbc759f4645ff331cf51d2a25e878cea746f1e33bc622f66b53749bdca4b31e"
+    },
+    "openshim_elysium_auto_layer4.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_elysium_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "1e2728d5513414d620df3ec6cc202c84ffe8be2046ba0bbaf17f83f881a381f3",
+      "normalSha256": "685bf4d3a18dc966bf8823c1afe54f4608c8b510578df251923246be7b2349f9",
+      "outputSha256": "4dd69714fa201c62a7c44d3fae11a471f8fd59fec686eb5297d06c9da9766618"
+    },
+    "openshim_elysium_auto_layer5.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_elysium_auto_layer5_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.8,
+      "inputSha256": "bac5b97e9be8d30b563cd1240cb390b3f146f368cc284afc603280e697e64b82",
+      "normalSha256": "e23dff734c0ac072ebde7127749c96c5a29cbfc316db7bd01b9f212abd045f95",
+      "outputSha256": "5e0f38d2d30c7b15a2990cc943d2cdc22933f19b2a927c7186bbe298a3008f03"
+    },
+    "openshim_elysium_auto_layer6.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_elysium_auto_layer6_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 0.3,
+      "inputSha256": "6b55888ee6429669042818d509e0de0c665a4902788715a8a4473107cb6d562f",
+      "normalSha256": "2d751a2e9f7cfc815b5fa8c5bbebadf53a02c977cb34a94dea3d43d2a1c15004",
+      "outputSha256": "c5b1284bf473f72169b41338e634274867d67cf43ddf3434fce25d66be3bd9bf"
+    },
+    "openshim_elysium_auto_layer7.dds": {
+      "material": "EL_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_elysium_auto_layer7_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.6,
+      "inputSha256": "abbcac00beb1c9aac7244893e110fb28af95dc977d05d58ad6d0974b51d25afd",
+      "normalSha256": "50eff332c291bcb1735b3e8a5e85cf9ec321b528f89be5de3425ae38c1f4bb3b",
+      "outputSha256": "8b901265f2d17d7a2462350262858d7429468c10cae15c36f28296acfbebb988"
+    },
+    "openshim_europa_auto_layer0.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_europa_auto_layer0_n.dds",
+      "repeatMeters": 24,
+      "heightMeters": 0.4,
+      "inputSha256": "982eb12d754fff9f5259a7b1711af3175916e789299fee49b9457a3dbbd73ba9",
+      "normalSha256": "c896cc285c1b0a76b48fb7411d77236378a272ec0d5336a62fc5660df4da3d68",
+      "outputSha256": "51fb443455ad5b540303b9ad62d1dae608b49f2095fd90bb4d58d0c1da23f62a"
+    },
+    "openshim_europa_auto_layer1.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_europa_auto_layer1_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.3,
+      "inputSha256": "40948058fd55531e6c106ca5927e9d32ce6d25fdda4392ad0986cbaf7fa1c7b6",
+      "normalSha256": "1d7682b527861e8b17bde73a7d82939ec31983cb78788ae753b3bbdff72688c2",
+      "outputSha256": "a804d571117fcbbf28a867d02dbe8bd93e25a5d76878655d351c816748ec2e2d"
+    },
+    "openshim_europa_auto_layer2.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_europa_auto_layer2_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 1.0,
+      "inputSha256": "4b28e529844aa12dc774f1ede4962e6fa3ba500fc7eaf95b2cbf6a5dd6348c07",
+      "normalSha256": "86464d537de4a0cd637ed0c40c3c21a3aefd1de9d1bef57bdb703f05961d9afa",
+      "outputSha256": "f0ce3f24f71a116f7941dbb093f86c55d7a6837465e8f5c3b813c89779ad6741"
+    },
+    "openshim_europa_auto_layer3.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_europa_auto_layer0_n.dds",
+      "repeatMeters": 48,
+      "heightMeters": 1.2,
+      "inputSha256": "fee7b573035494e5ec3977c23b55103f5e46ba56a69f3437029d9024e58e5d6b",
+      "normalSha256": "c896cc285c1b0a76b48fb7411d77236378a272ec0d5336a62fc5660df4da3d68",
+      "outputSha256": "1f39e4bcbb8c11f3449549ef6b370e1310b7c5c131fda0aa130d8edf1a13a38e"
+    },
+    "openshim_europa_auto_layer4.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_europa_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "200bd77cdd7e5037916208f186ccc49a0dd73cd8237d03cc32facfa195e6f31a",
+      "normalSha256": "0d5d642eb6c6b6650e453db05316d12d55b006d344e017574e6b9ba912b50ce4",
+      "outputSha256": "3ec8d9891d81a07aba5a7b260614e2cb23893e33a83c4abde1884b7e76f59abb"
+    },
+    "openshim_europa_auto_layer5.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_europa_auto_layer5_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.4,
+      "inputSha256": "3de82c2c26d1b19c7a1fe86adb1eb6e5269ef52849c278093a48b2d29bf5a51e",
+      "normalSha256": "48ef80548f643ffcce8f7b3006de705a185325fc9056997086693b5c55838d22",
+      "outputSha256": "2b9224a02eda38019bddb167ebb5fb6aad929d731cc0caabcd6333c34798f1fb"
+    },
+    "openshim_europa_auto_layer6.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_elysium_auto_layer5_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 1.0,
+      "inputSha256": "15bc7611b8a24b3584235da87d314afd48c85cb97ba29c1b3544e64819bcba03",
+      "normalSha256": "e23dff734c0ac072ebde7127749c96c5a29cbfc316db7bd01b9f212abd045f95",
+      "outputSha256": "667f0f710fe4859080cf1f3fb82d570975344d44f3ea100e4934ac612d8f8351"
+    },
+    "openshim_europa_auto_layer7.dds": {
+      "material": "EU_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_europa_auto_layer7_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.7,
+      "inputSha256": "f59a80e978c08489e86a566b8cc1823b789413906ecf21dfaececacd63531475",
+      "normalSha256": "1cf444602243911e496ee59b86b9b6caeb18b6a59052c9eecbb7af850babf7ad",
+      "outputSha256": "f4002fb04a37fd7f604a6722a8071bc37fb26547505cc6705270d7b9b727d760"
+    },
+    "openshim_ganymede_auto_layer0.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_europa_auto_layer1_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.4,
+      "inputSha256": "d143232db67ae0f5234712a63c5ea32a68d5bd088417ded1e17ea9b740f62637",
+      "normalSha256": "1d7682b527861e8b17bde73a7d82939ec31983cb78788ae753b3bbdff72688c2",
+      "outputSha256": "37cce5c2b00d1658099106e554ed05431640ead2dda7a481b5d6a4bf025fe266"
+    },
+    "openshim_ganymede_auto_layer1.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_europa_auto_layer2_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.8,
+      "inputSha256": "94ffcbb8537748f234d4d8d2893b26444a7a01a712758d878b355bf7398bae8b",
+      "normalSha256": "86464d537de4a0cd637ed0c40c3c21a3aefd1de9d1bef57bdb703f05961d9afa",
+      "outputSha256": "648b8725d8a9d7d852d010a98d58c04f5451f7d0ac87fbd795d44e41597a40ea"
+    },
+    "openshim_ganymede_auto_layer2.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_europa_auto_layer0_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.5,
+      "inputSha256": "7d37e503561f18d5c714c81e819b5fb532d30aa445e1731f82508b1b8c276d82",
+      "normalSha256": "c896cc285c1b0a76b48fb7411d77236378a272ec0d5336a62fc5660df4da3d68",
+      "outputSha256": "79f7cb69f12113809167e21dfefcb3b7a3c089179f6115c9845e49b191e3d08a"
+    },
+    "openshim_ganymede_auto_layer3.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_ganymede_auto_layer3_n.dds",
+      "repeatMeters": 12,
+      "heightMeters": 0.5,
+      "inputSha256": "aa705592f1f232fd66b584e664a79b6906d90ec8e5dc58e05c7fd51db9d25cf3",
+      "normalSha256": "290fc43e4ae2e1e459c04b89aa030c37ed5cea960c466296548e7e3742e8d7ef",
+      "outputSha256": "5aa9a53fddfd1f9603dd320a1f953ff991adc325a10552e549426efb1da98644"
+    },
+    "openshim_ganymede_auto_layer4.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_ganymede_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "56bfce250668ae7d49af8465639daafb855bd33818b6dbc794f6d9754e7002ec",
+      "normalSha256": "15fa8701d30748acfcb03684ee4e6f86a72bc8919e4ecb8e4e6806e29082a27b",
+      "outputSha256": "8d0cd57836de7e5a214a9e746b37cb3da6bb65ff41916042f8a388786ac2e64b"
+    },
+    "openshim_ganymede_auto_layer5.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_europa_auto_layer5_n.dds",
+      "repeatMeters": 24,
+      "heightMeters": 2.0,
+      "inputSha256": "265e778dfc09dbddfa96a9b2c739fbef4408bce1cea612fc62eb06faa29bf967",
+      "normalSha256": "48ef80548f643ffcce8f7b3006de705a185325fc9056997086693b5c55838d22",
+      "outputSha256": "f23548767dca80ddf512e6b4b24cbf80c9142e9d9637f55ad19acf8aa61bbd96"
+    },
+    "openshim_ganymede_auto_layer6.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_europa_auto_layer1_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 0.3,
+      "inputSha256": "bbc1eaaffa9fadbd7dde0a231f6019863bd9f34c4b7a972d618752decb4fb8eb",
+      "normalSha256": "1d7682b527861e8b17bde73a7d82939ec31983cb78788ae753b3bbdff72688c2",
+      "outputSha256": "3f9eec72445b90c3845b0f6ce1cb4c85bc09831568e92512b1e9c97d6b245684"
+    },
+    "openshim_ganymede_auto_layer7.dds": {
+      "material": "GA_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_ganymede_auto_layer3_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.6,
+      "inputSha256": "0ae258836b34543317fad0bdbd6f5624b83db17ea3739202b5f1c7c8d8da2109",
+      "normalSha256": "290fc43e4ae2e1e459c04b89aa030c37ed5cea960c466296548e7e3742e8d7ef",
+      "outputSha256": "59a600e0cdc70b19b66e217215aeed51fdf8773d7bf8220f86b825dbf807cc14"
+    },
+    "openshim_io_auto_layer0.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_elysium_auto_layer6_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.8,
+      "inputSha256": "532370419207a783a8b6bae6953526a5811cfb3df7dd86e3be7c2c1050befbd9",
+      "normalSha256": "2d751a2e9f7cfc815b5fa8c5bbebadf53a02c977cb34a94dea3d43d2a1c15004",
+      "outputSha256": "cc5d7b4f241cad3e80f0c4f61c023b0dedebf5baa29e2ad56e81b86ecafd09fe"
+    },
+    "openshim_io_auto_layer1.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_io_auto_layer1_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.15,
+      "inputSha256": "2b4d4a5db87ca166f3e99f82cc15e066d8ab711053b6f5649ee00e3da1876007",
+      "normalSha256": "a5806c4310e3cad467ea2d0e2167692ee65df970fc0f4a421103a0195cd2126b",
+      "outputSha256": "08c3e55907f4fca69f4c3a27398eec66c329fae9fa3b88f0468152181ffe30ea"
+    },
+    "openshim_io_auto_layer2.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_io_auto_layer2_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.8,
+      "inputSha256": "f5916e6d6217cbf739f5d677fd67a67edbed674e872519569f3e87c0e7110015",
+      "normalSha256": "a937f614a042142f6a0f49160d55bb18f70b5debc391abc1e478eab2681cf8eb",
+      "outputSha256": "b3e3386814a6aa8515877aa26844f0845469c65ae7866c2e3d1f9f1d5a2358ec"
+    },
+    "openshim_io_auto_layer3.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_ganymede_auto_layer3_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 1.0,
+      "inputSha256": "d8185713d4b4d6fcd0b348d6cc29b7e70ff3fd2fc3cd66dfc04aa178572b1a91",
+      "normalSha256": "290fc43e4ae2e1e459c04b89aa030c37ed5cea960c466296548e7e3742e8d7ef",
+      "outputSha256": "fda38f4254a3184466b7a19875a7a128e58e39c1bf501fc09557b22b291bada1"
+    },
+    "openshim_io_auto_layer4.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_io_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "dcf272d76bd0b78971386f5d0d46a61afb9787c3f36d56493744f4c2eceb2856",
+      "normalSha256": "a0e9f80e1b513371339f9e5531f1f69376335e2991586b7bbd3f37ac66745f88",
+      "outputSha256": "3a19099b215d1af2b1cce2e258eef1e10bd57255e67ddec846764dd88ec21533"
+    },
+    "openshim_io_auto_layer5.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_elysium_auto_layer5_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.9,
+      "inputSha256": "f75402b0550e8f91995215a6736c83eed78fe4a88173dec7458d76237c0b292d",
+      "normalSha256": "e23dff734c0ac072ebde7127749c96c5a29cbfc316db7bd01b9f212abd045f95",
+      "outputSha256": "628fd58cb6ff6817f1f1950b7bafffe5e3cf22795325a6d45c2a79b9957bbfdd"
+    },
+    "openshim_io_auto_layer6.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_io_auto_layer6_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 1.0,
+      "inputSha256": "3175eb37be6b2c2bad33983409c482d2e57cc100dbbfd7c3ec8b5b43d9a0c8b6",
+      "normalSha256": "82bf422bca1b58315e9037973914823c82e58508f0d20a8b99a632f73573c546",
+      "outputSha256": "5422cab1ffc42a1157503de49ea6076e659ccf111f9af3b581cc1c8f166df523"
+    },
+    "openshim_io_auto_layer7.dds": {
+      "material": "IO_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_elysium_auto_layer3_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.6,
+      "inputSha256": "6ce534775847dc47da0b60b5cbfc6183aade97df3f1df3eeb595dee7f39121c0",
+      "normalSha256": "fe3a825bb67d8289dd31a4315606a6ebc9f084ada67cfa0b6f00782f669552d2",
+      "outputSha256": "8838f4b25587adf3898ec6947bbb6708083bb2227dec8ce0326f4a91659b4e75"
+    },
+    "openshim_mars_auto_layer0.dds": {
+      "material": "MA_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_mars_auto_layer0_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.4,
+      "inputSha256": "3c42873feeefc1576bb8e08e08191f1a4aba4dc9cd5a41cbd8412caad6306e44",
+      "normalSha256": "5ebf2a62a8c5eb6c90f5d55c548d5a57eb19025d0e353cece7a6cdce11ec6e9f",
+      "outputSha256": "b320e26195731e972701adce47b7ccdd31a15c9d90d62bf0eee91bacdd78f920"
+    },
+    "openshim_mars_auto_layer1.dds": {
+      "material": "MA_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_mars_auto_layer1_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.8,
+      "inputSha256": "99b0968ff51e338b81920f837cef87ff7ff4f91eed3a9e5308fe7ef0c947f44c",
+      "normalSha256": "dc522a306cc87424ef9342fc895904cf48f613b8618d44688024c3d8e8cd64c2",
+      "outputSha256": "2bf373e744c75495eff2bf61022bae9ebeba6d3e0f7713ec0e26460679b6469e"
+    },
+    "openshim_mars_auto_layer2.dds": {
+      "material": "MA_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_elysium_auto_layer1_n.dds",
+      "repeatMeters": 12,
+      "heightMeters": 0.5,
+      "inputSha256": "7a1cc691c060411817e7a84913b3b78682db16f72130e0f4d7546297bd705f28",
+      "normalSha256": "cff55514bd8f959f91c58b5642f25d6796cc73b1e451099c4eee1191d721310e",
+      "outputSha256": "8a1db68fe8524ff1df5d31719cf9e41b8e5da8796a2560553be4b2b20af7ae59"
+    },
+    "openshim_mars_auto_layer3.dds": {
+      "material": "MA_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_elysium_auto_layer2_n.dds",
+      "repeatMeters": 24,
+      "heightMeters": 2.0,
+      "inputSha256": "16ed70d9faf014f97e4072ffc57deedc51d8079310c6d8fc731849de9f9b30b4",
+      "normalSha256": "a857186d948abbb7451c26f9f4ae088daa426609911cac3625bca1f42b7cb369",
+      "outputSha256": "fc7ac691d003f3b6c71831f824ef3828940344a21ca6e76bcb5cfaebb4653c44"
+    },
+    "openshim_moon_auto_layer0.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_moon_auto_layer0_n.dds",
+      "repeatMeters": 24,
+      "heightMeters": 0.6,
+      "inputSha256": "822a173bf71e38903bea5ebf7aeb87eeb6310206d7aa12674f4fceb708e6296c",
+      "normalSha256": "8db5cfdc56e3c182ee4b4e25a2fa37faf5c61f24cf0599b1f5a039421fa65c11",
+      "outputSha256": "9c15e63466cf640a87d43dbcae597f3148ab07808c542fa55c2a67f4bd275aa9"
+    },
+    "openshim_moon_auto_layer1.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_europa_auto_layer2_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 1.2,
+      "inputSha256": "32b2966459bde56875bd8996aacf6e2ae7b08d0846d587240ef10cbec47680e3",
+      "normalSha256": "86464d537de4a0cd637ed0c40c3c21a3aefd1de9d1bef57bdb703f05961d9afa",
+      "outputSha256": "ab93df49b03faa6cf68096a572b00552c11eeed9857e8eb8b4029ac1aee27a27"
+    },
+    "openshim_moon_auto_layer2.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_moon_auto_layer2_n.dds",
+      "repeatMeters": 40,
+      "heightMeters": 1.0,
+      "inputSha256": "87a07750509c73000c0be896c165f49e5dfe58978ab78cede20132beaa9929dc",
+      "normalSha256": "70c0f609c3193ae62c652e4f275f9131a70578e898ac2aaefd0936bba39873ba",
+      "outputSha256": "c69fe15bdbf53812129e1582ae226af50b87b53a427024ccac994b791160327c"
+    },
+    "openshim_moon_auto_layer3.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_moon_auto_layer3_n.dds",
+      "repeatMeters": 40,
+      "heightMeters": 1.6,
+      "inputSha256": "fdae6e1547f9e5c469ff61b6615c9c55780995c0eb76f0feb33569d862a2685c",
+      "normalSha256": "d4d1e454cbb58d126eca6749a6d34ae4521b0170842351034080ece622e1f307",
+      "outputSha256": "a5c160547feb60a4c6df6ee09d575de9f0010badec0a4f375b475291572695dd"
+    },
+    "openshim_moon_auto_layer4.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_moon_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "b71568b2c21a367cd99b28c11e2e15771ef33fa022cb426ea479ce1f8abcbb2e",
+      "normalSha256": "370757bd4ccd6b05800d3126a99619c2055294201cb850be64c242896c4f9a9d",
+      "outputSha256": "cbd7a08ee08b63ffcbfeec2236766bf5ee420f91ae8fe921ac570795037a2005"
+    },
+    "openshim_moon_auto_layer5.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_moon_auto_layer5_n.dds",
+      "repeatMeters": 30,
+      "heightMeters": 0.5,
+      "inputSha256": "fe85d1ba895a6c34ca486086ead3435b055a9f92d8cf79198a34a5014b5f318f",
+      "normalSha256": "3f654486e8c592473a959691ea88605e97a0f5a63d1feccefe29fc9907761a63",
+      "outputSha256": "55e468d98bd4a8ba469bd5bb6b65c6e68e4d563335267888497a41e34c0b71f4"
+    },
+    "openshim_moon_auto_layer6.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_moon_auto_layer6_n.dds",
+      "repeatMeters": 22,
+      "heightMeters": 0.9,
+      "inputSha256": "0023bf4550eeeb6d2a14b72faea4cd6ac58b203d3e6174017b606736b5c063fb",
+      "normalSha256": "4f3fc5ad34cd163b9046636ed80fe4a23bc6f0be15aa902f276de63206fafbd5",
+      "outputSha256": "460e9085d99772ab0d9dee17e050c93bc860d2b38d012e8f432beb9b03e66317"
+    },
+    "openshim_moon_auto_layer7.dds": {
+      "material": "MN_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_elysium_auto_layer5_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 1.0,
+      "inputSha256": "f2e63255f1fb0af8fdd7ed27b0cc07d81cf8c17b4db12defd83809e8e7ec1917",
+      "normalSha256": "e23dff734c0ac072ebde7127749c96c5a29cbfc316db7bd01b9f212abd045f95",
+      "outputSha256": "652a38aa8329eaff1f526a5ce42af40c8e44f1e78906debe16d870c5478f579c"
+    },
+    "openshim_titan_auto_layer0.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_titan_auto_layer0_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.35,
+      "inputSha256": "f3861815bd88b3b4822af45b745a6cc5abc6bb102ed5363c47543bdce9eb4da4",
+      "normalSha256": "446d1297c847e4112fb07925987632f9b6694c3e3ecef4e08dd84a13709a0009",
+      "outputSha256": "68d864966aa057c6ffdc7e7f97c15719d4d8f6908b81ec7bd489c1ccaba62927"
+    },
+    "openshim_titan_auto_layer1.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_titan_auto_layer1_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 1.4,
+      "inputSha256": "0bddaad3f0e377d411b9e907524fcee3b5c42b9167e6a3d592f15907b74079b7",
+      "normalSha256": "1cceeb94f20e31bffeaa1cedfe4b580b2afdbac21b58ab3aac0deaa6570da5a4",
+      "outputSha256": "b2f415f9b2c7ee01fd5609e8a6a1e45aecc8c1d1bcd968dcc9f94f5e7ce3a260"
+    },
+    "openshim_titan_auto_layer2.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_titan_auto_layer2_n.dds",
+      "repeatMeters": 40,
+      "heightMeters": 0.8,
+      "inputSha256": "849ddac7786c069aaf7947787cb07a6547dc10b08a0afd316da271284db685ac",
+      "normalSha256": "da3552ccaff641195363e181ea2c69f3d9a803dff2a161f7fb1ae6528077332c",
+      "outputSha256": "1a10bd3097620d4ddeea0eb45fbd9dbf150ab4e4d9e9024982035fbc28cf5a53"
+    },
+    "openshim_titan_auto_layer3.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_ganymede_auto_layer3_n.dds",
+      "repeatMeters": 36,
+      "heightMeters": 1.2,
+      "inputSha256": "4bdfa246a024542255901c0863be1514c4fb3a0a38a6c06f40675f1ded575196",
+      "normalSha256": "290fc43e4ae2e1e459c04b89aa030c37ed5cea960c466296548e7e3742e8d7ef",
+      "outputSha256": "c4443fb6c3cd12c4fb12458ef2402c9cdb0b98866e5ea19024b51e2203bde69f"
+    },
+    "openshim_titan_auto_layer4.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_titan_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "028e262474b71475f2507371b82e2cc2147d62dfec1b15473a82bc8835e2f3bf",
+      "normalSha256": "dae4b93cbf5a5a2e7f5232310489b97b77845b8d01e77212f1deba5ac8b7a65c",
+      "outputSha256": "d1fda22ed89ce292f20a726b3dffe47330c180cdd5ff683d8e4005ea9b4d3fc1"
+    },
+    "openshim_titan_auto_layer5.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_titan_auto_layer5_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 0.5,
+      "inputSha256": "7c6a6507ca066e825ea34f4470a5e115fae9a2f595c3cfcee2adc50bfcbfba33",
+      "normalSha256": "74b9eadac42726c886592742bae688af56b6caa4ee9db13687bcad24c4e19120",
+      "outputSha256": "ccbd546431c0505e95ed1efbb936a7288e97f2469628bf9b572f10f9a8ed08bb"
+    },
+    "openshim_titan_auto_layer6.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_titan_auto_layer6_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 1.0,
+      "inputSha256": "7586b078703ad8c3a1008a2a8660e84a73b5f65cd52c98e2b032d48535b527a1",
+      "normalSha256": "cd015457fd7a36223f5e75f680bda199d5673b73d9cb516c9b6c99886d1fcf78",
+      "outputSha256": "fc6310336c35310a8bc372c806ace1933b52258c0f696f8f8f1cd7a2373f74eb"
+    },
+    "openshim_titan_auto_layer7.dds": {
+      "material": "TI_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_elysium_auto_layer3_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.7,
+      "inputSha256": "a43f09dc5e07b1941a6dc12c2c152b51eca1385d9d96592856e1fbde89f34d01",
+      "normalSha256": "fe3a825bb67d8289dd31a4315606a6ebc9f084ada67cfa0b6f00782f669552d2",
+      "outputSha256": "abf8f392f97577441dd3251e7f99de1db0e25e5eca393c62dcfd2998dfbe907f"
+    },
+    "openshim_venus_auto_layer0.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 0,
+      "normal": "openshim_venus_auto_layer0_n.dds",
+      "repeatMeters": 18,
+      "heightMeters": 1.2,
+      "inputSha256": "d0daae1f7f4d7d4d5550604691634b3b12f7820d4106c720b5fc89fad69c3b09",
+      "normalSha256": "6522f5988f99f06353ba5f29882d5d7d0e16d60782516ce066885e8a5e761679",
+      "outputSha256": "2b9e252925a35e1120c53878aef928a51f17f1eefa9621e18b7f3f938c6d95aa"
+    },
+    "openshim_venus_auto_layer1.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 1,
+      "normal": "openshim_venus_auto_layer1_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.15,
+      "inputSha256": "c9e190950c38e1882b33e02bb6c370475f33d4b3c06b27fc47ac42ef8ca9305a",
+      "normalSha256": "2e95d650738ec6ea491a510a6d81fe292ee14023066524e1dabde38417fd37df",
+      "outputSha256": "240118cadcb2660b3c824544e10f49b8ca23627e8664597b7dd8cfc612ccb697"
+    },
+    "openshim_venus_auto_layer2.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 2,
+      "normal": "openshim_titan_auto_layer5_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 1.0,
+      "inputSha256": "548ff242b2995fc966acae78f371d7f495e8a3a0c419a3ece94ffdab09414ea4",
+      "normalSha256": "74b9eadac42726c886592742bae688af56b6caa4ee9db13687bcad24c4e19120",
+      "outputSha256": "7276d5a3dffc37edab4baf7332d3f6bd7d3e97db8df9b9a53d773641f7cf7d9e"
+    },
+    "openshim_venus_auto_layer3.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 3,
+      "normal": "openshim_venus_auto_layer3_n.dds",
+      "repeatMeters": 40,
+      "heightMeters": 2.6,
+      "inputSha256": "af338dc5b312493d53ad550347a3e35387d905d3a60b90571fce4beace42b060",
+      "normalSha256": "09e9047005459cd59ce8995dfbd63f2876f34266d2c6a9c7f4ab1ed89e74257a",
+      "outputSha256": "a41542cc7e24fec3b7b61f3321cc247a437a184752ebb0a24015e54e164aada2"
+    },
+    "openshim_venus_auto_layer4.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 4,
+      "normal": "openshim_venus_auto_layer4_n.dds",
+      "repeatMeters": 20,
+      "heightMeters": 0.1,
+      "inputSha256": "6a936125d0da8a655d17c8310673cd9ec6cc79c4eca8f14ba7e478471808d6fb",
+      "normalSha256": "a08017b7f8f915008e04fde8112b6896ba1f17e1868e3194915b10c08cb50e79",
+      "outputSha256": "d3d914dbd73edea4325803ac1206e5cb4c358e63aa4bdee87a9637302024e20a"
+    },
+    "openshim_venus_auto_layer5.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 5,
+      "normal": "openshim_io_auto_layer2_n.dds",
+      "repeatMeters": 14,
+      "heightMeters": 0.5,
+      "inputSha256": "66f25d4ddaf1639b2e4dd2adc81bd2e65b8c08470908c4005e7ca03422847e4a",
+      "normalSha256": "a937f614a042142f6a0f49160d55bb18f70b5debc391abc1e478eab2681cf8eb",
+      "outputSha256": "df798c90ea28c6671c4485c770b19b182040477fcf1702f1ef20c66e1d172f0d"
+    },
+    "openshim_venus_auto_layer6.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 6,
+      "normal": "openshim_elysium_auto_layer3_n.dds",
+      "repeatMeters": 16,
+      "heightMeters": 0.8,
+      "inputSha256": "bd1c139f7e3aec351629c1637eecab67858fc70f8dfdcd31858f0f3e658d00ab",
+      "normalSha256": "fe3a825bb67d8289dd31a4315606a6ebc9f084ada67cfa0b6f00782f669552d2",
+      "outputSha256": "c5d129250f5defa23ad17438d10dfa45fe768ef8a433ea6718837563d41b8279"
+    },
+    "openshim_venus_auto_layer7.dds": {
+      "material": "VE_DETAIL_ATLAS",
+      "layer": 7,
+      "normal": "openshim_ganymede_auto_layer3_n.dds",
+      "repeatMeters": 10,
+      "heightMeters": 0.6,
+      "inputSha256": "7501991df74c4f7ddc99e875743cf54ee482ca5e7aec652807bc84820467158e",
+      "normalSha256": "290fc43e4ae2e1e459c04b89aa030c37ed5cea960c466296548e7e3742e8d7ef",
+      "outputSha256": "517ee0554ddfb4d61a1f3faa7b1640d2ddc95d21186c3e32f345569423f432e3"
+    }
+  }
+}
