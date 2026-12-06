@@ -1,6 +1,6 @@
 [GameObjectClass]
-classLabel = "i76building"
-scrapCost = 0
+classLabel = "techbuilding"
+scrapCost = 40
 scrapValue = 0
 maxHealth = 12500
 maxAmmo = 0
@@ -12,3 +12,13 @@ radarSignature = 1.0
 [BuildingClass]
 soundAmbient = "sbcafee0.wav"
 
+
+[TechBuildingClass]
+upgradeFrom1 = "assold"
+upgradeTo1 = "asheav"
+upgradeFrom2 = "bssold"
+upgradeTo2 = "bsheav"
+upgradeFrom3 = "cssold"
+upgradeTo3 = "csheav"
+upgradeFrom4 = "sssold"
+upgradeTo4 = "ssheav"

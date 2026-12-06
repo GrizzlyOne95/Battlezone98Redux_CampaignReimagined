@@ -1,6 +1,6 @@
 [GameObjectClass]
-classLabel = "i76building"
-scrapCost = 0
+classLabel = "techbuilding"
+scrapCost = 50
 scrapValue = 0
 maxHealth = 12500
 maxAmmo = 0
@@ -9,3 +9,7 @@ heatSignature = 0.8
 imageSignature = 8.0
 radarSignature = 1.0
 
+
+[TechBuildingClass]
+requirePower = 1
+techGroup = "hq"

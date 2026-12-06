@@ -59,6 +59,7 @@ local initialized = false
 local scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
 local rallyPointsApplied = false
 local aiStrandedCreditApplied = false
+local techBuildingNetApplied = false
 local coopProductionSharingOptInAccepted = false
 local nextCoopProductionSharingAttempt = 0.0
 local COOP_PRODUCTION_SHARING_RETRY_INTERVAL = 1.0
@@ -182,6 +183,7 @@ function CRCoop.Initialize(options)
     scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
     rallyPointsApplied = false
     aiStrandedCreditApplied = false
+    techBuildingNetApplied = false
     coopProductionSharingOptInAccepted = false
     nextCoopProductionSharingAttempt = 0.0
     options = options or {}
@@ -506,6 +508,7 @@ function CRCoop.AddPlayer(id, name, team)
     mru.PlayerJoined()
     -- A joining peer starts with fresh AI stall clocks; re-opt every machine.
     aiStrandedCreditApplied = false
+    techBuildingNetApplied = false
 end
 
 function CRCoop.DeletePlayer(id)
@@ -589,6 +592,12 @@ function CRCoop.Update()
                 -- retrying every frame would not change that.
                 pcall(x.AllowAiStrandedCredit, true)
                 aiStrandedCreditApplied = true
+            end
+            -- Tech buildings (HQ, Cafeteria, Launch Pad) gate and upgrade in
+            -- multiplayer only when the mission opts in; same one-try rule.
+            if not techBuildingNetApplied and type(x.SetTechBuildingNetworkEnabled) == "function" then
+                pcall(x.SetTechBuildingNetworkEnabled, true)
+                techBuildingNetApplied = true
             end
         end
     end
