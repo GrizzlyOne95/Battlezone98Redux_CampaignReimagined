@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6547,
+  "count": 6548,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -12417,6 +12417,10 @@
     {
       "source": "InstallerPayload\\openshim.ini.payload",
       "runtime": "openshim.ini.payload"
+    },
+    {
+      "source": "InstallerPayload\\openshim_early_addresses.ini.payload",
+      "runtime": "openshim_early_addresses.ini.payload"
     },
     {
       "source": "InstallerPayload\\openshim_net.ini.payload",

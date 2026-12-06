@@ -68,6 +68,7 @@ ChunkCacheMaxAgeDays = 30
 ; Person deaths as rigid limb gibs (visual only). An enhancement, so OFF in
 ; this preset; the feature itself defaults ON when the key is absent.
 SkinnedGibs = 0
+SkinnedGibsGore = 0
 SkinnedGibsMax = 96
 SkinnedGibsLinger = 6
 SkinnedGibsForce = 1.0
@@ -196,6 +197,10 @@ MusicSingleFill = 1
 ; timing, so late, early or extra decoder wakes cannot skip or replay audio
 ; (the CD-like skip; the stutter at 44.1 kHz output). Client-local audio.
 MusicRefillCatchUp = 1
+; Write a repeated BZLogger.txt line once, then one "xN in the last Ss" count
+; per 5 s instead of every copy; each stock line is a synchronous file write.
+; Log output only.
+StockLogThrottle = 1
 ; Convert the soundtrack to the output device's mix rate in OpenShim, so
 ; DirectSound never resamples it (the music stutter at 44.1 kHz output).
 ; Not yet live-tested, so OFF. Client-local audio.
@@ -249,6 +254,9 @@ NaNTransformGuard = 1
 ; An object whose Ogre model was already destroyed (seen inside a Lua error
 ; alert) crashed the render update. Its render sync is skipped and logged.
 RenderSyncVtableGuard = 1
+; A mesh that failed to load (e.g. a missing material) was retried every frame
+; for the whole match; now at most every 5 s. Rendering only.
+FailedMeshRetryLimit = 1
 ; Lua GiveWeapon(h, nil, slot) left an AI craft's selected bit on the emptied
 ; slot (a guided-missile or sniper scan then crashed); also refuses slots 5+.
 GiveWeaponNilClearsSelected = 1
@@ -478,6 +486,19 @@ TerrainPaintLive = 0
 ; with the ground seen through clear ice. DX11 Enhanced; visual only; single player only.
 ; On by default. Restart required. OPENSHIM_TERRAIN_ICE_PARALLAX, when set, overrides this key.
 TerrainIceParallax = 1
+; Terrain Self-Shadow: sun shadows from the HD paint's fine height within about 30 m.
+; DX11 Enhanced; visual only. Off by default. Restart required.
+; OPENSHIM_TERRAIN_PAINT_SELF_SHADOW, when set, overrides this key.
+TerrainPaintSelfShadow = 0
+; Terrain Cavity Shading: darkens HD paint hollows within about 30 m.
+; DX11 Enhanced; visual only. Off by default. Restart required.
+; OPENSHIM_TERRAIN_PAINT_CAVITY, when set, overrides this key.
+TerrainPaintCavity = 0
+; Terrain Anisotropic Filtering: 0 = off (the video option's filtering), 2..16 = max
+; anisotropy on HD terrain tiles and paint (sharper ground at grazing angles).
+; Needs HD Terrain Tiles. DX11 Enhanced; visual only. Restart required.
+; OPENSHIM_TERRAIN_ANISOTROPY, when set, overrides this key.
+TerrainAnisotropy = 0
 ; "auto" finds the separately installed HD terrain pack (terrain_hd_tiles.json or
 ; cr_terrain_hd.json in the game folder, mods\, addon\, packaged_mods\ or a
 ; Workshop item) and mounts its textures. An explicit path overrides discovery.
@@ -495,6 +516,23 @@ EnhancedLightSelectionV2 = 0
 ; ([Multiplayer] LiftGatesWhenAllOpenShim). Visual only. Restart required.
 ; OPENSHIM_DX11_ENHANCED_REFRACTION, when set, overrides this key.
 SpecialRefraction = 0
+; Screen-space ambient occlusion from the previous frame's depth: soft contact
+; shadow in creases, under craft and around buildings. Darkens ambient/sky light,
+; plus ScreenSpaceAODirect (0..1) of the sun's diffuse light; never specular.
+; Visual only. Strength 0..2. Restart required.
+; OPENSHIM_DX11_ENHANCED_SSAO, when set, overrides ScreenSpaceAO;
+; OPENSHIM_DX11_ENHANCED_SSAO_DIRECT overrides ScreenSpaceAODirect.
+ScreenSpaceAO = 0
+ScreenSpaceAOStrength = 1.0
+ScreenSpaceAODirect = 0.3
+; Cinematic look: filmic tone curve, a per-world colour grade (Moon, Mars,
+; Venus, Europa; other worlds neutral), local contrast and CAS sharpening on
+; the 3D scene; the HUD is not graded. Visual only. Strength 0..1 blends
+; toward the original; CinematicSharpen 0..1 (0 = no sharpening).
+; OPENSHIM_DX11_CINEMATIC_LOOK, when set, overrides CinematicLook.
+CinematicLook = 0
+CinematicLookStrength = 1.0
+CinematicSharpen = 0.35
 ; Phase A scene-depth qualification. A diagnostic, not a feature: it
 ; records which D3D11 depth resources exist, what views are built over
 ; them and which render targets are bound alongside, so the main
@@ -592,6 +630,8 @@ ReticleOpacity = 100
 ReticleOutline = 0
 ; Reaction and confirmed weapon hits; both also run in network games.
 ReactiveReticle = 0
+; Show the active direct-fire weapon range in meters near the reticle. Visual only.
+ReticleWeaponRange = 0
 HitMarkers = 0
 HitMarkerDuration = 120
 ; Hit-marker appearance is independent of the custom reticle.
@@ -614,6 +654,8 @@ DamageIndicatorDuration = 600
 ; hit is the one that destroys a non-allied unit or building. Visual only;
 ; runs in all content and in network games. Applies live.
 KillTicker = 0
+; Show Lua DisplayMessage() calls on the HUD in Instant Action / offline mode.
+OfflineDisplayMessage = 0
 ; FPS overlay: a small top-right HUD line, refreshed twice a second, e.g.
 ; "FPS 56  avg 54  1% low 31  worst 44 ms  hitches 12/min". avg, 1% low (fps of
 ; the 99th-percentile frame), worst and hitches/min cover the last 10 seconds.
@@ -653,6 +695,9 @@ LegacyMissionTimer = 0
 ; re-anchored to the backdrop at any scale so the radar mesh and its underlay
 ; stay concentric. Local HUD geometry, so this applies in network games too.
 RadarSizeScale = 1.0
+; Satellite view terrain: 0 stock line grid, 1 dense single-colour green grid, 2 shaded
+; terrain (as in Battlezone II). Display only, so it applies online too.
+SatelliteTerrainStyle = 0
 ; Faction-Specific VFX: one switch for faction-colored engine flames and
 ; per-faction construction and portal blobs. The options menu writes this key.
 ; If it is absent, the features are on when either legacy key (JetFlames, or
@@ -1171,6 +1216,9 @@ Turbo = 0
 TurboTolerance = 0.9
 ; Damaged vehicles keep full speed, acceleration and turning. Single player only.
 NoDamageSlowdown = 0
+; Game time vs real time in single-player missions: 0.5, 1.0 (stock), 1.5, 2.0,
+; 3.0 or 4.0. Below about 20 fps at 4x the game runs slower than chosen.
+GameSpeed = 1.0
 Headlights = 1
 OtherHeadlights = 0
 HeadlightColor = Stock
