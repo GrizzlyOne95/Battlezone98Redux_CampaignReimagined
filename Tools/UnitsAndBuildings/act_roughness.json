@@ -1,0 +1,191 @@
+{
+  "schema": "cr-act-roughness-v1",
+  "baseRef": "c2be5e8034360cb796e26853ac906a80fa08ba29",
+  "separateAlphaMips": true,
+  "alphaRange": [
+    31,
+    234
+  ],
+  "noDataAlpha": 255,
+  "method": "(perceptual roughness, per texel at ACT resolution):\n  t      = specular luminance (shader weights) stretched over the map's own\n           2nd..98th percentile, so bright spec reads smooth, dull spec rough\n  h      = lerp(0.85, 0.25, t)\n  h     -= 0.06 * convex           convex = saturate((curvature - 0.5) * 4): worn edges\n  h     += 0.15 * crevice          crevice = 1 - smoothstep(0.10, 0.60, AO)\n  h     += legacyMean - mean(h)    anchored: the map's mean equals the mean of\n                                   today's derive_legacy_roughness(shininess, spec),\n                                   so the toggle adds variation, not a new overall gloss\n  h      = lerp(h, 0.15, smoothstep(0.05, 0.30, emissive max channel))\n  alpha  = clamp(round(h * 255), 31, 234)",
+  "addedBytes": 1398208,
+  "files": {
+    "SBCOMM_ACT.dds": {
+      "specular": "stock:SBCOMM_s.dds",
+      "emissive": "stock:SBCOMM_e.dds",
+      "shininess": 127.0,
+      "inputSha256": "8008b40ad43d5f8ec6f62da93a98fe133985bc2bb8fba91506aa539c6abe20da",
+      "specularSha256": "17eb4ee32d3aef303ef3bc6d735143bf01c3a5ab970d18276a87a1e4abc88c3e",
+      "emissiveSha256": "de9dc344dbdd107ca683407383bdbd73990b704cb6661a3451a64c1f563682be",
+      "outputSha256": "5d49099d6450237d399f4cadae48b12ffcff292009ebcc9eb4af7e76437f547f",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 0.65,
+      "alphaRange": [
+        27,
+        160
+      ],
+      "legacyMean": 0.3791,
+      "mean": 0.3853,
+      "p5": 0.15,
+      "p95": 0.6034,
+      "specP2": 0.0,
+      "specP98": 0.7716
+    },
+    "abcomm_ACT.dds": {
+      "specular": "stock:abcomm_s.dds",
+      "emissive": "stock:abcomm_e.dds",
+      "shininess": 127.0,
+      "inputSha256": "80737d2a4bae7149e36ae2d49df28f1e11417d6749b19d7b16c413d709cf6d7f",
+      "specularSha256": "4c198b69ca2199a77e6e4719d5f3caa73e050ba9570610073e5442b3a6d1b474",
+      "emissiveSha256": "20989a001aebc4b2fced8b7c43dcbb5b42d5c5c31f808d7df4a2e7a26186933f",
+      "outputSha256": "3cf4096612debbc0b7a828682129f092a88d7f3f309f734bb608b20019a61914",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 0.46,
+      "alphaRange": [
+        25,
+        164
+      ],
+      "legacyMean": 0.3843,
+      "mean": 0.3955,
+      "p5": 0.12,
+      "p95": 0.5831,
+      "specP2": 0.0,
+      "specP98": 0.2971
+    },
+    "avhraz00_ACT.dds": {
+      "specular": "stock:avhraz_S.dds",
+      "emissive": "stock:avhraz_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "1c6b2cd1f18ecdf8fca86850fc4fed466e1101fe892ee4c05cc9107780213143",
+      "specularSha256": "d9ffc788048f64dcb37c944a73ce70a13c18f18a72f9d49b3fd05e934ebd26a8",
+      "emissiveSha256": "5dd10b4e145ff6217d92efb1b5184fa6820271451e18d9584c11646507008330",
+      "outputSha256": "5ef3cf3306d0e836355de9b53ff3faa2151ae3daf501bb66f90645b3e880d1d0",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 1.54,
+      "alphaRange": [
+        27,
+        163
+      ],
+      "legacyMean": 0.3729,
+      "mean": 0.3799,
+      "p5": 0.12,
+      "p95": 0.6108,
+      "specP2": 0.0,
+      "specP98": 0.9451
+    },
+    "avtank00_ACT.dds": {
+      "specular": "stock:avtank_S.dds",
+      "emissive": "stock:avtank_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "386ebc6f0a530b561ea3c964161f80204baae2271b970fdd3e0cbda6a71c762c",
+      "specularSha256": "4d73311ef0d5a24796e4ccf64f790a9171023addcde9343b10f1913c373da70b",
+      "emissiveSha256": "acff03e2530d1fbf0becb94a8dc3290657731de35fbab1a936f0b2b5b651b904",
+      "outputSha256": "90dd26536bbe75f8163c093f1a7fb80cdaeef507cd7b4e24e76fc745793b3ca0",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 1.0,
+      "alphaRange": [
+        26,
+        170
+      ],
+      "legacyMean": 0.3757,
+      "mean": 0.3831,
+      "p5": 0.1269,
+      "p95": 0.631,
+      "specP2": 0.0,
+      "specP98": 0.6738
+    },
+    "avturr00_ACT.dds": {
+      "specular": "stock:avturr_S.dds",
+      "emissive": "stock:avturr_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "93f5ef9b9a4ad17eaef08df9a67fdc5ae7de19fb46ffc98c90913c43ba423962",
+      "specularSha256": "e49f9490110d684a533b7ab25163bca6fad6cff206b6e6e9f4f5bcf8e205708c",
+      "emissiveSha256": "7776044c3b8c17820ffb11b3e17de5c355cfda8a1461acacdce469860dacb075",
+      "outputSha256": "54f770a57d807aa4fdd3ebf6b89fa18b24d3407b8cb18b98bd3c214c04204f5f",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 1.56,
+      "alphaRange": [
+        27,
+        179
+      ],
+      "legacyMean": 0.3721,
+      "mean": 0.3779,
+      "p5": 0.12,
+      "p95": 0.6598,
+      "specP2": 0.1232,
+      "specP98": 0.4768
+    },
+    "svfigh00_ACT.dds": {
+      "specular": "stock:svfigh_S.dds",
+      "emissive": "stock:svfigh_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "f86f9051c3185889f9e9fb042e84672059f354e9d04b7e8ed65b90817c0da71d",
+      "specularSha256": "320ceb2462566ab4973a9ea432cd2516f095339e1bbe9384dc000f0843761e0b",
+      "emissiveSha256": "cdbbbbfb008026e3d897e6a6d98782cd9690f40cd37ea459066f0982e76502aa",
+      "outputSha256": "ff7faa93e6194d9334e54610d19d44a309d7011547f83182871686466a87966f",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 0.69,
+      "alphaRange": [
+        24,
+        168
+      ],
+      "legacyMean": 0.38,
+      "mean": 0.389,
+      "p5": 0.12,
+      "p95": 0.6036,
+      "specP2": 0.0,
+      "specP98": 0.487
+    },
+    "svscav00_ACT.dds": {
+      "specular": "stock:svscav_S.dds",
+      "emissive": "stock:svscav_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "90e44db87645c9433de4396433953709874eb27aa718dff491b5ce4cd3d9c29f",
+      "specularSha256": "eac4a81f5f60d5ed5bcbc4995a40c9a25f44177a690b5f0903eb4f009e22edf1",
+      "emissiveSha256": "ee164cc75716104fe07b459e674f9f4398adaf02c8b6042ed63d742426fcafaf",
+      "outputSha256": "7bf7c593a8a163e86ff6a77c07dc024c63c112adfba14db8ce3098bedc2329b3",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 0.81,
+      "alphaRange": [
+        24,
+        175
+      ],
+      "legacyMean": 0.375,
+      "mean": 0.3884,
+      "p5": 0.12,
+      "p95": 0.6468,
+      "specP2": 0.0,
+      "specP98": 0.7435
+    },
+    "svtank00_ACT.dds": {
+      "specular": "stock:svtank_S.dds",
+      "emissive": "stock:svtank_E.dds",
+      "shininess": 127.0,
+      "inputSha256": "259c98e8416116f9495aa0e21f109e3ce04e363b95fb645c2c101f9f80a8affc",
+      "specularSha256": "33917f9f6342dea385c1833d14531f452ea87cc7d1648b1705d3fc9b1997c7c4",
+      "emissiveSha256": "f500a47f7330d5b2fed05f52ef73a0931178c758e1a125ef7a59303a70e98368",
+      "outputSha256": "f2e93c1b798a7b9f10ea18091599ebe088a6f62d31a7cb6f57ba1b9a4f62e351",
+      "outputBytes": 349680,
+      "inputBytes": 174904,
+      "mipRgbDrift": 2.08,
+      "alphaRange": [
+        27,
+        172
+      ],
+      "legacyMean": 0.3664,
+      "mean": 0.3726,
+      "p5": 0.12,
+      "p95": 0.5802,
+      "specP2": 0.1153,
+      "specP98": 0.8415
+    }
+  },
+  "skipped": {}
+}
