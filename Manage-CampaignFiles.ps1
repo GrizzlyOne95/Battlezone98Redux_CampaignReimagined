@@ -1009,7 +1009,7 @@ function Update-OpenShimManifest {
         "        playerConfig = { source = `"openshim.ini.payload`", destination = `"openshim.ini`", sha256 = `"$playerConfigHash`", size = $($playerConfigItem.Length), overwrite = false },"
         "        assetManifest = { source = `"OpenShimAssets.ini.payload`", destination = `"openshim\\OpenShimAssets.ini`", sha256 = `"$assetManifestHash`", size = $($assetManifestItem.Length) },"
         $earlyAddressesLines
-        "        helper ={ source = `"bzfile_replace_helper.exe`", sha256 = `"$helperHash`", size = $($helperItem.Length) },"
+        "        helper = { source = `"bzfile_replace_helper.exe`", sha256 = `"$helperHash`", size = $($helperItem.Length) },"
         "    },"
         "    assetSets = {"
         "        renderer = { source = `"openshim\\renderer\\enhanced`", destination = `"openshim\\renderer\\enhanced`", sha256 = `"$($rendererSet.Sha256)`", files = $($rendererSet.Files.Count) },"
