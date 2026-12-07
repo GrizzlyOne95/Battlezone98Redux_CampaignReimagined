@@ -600,6 +600,23 @@ function S.LiveClones(source)
     return names
 end
 
+-- The material an owned clone was copied from, or nil when `name` is not one
+-- of this module's live clones. Accepts the powered-off clone ("_off") and a
+-- GPU-skinned readback ("OpenShim/GpuSkin/.../<name>"). Other owners of a
+-- sub-entity's material (RuntimeEnhancements) use it to see that their
+-- material is still drawn, only through a clone, instead of re-applying it:
+-- re-applying makes this module release and re-clone, a ~2 s flip-flop.
+function S.SourceOf(name)
+    if type(name) ~= "string" then return nil end
+    name = string.match(name, "([^/]+)$") or name
+    if not own(name) then return nil end
+    local base = string.match(name, "^(.-)_off$") or name
+    for source, set in pairs(S.live) do
+        if set[base] then return source end
+    end
+    return nil
+end
+
 local function radiusMark(position, radius)
     return {position.x, position.y, position.z, radius}
 end
