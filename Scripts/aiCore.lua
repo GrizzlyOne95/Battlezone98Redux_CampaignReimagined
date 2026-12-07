@@ -1655,11 +1655,29 @@ end
 -- are cached. Entries are rebuilt wholesale on a timer, which also bounds their size.
 local kNativeSquadCacheTtl = 0.25
 local kNativeCacheResetInterval = 5.0
-local nativeScoreCache = { squad = {}, bonus = {}, resetAt = 0.0 }
+local nativeScoreCache = {
+    squad = {},
+    bonus = {},
+    unitRole = {},
+    candOdf = {},
+    isBuilding = {},
+    resetAt = 0.0,
+}
 
 local function ResetNativeScoreCache(now)
-    nativeScoreCache.squad, nativeScoreCache.bonus = {}, {}
+    nativeScoreCache.squad = {}
+    nativeScoreCache.bonus = {}
+    nativeScoreCache.unitRole = {}
+    nativeScoreCache.candOdf = {}
+    nativeScoreCache.isBuilding = {}
     nativeScoreCache.resetAt = now + kNativeCacheResetInterval
+end
+
+local function EnsureNativeScoreCacheFresh(now)
+    -- now < resetAt - interval covers a clock that went backwards (restart / load).
+    if now >= nativeScoreCache.resetAt or now < nativeScoreCache.resetAt - kNativeCacheResetInterval then
+        ResetNativeScoreCache(now)
+    end
 end
 
 local function GetNativeSquadTargetUncached(team, unit)
@@ -1681,12 +1699,9 @@ local function GetNativeSquadTargetUncached(team, unit)
     return nil
 end
 
-local function GetNativeSquadTarget(team, unit)
-    local now = GetTime()
-    -- now < resetAt - interval covers a clock that went backwards (restart / load).
-    if now >= nativeScoreCache.resetAt or now < nativeScoreCache.resetAt - kNativeCacheResetInterval then
-        ResetNativeScoreCache(now)
-    end
+local function GetNativeSquadTarget(team, unit, now)
+    now = now or GetTime()
+    EnsureNativeScoreCacheFresh(now)
     local entry = nativeScoreCache.squad[unit]
     if entry and now >= entry.at and now - entry.at < kNativeSquadCacheTtl then return entry.target end
     local target = GetNativeSquadTargetUncached(team, unit)
@@ -1714,9 +1729,37 @@ local function GetNativeClassBonusUncached(config, candidate)
     return bestBonus
 end
 
-local function GetNativeClassBonus(config, candidate)
+local function GetCachedCandOdf(h)
+    local odf = nativeScoreCache.candOdf[h]
+    if odf == nil then
+        odf = string.lower(utility.CleanString(GetOdf(h) or ""))
+        nativeScoreCache.candOdf[h] = odf
+    end
+    return odf
+end
+
+local function GetCachedUnitRole(h)
+    local role = nativeScoreCache.unitRole[h]
+    if role == nil then
+        local odf = GetCachedCandOdf(h)
+        role = aiCore.GetNativeAiRole(aiCore.GetOdfMeta(odf)) or false
+        nativeScoreCache.unitRole[h] = role
+    end
+    return role or nil
+end
+
+local function GetCachedIsBuilding(h)
+    local b = nativeScoreCache.isBuilding[h]
+    if b == nil then
+        b = IsBuilding(h) and true or false
+        nativeScoreCache.isBuilding[h] = b
+    end
+    return b
+end
+
+local function GetNativeClassBonus(config, candidate, cachedOdf)
     if type(config) ~= "table" then return 0.0 end
-    local odf = string.lower(utility.CleanString(GetOdf(candidate) or ""))
+    local odf = cachedOdf or GetCachedCandOdf(candidate)
     local perConfig = nativeScoreCache.bonus[config]
     if not perConfig then
         perConfig = {}
@@ -1764,24 +1807,30 @@ end
 -- the candidate, farther than 5 m, within ~8.5 degrees of the firing line (cosine > 0.989)
 -- AND within 12 m of the line (the angle alone makes the cone huge at long range).
 -- Positions may be up to kLaneCacheInterval old.
-function aiCore.IsFireLaneBlocked(unit, candidate)
+-- Uses squared identities (0.989^2 = 0.978121, 12^2 = 144) to avoid math.sqrt in the inner loop.
+local kFireLaneCos2 = 0.989 * 0.989
+local kFireLanePerp2 = 12.0 * 12.0
+
+function aiCore.IsFireLaneBlocked(unit, candidate, teamNum)
     local up, cp = GetPosition(unit), GetPosition(candidate)
     local ux, uy, uz = up.x, up.y, up.z
     local tx, ty, tz = cp.x - ux, cp.y - uy, cp.z - uz
     local tl2 = tx * tx + ty * ty + tz * tz
     if tl2 <= 25.0 then return false end
-    local tl = math.sqrt(tl2)
-    local list = GetLaneCache(GetTeamNum(unit)).list
+    local list = GetLaneCache(teamNum or GetTeamNum(unit)).list
+    local invTl2 = 1.0 / tl2
     for i = 1, #list do
         local e = list[i]
         if e.h ~= unit and e.h ~= candidate then
             local ax, ay, az = e.x - ux, e.y - uy, e.z - uz
             local al2 = ax * ax + ay * ay + az * az
             if al2 > 25.0 and al2 < tl2 then
-                local al = math.sqrt(al2)
-                local cosine = (ax * tx + ay * ty + az * tz) / (al * tl)
-                if cosine > 0.989 and al * math.sqrt(math.max(0.0, 1.0 - cosine * cosine)) < 12.0 then
-                    return true
+                local dot = ax * tx + ay * ty + az * tz
+                if dot > 0.0 then
+                    local dot2 = dot * dot
+                    if dot2 > kFireLaneCos2 * al2 * tl2 and (al2 - dot2 * invTl2) < kFireLanePerp2 then
+                        return true
+                    end
                 end
             end
         end
@@ -1799,11 +1848,13 @@ function aiCore.InstallNativeTargetScoring()
 
     local function score_candidate(unit, candidate, baseDistance, stockLane)
         if not IsValid(unit) or not IsValid(candidate) then return nil end
-        local team = aiCore.ActiveTeams[GetTeamNum(unit)]
+        local teamNum = GetTeamNum(unit)
+        local team = aiCore.ActiveTeams[teamNum]
         local config = ResolveNativeConfig(team)
         if not config or config.nativeTargetScoring == false then return nil end
-        local unitOdf = string.lower(utility.CleanString(GetOdf(unit) or ""))
-        local unitRole = aiCore.GetNativeAiRole(aiCore.GetOdfMeta(unitOdf))
+        local now = GetTime()
+        EnsureNativeScoreCacheFresh(now)
+        local unitRole = GetCachedUnitRole(unit)
 
         local score = (tonumber(baseDistance) or 0.0)
             * (tonumber(config.nativeTargetDistanceWeight) or 1.0)
@@ -1823,7 +1874,7 @@ function aiCore.InstallNativeTargetScoring()
         -- Focus fire is now a preference inside native scoring, not a forced
         -- post-selection replacement.
         if config.nativeFocusFire then
-            local squadTarget = GetNativeSquadTarget(team, unit)
+            local squadTarget = GetNativeSquadTarget(team, unit, now)
             if squadTarget == candidate then
                 score = score - (tonumber(config.nativeTargetFocusBonus) or 125.0)
             end
@@ -1838,7 +1889,7 @@ function aiCore.InstallNativeTargetScoring()
         end
 
         score = score - GetNativeClassBonus(config, candidate)
-        if unitRole == "scout" and IsBuilding(candidate) then
+        if unitRole == "scout" and GetCachedIsBuilding(candidate) then
             -- Scouts still may attack a building when it is the native search's
             -- best available lane, but prefer mobile threats and mine clearing.
             score = score + (tonumber(config.nativeScoutBuildingPenalty) or 45.0)
@@ -1848,7 +1899,7 @@ function aiCore.InstallNativeTargetScoring()
         -- BZP rejected such targets outright; here it is only a score penalty.
         local blockedPenalty = tonumber(config.nativeTargetBlockedPenalty)
         if blockedPenalty == nil then blockedPenalty = 120.0 end
-        if blockedPenalty > 0.0 and aiCore.IsFireLaneBlocked(unit, candidate) then
+        if blockedPenalty > 0.0 and aiCore.IsFireLaneBlocked(unit, candidate, teamNum) then
             score = score + blockedPenalty
         end
         return math.max(0.0, score)
@@ -1988,16 +2039,28 @@ end
 aiCore.MissileThreatTypeCache = aiCore.MissileThreatTypeCache or {}
 
 function aiCore.GetMissileThreatType(odf)
+    if not odf or odf == "" then return nil end
+    local cache = aiCore.MissileThreatTypeCache
+    local cached = cache[odf]
+    if cached ~= nil then return cached or nil end
+
     local s = string.lower(utility.CleanString(odf))
-    if s == "" then return nil end
+    if s == "" then
+        cache[odf] = false
+        return nil
+    end
 
     -- Negative results are cached too (false): rapid-fire guns would otherwise reopen the
     -- ODF several times a second for every bullet.
-    local cache = aiCore.MissileThreatTypeCache
-    local cached = cache[s]
-    if cached ~= nil then return cached or nil end
+    cached = cache[s]
+    if cached ~= nil then
+        cache[odf] = cached
+        return cached or nil
+    end
     local result = aiCore.ComputeMissileThreatType(s)
-    cache[s] = result or false
+    local stored = result or false
+    cache[s] = stored
+    cache[odf] = stored
     return result
 end
 
@@ -14359,13 +14422,24 @@ function aiCore.SafeStep(label, fn, ...)
     return ok
 end
 
+local TEAM_UPDATE_LABELS = {}
+local GLOBAL_DEPOT_LABELS = {}
+local GLOBAL_OFFENSE_LABELS = {}
+for t = 0, 15 do
+    TEAM_UPDATE_LABELS[t] = "Team " .. tostring(t) .. " Update"
+    GLOBAL_DEPOT_LABELS[t] = "GlobalDepot " .. tostring(t)
+    GLOBAL_OFFENSE_LABELS[t] = "GlobalOffense " .. tostring(t)
+end
+
 function aiCore.Update()
     local Step = aiCore.SafeStep
     if aiCore._postLoadPending then
         aiCore._postLoadPending = false
         Step("FinishPostLoad", aiCore.FinishPostLoad)
     end
-    Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
+    if not aiCore._ordnanceHooksInstalled then
+        Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
+    end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
 
     -- The EXU callback multiplexer is registered once (RegisterExuCallback / SetupOrdnanceHooks);
@@ -14377,8 +14451,12 @@ function aiCore.Update()
     end
 
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
-    Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
-    Step("UpdateTrackedMissileAllocations", aiCore.UpdateTrackedMissileAllocations)
+    if next(aiCore.TrackedOrdnanceThreats) ~= nil then
+        Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
+    end
+    if next(aiCore.TrackedMissileAllocations) ~= nil then
+        Step("UpdateTrackedMissileAllocations", aiCore.UpdateTrackedMissileAllocations)
+    end
     Step("UpdatePlayerRushAggression", aiCore.UpdatePlayerRushAggression)
 
     if now >= (aiCore._commandStateCleanupTimer or 0.0) then
@@ -14399,20 +14477,21 @@ function aiCore.Update()
 
     -- Update AI Teams (each isolated so one failing team keeps the others running)
     for teamNum, team in pairs(aiCore.ActiveTeams) do
-        Step("Team " .. tostring(teamNum) .. " Update", team.Update, team)
+        Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), team.Update, team)
     end
 
-    -- Update global depot/offense managers for teams aiCore does not run
+    -- Update global depot/offense managers for non-active teams that actually have tracked objects.
+    -- Managers are created on demand in aiCore.AddObject(h).
     for team = 0, 15 do
         if not aiCore.ActiveTeams[team] then
-            if not aiCore.GlobalDepotManagers[team] then
-                aiCore.GlobalDepotManagers[team] = aiCore.DepotManager.new(team)
+            local depMgr = aiCore.GlobalDepotManagers[team]
+            if depMgr and next(depMgr.depots) ~= nil then
+                Step(GLOBAL_DEPOT_LABELS[team], depMgr.Update, depMgr)
             end
-            if not aiCore.GlobalOffenseManagers[team] then
-                aiCore.GlobalOffenseManagers[team] = aiCore.OffenseRetaliationManager.new(team)
+            local offMgr = aiCore.GlobalOffenseManagers[team]
+            if offMgr and next(offMgr.units) ~= nil then
+                Step(GLOBAL_OFFENSE_LABELS[team], offMgr.Update, offMgr)
             end
-            Step("GlobalDepot " .. team, aiCore.GlobalDepotManagers[team].Update, aiCore.GlobalDepotManagers[team])
-            Step("GlobalOffense " .. team, aiCore.GlobalOffenseManagers[team].Update, aiCore.GlobalOffenseManagers[team])
         end
     end
 
@@ -14555,11 +14634,17 @@ function aiCore.UpdateCombatOnly()
         aiCore._postLoadPending = false
         Step("FinishPostLoad", aiCore.FinishPostLoad)
     end
-    Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
+    if not aiCore._ordnanceHooksInstalled then
+        Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
+    end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
-    Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
-    Step("UpdateTrackedMissileAllocations", aiCore.UpdateTrackedMissileAllocations)
+    if next(aiCore.TrackedOrdnanceThreats) ~= nil then
+        Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
+    end
+    if next(aiCore.TrackedMissileAllocations) ~= nil then
+        Step("UpdateTrackedMissileAllocations", aiCore.UpdateTrackedMissileAllocations)
+    end
 
     local now = GetTime()
     if now >= (aiCore._commandStateCleanupTimer or 0.0) then
@@ -14573,7 +14658,7 @@ function aiCore.UpdateCombatOnly()
 
     for teamNum, team in pairs(aiCore.ActiveTeams) do
         if team.combatOnly == true then
-            Step("Team " .. tostring(teamNum) .. " Update", team.Update, team)
+            Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), team.Update, team)
         end
     end
 

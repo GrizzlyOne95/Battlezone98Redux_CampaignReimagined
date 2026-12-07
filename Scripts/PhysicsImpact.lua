@@ -67,13 +67,16 @@ local PhysicsImpact = {
     StockPath = nil
 }
 
+local DEFAULT_STATS = { recoil = 1.0, knockback = 1.0, shake = 0.2 }
+
 local function GetStats(odfName)
-    if PhysicsImpact.Weapons[odfName] then return PhysicsImpact.Weapons[odfName] end
-    if PhysicsImpact.Cache[odfName] then return PhysicsImpact.Cache[odfName] end
+    local stats = PhysicsImpact.Weapons[odfName] or PhysicsImpact.Cache[odfName]
+    if stats then return stats end
 
     -- Fallback to ODF parsing if path is provided
     if not PhysicsImpact.StockPath then
-        return { recoil = 1.0, knockback = 1.0, shake = 0.2 } -- Generic fallback
+        PhysicsImpact.Cache[odfName] = DEFAULT_STATS
+        return DEFAULT_STATS -- Generic fallback
     end
 
     local totalDamage = 0
@@ -147,10 +150,11 @@ function exu.BulletInit(odf, shooter, transform)
 end
 
 function exu.BulletHit(odf, shooter, hitObject, transform, ordnanceHandle)
+    if not hitObject or not IsValid(hitObject) then return end
     local stats = GetStats(odf)
 
     -- 1. KNOCKBACK (Physics)
-    if IsValid(hitObject) and stats.knockback > 0 and
+    if stats.knockback > 0 and
         (type(IsNetGame) ~= "function" or not IsNetGame() or IsLocal(hitObject)) then
         local front = SetVector(transform.front_x, transform.front_y, transform.front_z)
         local dir = Normalize(front)
