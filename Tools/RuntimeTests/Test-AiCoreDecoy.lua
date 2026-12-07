@@ -59,5 +59,36 @@ H.try("human-team bypass", function()
     aiCore.SetHumanTeam(6, nil)
 end)
 
+H.try("decoys and RED Field need a missile in flight", function()
+    local victim = handle { team = 5, odf = "svfigh", craft = true }
+    local other = handle { team = 5, odf = "svfigh", craft = true }
+    local attacker = handle { team = 1, odf = "avltnk", craft = true }
+    local realThreat = aiCore.IsMissileThreat
+    aiCore.IsMissileThreat = function() return true end -- attacker carries a hornet
+    local hooks = aiCore._ordnanceHooksInstalled
+    aiCore._ordnanceHooksInstalled = true
+    aiCore.TrackedOrdnanceThreats = {}
+    check("a missile-armed attacker's cannon hit is not a missile attack",
+        aiCore.IsMissileAttack(victim, attacker) == false)
+    aiCore.TrackedOrdnanceThreats[9001] = { target = other }
+    check("a missile at another unit does not count", aiCore.IsMissileAttack(victim, attacker) == false)
+    aiCore.TrackedOrdnanceThreats[9002] = { target = victim }
+    check("a tracked missile at the victim counts", aiCore.IsMissileAttack(victim, attacker) == true)
+    aiCore.TrackedOrdnanceThreats = {}
+    aiCore._ordnanceHooksInstalled = false
+    check("without ordnance hooks the loadout check is the fallback",
+        aiCore.IsMissileAttack(victim, attacker) == true)
+    aiCore._ordnanceHooksInstalled = hooks
+    aiCore.IsMissileThreat = realThreat
+end)
+
+H.try("AI never fires gnavdrop", function()
+    local f = assert(io.open(source, "rb"))
+    local text = f:read("*a")
+    f:close()
+    local list = text:match("self%.mineWeapons = (%b{})")
+    check("mineWeapons excludes gnavdrop", list ~= nil and not list:find("gnavdrop", 1, true))
+end)
+
 math.random = realRandom
 H.finish("aiCore decoy")

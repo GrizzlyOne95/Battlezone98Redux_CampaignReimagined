@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06
+
+- AI nav spam fixed: enemy fighters (svfigh, cvfigh and others carrying `gnavdrop`) no longer drop real nav beacons in every close fight. aiCore listed `gnavdrop` as a mine weapon and fired it whenever an enemy came within 40 m.
+- AI missile decoys and RED Field now need a guided missile actually in flight at that unit. Before, any hit from a unit that merely carried a missile weapon (its cannon included) could trigger them. Without the EXU ordnance hooks the old loadout check stays as the fallback. The timed RED Field/Phantom/site-camera roll now also needs an enemy within 200 m. Not yet seen in game.
+
 ## 2026-12-03
 
 - misn09 (Venus convoy): the mission now ends with a dropship extraction instead of a bare result screen. When the win triggers (Prescott's arrival or the relic at the factory), an NSDF dropship flies in beside the nearest human, lands and opens its ramp, and the objective tells everyone to board. Once every living human (craft, or pilot if ejected) is inside the hold, the ramp closes and the mission ends; it does not lift off. The ship is kept at full health while it waits and fails stay latched off once the win is called. Reuses the dropship models, timings and sounds of the other missions (`Scripts/CRExtract.lua`, new). Offline and co-op, Pilot Mode included. Not yet seen in game.

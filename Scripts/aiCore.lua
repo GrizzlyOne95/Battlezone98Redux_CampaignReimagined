@@ -1939,6 +1939,24 @@ function aiCore.SyncNativeTactics()
     end
 end
 
+-- True when a tracked guided missile is in flight toward h. Without the EXU ordnance
+-- hooks nothing is tracked, so callers fall back to the attacker's loadout.
+function aiCore.HasIncomingMissile(h)
+    for _, threat in pairs(aiCore.TrackedOrdnanceThreats or {}) do
+        if threat.target == h then return true end
+    end
+    return false
+end
+
+-- Loadout-based missile check for hit reactions. With the ordnance hooks installed it
+-- also needs a missile actually in flight at the victim: a missile-armed attacker
+-- hitting with its cannon must not trigger decoys or RED Field.
+function aiCore.IsMissileAttack(victim, attacker)
+    if not aiCore.IsMissileThreat(attacker) then return false end
+    if aiCore._ordnanceHooksInstalled then return aiCore.HasIncomingMissile(victim) end
+    return true
+end
+
 function aiCore.IsMissileThreat(attacker)
     if not IsValid(attacker) then return false end
     for i = 0, 4 do
@@ -4076,7 +4094,9 @@ function aiCore.WeaponManager.new(teamNum)
     self.minePeriod = 25.0
     self.mineDuration = 0.5
     self.mineRate = 20
-    self.mineWeapons = { "gproxmin", "gmitsmin", "gmcurmin", "gflare", "gnavdrop" }
+    -- gnavdrop is deliberately absent: it lays real nav beacons (apcamr), so AI
+    -- fighters carrying it spammed navs across the map in every close fight.
+    self.mineWeapons = { "gproxmin", "gmitsmin", "gmcurmin", "gflare" }
 
     -- Double weapon users
     self.doubleUsers = {}
@@ -4265,6 +4285,7 @@ end
 -- repo (stock Redux data), so fall back to a constant when the range cannot be read.
 aiCore.WeaponManager.kThumperReach = 60.0
 aiCore.WeaponManager.kThumperHold = 3.0   -- stays on this long after the last walker in reach
+aiCore.WeaponManager.kFieldReach = 200.0  -- RED Field/Phantom/site camera only with an enemy in a fight's reach
 aiCore.WeaponManager.kMineReach = 40.0    -- laying mines is only worth it with an enemy this close
 aiCore.WeaponManager.kMineLayGap = 3.0    -- retaliation lays at most one mine per unit per this long
 
@@ -4325,7 +4346,7 @@ function aiCore.WeaponManager:UpdateRetaliation(dt)
             if IsValid(attacker) and IsAlive(attacker) and (now - GetLastEnemyShot(u)) < 5.0 then
                 local cls = string.lower(utility.CleanString(GetClassLabel(attacker)))
 
-                if aiCore.IsMissileThreat(attacker) then
+                if aiCore.IsMissileAttack(u, attacker) then
                     local threatType = aiCore.GetMissileThreatTypeFromHandle(attacker) or "tracking"
                     aiCore.TryUseMissileCountermeasure(u, threatType, GetDistance(u, attacker))
                 end
@@ -4670,7 +4691,7 @@ function aiCore.WeaponManager:UpdateFields(dt)
     if self.teamObj and self.teamObj.Config and self.teamObj.Config.fieldChance ~= nil then
         fieldRate = self.teamObj.Config.fieldChance
     end
-    UpdateTimedUsers(self, self.fieldUsers, fieldRate, self.fieldPeriod, self.fieldDuration, nil)
+    UpdateTimedUsers(self, self.fieldUsers, fieldRate, self.fieldPeriod, self.fieldDuration, self.kFieldReach)
 end
 
 function aiCore.WeaponManager:UpdateMortars(dt)
@@ -5764,7 +5785,7 @@ function aiCore.StepOffensiveRetaliation(u, teamNum, state, now, retaliationCool
     local takingDamage = curHealth < (state.lastHealth - 0.01)
     local canRetaliate = aiCore.CanRetaliateToAttacker(u, teamNum, cmd, currentTarget, attacker)
 
-    if justShot and takingDamage and IsValid(attacker) and aiCore.IsMissileThreat(attacker) then
+    if justShot and takingDamage and IsValid(attacker) and aiCore.IsMissileAttack(u, attacker) then
         aiCore.TryDeployDecoy(u, 8.0)
     end
 
