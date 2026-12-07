@@ -59,6 +59,7 @@ CRReactive.ImpactPool      = {}    -- index -> { name, busyUntil, created }
 CRReactive.ImpactCursor    = 1
 CRReactive.PlayerHeat      = {}    -- weaponHeatProfile name -> 0..1
 CRReactive.PendingHits     = {}    -- handle -> record, only while a hit state is showing
+CRReactive.IgnoredHandles  = {}    -- negative cache for unprofiled hitObjects
 CRReactive.ChainedHit      = nil
 CRReactive.ChainedInit     = nil
 CRReactive.HooksInstalled  = false
@@ -625,8 +626,12 @@ function CRReactive.OnBulletHit(odf, shooter, hitObject, transform, ordnanceHand
 
     local record = CRReactive.Objects[hitObject]
     if record == nil then
+        if CRReactive.IgnoredHandles[hitObject] then
+            return
+        end
         record = CRReactive.Register(hitObject)
         if record == nil then
+            CRReactive.IgnoredHandles[hitObject] = true
             return
         end
     end
@@ -704,9 +709,11 @@ local function InstallOrdnanceHooks()
         if CRReactive.ChainedHit ~= nil then
             pcall(CRReactive.ChainedHit, odf, shooter, hitObject, transform, ordnanceHandle)
         end
-        local ok, err = pcall(CRReactive.OnBulletHit, odf, shooter, hitObject, transform, ordnanceHandle)
-        if not ok then
-            Log("OnBulletHit failed: " .. tostring(err))
+        if CRReactive.Enabled and hitObject ~= nil then
+            local ok, err = pcall(CRReactive.OnBulletHit, odf, shooter, hitObject, transform, ordnanceHandle)
+            if not ok then
+                Log("OnBulletHit failed: " .. tostring(err))
+            end
         end
     end
 
@@ -715,9 +722,11 @@ local function InstallOrdnanceHooks()
         if CRReactive.ChainedInit ~= nil then
             pcall(CRReactive.ChainedInit, odf, shooter, transform)
         end
-        local ok, err = pcall(CRReactive.OnBulletInit, odf, shooter, transform)
-        if not ok then
-            Log("OnBulletInit failed: " .. tostring(err))
+        if CRReactive.Enabled and shooter ~= nil and GetPlayerHandle ~= nil and shooter == GetPlayerHandle() then
+            local ok, err = pcall(CRReactive.OnBulletInit, odf, shooter, transform)
+            if not ok then
+                Log("OnBulletInit failed: " .. tostring(err))
+            end
         end
     end
 
@@ -867,6 +876,7 @@ function CRReactive.Init(options)
     CRReactive.ImpactCursor = 1
     CRReactive.PlayerHeat = {}
     CRReactive.PendingHits = {}
+    CRReactive.IgnoredHandles = {}
 
     InstallOrdnanceHooks()
     CRReactive.Initialized = true
@@ -902,6 +912,7 @@ function CRReactive.Shutdown()
     CRReactive.DamageSystemUse = 0
     CRReactive.PlayerHeat = {}
     CRReactive.PendingHits = {}
+    CRReactive.IgnoredHandles = {}
     CRReactive.Initialized = false
 end
 
