@@ -68,3 +68,4 @@
 # --- exu.log ---
 *exu.log ::: \[EXU::Overlay\] native font group reset font=CRBZoneOverlayFont group=EXUOverlayFontRuntime reason=current-manager-missing-font ::: recoverable: font script is re-parsed right after (hasFont=1)
 *BZLogger.txt ::: PersistentConfig: Steam ID polling timed out ::: GOG build has no Steam client; the engine's Steam ID poll times out on every GOG start
+*openshim*.log ::: \[TERRAIN-PROXY\] follow-camera rejecting implausible player position ::: OpenShim terrain proxy refuses to follow the placeholder player position the engine reports while a mission is still loading or tearing down (z ~1e5); the guard is the fix, logged once per occurrence
