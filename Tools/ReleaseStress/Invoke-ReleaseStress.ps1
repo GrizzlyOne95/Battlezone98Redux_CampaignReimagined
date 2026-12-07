@@ -646,8 +646,19 @@ function Test-Crashes {
 function Test-Growth {
     $m = @($Snaps | Where-Object { $_.Label -like 'after *' })
     $out = [ordered]@{ Evaluated = $false; Failures = @(); Note = '' }
+    # A plan with a second lap (the same missions again, groups suffixed _l2) is judged on that lap
+    # only, from the last first-lap return: a first visit to each mission fills caches that never
+    # recur (measured on 1.0.0.88: lap 1 +328 MB, the same five missions again +68 MB, not monotonic),
+    # and that is not a leak. Without a second lap every return is judged, as before.
+    $lap2 = @($m | Where-Object { $_.Label -like 'after *_l2' })
+    if ($lap2.Count -gt 0) {
+        $firstLap2 = [array]::IndexOf($m, $lap2[0])
+        if ($firstLap2 -ge 1) { $m = @($m[$firstLap2 - 1]) + $lap2 }
+        $scope = 'second-lap'
+    } else { $scope = '' }
     if ($m.Count -lt 3) { $out.Note = "only $($m.Count) mission returns; need >= 3 to judge growth"; return $out }
     $out.Evaluated = $true
+    if ($scope) { $out.Note = "judged on the second lap: $($m[0].Label) through $($m[$m.Count - 1].Label)" }
     $first = $m[0]; $last = $m[$m.Count - 1]   # first return is the warm-up (shader/asset caches fill once)
     foreach ($metric in @(@('Private', $B.GrowthPrivateMB), @('Handles', $B.GrowthHandles), @('Gdi', $B.GrowthGdi), @('User', $B.GrowthUser), @('Threads', $B.GrowthThreads))) {
         $name = $metric[0]; $lim = [double]$metric[1]
@@ -847,7 +858,7 @@ W; W '## Steps'; W; W '| Phase | Step | Do | Target | Budget s | Actual s | Engi
 foreach ($s in $Steps) { W ("| {0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} | {9} |" -f $s.Phase, $s.Step, $s.Do, $s.Target, $s.BudgetS, $s.ActualS, $s.EngineMs, $s.MaxUnrespS, $s.Result, ($s.Note -replace '\|', '/')) }
 W; W '## Resources at each main-menu return'; W; W '| Label | Private MB | WS MB | Handles | GDI | USER | Threads |'; W '|---|---|---|---|---|---|---|'
 foreach ($s in $Snaps) { W "| $($s.Label) | $($s.Private) | $($s.WS) | $($s.Handles) | $($s.Gdi) | $($s.User) | $($s.Threads) |" }
-W; W "Growth check (first mission return = warm-up, vs last): $(if ($growth.Evaluated) { if ($growth.Failures.Count) { 'FAIL' } else { 'ok' } } else { $growth.Note })"
+W; W "Growth check (first judged mission return = warm-up, vs last): $(if ($growth.Evaluated) { if ($growth.Failures.Count) { 'FAIL' } else { 'ok' } } else { $growth.Note })$(if ($growth.Evaluated -and $growth.Note) { "; $($growth.Note)" })"
 W "Limits: private +$($B.GrowthPrivateMB) MB, handles +$($B.GrowthHandles), GDI +$($B.GrowthGdi), USER +$($B.GrowthUser), threads +$($B.GrowthThreads); fails only when growth exceeds the limit AND is monotonic."
 W; W '## Log scan (every *.log/*.txt modified during the run)'; W; W '| Phase | Log | Lines | Pre-run skipped | Matches | Baselined | Unexplained | Signatures |'; W '|---|---|---|---|---|---|---|---|'
 foreach ($l in $LogStats) { W "| $($l.Tag) | $($l.Log) | $($l.Lines) | $($l.PreRunSkipped) | $($l.Matches) | $($l.Known) | $($l.Unknown) | $($l.Signatures) |" }

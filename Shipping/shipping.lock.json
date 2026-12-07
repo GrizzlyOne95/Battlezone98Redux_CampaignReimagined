@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6548,
+  "count": 6551,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -11071,6 +11071,10 @@
       "runtime": "ma_detail_atlas.csv"
     },
     {
+      "source": "Config\\misn01.ini",
+      "runtime": "misn01.ini"
+    },
+    {
       "source": "Config\\misn03cr.ini",
       "runtime": "misn03cr.ini"
     },
@@ -15115,8 +15119,16 @@
       "runtime": "evolvecr.bzn"
     },
     {
+      "source": "Missions\\misn01.bzn",
+      "runtime": "misn01.bzn"
+    },
+    {
       "source": "Missions\\misn01.hg2",
       "runtime": "misn01.hg2"
+    },
+    {
+      "source": "Missions\\misn01.trn",
+      "runtime": "misn01.trn"
     },
     {
       "source": "Missions\\misn02.hg2",

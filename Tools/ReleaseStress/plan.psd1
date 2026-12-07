@@ -43,7 +43,7 @@
         UnresponsiveSeconds = 5     # any single unresponsive stretch longer than this fails the step
         MissionPlaySeconds = 60
         MinFps             = 20     # BZLogger "Min FPS" line after a mission load
-        GrowthPrivateMB    = 250    # growth between first and last mission return that fails if also monotonic
+        GrowthPrivateMB    = 250    # growth across the second-lap mission returns (from the last first-lap return) that fails if also monotonic
         GrowthHandles      = 200
         GrowthGdi          = 50
         GrowthUser         = 50
@@ -171,5 +171,36 @@
         # Row 1 (y 180) is the CR setup map, which ends at once on a debrief; row 2 is a real IA map.
         @{ Group = 'mission_instant'; Name = 'mi_pick'; Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
         @{ Group = 'mission_instant'; Name = 'mission_instant'; Do = 'mission'; T = 'Launch' }
+        # Second lap: the same missions again. The leak gate judges only these returns (from the last
+        # first-lap return), because a first visit fills caches that never recur.
+        @{ Group = 'mission_stock_l2'; Name = 'ms_sp_l2';     Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_stock_l2'; Name = 'ms_usa_l2';    Do = 'click'; T = 'USAMission_SinglePlayer' }
+        @{ Group = 'mission_stock_l2'; Name = 'mission_stock_l2'; Do = 'mission'; T = 'Launch'; ExpectSource = 'stock' }
+        # 2. CR campaign, the NSDF mission the player's progress opens (any misn<digit>*cr.bzn; not misns*, the CCA ones)
+        @{ Group = 'mission_cr1_l2'; Name = 'mc1_sp_l2';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_cr1_l2'; Name = 'mc1_list_l2';    Do = 'click'; T = 'CampaignLaunch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr1_l2'; Name = 'mc1_pick_l2';    Do = 'pickcampaign'; Campaign = 'Campaign Reimagined: NSDF'; SettleS = 1.5 }
+        @{ Group = 'mission_cr1_l2'; Name = 'mc1_enter_l2';   Do = 'click'; T = 'Launch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr1_l2'; Name = 'mission_cr1_l2'; Do = 'mission'; T = 'Launch'; ExpectSource = 'cr'; ExpectBzn = 'misn[0-9]*cr.bzn' }
+        # 3. A second, different CR map: the Soviet (CCA) campaign's first mission. NSDF mission 2 is not
+        #    reachable: it stays locked without campaign progress, and MissionpageDn relaunched mission 1
+        #    (misn2bcr, 2026-11-22); the harness must not edit the player's cpProgress.def.
+        @{ Group = 'mission_cr2_l2'; Name = 'mc2_sp_l2';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_cr2_l2'; Name = 'mc2_list_l2';    Do = 'click'; T = 'CampaignLaunch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr2_l2'; Name = 'mc2_pick_l2';    Do = 'pickcampaign'; Campaign = 'Campaign Reimagined: Soviet (CCA)'; SettleS = 1.5 }
+        @{ Group = 'mission_cr2_l2'; Name = 'mc2_enter_l2';   Do = 'click'; T = 'Launch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr2_l2'; Name = 'mission_cr2_l2'; Do = 'mission'; T = 'Launch'; ExpectSource = 'cr'; ExpectBzn = 'misns1cr.bzn' }
+        # 4. Campaign Reimagined: Black Dog campaign (its missions are the co-op-capable ports, played solo)
+        @{ Group = 'mission_crbd_l2'; Name = 'mb_sp_l2';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_crbd_l2'; Name = 'mb_list_l2';    Do = 'click'; T = 'CampaignLaunch'; Budget = 'Heavy' }
+        @{ Group = 'mission_crbd_l2'; Name = 'mb_pick_l2';    Do = 'pickcampaign'; Campaign = 'Campaign Reimagined: Black Dog'; SettleS = 1.5 }
+        @{ Group = 'mission_crbd_l2'; Name = 'mb_enter_l2';   Do = 'click'; T = 'Launch'; Budget = 'Heavy' }
+        @{ Group = 'mission_crbd_l2'; Name = 'mission_crbd_l2'; Do = 'mission'; T = 'Launch'; ExpectSource = 'cr'; ExpectBzn = 'bd01cr.bzn' }
+        # 5. Instant Action
+        @{ Group = 'mission_instant_l2'; Name = 'mi_sp_l2';   Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_instant_l2'; Name = 'mi_instant_l2'; Do = 'click'; T = 'Instant'; Budget = 'Heavy' }
+        # Row 1 (y 180) is the CR setup map, which ends at once on a debrief; row 2 is a real IA map.
+        @{ Group = 'mission_instant_l2'; Name = 'mi_pick_l2'; Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
+        @{ Group = 'mission_instant_l2'; Name = 'mission_instant_l2'; Do = 'mission'; T = 'Launch' }
     )
 }
