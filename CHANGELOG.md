@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- Re-pinned OpenShim to release v1.0.0.85 (4bfa09822). Fixes: single-player quicksave refused after visiting the multiplayer lobby, a DX9 crash when hosting multiplayer, terrain dust sliding with the camera, and frame hitches from repeated log lines or a model retried every frame. New since the last Workshop build (1.0.0.84): a single-player Game Speed option; DX11 Enhanced lighting and shadow upgrades with optional ambient occlusion, contact shadows, HDR and bloom, and Cinematic Look on a new Screen FX page; Phantom VIR and RED Field refraction; career accuracy and sniper-kill stats; satellite view rings, terrain styles and orders; opt-in weapon range by the reticle, the 1.5 mission timer and a BZ2 control scheme; multiplayer match modifiers, team reordering, map favourites and filters, a CR Co-op filter and HD flags. EXU stays at 1.3.5 and bzfile at 1.1.0.
+
 ## 2026-12-06
 
 - AI nav spam fixed: enemy fighters (svfigh, cvfigh and others carrying `gnavdrop`) no longer drop real nav beacons in every close fight. aiCore listed `gnavdrop` as a mine weapon and fired it whenever an enemy came within 40 m.
