@@ -78,7 +78,8 @@ The DLL's tug simply turned and drove off. Now:
 6. **Destination outpost.** The end of the `openheimer` path (906, 98614) was empty. With the backup squad
    the script builds a powered gun tower (`sbtowe` at 940, 98680; `sbspow` at 985, 98715) and two `svwalk`
    on the dry flat below the ridge south of it (1000, 98535; 1035, 98565). All four spots were checked
-   dry and lava-free on `misn11.mat`. After the defection the walkers hunt any human within 500 m.
+   dry and lava-free on `misn11.mat`. The walkers hold until the defecting tug comes within 300 m, then
+   follow it.
 
 `edge_path` is the map's play boundary (a two-point rectangle), not cut content, and nothing routes along
 it. Other findings from the BZN: the `openheimer` path is flanked by the CCA outpost (two turrets, two

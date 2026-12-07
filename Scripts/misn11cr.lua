@@ -618,10 +618,10 @@ local BACKUP_CALL_M, CHASE_M, WARN_M, BREAK_M, BREAK_S, WARN_GAP_S = 250.0, 350.
 local SQUAD_INTERVAL_S = 2.0
 -- The defector's destination (the west end of the `openheimer` path) was bare. A powered gun tower
 -- and two walkers on the dry flat below the ridge south of it now guard it; they are built with the
--- backup squad, while every human is still far up the convoy road. The walkers hunt any human within
--- DEST_HUNT_M after the defection. Spots are dry and off lava (checked on misn11.mat), clear of the
--- squad's spawn line.
-local DEST_HUNT_M = 500.0
+-- backup squad, while every human is still far up the convoy road. The walkers hold until the
+-- defecting tug comes within DEST_ESCORT_M of them, then follow it. Spots are dry and off lava
+-- (checked on misn11.mat), clear of the squad's spawn line.
+local DEST_ESCORT_M = 300.0
 local DESTINATION = {
     { "sbtowe", 940.0, 98680.0 },
     { "sbspow", 985.0, 98715.0 },
@@ -687,9 +687,19 @@ local function UpdateBackup()
         CallBackup()
     end
     if not M.betrayal_message then return end
-    if now >= M.next_dest_hunt then
+    if now >= M.next_dest_hunt and not M.dest_escorting and IsAlive(M.openh) then
         M.next_dest_hunt = now + HUNT_INTERVAL_S
-        for _, walker in ipairs(M.dest_walkers) do Hunt(walker, DEST_HUNT_M, false) end
+        for _, walker in ipairs(M.dest_walkers) do
+            if IsAlive(walker) and Distance(walker, M.openh) < DEST_ESCORT_M then
+                M.dest_escorting = true
+                break
+            end
+        end
+        if M.dest_escorting then
+            for _, walker in ipairs(M.dest_walkers) do
+                if IsAlive(walker) then Follow(walker, M.openh, 1) end
+            end
+        end
     end
     -- Stock Lua Formation() reads arg 2 as an integer priority and passes it as the leader
     -- (Redux 2.2.301 binding 0x005079B0), so issue the native FORMATION order directly.
