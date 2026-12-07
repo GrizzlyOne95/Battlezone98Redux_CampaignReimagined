@@ -740,6 +740,14 @@ local function ApplyStateVisuals(state)
             and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected) then
             return
         end
+        -- CRSurfaceEffects draws its own clone of the expected material
+        -- (dynamic dust, damage): that is not drift. Re-applying would make it
+        -- release and re-clone every couple of seconds, so the unit blinks.
+        local source = SurfaceEffects.SourceOf and SurfaceEffects.SourceOf(current)
+        if type(source) == "string"
+            and (source == expected or source:sub(-(#expected + 1)) == "/" .. expected) then
+            return
+        end
         -- Something else keeps re-binding: re-apply at most once a second.
         if state.nextDriftAt and now < state.nextDriftAt then
             return
