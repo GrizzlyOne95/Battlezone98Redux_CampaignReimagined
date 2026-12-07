@@ -783,8 +783,10 @@ local function swap(hull, odf, m, team, L)
     if alive(hull.h) then RemoveObject(hull.h) end
     hull.h, hull.odf = BuildObject(odf, team, m), odf
     -- Guests resolve the camera target by a label that does not exist yet for the new hull: look at the pod
-    -- (already known to them) for a moment so their camera does not wait for the label.
-    if L and L.hulls[L.focus] == hull then L.aimPodUntil = GetTime() + Drop.AIM_POD_T end
+    -- (already known to them) for a moment so their camera does not wait for the label. Network games only:
+    -- offline the new handle is valid at once, and the pod (a camera pod right under the camera) would flash
+    -- a straight-down nav-beacon view on every hull swap.
+    if L and L.hulls[L.focus] == hull and network() then L.aimPodUntil = GetTime() + Drop.AIM_POD_T end
 end
 
 local function lead(s, t, rel)

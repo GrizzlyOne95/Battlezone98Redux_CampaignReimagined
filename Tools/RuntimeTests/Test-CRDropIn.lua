@@ -323,6 +323,7 @@ local function reset(opts)
             check(camera.ready > camera.finish, "CameraObject without a ready camera")
             check(objects[base] and objects[target], "camera on a missing object")
             camera.frames = (camera.frames or 0) + 1
+            if target == base then camera.podFrames = (camera.podFrames or 0) + 1 end
         end,
         cameraFinish = function() camera.finish = camera.finish + 1 end,
         cameraCancelled = function() return camera.cancel end,
@@ -400,6 +401,7 @@ do
     check(not locked() and camera.finish == 1 and count("RemoveObject", "apcamr") == 1, "release: unlock, camera, pod")
     check(not badge(), "release hides the overlay")
     check(camera.frames > 0, "the shared camera follows the personnel ship")
+    check((camera.podFrames or 0) == 0, "offline the camera never looks down at its own pod (no nav-beacon flash on a hull swap)")
     for _ = 1, 30 * 120 do
         step(D, s, 1 / 30, function() objects[3].pos = V(objects[3].pos.x, 20, objects[3].pos.z + 0.5) end)
         if s.phase == "done" then break end
