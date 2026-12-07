@@ -75,6 +75,11 @@ The DLL's tug simply turned and drove off. Now:
    after misn1114, when every human has stayed more than 700 m from the defector for 8 s (or the squad
    is dead): chase, then break off. misn1106 stays as in the DLL.
 
+6. **Destination outpost.** The end of the `openheimer` path (906, 98614) was empty. With the backup squad
+   the script builds a powered gun tower (`sbtowe` at 940, 98680; `sbspow` at 985, 98715) and two `svwalk`
+   on the dry flat below the ridge south of it (1000, 98535; 1035, 98565). All four spots were checked
+   dry and lava-free on `misn11.mat`. After the defection the walkers hunt any human within 500 m.
+
 `edge_path` is the map's play boundary (a two-point rectangle), not cut content, and nothing routes along
 it. Other findings from the BZN: the `openheimer` path is flanked by the CCA outpost (two turrets, two
 artillery) and ends near the south-west edge; both launch pads ship with pre-built bases; the armory

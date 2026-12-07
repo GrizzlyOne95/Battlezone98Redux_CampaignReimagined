@@ -616,9 +616,31 @@ end
 local BACKUP_SPAWN_X, BACKUP_SPAWN_Z, BACKUP_SPREAD_M = 906.0, 98614.0, 24.0
 local BACKUP_CALL_M, CHASE_M, WARN_M, BREAK_M, BREAK_S, WARN_GAP_S = 250.0, 350.0, 450.0, 700.0, 8.0, 12.0
 local SQUAD_INTERVAL_S = 2.0
+-- The defector's destination (the west end of the `openheimer` path) was bare. A powered gun tower
+-- and two walkers on the dry flat below the ridge south of it now guard it; they are built with the
+-- backup squad, while every human is still far up the convoy road. The walkers hunt any human within
+-- DEST_HUNT_M after the defection. Spots are dry and off lava (checked on misn11.mat), clear of the
+-- squad's spawn line.
+local DEST_HUNT_M = 500.0
+local DESTINATION = {
+    { "sbtowe", 940.0, 98680.0 },
+    { "sbspow", 985.0, 98715.0 },
+    { "svwalk", 1000.0, 98535.0 },
+    { "svwalk", 1035.0, 98565.0 },
+}
+
+local function BuildDestination()
+    for _, entry in ipairs(DESTINATION) do
+        local odf, px, pz = entry[1], entry[2], entry[3]
+        local py = GetTerrainHeightAndNormal(SetVector(px, 0.0, pz))
+        local unit = BuildObject(odf, ENEMY_TEAM, SetVector(px, py, pz))
+        if odf == "svwalk" then M.dest_walkers[#M.dest_walkers + 1] = unit end
+    end
+end
 
 local function CallBackup()
     M.backup_called = true
+    BuildDestination()
     local odfs = { "svtank", "svtank", "svfigh" }
     for _ = 1, ExtraHumans() do odfs[#odfs + 1] = "svfigh" end
     for index, odf in ipairs(odfs) do
@@ -665,6 +687,10 @@ local function UpdateBackup()
         CallBackup()
     end
     if not M.betrayal_message then return end
+    if now >= M.next_dest_hunt then
+        M.next_dest_hunt = now + HUNT_INTERVAL_S
+        for _, walker in ipairs(M.dest_walkers) do Hunt(walker, DEST_HUNT_M, false) end
+    end
     -- Stock Lua Formation() reads arg 2 as an integer priority and passes it as the leader
     -- (Redux 2.2.301 binding 0x005079B0), so issue the native FORMATION order directly.
     if not M.backup_formed then
@@ -825,6 +851,7 @@ local function InitializeCoopState()
     M.hunt, M.woken, M.next_hunt = {}, {}, 0.0
     M.backup, M.squad_order, M.next_squad = {}, {}, 0.0
     M.backup_called, M.backup_formed = false, false
+    M.dest_walkers, M.next_dest_hunt = {}, 0.0
     M.warned_massive, M.intel_logged = false, false
     M.arrived = {}
 end
@@ -1220,6 +1247,8 @@ function Load(state, pilotModeData)
     -- LuaMission restores serialized game handles. Do not call Start / replay
     -- initialization here; the source's native ConvertHandle loop is unnecessary.
     M = state
+    -- Saves from before the destination outpost carry no walker list.
+    M.dest_walkers, M.next_dest_hunt = M.dest_walkers or {}, M.next_dest_hunt or 0.0
 -- CR PDA >>
     M.playerPilotModeState = pilotModeData or M.playerPilotModeState
     Pilot.Init()
