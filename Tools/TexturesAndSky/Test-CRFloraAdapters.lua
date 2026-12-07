@@ -59,7 +59,8 @@ local modules={CRFloraDamage=D,CRWeather={Init=noop,Update=noop,Shutdown=noop,Se
     Environment={RegisterEnvironmentModifier=noop},
     CRFoliageWind={Register=noop,EnableLitter=noop,Describe=function() return {} end,
         RemoveLitterSource=function() litter=litter+1 end},
-    CRWake={Stop=noop,Update=noop}}
+    CRWake={Stop=noop,Update=noop},
+    CRWadeStep={Init=noop,Stop=noop,Update=noop}}
 local env=setmetatable({require=function(name) return assert(modules[name],name) end},{__index=_G})
 local chunk=assert(loadfile("Scripts/CRJungle17.lua"));setfenv(chunk,env)
 local j=chunk().Create({exu=exu,state=function() return {} end,vehicleWakes=false})
