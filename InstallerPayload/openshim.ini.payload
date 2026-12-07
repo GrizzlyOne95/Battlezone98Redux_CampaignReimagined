@@ -190,6 +190,12 @@ DeferLuaCallbackAlert = 1
 ; Step the simulation by the measured frame time instead of whole milliseconds
 ; (stock steps 6, 7, 7 ms at 144 fps). Game time is unchanged.
 PreciseTimestep = 1
+; Defer AttackTask's per-tick NearestVehicle scan until DoGoto, DoFollow or
+; UpdateSpecial actually reads it (exact, single player only).
+AttackTaskLazyNearest = 1
+; Limit identical 3D one-shot sounds (weapon fire, impacts) to 3 starts per
+; 15 ms window to prevent audio spikes in large volleys. Client-local audio.
+SoundBurstCoalesce = 1
 ; Decode a new music track's first 3 s once instead of twice; shortens the
 ; main-thread hitch at each track change. Client-local audio.
 MusicSingleFill = 1
@@ -533,6 +539,11 @@ ScreenSpaceAODirect = 0.3
 CinematicLook = 0
 CinematicLookStrength = 1.0
 CinematicSharpen = 0.35
+; FP16 linear HDR world render target + 4-mip Dual-Kawase bloom + unified
+; ACES Filmic tonemap/dither before HUD. DX11 Enhanced only. Applies live.
+; OPENSHIM_DX11_HDR, when set, overrides HdrPipeline.
+HdrPipeline = 0
+HdrBloomStrength = 0.35
 ; Phase A scene-depth qualification. A diagnostic, not a feature: it
 ; records which D3D11 depth resources exist, what views are built over
 ; them and which render targets are bound alongside, so the main
@@ -1307,9 +1318,9 @@ InteractiveFogWakes = 0
 GpuSkinning = 1
 ;
 ; GpuInstancing: with GpuSkinning on, draw craft of the same model together in
-; one draw call (Direct3D 11 only). Experimental. Takes effect on the next
-; mission load.
-GpuInstancing = 0
+; one draw call (Direct3D 11 only). On by default; any fault falls back to the
+; stock per-object path. Takes effect on the next mission load.
+GpuInstancing = 1
 ;
 ; MouseEveryFrame: apply mouse steer and pitch every frame instead of in 1/60 s
 ; batches, so mouse aim follows high refresh rates. Sensitivity is unchanged.
