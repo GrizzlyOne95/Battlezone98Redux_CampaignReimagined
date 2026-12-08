@@ -17,6 +17,10 @@ local okDamage, Damage = pcall(require, "CRFloraDamage")
 if not okDamage then Damage=nil end
 local MODULUS = 2147483647
 local MULTIPLIER = 48271
+-- StaticGeometry costs one draw call per region x mesh x material, not per
+-- triangle: 128 m regions turned map-wide cover into hundreds of batches
+-- (crbench: 1024 m regions cut undergrowth from +3.8 ms to +0.6 ms).
+local DEFAULT_REGION = { x = 1024.0, y = 256.0, z = 1024.0 }
 
 local function Log(message)
     print("[TerrainClutter] " .. tostring(message))
@@ -219,7 +223,7 @@ function TerrainClutter.BuildLayer(profile)
 
     if Damage and profile.destructible~=false then
         savedLayers[profile.name]=Damage.Register(profile.name,{mesh=profile.mesh,material=profile.material,
-            points=instances,options={regionDimensions=profile.regionDimensions or {x=128,y=256,z=128},
+            points=instances,options={regionDimensions=profile.regionDimensions or DEFAULT_REGION,
                 origin=profile.origin or validated.center,renderingDistance=profile.renderingDistance or 0,
                 castShadows=profile.castShadows==true,visible=profile.visible~=false},
             onRemove=type(profile.wind)=="table" and type(profile.wind.litter)=="table" and function(p)
@@ -236,7 +240,7 @@ function TerrainClutter.BuildLayer(profile)
         profile.material,
         instances,
         {
-            regionDimensions = profile.regionDimensions or { x = 128.0, y = 256.0, z = 128.0 },
+            regionDimensions = profile.regionDimensions or DEFAULT_REGION,
             origin = profile.origin or validated.center,
             renderingDistance = profile.renderingDistance or 0.0,
             castShadows = profile.castShadows == true,
