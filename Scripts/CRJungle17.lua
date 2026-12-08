@@ -330,7 +330,7 @@ function Jungle.Create(api)
                     local sheds=layer.mesh:find("^cr17_mire_")~=nil
                     state.flora[name]=Damage.Register(name,{mesh=layer.mesh,points=layer.instances,
                         material=sheds and "CR17/GroundWindCold" or nil,
-                        options={origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=256,z=GROUP_CELL},
+                        options={origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=GROUP_CELL,z=GROUP_CELL},
                             renderingDistance=layer.distance,castShadows=false,visible=true},
                         onRemove=function(p)
                             if sheds and Foliage.RemoveLitterSource then Foliage.RemoveLitterSource(p) end
@@ -467,7 +467,7 @@ function Jungle.Create(api)
             -- The Mire ground cover (shared with misn18) is cooled for Achilles here.
             local material=layer.mesh:find("^cr17_mire_") and "CR17/GroundWindCold" or nil
             local info,reason=x.CreateStaticGeometry(name,layer.mesh,material,instances,
-                {origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=256,z=GROUP_CELL},renderingDistance=layer.distance,castShadows=false,visible=true})
+                {origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=GROUP_CELL,z=GROUP_CELL},renderingDistance=layer.distance,castShadows=false,visible=true})
             if info then
                 if Damage then Damage.Resident(name,true) end
                 groups[#groups+1]=name;nextLayer=nextLayer+1

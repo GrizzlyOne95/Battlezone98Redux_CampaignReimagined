@@ -54,7 +54,7 @@ function Ground.Create(ctx)
             local name=tileName(i)
             local o=sites.origin or {0,0,0}
             removed[name]=Damage.Register(name,{mesh=l.mesh,points=l.instances,material=ctx.material(),
-                options={origin={x=o[1],y=o[2],z=o[3]},regionDimensions={x=Ground.REGION,y=256,z=Ground.REGION},
+                options={origin={x=o[1],y=o[2],z=o[3]},regionDimensions={x=Ground.REGION,y=Ground.REGION,z=Ground.REGION},
                     renderingDistance=Ground.RENDER,castShadows=false,visible=true},
                 onRemove=ctx.removeLitter},removed[name])
             if ctx.removeLitter then for pi,p in ipairs(l.instances) do
@@ -90,7 +90,7 @@ function Ground.Create(ctx)
         local material = G.material or ctx.material()
         G.material = material
         local info, reason = ctx.call2("CreateStaticGeometry", tileName(i), l.mesh, material, instances,
-            { origin = { x = o[1], y = o[2], z = o[3] }, regionDimensions = { x = Ground.REGION, y = 256, z = Ground.REGION },
+            { origin = { x = o[1], y = o[2], z = o[3] }, regionDimensions = { x = Ground.REGION, y = Ground.REGION, z = Ground.REGION },
               renderingDistance = Ground.RENDER, castShadows = false, visible = true })
         if info then
             if Damage then Damage.Resident(tileName(i),true) end
