@@ -70,6 +70,24 @@ float noise3(float3 p) {
                      lerp(hash3(i+float3(0,1,1)), hash3(i+float3(1,1,1)), f.x), f.y), f.z);
 }
 
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. CR shaders compose in display-referred colour, so decode the output to
+// linear there, or the final encode applies twice (pale, washed-out colour).
+#if !defined(EXU_DX9)
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#define CR_HDR_OUT(c) (c).rgb = cr_hdr_out((c).rgb)
+#else
+#define CR_HDR_OUT(c)
+#endif
+
 float4 flashFragment(PixelInput input) : FRAGMENT_TARGET {
     float phase = flashState.z > .5 ? saturate(flashState.x) : .15;
     float seed = flashState.z > .5 ? flashState.y : .5;
@@ -110,5 +128,5 @@ float4 flashFragment(PixelInput input) : FRAGMENT_TARGET {
     float layerBrightness = input.layer < .5 ? 1.8 : (input.layer < 1.5 ? 1 : .6);
     // Premultiplied emission with ONE/ONE blending: soft edges remain soft,
     // transparent triangles need no depth sorting, and there is no dark rim.
-    return float4(temperature * density * flashParams.x * layerBrightness, 0);
+    { float4 crHdrTmp = (float4(temperature * density * flashParams.x * layerBrightness, 0)); CR_HDR_OUT(crHdrTmp); return crHdrTmp; }
 }
