@@ -91,7 +91,26 @@ float2 canopy_uv(float2 uv, float3 screen, float3 ray)
 	return origin + float2(0.5 + 0.5 * g.x / (canopy.x * screen.z), 0.5 - 0.5 * g.y / canopy.x) * span;
 }
 
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. CR shaders compose in display-referred colour, so decode the output to
+// linear there, or the final encode applies twice (pale, washed-out colour).
+#if !defined(SM3)
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#define CR_HDR_OUT(c) (c).rgb = cr_hdr_out((c).rgb)
+#else
+#define CR_HDR_OUT(c)
+#endif
+
 #ifdef SM3
+
 float4 wet_fragment(float2 uv : TEXCOORD0, float3 ray : TEXCOORD1, float3 screen : TEXCOORD2) : COLOUR_OUT
 #else
 float4 wet_fragment(float4 pos : SV_Position, float2 uv : TEXCOORD0, float3 ray : TEXCOORD1,
@@ -102,5 +121,5 @@ float4 wet_fragment(float4 pos : SV_Position, float2 uv : TEXCOORD0, float3 ray 
 	float2 view = ray.xy / max(ray.z, 1e-3);
 	float2 maskUv = float2(0.5 + 0.5 * view.x / maskExtent.x, 0.5 - 0.5 * view.y / maskExtent.y);
 	float glass = SAMPLE(glassMask, maskSampler, maskUv).r;
-	return float4(c.rgb, c.a * opacity * glass);
+	{ float4 crHdrTmp = (float4(c.rgb, c.a * opacity * glass)); CR_HDR_OUT(crHdrTmp); return crHdrTmp; }
 }

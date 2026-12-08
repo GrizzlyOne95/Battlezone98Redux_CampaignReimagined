@@ -30,6 +30,24 @@ void simple_vertex(
 
 #define MAX_LIGHTS 1
 
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. CR shaders compose in display-referred colour, so decode the output to
+// linear there, or the final encode applies twice (pale, washed-out colour).
+#if 1
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#define CR_HDR_OUT(c) (c).rgb = cr_hdr_out((c).rgb)
+#else
+#define CR_HDR_OUT(c)
+#endif
+
 void simple_fragment(
 	uniform Texture2D diffuseMap : register(t0),
 	uniform SamplerState diffuseSam : register(s0),
@@ -121,6 +139,7 @@ void simple_fragment(
 	const float offset = 1.0;
 	oDepth = log(C * vDepth + offset) / log(C * far + offset);
 #endif
+	CR_HDR_OUT(oColor);
 }
 
 void simple_zero_vertex(
@@ -155,6 +174,7 @@ void simple_zero_fragment(
 	const float offset = 1.0;
 	oDepth = log(C * vDepth + offset) / log(C * far + offset);
 #endif
+	CR_HDR_OUT(oColor);
 }
 
 void single_tex_vertex(
@@ -196,4 +216,5 @@ void single_tex_fragment(
 	const float offset = 1.0;
 	oDepth = log(C * vDepth + offset) / log(C * far + offset);
 #endif
+	CR_HDR_OUT(oColor);
 }
