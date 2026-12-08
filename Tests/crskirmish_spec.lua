@@ -50,6 +50,42 @@ check(state.aiTeam == 2 and state.ready == true and ai == "AI", "save carries te
 Load(state, ai)
 check(calls.load == "AI", "load restores aiCore")
 
+-- ini parsing
+local ini = "[Graphics]\nAiMode = units\n[Skirmish] ; picker\r\nEnabled = 1\nAIMODE = full ; comment\n"
+check(S.IniValue(ini, "Skirmish", "AiMode") == "full", "IniValue: section, case, comment, CRLF")
+check(S.IniValue(ini, "Skirmish", "Missing") == nil, "IniValue: absent key")
+
+-- "full": whole brain on, strategy set, perimeter once the Recycler is deployed
+local fullCfg, strategy, perimeter = {}, nil, nil
+local fullTeam = {
+  SetConfig = function(_, k, v) fullCfg[k] = v end,
+  SetStrategy = function(_, s) strategy = s end,
+  PlanDefensivePerimeter = function(_, p, tw) perimeter = { p, tw } end,
+}
+package.loaded.aiCore.AddTeam = function(team) package.loaded.aiCore.ActiveTeams[team] = fullTeam; return fullTeam end
+package.loaded.aiCore.ActiveTeams = {}
+local deployed = false
+function GetRecyclerHandle() return world[2] end
+function IsValid(h) return h ~= nil end
+function IsDeployed() return deployed end
+local F = dofile("Scripts/CRSkirmish.lua")
+F.Install("full")
+now = 10; Update()
+check(strategy == "Balanced" and fullCfg.autoManage == true and fullCfg.autoBuild == true
+  and fullCfg.requireConstructorFirst == true, "full: strategy and whole brain on")
+check(perimeter == nil, "full: no perimeter before the Recycler deploys")
+deployed = true; Update()
+check(perimeter and perimeter[1] == 2 and perimeter[2] == 2, "full: perimeter planned after deploy")
+perimeter = nil; Update()
+check(perimeter == nil, "full: perimeter planned once")
+
+-- "aip": aiCore stays off
+calls.update = 0
+local A = dofile("Scripts/CRSkirmish.lua")
+A.Install("aip")
+now = 20; Update()
+check(calls.update == 0, "aip: aiCore never updates")
+
 IsNetGame = function() return true end
 check(dofile("Scripts/CRSkirmish.lua").Install() == false, "network game: not installed")
 
