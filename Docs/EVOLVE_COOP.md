@@ -1,6 +1,6 @@
 # Evolve co-op: survival on Sammy (evolvecr)
 
-Shared offline / 1-4 player co-op port of the cut Redux single-player survival mission `EvolveMission`
+Shared offline / 1-4 player co-op port of the Red Odyssey (TRO) single-player survival mission "Sammy" (`EvolveMission`; its map ships in Redux only inside `tro_cam.zfs`)
 (`BZ1/from_bz2_dll_src/evolvemission.cpp`, stock debriefs `sammywin.des`/`sammylse.des`). One
 `Missions/evolvecr.bzn` and one `Scripts/evolvecr.lua` serve both modes. Companion to
 [`EVOLVE_LUA_PORT.md`](EVOLVE_LUA_PORT.md) (the faithful DLL port underneath, `Scripts/evolve.lua`) and
