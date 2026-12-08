@@ -2,19 +2,22 @@
 -- Faithful Lua port of the stock Battlezone benchmark: native DemoMission on demo01.bzn, five cycles of the scripted
 -- battle with auto cameras and KillStuff between cycles. The mission logic below is Scripts/demo01.lua (see its header
 -- and appended C++ source for every PORT FIX/ADAPTATION); this file adds only the CR dressing and the benchmark ending.
---   * Ending: at the end of cycle 5 it calls SucceedMission(GetTime()+2, "crbench.des"). It writes nothing and never
+--   * Ending: at the end of cycle 5 it calls SucceedMission(GetTime()+2, "bzbench.des"). It writes nothing and never
 --     quits: OpenShim times the run natively (first sim frame to mission end) and shows the result.
 --   * Determinism: fixed math.randomseed, no other randomness; rain is the fixed AchillesJungle-style preset with no
 --     lightning, and the CR Achilles sky dome is driven by Environment with the map's own lighting.
 --   * Keep set: the stock KillStuff spares native sequence numbers 5..8; in demo01 those are abcomm1, abspow1, abcafe0
 --     and abcafe1 (the map's own labels), so no relabelling is needed.
---   * Dressing here: rain (CRWeather), Achilles sky (Environment/CRWorldArt) and HD terrain paint (Config/cr_terrain_hd.json,
---     keyed by the demo01 terrain fingerprint). Undergrowth/trees/water are not wired in; see Docs/CRBENCH.md.
+--   * Dressing here: rain (CRWeather), Achilles sky (Environment/CRWorldArt), HD terrain paint (Config/cr_terrain_hd.json,
+--     keyed by the demo01 terrain fingerprint), and fixed-table scenery (CRBenchFlora/CRBenchSites): 420 solid trees built once,
+--     undergrowth and water as StaticGeometry built once. The trees join the KillStuff keep set; see Docs/CRBENCH.md.
 local RequireFix = require("crreqfix")
 RequireFix.Initialize({"campaignReimagined", "3686673790"})
 local Weather = require("CRWeather")
 local Presets = require("CRWeatherPresets")
 local Environment = require("Environment")
+local Flora = require("CRBenchFlora")
+local Sites = require("CRBenchSites")
 
 local SEED = 20261208
 local KEEP_LABELS = {"abcomm1_commtower", "abspow1_powerplant", "abcafe0_i76building", "abcafe1_i76building"}
@@ -54,6 +57,7 @@ function Start()
     if missing then
         DisplayMessage("crbench: a keep object (native seq 5-8) is missing from the map.")
     end
+    for _, h in ipairs(Flora.BuildTrees(Sites)) do M.keep[#M.keep + 1] = h end
     StartDressing()
 end
 function Save() return M end
@@ -104,7 +108,7 @@ local function FinishBenchmark()
     M.lost = true
     CameraFinish()
     -- OpenShim times the run natively and shows the result; nothing is written and the process is not quit.
-    SucceedMission(GetTime() + 2, "crbench.des")
+    SucceedMission(GetTime() + 2, "bzbench.des")
 end
 
 function Update(timestep)
@@ -193,6 +197,7 @@ end
 
 -- Rain and sky. Everything is wrapped in pcall: a dressing failure must never change the benchmark's flow.
 local dressed = false
+staticBuilt = false
 local function Copy(v)
     if type(v) ~= "table" then return v end
     local t = {}
@@ -228,10 +233,24 @@ function StartDressing()
         dressed = true
     end)
     if not ok then print("crbench: dressing disabled: " .. tostring(err)) end
+    staticBuilt = false
+    TryStatic()
+end
+
+-- Ground cover and water are built once; retried on the first frames only if EXU was not ready in Start.
+local staticTries = 0
+function TryStatic()
+    if staticBuilt or staticTries >= 3 then return end
+    staticTries = staticTries + 1
+    local ok, exu = pcall(require, "exu")
+    local built, result = pcall(Flora.BuildStatic, Sites, ok and exu or nil)
+    if built and result then staticBuilt = true
+    elseif not built then staticTries = 3; print("crbench: scenery disabled: " .. tostring(result)) end
 end
 
 function UpdateDressing(dt)
     if not dressed then return end
+    if not staticBuilt then TryStatic() end
     local ok, err = pcall(function()
         Environment.Update(dt)
         Weather.Update(dt)

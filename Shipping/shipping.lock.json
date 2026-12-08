@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6556,
+  "count": 6560,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3585,6 +3585,18 @@
     {
       "source": "Assets\\Models\\cramns.vdf",
       "runtime": "cramns.vdf"
+    },
+    {
+      "source": "Assets\\Models\\crbench_cascade.mesh",
+      "runtime": "crbench_cascade.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crbench_pools.mesh",
+      "runtime": "crbench_pools.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crbench_streams.mesh",
+      "runtime": "crbench_streams.mesh"
     },
     {
       "source": "Assets\\Models\\crhpbd.mesh",
@@ -21691,6 +21703,14 @@
       "runtime": "crbench.lua"
     },
     {
+      "source": "Scripts\\CRBenchFlora.lua",
+      "runtime": "CRBenchFlora.lua"
+    },
+    {
+      "source": "Scripts\\CRBenchSites.lua",
+      "runtime": "CRBenchSites.lua"
+    },
+    {
       "source": "Scripts\\CRCCARuntime.lua",
       "runtime": "CRCCARuntime.lua"
     },
@@ -25977,10 +25997,6 @@
     {
       "source": "Text\\ScriptingGuide.txt",
       "runtime": "ScriptingGuide.txt"
-    },
-    {
-      "source": "Text\\Shell\\crbench.des",
-      "runtime": "crbench.des"
     },
     {
       "source": "Text\\Shell\\crsetfl.des",

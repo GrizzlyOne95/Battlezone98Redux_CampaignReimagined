@@ -53,6 +53,7 @@ local function count(kind)
     for _, e in ipairs(events) do if e[1] == kind then n = n + 1 end end
     return n
 end
+package.path = "Scripts/?.lua;" .. package.path
 -- CR dressing modules are stubbed (real ones need exu); the mission itself uses only stock globals.
 local dressing, failInit
 package.preload["crreqfix"] = function() return {Initialize = function() end} end
@@ -72,12 +73,22 @@ package.preload["Environment"] = function()
         Update = function() dressing.envUpdate = (dressing.envUpdate or 0) + 1 end,
     }
 end
+local statics, failStatic = {}, false
+package.preload["exu"] = function()
+    return {CreateStaticGeometry = function(name, mesh, material, instances, opts)
+        if failStatic then return nil end
+        statics[#statics + 1] = {name = name, mesh = mesh, material = material, n = #instances, opts = opts}
+        return {name = name}
+    end}
+end
+function SetVector(x, y, z) return {x = x, y = y, z = z} end
 local seeds = {}
 local realSeed = math.randomseed
 math.randomseed = function(v) seeds[#seeds + 1] = v; realSeed(v) end
 local function reset()
     now, objects, labels, events, nextHandle, distance, failSpawn = 0, {}, {}, {}, 0, 500, false
-    dressing, failInit = {}, false
+    dressing, failInit, statics, failStatic = {}, false, {}, false
+    package.loaded["CRBenchFlora"], package.loaded["CRBenchSites"], package.loaded["exu"] = nil, nil, nil
     package.loaded["CRWeather"], package.loaded["Environment"], package.loaded["CRWeatherPresets"] = nil, nil, nil
     add(1, "user")
     for _, l in ipairs({"abcomm1_commtower", "abspow1_powerplant", "abcafe0_i76building", "abcafe1_i76building"}) do add(0, l) end
@@ -95,11 +106,16 @@ local function runBenchmark()
     return events
 end
 runBenchmark()
-assert(count("spawn") == 75 and count("ready") == 1 and count("finish") == 1)
+local battle, trees = 0, 0
+for _, e in ipairs(events) do
+    if e[1] == "spawn" then if type(e[4]) == "string" then battle = battle + 1 else trees = trees + 1 end end
+end
+assert(battle == 75 and trees == 420, "75 battle spawns, 420 trees built once")
+assert(count("ready") == 1 and count("finish") == 1)
 assert(count("success") == 1)
 for _, e in ipairs(events) do
     if e[1] == "success" then
-        assert(e[3] == "crbench.des", "ends with the crbench debrief")
+        assert(e[3] == "bzbench.des", "ends with the stock bzbench debrief (OpenShim rewrites addonbzbench.des)")
         assert(math.abs(e[2] - (now + 2)) < 1e-6, "SucceedMission at GetTime()+2")
     end
 end
@@ -110,19 +126,36 @@ end
 assert(dressing.preset == "CRBenchRain" and dressing.envInit and dressing.weatherInit == 1)
 assert(dressing.weatherUpdate >= 10 and dressing.envUpdate >= 10)
 assert(seeds[1] == 20261208, "fixed seed")
+-- Scenery: trees survive every KillStuff; ground cover and water are built exactly once from the fixed table.
+local Sites = require("CRBenchSites")
+assert(#Sites.trees == 420 and #statics == 3 + #Sites.layers, "static batches: water + one per layer")
+assert(statics[1].name == "CRBench/streams" and statics[3].name == "CRBench/cascade")
+local planted = 0
+for _, s in ipairs(statics) do planted = planted + s.n end
+assert(planted > 20000, "undergrowth planted")
+for h, o in pairs(objects) do if o.odf and o.odf:find("^c17frst") then assert(o.valid, "tree removed by KillStuff") end end
 -- Determinism: a second run produces the identical event stream.
+local function key(e)
+    local d = e[4]
+    if type(d) == "table" then d = d.x .. "," .. d.y .. "," .. d.z end
+    return table.concat({tostring(e[1]), tostring(e[2]), tostring(e[3]), tostring(d)}, "|")
+end
 local first = {}
-for i, e in ipairs(events) do first[i] = table.concat({tostring(e[1]), tostring(e[2]), tostring(e[3]), tostring(e[4])}, "|") end
+for i, e in ipairs(events) do first[i] = key(e) end
 runBenchmark()
 assert(#events == #first)
 for i, e in ipairs(events) do
-    assert(table.concat({tostring(e[1]), tostring(e[2]), tostring(e[3]), tostring(e[4])}, "|") == first[i], "event " .. i)
+    assert(key(e) == first[i], "event " .. i)
 end
 -- A dressing failure must not change the benchmark flow.
 reset(); failInit = true
 Start(); Update(0.1)
 for cycle = 1, 5 do now = Save().cycle_time + 55.01; Update(0.1); if cycle < 5 then Update(0.1) end end
 assert(Save().lost and count("success") == 1)
+-- No EXU static geometry: the benchmark still runs, with trees but no ground cover.
+reset(); failStatic = true; statics = {}
+Start(); Update(0.1)
+assert(#statics == 0 and Save().cycle_count == 0)
 -- Failed spawns still complete.
 reset(); failSpawn = true
 for i = 1, 5 do Update(0.1) end
