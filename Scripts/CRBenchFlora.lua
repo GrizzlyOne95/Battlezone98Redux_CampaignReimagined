@@ -33,15 +33,26 @@ function Flora.BuildStatic(sites, exu)
              renderingDistance = kind == "pools" and 360 or 300, castShadows = false, visible = true})
         if not info then return false end
     end
-    for i, layer in ipairs(sites.layers) do
-        local instances = {}
-        for _, q in ipairs(layer.instances) do
-            instances[#instances + 1] = {position = {x = q[1], y = q[2], z = q[3]}, yaw = q[4], scale = q[5]}
+    -- One StaticGeometry per mesh: its own regions do the culling, so the generator's 400 m tiles
+    -- (16 per mesh) only multiplied the batch count.
+    local groups, order = {}, {}
+    for _, layer in ipairs(sites.layers) do
+        local key = layer.mesh .. "|" .. (layer.distance or 260)
+        local g = groups[key]
+        if not g then
+            g = {mesh = layer.mesh, distance = layer.distance or 260, instances = {}}
+            groups[key] = g; order[#order + 1] = key
         end
-        local material = layer.mesh:find("^cr17_mire_") and "CR17/GroundWindCold" or nil
-        local info = exu.CreateStaticGeometry("CRBench/Ground/" .. i, layer.mesh, material, instances,
+        for _, q in ipairs(layer.instances) do
+            g.instances[#g.instances + 1] = {position = {x = q[1], y = q[2], z = q[3]}, yaw = q[4], scale = q[5]}
+        end
+    end
+    for i, key in ipairs(order) do
+        local g = groups[key]
+        local material = g.mesh:find("^cr17_mire_") and "CR17/GroundWindCold" or nil
+        local info = exu.CreateStaticGeometry("CRBench/Ground/" .. i, g.mesh, material, g.instances,
             {origin = origin, regionDimensions = {x = 192, y = 256, z = 192},
-             renderingDistance = layer.distance or 260, castShadows = false, visible = true})
+             renderingDistance = g.distance, castShadows = false, visible = true})
         if not info then return false end
     end
     -- Canopies and ground cover sway with CRWeather's wind, as in misn17.

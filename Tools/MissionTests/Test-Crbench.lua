@@ -128,7 +128,11 @@ assert(dressing.weatherUpdate >= 10 and dressing.envUpdate >= 10)
 assert(seeds[1] == 20261208, "fixed seed")
 -- Scenery: trees survive every KillStuff; ground cover and water are built exactly once from the fixed table.
 local Sites = require("CRBenchSites")
-assert(#Sites.trees == 420 and #statics == 3 + #Sites.layers, "static batches: water + one per layer")
+local meshes = {}
+for _, l in ipairs(Sites.layers) do meshes[l.mesh .. "|" .. (l.distance or 260)] = true end
+local groups = 0
+for _ in pairs(meshes) do groups = groups + 1 end
+assert(#Sites.trees == 420 and #statics == 3 + groups and groups < #Sites.layers, "static batches: water + one per mesh")
 assert(statics[1].name == "CRBench/streams" and statics[3].name == "CRBench/cascade")
 local planted = 0
 for _, s in ipairs(statics) do planted = planted + s.n end
