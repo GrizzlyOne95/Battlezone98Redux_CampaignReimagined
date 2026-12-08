@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6568,
+  "count": 6577,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3585,6 +3585,18 @@
     {
       "source": "Assets\\Models\\cramns.vdf",
       "runtime": "cramns.vdf"
+    },
+    {
+      "source": "Assets\\Models\\crbench_cascade.mesh",
+      "runtime": "crbench_cascade.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crbench_pools.mesh",
+      "runtime": "crbench_pools.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crbench_streams.mesh",
+      "runtime": "crbench_streams.mesh"
     },
     {
       "source": "Assets\\Models\\crhpbd.mesh",
@@ -9095,6 +9107,10 @@
       "runtime": "ohp_src_s.dds"
     },
     {
+      "source": "Assets\\Textures\\openshim_achilles_auto_demo01_control.png",
+      "runtime": "openshim_achilles_auto_demo01_control.png"
+    },
+    {
       "source": "Assets\\Textures\\openshim_achilles_auto_layer0.dds",
       "runtime": "openshim_achilles_auto_layer0.dds"
     },
@@ -11025,6 +11041,10 @@
     {
       "source": "Config\\crbd.ini",
       "runtime": "crbd.ini"
+    },
+    {
+      "source": "Config\\crbench.ini",
+      "runtime": "crbench.ini"
     },
     {
       "source": "Config\\crcampgn.ini",
@@ -14661,6 +14681,10 @@
     {
       "source": "Missions\\chmisn08.trn",
       "runtime": "chmisn08.trn"
+    },
+    {
+      "source": "Missions\\crbench.bzn",
+      "runtime": "crbench.bzn"
     },
     {
       "source": "Missions\\crsetup.bzn",
@@ -21673,6 +21697,18 @@
     {
       "source": "Scripts\\CR06RocketLayout.lua",
       "runtime": "CR06RocketLayout.lua"
+    },
+    {
+      "source": "Scripts\\crbench.lua",
+      "runtime": "crbench.lua"
+    },
+    {
+      "source": "Scripts\\CRBenchFlora.lua",
+      "runtime": "CRBenchFlora.lua"
+    },
+    {
+      "source": "Scripts\\CRBenchSites.lua",
+      "runtime": "CRBenchSites.lua"
     },
     {
       "source": "Scripts\\CRCCARuntime.lua",

@@ -3148,6 +3148,16 @@
               3190.0
             ],
             "control": "openshim_achilles_auto_misn18_stock_control.png"
+          },
+          {
+            "terrainFingerprint": "148381fda7096505",
+            "boundsMeters": [
+              -3190.0,
+              -3210.0,
+              3210.0,
+              3190.0
+            ],
+            "control": "openshim_achilles_auto_demo01_control.png"
           }
         ],
         "detile": [
