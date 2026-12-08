@@ -1,0 +1,11 @@
+# Reviewed legacy (Default/Retro) DXBC changes allowed by Compare-DX11ShaderBinaries.ps1.
+# <source leaf> <git blob hash of that exact source>. Any edit to the file voids its line.
+#
+# HDR linear decode: OpenShim binds the 8193.5 flag at t30 only on DX11 Enhanced with
+# HdrPipeline on, so in Default/Retro the added Load returns 0 and the output is unchanged.
+# These shaders share one DXBC between Default and Enhanced, so no Enhanced-only variant exists.
+CR_effect-sm4.hlsl 763ac63797a11e91629a1ea7f708be5a1ba52f1c
+CR_simple-sm4.hlsl 9280b74dcbc098dc020cfd65273c6a08afab65db
+CR_untextured-sm4.hlsl 1e57bf325c589eda8c6ba79f730c0205d20a209c
+cr18_swirl-sm4.hlsl b051c46e15ee7d478cf51713f8843bb15c619e9f
+crwx_fixedfunc-sm4.hlsl d9fc31cb8e9050fdcc1717774da15cffce9e7523
