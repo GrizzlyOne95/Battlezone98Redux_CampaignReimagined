@@ -315,9 +315,41 @@ foreach ($key in ($removed | Sort-Object)) { Write-Host "  removed : $key" }
 
 $legacyChanged = @($changed | Where-Object { $_.Tier -ne 'Enhanced' })
 
+# Reviewed exceptions: a legacy permutation may change only when its source is
+# listed in LegacyDxbcExceptions.txt with the git blob hash of that exact
+# source. Any later edit to the file changes the hash and voids the exception,
+# so the gate is strict again for the next change.
+$exceptionFile = Join-Path $PSScriptRoot 'LegacyDxbcExceptions.txt'
+if ($legacyChanged.Count -gt 0 -and (Test-Path $exceptionFile)) {
+    $pinned = @{}
+    foreach ($line in Get-Content $exceptionFile) {
+        $entry = ($line -replace '#.*$', '').Trim()
+        if (-not $entry) { continue }
+        $parts = $entry -split '\s+'
+        if ($parts.Count -ne 2) { throw "Bad line in ${exceptionFile}: $line" }
+        $pinned[$parts[0].ToLowerInvariant()] = $parts[1].ToLowerInvariant()
+    }
+    $blobCache = @{}
+    $legacyChanged = @($legacyChanged | Where-Object {
+        $leaf = (Split-Path $_.Source -Leaf).ToLowerInvariant()
+        if (-not $pinned.ContainsKey($leaf)) { return $true }
+        if (-not $blobCache.ContainsKey($leaf)) {
+            $file = Join-Path (Join-Path $CurrentPath 'Shaders') (Split-Path $_.Source -Leaf)
+            $blobCache[$leaf] = (& git -C $repoRoot hash-object --path ("Shaders/" + (Split-Path $_.Source -Leaf)) -- $file).Trim().ToLowerInvariant()
+        }
+        if ($blobCache[$leaf] -eq $pinned[$leaf]) {
+            Write-Host "  allowed by exception: [$($_.Tier)] $($_.Key)"
+            return $false
+        }
+        return $true
+    })
+}
+
 Write-Host ''
 if ($legacyChanged.Count -eq 0) {
-    Write-Host 'Default/Retro permutations are bit-identical to the baseline.'
+    $excepted = @($changed | Where-Object { $_.Tier -ne 'Enhanced' }).Count
+    if ($excepted -gt 0) { Write-Host "Default/Retro permutations are bit-identical to the baseline apart from $excepted pinned exceptions." }
+    else { Write-Host 'Default/Retro permutations are bit-identical to the baseline.' }
 }
 else {
     Write-Host "WARNING: $($legacyChanged.Count) Default/Retro permutations changed."

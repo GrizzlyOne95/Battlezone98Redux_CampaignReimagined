@@ -114,6 +114,10 @@ AssertEqual(firstInfo.instanceCount, 40, "first instance count")
 Assert(type(firstInfo.startupMilliseconds) == "number", "startup timing must be reported")
 AssertEqual(firstInfo.startupMilliseconds, firstInfo.buildMilliseconds,
     "sandbox timing falls back to native build time")
+if not profile.regionDimensions then
+    AssertEqual(createCalls[1].options.regionDimensions.x, 1024.0,
+        "default regions are 1024 m (StaticGeometry batches per region)")
+end
 local firstInstances = createCalls[1].instances
 for i = 1, #firstInstances do
     local p = firstInstances[i].position

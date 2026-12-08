@@ -58,7 +58,7 @@ The current CR schema is:
     exclusionCircles = optionalCircleArray,
     seed = integer,
 
-    regionDimensions = { x = 128, y = 256, z = 128 },
+    regionDimensions = { x = 1024, y = 256, z = 1024 }, -- default; batches are per region
     renderingDistance = metres,
     castShadows = false,
 }
