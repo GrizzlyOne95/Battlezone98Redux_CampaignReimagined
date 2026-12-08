@@ -123,6 +123,24 @@ float drop_field(float2 q, float2 dir, float mv, float2 seed, float dens, float 
 	return on * max(body, trail * 0.6 * mv);
 }
 
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. CR shaders compose in display-referred colour, so decode the output to
+// linear there, or the final encode applies twice (pale, washed-out colour).
+#if !defined(SM3)
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#define CR_HDR_OUT(c) (c).rgb = cr_hdr_out((c).rgb)
+#else
+#define CR_HDR_OUT(c)
+#endif
+
 float4 flow_fragment(
 #ifndef SM3
 	float4 pos : SV_Position,
@@ -166,5 +184,5 @@ float4 flow_fragment(
 	float rim = saturate(-ddy(H) * 3.0 + abs(ddx(H)) * 0.8);
 	float3 col = lerp(rainTint.rgb * 0.3, rainTint.rgb * 1.2 + 0.25, rim);
 	float alpha = saturate(H * 0.4 + rim * 0.7) * rainTint.a;
-	return float4(col, alpha);
+	{ float4 crHdrTmp = (float4(col, alpha)); CR_HDR_OUT(crHdrTmp); return crHdrTmp; }
 }

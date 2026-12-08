@@ -382,6 +382,21 @@ float fog_amount(float depth)
 	return saturate((depth - fogParams.y) * fogParams.w);
 }
 
+#if defined(SM4) && !defined(GLOW)
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. This shader composes in display-referred colour, so decode its output
+// to linear there, or the final encode applies twice (pale, washed-out fog).
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#endif
+
 float fresnel(float nDotV, float f0)
 {
 	float k = 1.0 - saturate(nDotV);
@@ -823,6 +838,9 @@ void surface_fragment(
 	float3 colour = emissive * intensity + lavaCrust.rgb * crust * (sceneAmbient.rgb + diffuse);
 	oColor = float4(lerp(colour, fogColour.rgb, fog), 1.0);
 #endif
+#endif
+#if defined(SM4) && !defined(GLOW)
+	oColor.rgb = cr_hdr_out(oColor.rgb);
 #endif
 }
 

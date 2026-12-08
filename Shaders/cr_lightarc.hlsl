@@ -86,6 +86,24 @@ float4 fogParams;
 float3 sceneAmbient;
 float3 lightDiffuse;
 
+// OpenShim's DX11 HDR pipeline renders the world into a linear FP16 target and
+// marks it by binding 8193.5 at t30; its tonemap encodes to sRGB once at the
+// end. CR shaders compose in display-referred colour, so decode the output to
+// linear there, or the final encode applies twice (pale, washed-out colour).
+#if defined(SM4)
+Texture2D<float> crHdrLinearFlag : register(t30);
+float3 cr_hdr_out(float3 c)
+{
+	if (abs(crHdrLinearFlag.Load(int3(0, 0, 0)) - 8193.5) > 0.01)
+		return c;
+	c = max(c, 0.0);
+	return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
+}
+#define CR_HDR_OUT(c) (c).rgb = cr_hdr_out((c).rgb)
+#else
+#define CR_HDR_OUT(c)
+#endif
+
 void lightarc_fragment(
 	in float2 vTex : TEXCOORD0,
 	in float vDepth : TEXCOORD1,
@@ -112,4 +130,5 @@ void lightarc_fragment(
 
 	float fogValue = saturate((vDepth - fogParams.y) * fogParams.w);
 	oColor = float4(lerp(col, fogColour, fogValue), 1.0);
+	CR_HDR_OUT(oColor);
 }

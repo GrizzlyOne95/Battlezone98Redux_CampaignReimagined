@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6560,
+  "count": 6577,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -22031,6 +22031,10 @@
       "runtime": "CRShieldTowerFX.lua"
     },
     {
+      "source": "Scripts\\CRSkirmish.lua",
+      "runtime": "CRSkirmish.lua"
+    },
+    {
       "source": "Scripts\\CRSplash.lua",
       "runtime": "CRSplash.lua"
     },
@@ -22357,6 +22361,70 @@
     {
       "source": "Scripts\\MissionLifecycle.lua",
       "runtime": "MissionLifecycle.lua"
+    },
+    {
+      "source": "Scripts\\multst01.lua",
+      "runtime": "multst01.lua"
+    },
+    {
+      "source": "Scripts\\multst02.lua",
+      "runtime": "multst02.lua"
+    },
+    {
+      "source": "Scripts\\multst03.lua",
+      "runtime": "multst03.lua"
+    },
+    {
+      "source": "Scripts\\multst04.lua",
+      "runtime": "multst04.lua"
+    },
+    {
+      "source": "Scripts\\multst11.lua",
+      "runtime": "multst11.lua"
+    },
+    {
+      "source": "Scripts\\multst12.lua",
+      "runtime": "multst12.lua"
+    },
+    {
+      "source": "Scripts\\multst24.lua",
+      "runtime": "multst24.lua"
+    },
+    {
+      "source": "Scripts\\multst25.lua",
+      "runtime": "multst25.lua"
+    },
+    {
+      "source": "Scripts\\multst26.lua",
+      "runtime": "multst26.lua"
+    },
+    {
+      "source": "Scripts\\multst28.lua",
+      "runtime": "multst28.lua"
+    },
+    {
+      "source": "Scripts\\multst29.lua",
+      "runtime": "multst29.lua"
+    },
+    {
+      "source": "Scripts\\multst31.lua",
+      "runtime": "multst31.lua"
+    },
+    {
+      "source": "Scripts\\multst32.lua",
+      "runtime": "multst32.lua"
+    },
+    {
+      "source": "Scripts\\multst33.lua",
+      "runtime": "multst33.lua"
+    },
+    {
+      "source": "Scripts\\multst34.lua",
+      "runtime": "multst34.lua"
+    },
+    {
+      "source": "Scripts\\multst35.lua",
+      "runtime": "multst35.lua"
     },
     {
       "source": "Scripts\\OpenShimInstaller.lua",
