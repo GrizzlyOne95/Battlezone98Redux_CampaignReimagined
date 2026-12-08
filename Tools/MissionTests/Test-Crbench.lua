@@ -73,13 +73,15 @@ package.preload["Environment"] = function()
         Update = function() dressing.envUpdate = (dressing.envUpdate or 0) + 1 end,
     }
 end
-local statics, failStatic = {}, false
+local statics, failStatic, hidden, destroyed = {}, false, {}, {}
 package.preload["exu"] = function()
     return {CreateStaticGeometry = function(name, mesh, material, instances, opts)
         if failStatic then return nil end
         statics[#statics + 1] = {name = name, mesh = mesh, material = material, n = #instances, opts = opts}
         return {name = name}
-    end}
+    end,
+    DestroyStaticGeometry = function(name) destroyed[#destroyed + 1] = name; return true end,
+    SetEntityVisible = function(h, visible) assert(IsValid(h)); hidden[h] = not visible end}
 end
 function SetVector(x, y, z) return {x = x, y = y, z = z} end
 local seeds = {}
@@ -87,7 +89,7 @@ local realSeed = math.randomseed
 math.randomseed = function(v) seeds[#seeds + 1] = v; realSeed(v) end
 local function reset()
     now, objects, labels, events, nextHandle, distance, failSpawn = 0, {}, {}, {}, 0, 500, false
-    dressing, failInit, statics, failStatic = {}, false, {}, false
+    dressing, failInit, statics, failStatic, hidden, destroyed = {}, false, {}, false, {}, {}
     package.loaded["CRBenchFlora"], package.loaded["CRBenchSites"], package.loaded["exu"] = nil, nil, nil
     package.loaded["CRWeather"], package.loaded["Environment"], package.loaded["CRWeatherPresets"] = nil, nil, nil
     add(1, "user")
@@ -132,12 +134,29 @@ local meshes = {}
 for _, l in ipairs(Sites.layers) do meshes[l.mesh .. "|" .. (l.distance or 260)] = true end
 local groups = 0
 for _ in pairs(meshes) do groups = groups + 1 end
-assert(#Sites.trees == 420 and #statics == 3 + groups and groups < #Sites.layers, "static batches: water + one per mesh")
+local treeBatches, batchedTrees, hiddenCount = 0, 0, 0
+for _, st in ipairs(statics) do
+    if st.name:find("^CRBench/Trees/") then treeBatches = treeBatches + 1; batchedTrees = batchedTrees + st.n end
+end
+for _, v in pairs(hidden) do if v then hiddenCount = hiddenCount + 1 end end
+assert(#Sites.trees == 420 and #statics == 3 + groups + treeBatches and groups < #Sites.layers, "static batches: water + one per mesh + trees")
+assert(treeBatches == 4 and batchedTrees == 420 and hiddenCount == 420, "trees drawn as 4 batches, entities hidden")
 assert(statics[1].name == "CRBench/streams" and statics[3].name == "CRBench/cascade")
 local planted = 0
-for _, s in ipairs(statics) do planted = planted + s.n end
+for _, s in ipairs(statics) do if not s.name:find("^CRBench/Trees/") then planted = planted + s.n end end
 assert(planted > 20000, "undergrowth planted")
 for h, o in pairs(objects) do if o.odf and o.odf:find("^c17frst") then assert(o.valid, "tree removed by KillStuff") end end
+-- A tree that dies leaves its batch at the next 30-frame check.
+local victim
+for h, o in pairs(objects) do if o.odf == "c17frst1" and o.valid then victim = h; break end end
+objects[victim].alive = false
+local before = #statics
+for i = 1, 30 do UpdateDressing(0.1) end
+assert(destroyed[#destroyed] == "CRBench/Trees/c17frst1", "dead tree's batch rebuilt")
+assert(#statics == before + 1 and statics[#statics].name == "CRBench/Trees/c17frst1", "rebuilt once")
+local survivors = 0
+for _, t in ipairs(Sites.trees) do if t.odf == "c17frst1" then survivors = survivors + 1 end end
+assert(statics[#statics].n == survivors - 1, "dead tree dropped")
 -- Determinism: a second run produces the identical event stream.
 local function key(e)
     local d = e[4]

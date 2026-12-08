@@ -249,6 +249,7 @@ function TryStatic()
 end
 
 function UpdateDressing(dt)
+    Flora.UpdateTrees()
     if not dressed then return end
     if not staticBuilt then TryStatic() end
     local ok, err = pcall(function()

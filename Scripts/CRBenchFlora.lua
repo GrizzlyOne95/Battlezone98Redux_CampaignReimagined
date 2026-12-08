@@ -10,14 +10,70 @@ local WIND_MATERIALS = {"CR17/GroundWindCold", "CR17/FlowerWind", "CR17/FlowerTa
 
 local function Valid(h) return h ~= nil and h ~= 0 and IsValid(h) end
 
+-- Solid trees are drawn through StaticGeometry: 420 tree entities cost 1.7 ms a frame as separate
+-- batches, 0.76 ms as 4 batches with their objects kept for collision (GOG A/B). A tree that dies
+-- is dropped from its batch, so no mesh is left standing where it fell.
+local TREE_OPTIONS = {regionDimensions = {x = 1024, y = 256, z = 1024}, renderingDistance = 1000,
+    castShadows = false, visible = true}
+local trees = {}       -- index -> {odf, position, yaw, handle, gone}
+local treeBatches = {} -- odf -> geometry name
+local treeExu, treeTick = nil, 0
+
 -- Returns the handles of the solid trees (the caller exempts them from KillStuff).
 function Flora.BuildTrees(sites)
     local handles = {}
+    trees, treeBatches, treeExu = {}, {}, nil
     for _, t in ipairs(sites.trees) do
         local h = BuildObject(t.odf, 0, SetVector(t.position[1], t.position[2], t.position[3]))
-        if Valid(h) then handles[#handles + 1] = h end
+        if Valid(h) then
+            handles[#handles + 1] = h
+            trees[#trees + 1] = {odf = t.odf, position = t.position, yaw = t.yaw or 0, handle = h}
+        end
     end
     return handles
+end
+
+local function BuildTreeBatch(exu, odf)
+    local name = "CRBench/Trees/" .. odf
+    if treeBatches[odf] then pcall(exu.DestroyStaticGeometry, name) end
+    local instances = {}
+    for _, t in ipairs(trees) do
+        if t.odf == odf and not t.gone then
+            local p = t.position
+            instances[#instances + 1] = {position = {x = p[1], y = p[2], z = p[3]}, yaw = t.yaw, scale = 1}
+        end
+    end
+    treeBatches[odf] = name
+    if #instances == 0 then return true end
+    local options = {}
+    for k, v in pairs(TREE_OPTIONS) do options[k] = v end
+    return exu.CreateStaticGeometry(name, odf .. ".mesh", nil, instances, options) ~= nil
+end
+
+-- Hides the tree entities and draws them as one batch per ODF. False keeps the entities visible.
+local function BuildTreeBatches(exu, origin)
+    if #trees == 0 or type(exu.SetEntityVisible) ~= "function" then return true end
+    TREE_OPTIONS.origin = origin
+    local odfs, seen = {}, {}
+    for _, t in ipairs(trees) do if not seen[t.odf] then seen[t.odf] = true; odfs[#odfs + 1] = t.odf end end
+    for _, odf in ipairs(odfs) do
+        if not BuildTreeBatch(exu, odf) then return false end
+    end
+    for _, t in ipairs(trees) do pcall(exu.SetEntityVisible, t.handle, false) end
+    treeExu = exu
+    return true
+end
+
+-- Called every frame; every 30th call drops dead trees from their batch.
+function Flora.UpdateTrees()
+    if not treeExu then return end
+    treeTick = treeTick + 1
+    if treeTick % 30 ~= 0 then return end
+    local changed = {}
+    for _, t in ipairs(trees) do
+        if not t.gone and not (Valid(t.handle) and IsAlive(t.handle)) then t.gone = true; changed[t.odf] = true end
+    end
+    for odf in pairs(changed) do BuildTreeBatch(treeExu, odf) end
 end
 
 -- One-shot ground cover and water. Returns true once built (false: EXU not ready, try again later).
@@ -55,6 +111,7 @@ function Flora.BuildStatic(sites, exu)
              renderingDistance = g.distance, castShadows = false, visible = true})
         if not info then return false end
     end
+    if not BuildTreeBatches(exu, origin) then return false end
     -- Canopies and ground cover sway with CRWeather's wind, as in misn17.
     local ok, foliage = pcall(require, "CRFoliageWind")
     if ok and type(foliage) == "table" and type(foliage.Register) == "function" then
