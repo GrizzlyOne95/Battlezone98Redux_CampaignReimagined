@@ -367,6 +367,13 @@ jobs:
           LUA="$(command -v lua5.1 || command -v lua)"
           "$LUA" Tools/RuntimeTests/Test-AiCoreStateManagement.lua
 
+      - name: Test aiCore dynamic defense and forward outposts
+        shell: bash
+        run: |
+          set -euo pipefail
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/RuntimeTests/Test-AiCoreDynamicDefense.lua
+
       - name: Test aiCore correctness fixes
         shell: bash
         run: |
