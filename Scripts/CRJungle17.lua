@@ -21,7 +21,7 @@ function Jungle.Create(api)
     -- Ground cover batches: one StaticGeometry per mesh and 1024 m cell (one region each), not one
     -- per generator tile. Draw calls, not triangles, set the cost: crbench measured the same plants
     -- at +2.3 ms/frame in 192 m regions and +0.6 ms in 1024 m ones. A cell keeps damage rebuilds small.
-    local GROUP_ORIGIN,GROUP_CELL={x=2048,y=0,z=99328},1024
+    local GROUP_ORIGIN,GROUP_CELL={x=2048,y=0,z=99328},2048
     local Groups={}
     do
         local byKey={}
