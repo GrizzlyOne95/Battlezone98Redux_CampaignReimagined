@@ -8071,6 +8071,7 @@ function aiCore.Team:new(teamNum, faction)
         enableParatroopers = false,
         paratrooperChance = 0,
         paratrooperInterval = 600,
+        paratrooperFirstDelay = 300, -- no drop in the opening minutes, before the enemy has a base
 
         -- Construction Defaults
         siloMinDistance = 250.0,
@@ -12573,7 +12574,14 @@ end
 function aiCore.Team:UpdateParatroopers()
     if not self.Config.enableParatroopers or (self.Config.paratrooperChance or 0) <= 0 then return end
 
-    if GetTime() > (self.paratrooperTimer or 0) then
+    -- Unarmed (0): the first roll waits paratrooperFirstDelay, so a drop can't
+    -- land on an undeployed Recycler at the start of a match.
+    if (self.paratrooperTimer or 0) <= 0 then
+        self.paratrooperTimer = GetTime() + (self.Config.paratrooperFirstDelay or 300)
+        return
+    end
+
+    if GetTime() > self.paratrooperTimer then
         self.paratrooperTimer = GetTime() + (self.Config.paratrooperInterval or 600)
 
         -- Roll for drop
