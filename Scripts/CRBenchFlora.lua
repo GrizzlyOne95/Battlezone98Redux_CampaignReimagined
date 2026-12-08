@@ -33,8 +33,8 @@ function Flora.BuildStatic(sites, exu)
              renderingDistance = kind == "pools" and 360 or 300, castShadows = false, visible = true})
         if not info then return false end
     end
-    -- One StaticGeometry per mesh: its own regions do the culling, so the generator's 400 m tiles
-    -- (16 per mesh) only multiplied the batch count.
+    -- One StaticGeometry per mesh with 1024 m regions: the cost is per batch, not per triangle
+    -- (GOG A/B, undergrowth alone: 64 m regions +20.7 ms/frame, 192 m +2.3, 1024 m +0.6).
     local groups, order = {}, {}
     for _, layer in ipairs(sites.layers) do
         local key = layer.mesh .. "|" .. (layer.distance or 260)
@@ -51,7 +51,7 @@ function Flora.BuildStatic(sites, exu)
         local g = groups[key]
         local material = g.mesh:find("^cr17_mire_") and "CR17/GroundWindCold" or nil
         local info = exu.CreateStaticGeometry("CRBench/Ground/" .. i, g.mesh, material, g.instances,
-            {origin = origin, regionDimensions = {x = 192, y = 256, z = 192},
+            {origin = origin, regionDimensions = {x = 1024, y = 256, z = 1024},
              renderingDistance = g.distance, castShadows = false, visible = true})
         if not info then return false end
     end
