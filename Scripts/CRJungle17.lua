@@ -18,6 +18,28 @@ function Jungle.Create(api)
     local Weather=require("CRWeather")
     local Presets=require("CRWeatherPresets")
     local Sites=require("CRJungle17Sites")
+    -- Ground cover batches: one StaticGeometry per mesh and 1024 m cell (one region each), not one
+    -- per generator tile. Draw calls, not triangles, set the cost: crbench measured the same plants
+    -- at +2.3 ms/frame in 192 m regions and +0.6 ms in 1024 m ones. A cell keeps damage rebuilds small.
+    local GROUP_ORIGIN,GROUP_CELL={x=2048,y=0,z=99328},1024
+    local Groups={}
+    do
+        local byKey={}
+        for _,layer in ipairs(Sites.layers or {}) do
+            local distance=layer.distance or 260
+            for _,p in ipairs(layer.instances) do
+                local cx=math.floor((p[1]-GROUP_ORIGIN.x)/GROUP_CELL)
+                local cz=math.floor((p[3]-GROUP_ORIGIN.z)/GROUP_CELL)
+                local key=layer.mesh.."|"..distance.."|"..cx.."|"..cz
+                local g=byKey[key]
+                if not g then
+                    g={name="CR17/Jungle/"..(#Groups+1),mesh=layer.mesh,distance=distance,instances={}}
+                    byKey[key]=g;Groups[#Groups+1]=g
+                end
+                g.instances[#g.instances+1]=p
+            end
+        end
+    end
     local Splash=require("CRSplash")
     local Glass=require("CRWetGlass")
     local Templates=require("CRParticleTemplates")
@@ -189,9 +211,9 @@ function Jungle.Create(api)
     local function cellKey(ix,iz) return ix*20000+iz end
     local function buildCover()
         cover={}
-        for li,layer in ipairs(Sites.layers or {}) do
+        for _,layer in ipairs(Groups) do
             for pi,p in ipairs(layer.instances) do
-                if not Damage or not Damage.IsRemoved("CR17/Jungle/"..li,pi) then
+                if not Damage or not Damage.IsRemoved(layer.name,pi) then
                 local k=cellKey(math.floor(p[1]/CELL),math.floor(p[3]/CELL))
                 cover[k]=(cover[k] or 0)+1
                 end
@@ -293,16 +315,23 @@ function Jungle.Create(api)
         end
         Foliage.EnableLitter(points,{rate=45,saturation=50,minSpeed=3})
         state.flora=type(state.flora)=="table" and state.flora or {}
+        -- Saves from before the 1024 m cell batches hold one entry per generator tile; keep only
+        -- live group names (their fingerprints already reject the old membership).
+        do
+            local live={}
+            for _,g in ipairs(Groups) do live[g.name]=true end
+            for k in pairs(state.flora) do if not live[k] then state.flora[k]=nil end end
+        end
         if Damage then
-            for i,layer in ipairs(Sites.layers) do
+            for _,layer in ipairs(Groups) do
                 if layer.mesh:find("^cr17_mire_") or layer.mesh:find("^cr17_fl_") then
-                    local name="CR17/Jungle/"..i
+                    local name=layer.name
                     floraNames[#floraNames+1]=name
                     local sheds=layer.mesh:find("^cr17_mire_")~=nil
                     state.flora[name]=Damage.Register(name,{mesh=layer.mesh,points=layer.instances,
                         material=sheds and "CR17/GroundWindCold" or nil,
-                        options={origin={x=2048,y=0,z=99328},regionDimensions={x=192,y=256,z=192},
-                            renderingDistance=layer.distance or 260,castShadows=false,visible=true},
+                        options={origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=256,z=GROUP_CELL},
+                            renderingDistance=layer.distance,castShadows=false,visible=true},
                         onRemove=function(p)
                             if sheds and Foliage.RemoveLitterSource then Foliage.RemoveLitterSource(p) end
                             if cover then
@@ -424,9 +453,9 @@ function Jungle.Create(api)
                 if info then waters[w[2]]=true else error=tostring(reason);return end
             end
         end
-        local layer=Sites.layers[nextLayer]
+        local layer=Groups[nextLayer]
         if layer then
-            local name="CR17/Jungle/"..nextLayer
+            local name=layer.name
             local instances=Damage and Damage.Has(name) and Damage.Instances(name) or nil
             if not instances then
                 instances={}
@@ -438,7 +467,7 @@ function Jungle.Create(api)
             -- The Mire ground cover (shared with misn18) is cooled for Achilles here.
             local material=layer.mesh:find("^cr17_mire_") and "CR17/GroundWindCold" or nil
             local info,reason=x.CreateStaticGeometry(name,layer.mesh,material,instances,
-                {origin={x=2048,y=0,z=99328},regionDimensions={x=192,y=256,z=192},renderingDistance=layer.distance or 260,castShadows=false,visible=true})
+                {origin=GROUP_ORIGIN,regionDimensions={x=GROUP_CELL,y=256,z=GROUP_CELL},renderingDistance=layer.distance,castShadows=false,visible=true})
             if info then
                 if Damage then Damage.Resident(name,true) end
                 groups[#groups+1]=name;nextLayer=nextLayer+1
@@ -490,7 +519,7 @@ function Jungle.Create(api)
         if Damage then Damage.Update() end
         for i=1,3 do if hasVent(state.vents,i) then lightVent(i) end end
         updateVents(math.max(0,tonumber(dt) or 0))
-        if watersReady() and nextLayer>#Sites.layers and mist then error=nil end
+        if watersReady() and nextLayer>#Groups and mist then error=nil end
         Weather.Update(dt)
         local splash=level and intensity or 0
         Splash.Set("rain",splash);Splash.Update();Glass.Update(splash)
@@ -530,7 +559,7 @@ function Jungle.Create(api)
     end
     function J.Save() return copy(state) end
     function J.Describe() return {level=level,phase=level,intensity=intensity,wind=windSpeed,bearing=bearing,
-        flora=Damage and Damage.Describe() or nil,clouds=clouds,batches=#groups,totalBatches=#Sites.layers,river=waters and waters.water or false,
+        flora=Damage and Damage.Describe() or nil,clouds=clouds,batches=#groups,totalBatches=#Groups,river=waters and waters.water or false,
         streams=waters and waters.streams or false,pools=waters and waters.pools or false,
         mist=mist,error=error,age=state and state.age or 0,bolts=boltsSeen,sky=skyStorm and {storm=skyStorm,rain=skyRain} or nil,foliage=Foliage.Describe(),
         vents=state and state.vents or 0,ventsLit=(function() local n=0;for _ in pairs(vents) do n=n+1 end;return n end)(),
