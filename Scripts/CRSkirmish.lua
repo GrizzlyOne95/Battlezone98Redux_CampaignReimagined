@@ -105,6 +105,8 @@ local FULL_CONFIG = {
     enableParatroopers = true,
     paratrooperChance = 20,
     enableWreckers = true,
+    dynamicDefense = true,          -- towers/power where attacks reach the base
+    forwardOutposts = true,         -- fortified point toward the enemy base
 }
 local FULL_STRATEGY = "Balanced"  -- aiCore rotates strategies from here every 180 s
 local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2

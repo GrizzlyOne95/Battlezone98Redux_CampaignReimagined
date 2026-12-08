@@ -7946,6 +7946,9 @@ function aiCore.Team:new(teamNum, faction)
         allowProducerRelocation = true,
         stickToPlayer = false,
         dynamicMinefields = false,
+        -- Off by default (missions keep their tuned bases); CRSkirmish full mode turns them on.
+        dynamicDefense = false,          -- towers/power where threats reach the base (UpdateDynamicDefense)
+        forwardOutposts = false,         -- fortified points toward the enemy base (UpdateForwardOutposts)
 
         -- Minefield positions
         minefields = {}, -- List of positions for minelayers
@@ -11770,6 +11773,186 @@ function aiCore.Team:FindOutpostStructureLocation(anchorPos, focusPos, odf, minD
     return nil
 end
 
+-- Dynamic defense (Config.dynamicDefense, off by default): towers and their power
+-- go where threats actually reach the base, not only on a fixed ring. Every
+-- dynamicDefenseInterval s, the enemy strength seen in each of 8 sectors around
+-- the base is added to a decaying per-sector memory; the sector facing the enemy
+-- base gets a standing bias so it is fortified first. The hottest sector that is
+-- still short of towers gets a power plant (if it has no power) and then a tower.
+local DEFENSE_SECTORS = 8
+
+local function IsTowerObject(odf, obj, towerOdf)
+    if obj then
+        local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
+        if cls == utility.ClassLabel.TURRET or string.find(cls, utility.ClassLabel.TURRET_TANK) then
+            return true
+        end
+    end
+    return odf == towerOdf
+end
+
+local function EnemyBasePosition(teamNum)
+    if not teamNum or teamNum < 0 then return nil end
+    local ref = GetRecyclerHandle(teamNum)
+    if not IsValid(ref) then ref = GetFactoryHandle(teamNum) end
+    if IsValid(ref) then return GetPosition(ref) end
+    return nil
+end
+
+-- Queues power (when the spot has none) or a tower at `spot`, facing `facing`.
+-- Returns true when it queued something.
+function aiCore.Team:PlanDefensePoint(spot, facing, towerOdf, powerOdf, minDist, maxDist)
+    if powerOdf and not self:HasBuildingPower(spot, true) and self:CanQueueBuildingByRules(powerOdf) then
+        local powerPos = self:FindOutpostStructureLocation(spot, facing, powerOdf, minDist, maxDist)
+        if powerPos then
+            if not self:AddBuilding(powerOdf, powerPos) then self:BanPlanningSite(powerPos) end
+            return true
+        end
+        return false
+    end
+    if not self:CanQueueBuildingByRules(towerOdf) then return false end
+    local towerPos = self:FindOutpostStructureLocation(spot, facing, towerOdf, minDist, maxDist)
+    if towerPos then
+        if not self:AddBuilding(towerOdf, towerPos) then self:BanPlanningSite(towerPos) end
+        return true
+    end
+    return false
+end
+
+function aiCore.Team:UpdateDynamicDefense()
+    local now = GetTime()
+    if now < (self.dynamicDefenseAt or 0.0) then return end
+    self.dynamicDefenseAt = now + (self.Config.dynamicDefenseInterval or 30.0)
+
+    local center = self:GetBaseCenter(false)
+    if not center then return end
+    local units = aiCore.Units[self.faction] or {}
+    local towerOdf = units.gunTower
+    if not towerOdf then return end
+    local powerOdf = units[aiCore.DetectWorldPower()] or units.sPower
+
+    local enemyTeam = self:GetPrimaryEnemyTeam()
+    local enemyPos = EnemyBasePosition(enemyTeam)
+    local enemyAngle = enemyPos and math.atan2(enemyPos.z - center.z, enemyPos.x - center.x) or nil
+
+    local ring = self.Config.dynamicDefenseRadius or 150.0
+    local decay = self.Config.dynamicDefenseDecay or 0.85
+    local perSector = self.Config.dynamicDefenseTowersPerSector or 2
+    local memory = self.defenseThreatMemory or {}
+    self.defenseThreatMemory = memory
+
+    local bestPos, bestScore = nil, 0.0
+    for i = 1, DEFENSE_SECTORS do
+        local angle = (i - 1) * (2 * math.pi / DEFENSE_SECTORS)
+        local pos = SetVector(center.x + math.cos(angle) * ring, 0, center.z + math.sin(angle) * ring)
+        pos.y = GetTerrainHeight(pos.x, pos.z)
+
+        local threat = 0.0
+        if enemyTeam and enemyTeam >= 0 then
+            threat = self:GetEnemyThreatAtPosition(pos, enemyTeam, ring * 0.8) or 0.0
+        end
+        memory[i] = (memory[i] or 0.0) * decay + threat
+
+        local score = memory[i]
+        if enemyAngle then
+            local diff = math.abs(math.atan2(math.sin(angle - enemyAngle), math.cos(angle - enemyAngle)))
+            if diff <= math.pi / DEFENSE_SECTORS then
+                score = score + (self.Config.dynamicDefenseEnemyBias or 1.0)
+            end
+        end
+
+        local towers = self:CountExistingOrPlannedBuildingsNear(pos, ring * 0.6,
+            function(odf, obj) return IsTowerObject(odf, obj, towerOdf) end)
+        if towers < perSector then
+            score = score / (1.0 + towers)
+            if score > bestScore then bestPos, bestScore = pos, score end
+        end
+    end
+
+    if not bestPos or bestScore < (self.Config.dynamicDefenseMinScore or 0.5) then return end
+    -- Towers face outward, power sits on the base side.
+    local outward = SetVector(2 * bestPos.x - center.x, bestPos.y, 2 * bestPos.z - center.z)
+    self:PlanDefensePoint(bestPos, outward, towerOdf, powerOdf, 12.0, 60.0)
+end
+
+-- Forward outposts (Config.forwardOutposts, off by default): a fortified point
+-- (power, towers, supply) on the line toward the enemy base, at
+-- forwardOutpostFraction of the distance, clear of the enemy's producers. Up to
+-- forwardOutpostCount of them; a destroyed one is rebuilt on a later pass.
+function aiCore.Team:UpdateForwardOutposts()
+    local now = GetTime()
+    if now < (self.forwardOutpostAt or 0.0) then return end
+    self.forwardOutpostAt = now + (self.Config.forwardOutpostInterval or 45.0)
+    if now < (self.Config.forwardOutpostDelay or 240.0) then return end
+
+    local center = self:GetBaseCenter(false)
+    local enemyPos = EnemyBasePosition(self:GetPrimaryEnemyTeam())
+    if not center or not enemyPos then return end
+    local dx, dz = enemyPos.x - center.x, enemyPos.z - center.z
+    local dist = math.sqrt(dx * dx + dz * dz)
+    if dist < (self.Config.forwardOutpostMinBaseDistance or 700.0) then return end
+
+    local units = aiCore.Units[self.faction] or {}
+    local towerOdf, supplyOdf = units.gunTower, units.supply
+    local powerOdf = units[aiCore.DetectWorldPower()] or units.sPower
+    if not towerOdf or not powerOdf then return end
+
+    self.forwardOutpostAnchors = self.forwardOutpostAnchors or {}
+    local anchors = self.forwardOutpostAnchors
+    local wanted = math.max(0, math.floor(self.Config.forwardOutpostCount or 1))
+    local support = self.Config.forwardOutpostSupportRadius or 110.0
+    local towersWanted = math.max(1, math.floor(self.Config.forwardOutpostTowerCount or 2))
+    local enemyClear = self.Config.forwardOutpostEnemyProducerRadius or 450.0
+
+    -- Pick anchors: along the line, then fanned to the sides for a second one.
+    if #anchors < wanted then
+        local base = self.Config.forwardOutpostFraction or 0.4
+        local tries = { { base, 0 }, { base - 0.08, 1 }, { base - 0.08, -1 }, { base + 0.08, 0 } }
+        for _, t in ipairs(tries) do
+            if #anchors >= wanted then break end
+            local s = t[2] * (self.Config.forwardOutpostSpread or 180.0)
+            local px = center.x + dx * t[1] - (dz / dist) * s
+            local pz = center.z + dz * t[1] + (dx / dist) * s
+            local p = SetVector(px, GetTerrainHeight(px, pz), pz)
+            local taken = false
+            for _, a in ipairs(anchors) do
+                local ax, az = a.x - p.x, a.z - p.z
+                if ax * ax + az * az < (support * 2) ^ 2 then taken = true break end
+            end
+            if not taken and not self:IsPlanningSiteBanned(p)
+                and self:GetNearestEnemyProducerDistance(p) >= enemyClear then
+                anchors[#anchors + 1] = p
+            end
+        end
+    end
+
+    -- One structure per pass, the first anchor still short of something.
+    for _, anchor in ipairs(anchors) do
+        if not self:HasBuildingPower(anchor, true) then
+            if self:PlanDefensePoint(anchor, enemyPos, towerOdf, powerOdf, 12.0, 70.0) then return end
+        else
+            local towers = self:CountExistingOrPlannedBuildingsNear(anchor, support,
+                function(odf, obj) return IsTowerObject(odf, obj, towerOdf) end)
+            if towers < towersWanted then
+                if self:PlanDefensePoint(anchor, enemyPos, towerOdf, nil, 20.0, 80.0) then return end
+            elseif supplyOdf and self.Config.forwardOutpostSupply ~= false then
+                local supplies = self:CountExistingOrPlannedBuildingsNear(anchor, support,
+                    function(odf, obj)
+                        local cls = obj and string.lower(utility.CleanString(GetClassLabel(obj))) or ""
+                        return (obj and cls == utility.ClassLabel.SUPPLY_DEPOT) or odf == supplyOdf
+                    end)
+                if supplies == 0 and self:CanQueueBuildingByRules(supplyOdf) then
+                    local pos = self:FindOutpostStructureLocation(anchor, center, supplyOdf, 30.0, 90.0)
+                    if pos then
+                        if not self:AddBuilding(supplyOdf, pos) then self:BanPlanningSite(pos) end
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
+
 function aiCore.Team:FindSiloLocationNearHotspot(centerPos)
     if not centerPos then return nil end
     local distances = { 25.0, 40.0, 55.0, 70.0 }
@@ -11993,7 +12176,7 @@ function aiCore.Team:PlanHotspotOutpost()
     local units = aiCore.Units[self.faction] or {}
     local siloOdf = units.silo
     local powerOdf = units.power or units.sPower
-    local repairOdf = units.repair
+    local repairOdf = units.hangar
     local supplyOdf = units.supply
     local towerOdf = units.gunTower
     local supportRadius = self.Config.scrapHotspotOutpostSupportRadius or 120.0
@@ -12661,6 +12844,8 @@ function aiCore.Team:UpdateAutoBase()
         self.expandTimer = GetTime() + 30.0 -- Check every 30 seconds
         self:ExpandBase()
     end
+    if self.Config.dynamicDefense then self:UpdateDynamicDefense() end
+    if self.Config.forwardOutposts then self:UpdateForwardOutposts() end
 
     -- Rebuild Factory if lost
     -- The factory (MUF) is a recycler-built VEHICLE, never a constructor building: ask the
