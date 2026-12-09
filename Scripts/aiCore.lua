@@ -3089,9 +3089,22 @@ function producer.GetQueueOwner(teamNum, teamObj)
     return nil
 end
 
--- True while a team holds fewer live scavengers than Config.minScavengers.
+-- Wanted scavengers, clamped to the difficulty cap (Config.unitCaps.scavenger) so a team
+-- never waits for scavengers CheckBuildList will not queue. withCount adds scavengerCount.
+function aiCore.WantedScavengers(teamObj, withCount)
+    local config = teamObj and teamObj.Config
+    if not config then return 0 end
+    local wanted = config.minScavengers or 0
+    if withCount then wanted = math.max(wanted, config.scavengerCount or 0) end
+    local cap = config.unitCaps and config.unitCaps.scavenger
+    if cap then wanted = math.min(wanted, cap) end
+    return wanted
+end
+
+-- True while a team holds fewer live scavengers than it wants (Config.minScavengers, else the
+-- difficulty's Config.scavengerCount).
 local function BelowMinScavengers(teamObj)
-    local minScavengers = teamObj and teamObj.Config and teamObj.Config.minScavengers or 0
+    local minScavengers = aiCore.WantedScavengers(teamObj, true)
     if minScavengers <= 0 then return false end
     local count = 0
     for _, s in ipairs(teamObj.scavengers or aiCore.EmptyList) do
@@ -3102,10 +3115,11 @@ end
 
 function producer.GetJobSortScore(job, teamObj)
     local basePriority = (job and job.data and job.data.priority) or 999999
-    -- Economy first, as the native AIPs do: below minScavengers, scavengers outrank every job.
+    -- Economy first, as the native AIPs do: below the wanted count, scavengers outrank every job
+    -- (other work only drains the scrap they would bring in).
     local units = teamObj and aiCore.Units and aiCore.Units[teamObj.faction]
     if units and units.scavenger and job and job.odf == units.scavenger and BelowMinScavengers(teamObj) then
-        return -1
+        return -1000000 -- below any account-weighted score (GetEffectiveBuildPriority)
     end
     if teamObj and teamObj.GetEffectiveBuildPriority then
         return teamObj:GetEffectiveBuildPriority((job.data and job.data.account) or nil, basePriority, job.data)
@@ -3272,7 +3286,7 @@ function producer.ProcessQueues(teamObj)
                 end
             end
         end
-        local minScavengers = (teamObj.Config and teamObj.Config.minScavengers) or 0
+        local minScavengers = aiCore.WantedScavengers(teamObj, false)
         local shouldDeferForScavengers = minScavengers > 0 and requiredProducer == "recycler" and scavengerOdf and
             scavengerCount < minScavengers and recyclerOnlyUnit and job.odf ~= scavengerOdf
         local shouldDeferForConstructor = teamObj.Config and teamObj.Config.requireConstructorFirst and
@@ -8601,19 +8615,34 @@ function aiCore.Team:SetStrategy(stratName)
     self.recyclerMgr.queue = {}
     self.factoryMgr.queue = {}
 
-    -- Populate Build Lists (Prioritized from back to front in the arrays)
+    -- Populate Build Lists. The built-in aiCore.Strategies tables come from aiSpecial, where
+    -- aiRecProd/aiFacProd built the END of each array first (ByPriorityDesc): scavengers before
+    -- scouts and turrets, line tanks before howitzers. Producer queues here build the LOWEST
+    -- priority first, so number those arrays from the back. Custom strategies and maintain
+    -- lists (SetCustomStrategy / SetMaintainList) are written front-first and keep i.
+    local fromBack = string.sub(appliedName, 1, 10) ~= "__custom__"
+    local function ListPriority(i, count)
+        if fromBack then return count - i + 1 end
+        return i
+    end
+
     -- Recycler List
     for i = #strat.Recycler, 1, -1 do
         local unitType = strat.Recycler[i]
         local odf = aiCore.Units[self.faction][unitType]
         if odf then
-            self:AddUnitToBuildList(self.recyclerBuildList, odf, i, unitType, "recycler")
+            self:AddUnitToBuildList(self.recyclerBuildList, odf, ListPriority(i, #strat.Recycler), unitType, "recycler")
         end
     end
 
+    -- Types only a Recycler builds (stock ODF buildItems); a Factory entry would never complete.
     local recyclerOnlyTypes = {
         scout = true,
-        turret = true
+        turret = true,
+        scavenger = true,
+        constructor = true,
+        factory = true,
+        armory = true
     }
 
     -- Factory List
@@ -8623,17 +8652,18 @@ function aiCore.Team:SetStrategy(stratName)
         if odf then
             if recyclerOnlyTypes[unitType] then
                 -- Keep recycler-only units off the factory list, even if templates include them.
-                local priority = i + #strat.Recycler
+                local priority = ListPriority(i, #strat.Factory) + #strat.Recycler
                 while self.recyclerBuildList[priority] do
                     priority = priority + 1
                 end
                 self:AddUnitToBuildList(self.recyclerBuildList, odf, priority, unitType, "recycler")
             else
-                self:AddUnitToBuildList(self.factoryBuildList, odf, i, unitType, "factory")
+                self:AddUnitToBuildList(self.factoryBuildList, odf, ListPriority(i, #strat.Factory), unitType, "factory")
             end
         end
     end
 
+    self:LinkLiveUnitsToBuildLists()
     self:AdoptPendingProducerJobs()
 
     self.strategyHistory = self.strategyHistory or {}
@@ -8651,6 +8681,35 @@ end
 -- from) the integrated producer must be re-attached to the matching new slot, otherwise
 -- CheckBuildList sees every slot unfilled and queues the whole composition a second time.
 -- Pending jobs the new composition does not want are dropped; issued orders cannot be undone.
+-- Fresh build lists start empty; give each slot a live unit of its ODF (one AllCraft pass,
+-- as aiRecProd/aiFacProd RecoverMissingUnits did), so a strategy change does not queue the
+-- whole composition again on top of the army that already exists.
+function aiCore.Team:LinkLiveUnitsToBuildLists()
+    local lists = { self.recyclerBuildList, self.factoryBuildList }
+    local free = {}
+    for _, list in ipairs(lists) do
+        local priorities = {}
+        for p in pairs(list) do priorities[#priorities + 1] = p end
+        table.sort(priorities)
+        for _, p in ipairs(priorities) do
+            if not IsValid(list[p].handle) then free[#free + 1] = list[p] end
+        end
+    end
+    if #free == 0 then return end
+    for h in AllCraft() do
+        if IsValid(h) and IsAlive(h) and GetTeamNum(h) == self.teamNum then
+            for i, item in ipairs(free) do
+                if IsOdf(h, item.odf) then
+                    item.handle = h
+                    table.remove(free, i)
+                    break
+                end
+            end
+            if #free == 0 then return end
+        end
+    end
+end
+
 function aiCore.Team:AdoptPendingProducerJobs()
     local teamNum = self.teamNum
     local used = {}
@@ -8660,7 +8719,7 @@ function aiCore.Team:AdoptPendingProducerJobs()
         table.sort(priorities)
         for _, p in ipairs(priorities) do
             local key = tostring(list) .. ":" .. tostring(p)
-            if not used[key] and list[p].odf == odf then
+            if not used[key] and list[p].odf == odf and not IsValid(list[p].handle) then
                 used[key] = true
                 return p
             end
@@ -10399,8 +10458,14 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- 3. Armory
     local armory = GetArmoryHandle(self.teamNum)
     if IsValid(armory) then
-        if now >= (self.lastArmoryDeployTime or 0) + 10 then
-            if DeployProducerIfReady(armory, AiCommand.DEPLOY) then
+        -- An Armory needs its own geyser, as the Factory does: DEPLOY in place at the
+        -- Recycler's geyser fails and was reissued every 10 s forever.
+        local allowRelocation = self.Config.allowProducerRelocation ~= false
+        local deployCommand = allowRelocation and AiCommand.GO_TO_GEYSER or AiCommand.DEPLOY
+        local deferDeploy = self:ShouldDeferProducerDeploy(armory, now)
+        if not deferDeploy and now >= (self.lastArmoryDeployTime or 0) + 10 then
+            if DeployProducerIfReady(armory, deployCommand) then
+                self:MarkProducerDeployGrace(armory, now, deployCommand)
                 self.lastArmoryDeployTime = now
             end
         end
@@ -11085,6 +11150,7 @@ function aiCore.Team:UpdateStrategicFSM()
     self.strategicModeTimer = now + (self.Config.strategicFsmInterval or 18.0)
 
     local mode, reason = self:EvaluateStrategicMode()
+    local modeChanged = (mode or "balanced") ~= self.strategicMode
     if mode ~= self.strategicMode then
         self.buildAccountTimer = 0.0
     end
@@ -11093,7 +11159,9 @@ function aiCore.Team:UpdateStrategicFSM()
     self.strategicModeStrategy = self:ChooseModeStrategy(self.strategicMode)
     self:UpdateBuildAccountState()
 
-    if self.strategicModeStrategy and self.strategicModeStrategy ~= self.strategy then
+    -- Only on a mode change: in between, UpdateStrategyRotation picks counters within the mode
+    -- and this tick used to undo them (and rebuild the lists) every 18 s.
+    if modeChanged and self.strategicModeStrategy and self.strategicModeStrategy ~= self.strategy then
         self._applyingFsmStrategy = true
         self:SetStrategy(self.strategicModeStrategy)
         self._applyingFsmStrategy = nil
@@ -12835,7 +12903,8 @@ function aiCore.Team:UpdateStrategyRotation()
         if self.strategicMode == "pressure" or self.strategicMode == "defend" then
             desired = counter or desired
         elseif self.strategicMode == "balanced" or not desired then
-            desired = counter or self:ChooseFallbackStrategy()
+            local custom = self.baseStrategy and string.sub(self.baseStrategy, 1, 10) == "__custom__"
+            desired = counter or (custom and self.baseStrategy) or self:ChooseFallbackStrategy()
         end
 
         if desired then
@@ -13935,8 +14004,12 @@ function aiCore.Team:CheckBuildList(list, mgr)
             if not IsValid(item.handle) then
                 local inQueue = false
                 -- Check aiCore shadow queue
+                -- Producers (constructor, factory, armory) are also replaced by
+                -- UpdateBaseMaintenance under another priority: one queued is enough.
+                local singleProducer = item.category == "constructor" or item.category == "factory"
+                    or item.category == "armory"
                 for _, qItem in ipairs(mgr.queue) do
-                    if qItem.priority == p then
+                    if qItem.priority == p or (singleProducer and qItem.odf == item.odf) then
                         inQueue = true
                         break
                     end
