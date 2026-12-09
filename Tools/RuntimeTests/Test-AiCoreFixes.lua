@@ -1904,4 +1904,79 @@ H.try("review cap and routing", function()
     check("review caller: a Factory-list armory is built by the Recycler", onRecycler and not onFactory)
 end)
 
+-- Review 4: squads end and give their survivors back to the pool.
+H.try("review squads disband", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    local function squadOf(leader, member)
+        local sq = aiCore.Squad:new(leader)
+        sq.teamObj, sq.members, sq.state, sq.goalMode = t, { member }, "attacking", "attack"
+        return sq
+    end
+    H.nearestEnemy = nil
+    local leader = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    local member = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    t.pool, t.squads = {}, { squadOf(leader, member) }
+    t:UpdateSquads()
+    check("review squads: a squad with a living member is kept", #t.squads == 1)
+    member.alive = false
+    t:UpdateSquads()
+    check("review squads: the lone survivor's squad disbands", #t.squads == 0)
+    check("review squads: the survivor rejoins the pool", t.pool[1] == leader)
+
+    local l2 = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    local m2 = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    t.pool, t.squads = {}, { squadOf(l2, m2) }
+    t:UpdateSquads()
+    H.now = H.now + aiCore.Constants.SQUAD_IDLE_DISBAND + 1
+    t:UpdateSquads()
+    check("review squads: a squad with nothing to fight disbands after the idle time", #t.squads == 0 and #t.pool == 2)
+
+    local far = handle { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 5000, y = 0, z = 0 } }
+    H.nearestEnemy = far
+    local l3 = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    local m3 = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
+    local sq3 = squadOf(l3, m3)
+    sq3.goalPos = { x = 0, y = 0, z = 0 }
+    t.pool, t.squads = {}, { sq3 }
+    H.commands = {}
+    t:UpdateSquads()
+    local chased = false
+    for _, c in ipairs(H.commands) do if c.target == far then chased = true end end
+    check("review squads: an attack squad does not chase an enemy across the map", not chased)
+    H.nearestEnemy = nil
+end)
+
+-- Armory: faction powerups (the Armory cannot build generic ap*) and aiSpecial's spy cameras.
+H.try("armory powerups and cameras", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    local armory = H.addObject { team = 2, odf = "svslf", class = "armory", craft = true, deployed = true, ammo = 1.0 }
+    H.core.armory[2] = armory
+    local turret = H.addObject { team = 2, odf = "svturr", class = "turret", craft = true, health = 0.2, ammo = 1.0 }
+    t.upgradeTimer = 0
+    aiCore.Units[2].repair, aiCore.Units[2].ammo, aiCore.Units[2].camera = "ssprepa", "sspammo", "sspcamr"
+    t:UpdateUpgrades()
+    check("armory: a damaged unit gets the CCA repair powerup", H.buildAts[#H.buildAts]
+        and H.buildAts[#H.buildAts].odf == "ssprepa" and H.buildAts[#H.buildAts].where == turret)
+    turret.health = 1.0
+    local enemyRecycler = H.addObject { team = 1, odf = "avrecy", class = "recycler", craft = true }
+    H.core.recycler[1] = enemyRecycler
+    local realRandom = math.random
+    math.random = function(a, b) return a end
+    t.upgradeTimer, H.buildAts = 0, {}
+    t.FindCriticalTarget = function() return enemyRecycler end
+    t:UpdateUpgrades()
+    math.random = realRandom
+    check("armory: with nothing to resupply it lobs a spy camera at the enemy",
+        H.buildAts[1] and H.buildAts[1].odf == "sspcamr" and H.buildAts[1].where == enemyRecycler)
+    t.liveCameras = { H.addObject { team = 1, odf = "sspcamr" }, H.addObject { team = 1, odf = "sspcamr" },
+        H.addObject { team = 1, odf = "sspcamr" } }
+    math.random = function(a, b) return a end
+    t.upgradeTimer, H.buildAts = 0, {}
+    t:UpdateUpgrades()
+    math.random = realRandom
+    check("armory: no camera past the live-camera limit", #H.buildAts == 0)
+end)
+
 H.finish("aiCore fix")
