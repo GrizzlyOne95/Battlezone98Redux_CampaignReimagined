@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6581,
+  "count": 6582,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4813,6 +4813,10 @@
     {
       "source": "Assets\\Movies\\crmoon.pvi",
       "runtime": "crmoon.pvi"
+    },
+    {
+      "source": "Assets\\Movies\\croutro.ogv",
+      "runtime": "croutro.ogv"
     },
     {
       "source": "Assets\\Movies\\crtitan.ogv",
