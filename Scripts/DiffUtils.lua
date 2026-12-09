@@ -16,8 +16,11 @@ end
 
 -- Returns a table of multipliers based on current game difficulty
 -- 0: Very Easy, 1: Easy, 2: Medium, 3: Hard, 4: Very Hard
-function DiffUtils.Get()
-    local d = NormalizeDifficulty((exu and exu.GetDifficulty and exu.GetDifficulty()) or 2)
+-- level: optional 0..4 override (e.g. a per-team skirmish difficulty).
+function DiffUtils.Get(level)
+    local source = level
+    if source == nil then source = (exu and exu.GetDifficulty and exu.GetDifficulty()) or 2 end
+    local d = NormalizeDifficulty(source)
     local m = {
         index = (d >= 0 and d <= 4) and d or 2,
         res = ({ 1.5, 1.25, 1.0, 0.75, 0.5 })[d + 1] or 1.0,
@@ -152,10 +155,11 @@ local function SetTeamConfig(team, key, value)
     end
 end
 
-function DiffUtils.ApplyAiCoreDifficulty(team, role, teamNum)
+-- level: optional 0..4 for this team only; nil uses the game difficulty.
+function DiffUtils.ApplyAiCoreDifficulty(team, role, teamNum, level)
     if not team or not team.SetConfig then return nil end
 
-    local m = DiffUtils.Get()
+    local m = DiffUtils.Get(level)
     local resolvedRole = role
     if resolvedRole == nil then
         local resolvedTeamNum = teamNum
