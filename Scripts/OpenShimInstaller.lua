@@ -1081,67 +1081,6 @@ local function CopyDataPayloadIfNeeded(report, manifest, key, fileName)
     return true, entry.exists and "updated" or "installed"
 end
 
--- winmm.dll, bzloader.dll, openshim.dll and exu.dll import MSVCP140.dll and
--- VCRUNTIME140.dll. Without the x86 VC++ 2015-2022 runtime the game exits at
--- launch before any log exists, so the runtime ships app-local beside the game
--- exe (Microsoft's supported local deployment; the exe directory is searched
--- before System32). It must be in place before winmm.dll is staged. An existing
--- copy with our hash is kept; a different one is replaced when possible (it may
--- be an older runtime than our toolset needs) and kept when it is in use.
-local function EnsureVcRuntime(manifest)
-    local entries = manifest and manifest.payloads and manifest.payloads.vcRuntime
-    if entries == nil then
-        return true, "not bundled"
-    end
-    if type(entries) ~= "table" then
-        return false, "VC++ runtime manifest entry is malformed"
-    end
-    if not (bzfile and type(bzfile.CopyFile) == "function") then
-        return false, "bzfile.CopyFile is unavailable"
-    end
-
-    local workingDirectory = NormalizeInstallerPath(getWorkingDirectory())
-    if not workingDirectory then
-        return false, "game directory is unavailable"
-    end
-    local actions = {}
-    for _, entry in ipairs(entries) do
-        local name = type(entry) == "table" and entry.source or nil
-        local expected = type(entry) == "table" and type(entry.sha256) == "string" and
-            string.lower(entry.sha256) or nil
-        if type(name) ~= "string" or not name:lower():match("^[a-z0-9_]+%.dll$") or
-            not expected or #expected ~= 64 then
-            return false, "VC++ runtime manifest entry is malformed"
-        end
-        local destination = workingDirectory .. "\\" .. name
-        local exists = BzFileExists(destination)
-        if exists and GetBzFileHash(destination) == expected then
-            actions[#actions + 1] = name .. " current"
-        else
-            local sourcePath = GetBundledOpenShimPayloadPath(name)
-            if not sourcePath or GetBzFileHash(sourcePath) ~= expected then
-                if exists then
-                    actions[#actions + 1] = name .. " kept (bundled copy unavailable)"
-                else
-                    return false, "bundled " .. name .. " is missing or does not match the manifest"
-                end
-            else
-                local copyOk, copied, copyError = pcall(bzfile.CopyFile, sourcePath, destination, true)
-                local installed = copyOk and copied and GetBzFileHash(destination) == expected
-                if installed then
-                    actions[#actions + 1] = name .. (exists and " updated" or " installed")
-                elseif exists then
-                    actions[#actions + 1] = name .. " kept (in use)"
-                else
-                    return false, name .. " install failed: " ..
-                        tostring(not copyOk and copied or copyError or "installed hash mismatch")
-                end
-            end
-        end
-    end
-    return true, table.concat(actions, ", ")
-end
-
 local function CopyAssetManifestIfNeeded(report, manifest)
     return CopyDataPayloadIfNeeded(report, manifest, "assetManifest", "OpenShimAssets.ini")
 end
@@ -1255,17 +1194,6 @@ function OpenShimInstaller.Apply(report)
             result.detail = "bundled payload hash mismatch: " .. tostring(definition.payload.source)
             return result
         end
-    end
-
-    local runtimeOk, runtimeAction = EnsureVcRuntime(manifest)
-    result.vcRuntimeAction = runtimeAction
-    print("PersistentConfig: VC++ runtime: " .. tostring(runtimeAction))
-    if not runtimeOk then
-        -- Staging winmm.dll without its runtime would stop the game launching.
-        result.action = "blocked"
-        result.state = OpenShimInstaller.States.PAYLOAD_MISSING
-        result.detail = "VC++ runtime could not be installed: " .. tostring(runtimeAction)
-        return result
     end
 
     local coreCurrent =

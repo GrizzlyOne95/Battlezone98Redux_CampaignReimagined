@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6583,
+  "count": 6581,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -10887,16 +10887,8 @@
       "runtime": "exu.dll"
     },
     {
-      "source": "Bin\\msvcp140.dll",
-      "runtime": "msvcp140.dll"
-    },
-    {
       "source": "Bin\\openshim.dll",
       "runtime": "openshim.dll"
-    },
-    {
-      "source": "Bin\\vcruntime140.dll",
-      "runtime": "vcruntime140.dll"
     },
     {
       "source": "Bin\\winmm.dll",

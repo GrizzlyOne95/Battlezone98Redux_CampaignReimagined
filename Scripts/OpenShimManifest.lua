@@ -16,7 +16,6 @@ return {
         assetManifest = { source = "OpenShimAssets.ini.payload", destination = "openshim\\OpenShimAssets.ini", sha256 = "f60b0e8d8be42ad7a157588f165b19d0c9634c14f58e660a28a816a0628aff75", size = 1278 },
         earlyAddresses = { source = "openshim_early_addresses.ini.payload", destination = "openshim\\early_addresses.ini", sha256 = "9a0ef4ecb92c7da464eb622b48705d6fd3175762e72b7ff55efca1c3bbd2b3d3", size = 1315 },
         helper = { source = "bzfile_replace_helper.exe", sha256 = "0698c9b868450eb8bf3d4ecad2f4e46852f54b777baca2525a5ff6df5d349a0d", size = 271360 },
-        vcRuntime = { { source = "msvcp140.dll", sha256 = "97e71a3c697fb1ab3af777db39009e4602525e8c3aff0837ecc7031cba188165", size = 447616 }, { source = "vcruntime140.dll", sha256 = "a9d7732a3c3de09f0601a7fa2555093dcb49f08e2fc62a86091461f0f38393ed", size = 91216 } },
     },
     assetSets = {
         renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "7c27b30c444dd2f3fb39378499c6f589b0313d7c6cc7a4f2dbfd5ad1f00f6a6a", files = 118 },

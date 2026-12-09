@@ -3,7 +3,6 @@
 ## 2026-12-09
 
 - Re-pinned OpenShim to release v1.0.0.89 (efdb5f5d5). New: a Skirmish setup screen on Single Player (AI modes, build plans, map thumbnail, ship preview; workshop strategy maps without their own Lua), Modern RTS attack-move with squad formations, launcher salvo and shot variance, an opt-in GOG Workshop auto-downloader, a Run Benchmark button in Options, and OpenShim players marked in the lobby Player Status (off by default). Fixes: the world going blank after a DX11 GPU reset, Alt-Tab losing the applied resolution, a ChargeGun salvo crash, a MultG spawn crash, and the first mission load stalling while shaders compiled (they are now prepared on the title menu). Faster frames from GPU instancing of Enhanced passes and fewer per-frame checks.
-- Setup now installs the Microsoft Visual C++ runtime files (`msvcp140.dll`, `vcruntime140.dll`) next to the game before it installs OpenShim, so OpenShim starts on PCs without the x86 VC++ 2015-2022 runtime, or with an older one.
 
 ## 2026-12-07
 
