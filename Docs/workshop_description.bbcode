@@ -1,30 +1,36 @@
 [img]https://i.imgur.com/tnBsUBR.png[/img]
 
 [h1]Battlezone 98 Redux: Unofficial Community Patch, Visual Remaster & Campaign Rewrite[/h1]
-[i]Three projects in one download: an open-source native engine patch that works game-wide, a remaster of the game's own models, textures, terrain, skies and UI, and a rewritten 17-mission campaign you can play solo or in four-player co-op.[/i]
+[i]Three projects in one download: an open-source native engine patch that works game-wide, a remaster of the game's own models, textures, terrain, skies and UI, and a rewritten campaign you can play solo or in four-player co-op. Co-op and mission scripting is still a work in progress.[/i]
 
 [h2]Important Notice[/h2]
 [b]This project is 100% unofficial and is not affiliated with or supported by Rebellion. It's functional and reasonably stable, but still under active development.[/b] It changes native game behavior, so expect bugs, crashes or differences from the unmodified game.
 
 All source code is public on GitHub, so you can review it, contribute, or build it yourself. Game improvements should be open and verifiable, not hidden.
 
+Get involved at [i]battlezonecommunity.com[/i]
+
+[img]https://i.imgur.com/5xv7iQ3.gif[/img]
+
 [h2]Install and Play[/h2]
 [list=1]
-[*] Subscribe and let Steam finish downloading. Do [b]not[/b] enable anything in the Mods menu.
+[*] Subscribe and let Steam finish downloading.
 [*] Launch the game and open [b]Single Player > Instant Action[/b] (bottom right).
 [*] Start [b]! SETUP / REPAIR - Open Community Patch[/b]. It installs the complete OpenShim suite and shows the result.
 [*] [b]Exit the game completely[/b], then start it again. The files are put in place while the game is closed.
+[*]Linux/Proton Only: add this to your steam launch options: WINEDLLOVERRIDES="winmm=n,b;dsound=n,b" %command%
 [/list]
 
-[b]The campaign:[/b] open [b]Single Player > Custom Campaign[/b] (top right) and choose [b]Campaign Reimagined[/b]: 17 NSDF missions from [b]Red Arrival[/b] to [b]The Ultimate Quake[/b] (the last few are still in development). Each is also a co-op map ([b]CR 01[/b] to [b]CR 17 Coop[/b]) for up to four players. All other content keeps its usual menus.
+[b]The campaign:[/b] open [b]Single Player > Custom Campaign[/b] (top right) and choose Campaign Reimagined: NSDF/CCA/Black Dog/CRA.Coop missions show up as named strategy maps, 1-4 players. All other content keeps its usual menus.
 
 [b]Updating:[/b] automatic. When the Workshop item updates, the game stages the new OpenShim and installs it when you quit. You can also press [b]Check for Updates[/b] on [b]Options > OpenShim[/b] (Steam only). Run Setup / Repair again only if the install is damaged or the button is unavailable.
 
-OpenShim validates the game build and patch sites, fails closed on a mismatch, and never modifies battlezone98redux.exe on disk. If setup fails or the game will not start, send [i]logs\openshim_update.log[/i], [i]openshim_update.status[/i] and [i]logs\openshim.log[/i] from the game folder; delete [b]winmm.dll[/b] from the game folder to get back to the stock game. Manual installs need the [url=https://github.com/GrizzlyOne95/Battlezone98Redux_Shim/releases]complete OpenShim suite[/url] ([b]winmm.dll[/b], [b]bzloader.dll[/b], [b]plugins/openshim.dll[/b] and its config/assets), not winmm.dll alone. Remove other native DLL mods before troubleshooting.
+OpenShim validates the game build and patch sites, fails closed on a mismatch, and never modifies battlezone98redux.exe on disk. If setup fails, send [i]logs\openshim_update.log[/i], [i]openshim_update.status[/i] and [i]logs\openshim.log[/i]. Remove other native DLL mods before troubleshooting.
 
 [h2]Visual Remaster: Stock Assets Fixed and Rebuilt[/h2]
-Most of the download is art. The stock models and textures are repaired and upgraded, and new terrain, skies, cockpits and UI are added.
+Most of the download is art. The stock models and textures are repaired and upgraded, and new terrain, skies, cockpits and UI are added and are showcased in Campaign Reimagined. 
 [list]
+[*] [b]Completely rewritten DX9 and DX11 shaders:[/b] supports proper terrain PBR, Ambient Occlusion, Tessellation, proper object lighting, ogre particle weather system, and more.
 [*] [b]Repaired stock models:[/b] about 240 stock vehicle, building and pilot meshes rebuilt with correct hard edges and fixed inside-out triangles, so hulls stop looking smeared or lit backwards. Skinned meshes no longer render flat grey in DX11, and the Soviet turret and walker cockpit views no longer flip or twitch.
 [*] [b]New normal and detail maps:[/b] stock materials that shipped with flat normals get new normal maps derived from their textures, plus baked ambient occlusion, specular and glow work on relics, buildings, pickups and launch pads.
 [*] [b]Revamped cockpits:[/b] 21 reworked interiors for NSDF, Black Dog, Soviet and Chinese craft. The glass cracks as your hull takes damage and collects rain, snow, dust and frost.
@@ -35,6 +41,8 @@ Most of the download is art. The stock models and textures are repaired and upgr
 [*] [b]Sound:[/b] new rain, thunder, lightning and waterfall effects and restored mission voice lines.
 [/list]
 [i]The remastered art loads inside Campaign Reimagined and its co-op maps. Terrain, liquid and weather effects need DX11 with the Enhanced renderer profile.[/i]
+
+[h3]To get all the visual upgrades, the game must be running on DX11 with Enhanced profile. Enable them under Options > Openshim Options > Video. If your PC is strong enough I recommend enabling Terrain Relief for Tesselation and HD Ground.[/h3]
 
 [h2]Game-Wide Engine Patch[/h2]
 OpenShim isn't limited to this campaign. Its fixes work across the stock campaigns, Instant Action, multiplayer and compatible mods.
@@ -50,6 +58,7 @@ OpenShim isn't limited to this campaign. Its fixes work across the stock campaig
 
 [h2]In-Game Options[/h2]
 [list]
+[*][h3]Fully customizable. You can turn off almost all features and leave the bug fixes, or enable tons of new additions.[/h3]
 [*] [b]OpenShim Options page:[/b] raw mouse input, custom keybindings, attack alerts, target popups, HUD style, jet flames, unit voices, weapon convergence, smarter scavengers, anti-air turret pitch, global turbo and headlights. Most apply instantly, restart-only ones are marked, and hovering a row explains it.
 [*] [b]Renderer profiles:[/b] stock-compatible Redux, Enhanced (with the DX11 features above) or retro presentation.
 [*] [b]Rewritten key binding screen[/b] with live key capture, and a [b]Career stats[/b] main-menu button (enable it in OpenShim settings).
@@ -59,10 +68,17 @@ OpenShim isn't limited to this campaign. Its fixes work across the stock campaig
 Windows and Linux (including Steam Deck, through Proton or Wine), on Steam and GOG. Both run the same 32-bit files and update together, so a difference between them is a bug worth reporting.
 
 [h2]Uninstallation[/h2]
-Delete [b]winmm.dll[/b] from the game folder to return to normal startup. The campaign will error without the patch, so unsubscribe for full removal.
+Delete [b]winmm.dll[/b] from the game folder to return to normal startup, and unsubscribe.
 
 [h2]Reporting Issues[/h2]
-Please include reproduction steps rather than "it does not work." Detailed reports get fixed.
+Please see this discussion post: [url=https://steamcommunity.com/workshop/filedetails/discussion/3686673790/563675149083466427/]Support[/url]
+
+[h2]Mod Compatibility[/h2]
+Broadly speaking this is compatible with all mods, however I'd highly recommend NOT using Explosion Chunks, Better Sky/Terrain, other DLL based patches, or mods that overwrite stock meshes and textures etc as those are all natively implemented and overhauled in this mod itself already. 
 
 [h3]AI-Assisted Development[/h3]
-I use Anthropic's Claude and OpenAI's GPT Sol models to speed up reverse engineering and long, tedious tasks. All work is designed, implemented, tested and reviewed by me.
+I use frontier coding models to speed up reverse engineering and long, tedious tasks. All work is designed, implemented, tested and reviewed by me.
+
+[hr]
+Any support directly helps me continue to work on Battlezone mods.
+[url=https://ko-fi.com/grizzlyone95]Support me on Ko-fi[/url]
