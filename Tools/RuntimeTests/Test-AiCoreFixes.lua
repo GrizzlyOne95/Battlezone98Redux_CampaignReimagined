@@ -1835,4 +1835,73 @@ H.try("review 9", function()
         next(aiCore._nativeSyncFails or {}) == nil)
 end)
 
+-- Strategy order: built-in strategies build the END of each list first, as aiRecProd/aiFacProd
+-- did (ByPriorityDesc); custom strategies keep front-first; scavengers jump the queue until
+-- the team has its scavengerCount.
+H.try("strategy order", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    t:SetStrategy("Balanced")
+    local function first(list)
+        local best
+        for p, item in pairs(list) do if not best or p < best then best = p end end
+        return best and list[best].category
+    end
+    check("strategy order: Balanced Recycler builds a scavenger first", first(t.recyclerBuildList) == "scavenger")
+    local tail
+    for i = #aiCore.Strategies.Balanced.Factory, 1, -1 do
+        local unitType = aiCore.Strategies.Balanced.Factory[i]
+        if aiCore.Units[2][unitType] and unitType ~= "scout" and unitType ~= "turret" then tail = unitType; break end
+    end
+    check("strategy order: Balanced Factory builds the tail of its list first", first(t.factoryBuildList) == tail)
+    t:SetCustomStrategy({ Recycler = { "turret", "scavenger" }, Factory = { "tank", "scout" } }, false)
+    check("strategy order: a custom strategy keeps front-first order", first(t.recyclerBuildList) == "turret")
+
+    t.Config.scavengerCount, t.Config.minScavengers = 2, 0
+    t.scavengers = {}
+    local scav = { odf = "svscav", data = { priority = 9 } }
+    local cnst = { odf = "svcnst", data = { priority = 0 } }
+    check("strategy order: below scavengerCount a scavenger outranks the constructor",
+        producer.GetJobSortScore(scav, t) < producer.GetJobSortScore(cnst, t))
+    t.scavengers = { handle { team = 2, odf = "svscav", craft = true }, handle { team = 2, odf = "svscav", craft = true } }
+    check("strategy order: at scavengerCount the scavenger keeps its own priority",
+        producer.GetJobSortScore(scav, t) > producer.GetJobSortScore(cnst, t))
+end)
+
+-- Review 1: a strategy change re-links the live army, so it is not queued a second time.
+H.try("review relink", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    local rec = handle { team = 2, odf = "svrecy", class = "recycler", craft = true, deployed = true }
+    H.core.recycler[2] = rec
+    t.recyclerMgr.handle = rec
+    H.addObject { team = 2, odf = "svscav", craft = true }
+    H.addObject { team = 2, odf = "svscav", craft = true }
+    H.addObject { team = 2, odf = "svturr", craft = true }
+    t:SetStrategy("Balanced")
+    local linked = { svscav = 0, svturr = 0 }
+    for _, item in pairs(t.recyclerBuildList) do
+        if IsValid(item.handle) and linked[item.odf] then linked[item.odf] = linked[item.odf] + 1 end
+    end
+    check("review relink: both live scavengers fill scavenger slots", linked.svscav == 2)
+    check("review relink: the live turret fills a turret slot", linked.svturr == 1)
+end)
+
+-- Review 6: wanted scavengers never exceed the difficulty cap; review caller: Recycler-built
+-- types in a Factory list (misn05's armory) go to the Recycler list.
+H.try("review cap and routing", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    t.Config.minScavengers, t.Config.scavengerCount = 4, 2
+    t.Config.unitCaps = { scavenger = 3 }
+    check("review 6: minScavengers is clamped to the scavenger cap", aiCore.WantedScavengers(t, false) == 3)
+    t.Config.unitCaps = nil
+    check("review 6: without a cap minScavengers stands", aiCore.WantedScavengers(t, true) == 4)
+    t:SetMaintainList({ scavenger = 1 }, { armory = 1, tank = 1 }, false)
+    local onRecycler, onFactory = false, false
+    for _, item in pairs(t.recyclerBuildList) do if item.category == "armory" then onRecycler = true end end
+    for _, item in pairs(t.factoryBuildList) do if item.category == "armory" then onFactory = true end end
+    check("review caller: a Factory-list armory is built by the Recycler", onRecycler and not onFactory)
+end)
+
 H.finish("aiCore fix")
