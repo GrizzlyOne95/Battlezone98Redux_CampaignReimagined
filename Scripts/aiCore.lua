@@ -3013,6 +3013,20 @@ function producer.IsSameJob(a, b)
         and aData.type == bData.type
 end
 
+-- True when a deployed producer that could take a job of this kind exists (it may be busy).
+function producer.HasLiveProducerFor(team, requiredProducer, isBuildingJob, recyclerOnly)
+    local function live(h) return IsValid(h) and IsAlive(h) and (IsDeployed == nil or IsDeployed(h)) end
+    if requiredProducer == "recycler" then return live(GetRecyclerHandle(team)) end
+    if requiredProducer == "factory" then return live(GetFactoryHandle(team)) end
+    if requiredProducer == "armory" then return live(GetArmoryHandle(team)) end
+    if requiredProducer == "constructionrig" or isBuildingJob then
+        local con = GetConstructorHandle(team)
+        return IsValid(con) and IsAlive(con)
+    end
+    if requiredProducer then return true end
+    return live(GetRecyclerHandle(team)) or (not recyclerOnly and live(GetFactoryHandle(team)))
+end
+
 -- True when a queued job or an issued order still exists for (team, odf, priority).
 function producer.HasPendingJobFor(team, odf, priority)
     local key = string.lower(utility.CleanString(odf or ""))
@@ -3340,10 +3354,12 @@ function producer.ProcessQueues(teamObj)
                         end
                     end
                 end
-            elseif not reservedUnaffordable then
+            elseif not reservedUnaffordable and producer.HasLiveProducerFor(teamObj.teamNum, requiredProducer,
+                    isBuildingJob, recyclerOnlyUnit) then
                 -- Highest-priority job we cannot afford: once it has waited a while, hold its cost
                 -- back from later jobs. (Immediately reserving would stall all cheap work behind a
-                -- head item that is merely a few seconds of income away.)
+                -- head item that is merely a few seconds of income away.) A job whose producer is
+                -- dead or still undeployed reserves nothing: cheaper work goes ahead meanwhile.
                 reservedUnaffordable = true
                 job.unaffordableSince = job.unaffordableSince or GetTime()
                 if GetTime() - job.unaffordableSince >= aiCore.Constants.UNAFFORDABLE_RESERVE_DELAY then
@@ -6341,6 +6357,7 @@ aiCore.Constants = {
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
     BUILDING_SPACING = 50,             -- Spacing between buildings
     STRATEGY_ROTATION_INTERVAL = 180,  -- Seconds between strategy changes (3 minutes)
+    PILOT_TOPOFF_PRIORITY = 1000,      -- Build priority of spare-pilot jobs (after every build-list slot)
     SHADOW_QUEUE_STALE_SECONDS = 240.0, -- Unit shadow-queue entries older than this (and unbacked) are dropped
     PILOT_RESOURCE_INTERVAL = 20,      -- Seconds between pilot checks
     RESCUE_CHECK_INTERVAL = 10         -- Seconds between rescue checks
@@ -10686,7 +10703,10 @@ function aiCore.Team:GetRuleUnitRoleBucket(category, odf)
     if normalized == "pilot" or normalized == "sniper" or normalized == "soldier" then
         return nil
     end
-    if normalized == "scavenger" or normalized == "tug" or normalized == "apc" or normalized == "minelayer" then
+    if normalized == "scavenger" then
+        return "economy" -- own bucket, no clamp: unitCaps.scavenger bounds it, and utility units must not starve it
+    end
+    if normalized == "tug" or normalized == "apc" or normalized == "minelayer" then
         return "utility"
     end
     if normalized == "howitzer" or normalized == "siege" or normalized == "turret" or normalized == "tower" then
@@ -10706,7 +10726,8 @@ function aiCore.Team:GetRuleUnitRoleBucketForHandle(h)
     if cls == utility.ClassLabel.FACTORY then return "factory" end
     if cls == utility.ClassLabel.ARMORY then return "armory" end
     if cls == utility.ClassLabel.CONSTRUCTOR then return "constructor" end
-    if string.find(cls, utility.ClassLabel.SCAVENGER) or string.find(cls, utility.ClassLabel.TUG)
+    if string.find(cls, utility.ClassLabel.SCAVENGER) then return "economy" end
+    if string.find(cls, utility.ClassLabel.TUG)
         or string.find(cls, utility.ClassLabel.APC) or string.find(cls, utility.ClassLabel.MINELAYER) then
         return "utility"
     end
@@ -12263,8 +12284,13 @@ function aiCore.Team:AssignScavengersToHotspots()
                     DistanceBetweenRefs(currentState.hotspotPos, hotspot.position) <= 40.0 and
                     currentCmd == AiCommand.SCAVENGE and IsValid(currentWho)
 
+                -- A scavenger already collecting live scrap elsewhere (another hotspot, or local
+                -- scrap) keeps working; only idle or wandering ones are (re)assigned.
+                local busyElsewhere = not busyOnThisHotspot and currentCmd == AiCommand.SCAVENGE and IsValid(currentWho)
                 if busyOnThisHotspot then
                     assigned = assigned + 1
+                elseif busyElsewhere then
+                    -- leave it
                 elseif currentCmd == AiCommand.NONE or currentCmd == AiCommand.SCAVENGE or currentCmd == AiCommand.GO then
                     local bestScrap = self:GetBestAvailableHotspotScrap(hotspot, scav, claimed)
                     if IsValid(bestScrap) then
@@ -13004,7 +13030,9 @@ function aiCore.Team:UpdatePilotResources()
         aiCore.RemoveDead(self.pilots)
         if #self.pilots < (self.Config.pilotTopoff or 4) then
             local pilotOdf = (aiCore.Units[self.faction] or {}).pilot
-            if pilotOdf then self.recyclerMgr:addUnit(pilotOdf, 0) end
+            -- Behind the build list (lists use small slot numbers): spare pilots must not take
+            -- the Recycler's early slots ahead of scavengers, turrets and scouts.
+            if pilotOdf then self.recyclerMgr:addUnit(pilotOdf, aiCore.Constants.PILOT_TOPOFF_PRIORITY) end
         end
     end
 end
@@ -14068,10 +14096,21 @@ function aiCore.Team:CheckBuildList(list, mgr)
                 -- UpdateBaseMaintenance under another priority: one queued is enough.
                 local singleProducer = item.category == "constructor" or item.category == "factory"
                     or item.category == "armory"
-                for _, qItem in ipairs(mgr.queue) do
+                local now = GetTime()
+                for qi = #mgr.queue, 1, -1 do
+                    local qItem = mgr.queue[qi]
                     if qItem.priority == p or (singleProducer and qItem.odf == item.odf) then
-                        inQueue = true
-                        break
+                        -- An entry whose unit never linked back (the order closed another way, or the
+                        -- unit appeared away from the manager) would hold this slot forever: drop it
+                        -- once stale and no producer job still backs it, as addUnit does.
+                        qItem.queuedAt = qItem.queuedAt or now -- entries from older saves age from now
+                        local stale = (now - qItem.queuedAt) > aiCore.Constants.SHADOW_QUEUE_STALE_SECONDS
+                        if stale and not producer.HasPendingJobFor(self.teamNum, qItem.odf, qItem.priority) then
+                            table.remove(mgr.queue, qi)
+                        else
+                            inQueue = true
+                            break
+                        end
                     end
                 end
 
@@ -14109,7 +14148,8 @@ function aiCore.Team:CheckBuildList(list, mgr)
                             priority = p,
                             account = item.account,
                             category = item.category,
-                            producer = item.producer
+                            producer = item.producer,
+                            queuedAt = GetTime()
                         })
                         table.sort(mgr.queue, function(a, b)
                             local ap = a.priority or 999999
@@ -14419,6 +14459,9 @@ function aiCore.Team:AddObject(h)
         self.naturalProducerObjects = self.naturalProducerObjects or {}
         self.naturalProducerObjects[h] = true
     end
+    -- Our own production joins the combat pool even when its build-list slot is gone (a strategy
+    -- change dropped the slot while the order was in progress, so nothing linked it).
+    local poolable = linked or producedNaturally
 
     -- Direct Manager Handle Assignments
     if cls == utility.ClassLabel.CONSTRUCTOR then
@@ -14444,7 +14487,7 @@ function aiCore.Team:AddObject(h)
         -- Combat cloakers only: CRA scavengers/tugs/constructors also start with "cv" but
         -- must never enter the combat pool (squads would be filled with scavengers).
         UniqueInsert(self.cloakers, h)
-        if linked then UniqueInsert(self.pool, h) end
+        if poolable then UniqueInsert(self.pool, h) end
     elseif string.find(cls, utility.ClassLabel.TURRET) or string.find(cls, "tower") or string.match(odf, "turr") then
         UniqueInsert(self.turrets, h)
     elseif string.find(cls, utility.ClassLabel.TUG) or string.find(cls, "haul") then
@@ -14461,7 +14504,7 @@ function aiCore.Team:AddObject(h)
     -- Double Weapon Tracking (Wingmen/Walkers)
     if string.find(cls, utility.ClassLabel.WINGMAN) or string.find(cls, utility.ClassLabel.WALKER) then
         UniqueInsert(self.doubleUsers, h)
-        if linked and not string.find(cls, utility.ClassLabel.WALKER) then
+        if poolable and not string.find(cls, utility.ClassLabel.WALKER) then
             UniqueInsert(self.pool, h)
             if IsValid(self.recyclerMgr.handle) and not aiCore.IsHumanTeam(self.teamNum) then -- Don't force player units to base
                 aiCore.TrySetCommand(h, AiCommand.GO, GetUncommandablePriority(), self.recyclerMgr.handle, nil, nil, nil,
