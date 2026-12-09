@@ -13,8 +13,16 @@
 --   "full":            OpenShim sets no AIP; aiCore builds and manages
 --                      everything (base, outposts, defenses, production, attacks).
 --
+-- Every AI team OpenShim spawns (opponent, and an optional second AI that is an
+-- ally or a second enemy) gets its own aiCore team. Per-team difficulty comes
+-- from [Skirmish] AiDifficulty / Ai2Difficulty (0..4) for the teams named by
+-- AiTeam / Ai2Team (defaults 2 / 3); absent keys follow the game difficulty.
+-- OpenShim sets the alliances; aiCore picks enemies by alliance.
+--
 -- Single player only: Install does nothing in a network game.
 local aiCore = require("aiCore")
+local okDiff, DiffUtils = pcall(require, "DiffUtils")
+if not okDiff then DiffUtils = nil end
 
 local CRSkirmish = {}
 
@@ -68,18 +76,56 @@ function CRSkirmish.IniValue(text, section, key)
     return nil
 end
 
--- [Skirmish] AiMode from openshim.ini (<game>\openshim\ first, then the legacy root).
-local function ReadMode()
+-- openshim.ini text (<game>\openshim\ first, then the legacy root), or nil.
+local function ReadIni()
     local okLib, bzfile = pcall(require, "bzfile")
     local root = (okLib and bzfile and bzfile.GetWorkingDirectory and bzfile.GetWorkingDirectory()) or "."
     for _, rel in ipairs({ "\\openshim\\openshim.ini", "\\openshim.ini" }) do
         local text = ReadFile(root .. rel)
-        if text then
-            local mode = string.lower(CRSkirmish.IniValue(text, "Skirmish", "AiMode") or "")
-            return MODES[mode] and mode or "units"
+        if text then return text end
+    end
+    return nil
+end
+
+-- [Skirmish] AiMode.
+function CRSkirmish.ModeFromIni(text)
+    local mode = string.lower(CRSkirmish.IniValue(text, "Skirmish", "AiMode") or "")
+    return MODES[mode] and mode or "units"
+end
+
+-- The AI teams OpenShim spawns, resolved as skirmish.cpp LoadConfig does:
+-- AiTeam (2..15, default 2); Ai2Team (default 3, never AiTeam) only when
+-- Ai2 is "ally" or "enemy". text may be nil (defaults).
+function CRSkirmish.TeamsFromIni(text)
+    local function int(key)
+        local v = tonumber(CRSkirmish.IniValue(text, "Skirmish", key) or "")
+        return v and math.floor(v) or nil
+    end
+    local aiTeam = int("AiTeam")
+    if not aiTeam or aiTeam < 2 or aiTeam > 15 then aiTeam = 2 end
+    local ai2 = string.lower(CRSkirmish.IniValue(text, "Skirmish", "Ai2") or "")
+    local ai2Team = nil
+    if ai2 == "ally" or ai2 == "enemy" then
+        ai2Team = int("Ai2Team")
+        if not ai2Team or ai2Team < 2 or ai2Team > 15 or ai2Team == aiTeam then
+            ai2Team = (aiTeam == 3) and 4 or 3
         end
     end
-    return "units"
+    return aiTeam, ai2Team
+end
+
+-- team -> difficulty 0..4 from AiDifficulty / Ai2Difficulty for those teams.
+-- A team without a valid difficulty key is left out (game difficulty).
+function CRSkirmish.DifficultiesFromIni(text)
+    local out = {}
+    local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(text)
+    local function add(team, diffKey)
+        local d = tonumber(CRSkirmish.IniValue(text, "Skirmish", diffKey) or "")
+        if team and d and d >= 0 and d <= 4 then out[team] = math.floor(d) end
+    end
+    add(aiTeam, "AiDifficulty")
+    add(ai2Team, "Ai2Difficulty")
+    return out
 end
 
 local FACTION_BY_PREFIX = {
@@ -111,7 +157,10 @@ local FULL_CONFIG = {
 local FULL_STRATEGY = "Balanced"  -- aiCore rotates strategies from here every 180 s
 local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 
-local S = { aiTeam = nil, faction = nil, ready = false, nextScan = 0, perimeterPending = false }
+-- teams: team -> { faction, odf, perimeterPending }. Scans keep running for
+-- SCAN_WINDOW s after the first team so a second AI is picked up too.
+local SCAN_WINDOW = 30.0
+local S = { teams = {}, ready = false, nextScan = 0, firstAt = nil, difficulty = {}, allowed = { [2] = true } }
 
 local function Log(msg) print("[CRSkirmish] " .. msg) end
 
@@ -121,52 +170,72 @@ local function OdfName(h)
     return string.lower(odf)
 end
 
--- The first non-human team (2..15) that owns a Recycler, and its faction from the
--- ODF prefix (avrecy/svrecy/cvrecy/bvrecy). OpenShim spawns it during native Init.
-local function FindAiTeam()
+-- The configured AI teams (S.allowed: AiTeam, and Ai2Team when a second AI is
+-- on; a map's other pre-placed AI teams stay out) that own a non-human
+-- Recycler and are not yet active, with their
+-- faction from the ODF prefix (avrecy/svrecy/cvrecy/bvrecy). OpenShim spawns them
+-- during native Init.
+local function FindNewAiTeams()
+    local found, seen = {}, {}
     for h in AllCraft() do
         local team = GetTeamNum(h)
-        if team >= 2 and team <= 15 and GetClassLabel(h) == "recycler" and not aiCore.IsHumanCraft(h) then
+        if S.allowed[team] and not S.teams[team] and not seen[team]
+            and GetClassLabel(h) == "recycler" and not aiCore.IsHumanCraft(h) then
             local odf = OdfName(h)
             local faction = odf and FACTION_BY_PREFIX[odf:sub(1, 1)]
-            if faction then return team, faction, odf end
+            if faction then
+                seen[team] = true
+                found[#found + 1] = { team = team, faction = faction, odf = odf }
+            end
         end
     end
-    return nil
+    table.sort(found, function(a, b) return a.team < b.team end)
+    return found
 end
 
 local function Activate(team, faction, odf)
     local t = aiCore.AddTeam(team, faction)
+    local level = S.difficulty[team]
+    if level ~= nil and DiffUtils and DiffUtils.ApplyAiCoreDifficulty then
+        DiffUtils.ApplyAiCoreDifficulty(t, "enemy", team, level)
+    end
+    local entry = { faction = faction, odf = odf, perimeterPending = false }
     if CRSkirmish.Mode == "full" then
         t:SetStrategy(FULL_STRATEGY)
         for key, value in pairs(FULL_CONFIG) do t:SetConfig(key, value) end
         -- Power and towers face the enemy base; planned once the Recycler is down.
-        S.perimeterPending = true
+        entry.perimeterPending = true
     else
         for _, key in ipairs(PRODUCTION_KEYS) do t:SetConfig(key, false) end
     end
-    aiCore.Bootstrap()
-    S.aiTeam, S.faction, S.ready = team, faction, true
-    Log(string.format("aiCore team %d faction %d (%s), mode %s", team, faction, odf or "?", CRSkirmish.Mode))
+    S.teams[team] = entry
+    Log(string.format("aiCore team %d faction %d (%s), mode %s, difficulty %s", team, faction, odf or "?",
+        CRSkirmish.Mode, level ~= nil and tostring(level) or "game"))
 end
 
 function CRSkirmish.Update()
     if CRSkirmish.Mode == "aip" then return end
-    if not S.ready then
-        local now = GetTime()
-        if now < S.nextScan then return end
+    local now = GetTime()
+    if (not S.ready or now - (S.firstAt or now) < SCAN_WINDOW) and now >= S.nextScan then
         S.nextScan = now + 1.0
-        local team, faction, odf = FindAiTeam()
-        if not team then return end
-        Activate(team, faction, odf)
+        local found = FindNewAiTeams()
+        for _, f in ipairs(found) do Activate(f.team, f.faction, f.odf) end
+        if #found > 0 then
+            aiCore.Bootstrap()
+            S.ready = true
+            S.firstAt = S.firstAt or now
+        end
     end
-    if S.perimeterPending then
-        local recycler = GetRecyclerHandle(S.aiTeam)
-        local t = aiCore.ActiveTeams[S.aiTeam]
-        if t and IsValid(recycler) and IsDeployed(recycler) then
-            S.perimeterPending = false
-            t:PlanDefensivePerimeter(PERIMETER_POWERS, PERIMETER_TOWERS)
-            Log("defensive perimeter planned")
+    if not S.ready then return end
+    for team, entry in pairs(S.teams) do
+        if entry.perimeterPending then
+            local recycler = GetRecyclerHandle(team)
+            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+            if t and IsValid(recycler) and IsDeployed(recycler) then
+                entry.perimeterPending = false
+                t:PlanDefensivePerimeter(PERIMETER_POWERS, PERIMETER_TOWERS)
+                Log(string.format("team %d defensive perimeter planned", team))
+            end
         end
     end
     aiCore.Update()
@@ -181,28 +250,43 @@ function CRSkirmish.DeleteObject(h)
 end
 
 function CRSkirmish.Save()
-    return { aiTeam = S.aiTeam, faction = S.faction, ready = S.ready, mode = CRSkirmish.Mode,
-             perimeterPending = S.perimeterPending },
+    return { teams = S.teams, ready = S.ready, mode = CRSkirmish.Mode, difficulty = S.difficulty },
         S.ready and aiCore.Save() or nil
 end
 
 function CRSkirmish.Load(state, aiData)
     state = type(state) == "table" and state or {}
-    S.aiTeam, S.faction, S.nextScan = state.aiTeam, state.faction, 0
-    S.perimeterPending = state.perimeterPending == true
+    S.teams = type(state.teams) == "table" and state.teams or {}
+    if state.aiTeam then  -- saves from the single-team version
+        S.teams[state.aiTeam] = { faction = state.faction, perimeterPending = state.perimeterPending == true }
+    end
+    S.difficulty = type(state.difficulty) == "table" and state.difficulty or S.difficulty
+    for team in pairs(S.teams) do S.allowed[team] = true end
+    S.nextScan, S.firstAt = 0, nil
     CRSkirmish.Mode = state.mode or CRSkirmish.Mode
     S.ready = state.ready == true and aiData ~= nil
-    if S.ready then aiCore.Load(aiData) end
+    if S.ready then
+        aiCore.Load(aiData)
+        S.firstAt = -SCAN_WINDOW  -- no new teams after a load
+    else
+        S.teams = {}
+    end
 end
 
 -- Defines the mission callbacks. Called once from a multstNN.lua stub.
 -- mode: optional override (tests); otherwise [Skirmish] AiMode.
-function CRSkirmish.Install(mode)
+-- iniText: optional openshim.ini text (tests); otherwise read from disk.
+function CRSkirmish.Install(mode, iniText)
     if type(IsNetGame) == "function" and IsNetGame() then
         Log("network game: not installed")
         return false
     end
-    CRSkirmish.Mode = (mode and MODES[mode]) and mode or ReadMode()
+    local ini = iniText or ReadIni()
+    CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
+    S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}
+    local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
+    S.allowed = { [aiTeam] = true }
+    if ai2Team then S.allowed[ai2Team] = true end
     function Start() end
     function Update() CRSkirmish.Update() end
     function AddObject(h) CRSkirmish.AddObject(h) end

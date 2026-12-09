@@ -21,6 +21,11 @@ package.loaded.aiCore = {
   Load = function(d) calls.load = d end,
 }
 
+local applied = {}
+package.loaded.DiffUtils = {
+  ApplyAiCoreDifficulty = function(_, role, team, level) applied[team] = { role, level } end,
+}
+
 local world, now = {}, 0
 function AllCraft() local i = 0; return function() i = i + 1; return world[i] end end
 function GetTeamNum(h) return h.team end
@@ -46,9 +51,49 @@ check(config.autoBuild == false and config.manageBase == false and config.manage
   and config.manageConstructor == false, "units mode turns production off")
 
 local state, ai = Save()
-check(state.aiTeam == 2 and state.ready == true and ai == "AI", "save carries team and aiCore data")
+check(state.teams[2] and state.teams[2].faction == 3 and state.ready == true and ai == "AI",
+  "save carries team and aiCore data")
 Load(state, ai)
 check(calls.load == "AI", "load restores aiCore")
+calls.addTeam = nil
+world[3] = { team = 3, class = "recycler", odf = "bvrecy.odf" }
+now = 100; Update()
+check(calls.addTeam == nil, "no new teams picked up after a load")
+-- a save from the single-team version
+Load({ aiTeam = 2, faction = 2, ready = true, mode = "units" }, "AI")
+local st = Save()
+check(st.teams[2] and st.teams[2].faction == 2, "old single-team save loads")
+
+-- two AI teams, per-team difficulty from the ini
+local added, bootstraps = {}, 0
+package.loaded.aiCore.AddTeam = function(team, faction) added[#added + 1] = { team, faction }; return fakeTeam end
+package.loaded.aiCore.Bootstrap = function() bootstraps = bootstraps + 1 end
+local diffs = S.DifficultiesFromIni("[Skirmish]\nAiDifficulty=4\nAi2=ally\nAi2Team=5\nAi2Difficulty=0\n")
+check(diffs[2] == 4 and diffs[5] == 0, "difficulties: AiTeam default 2, Ai2Team from ini")
+check(S.DifficultiesFromIni("[Skirmish]\nAi2Difficulty=0\n")[3] == nil, "difficulties: second AI off, no Ai2 level")
+local t1, t2 = S.TeamsFromIni("[Skirmish]\nAiTeam=3\nAi2=enemy\n")
+check(t1 == 3 and t2 == 4, "teams: Ai2Team falls back to 4 when AiTeam is 3 (as OpenShim)")
+local u1, u2 = S.TeamsFromIni(nil)
+check(u1 == 2 and u2 == nil, "teams: no ini, team 2 only")
+check(next(S.DifficultiesFromIni("[Skirmish]\nAiDifficulty=9\n")) == nil, "difficulties: out of range ignored")
+local M = dofile("Scripts/CRSkirmish.lua")
+M.Install("units", "[Skirmish]\nAi2=ally\n")
+M.Load({ difficulty = { [2] = 4, [3] = 1 } }, nil)
+world = { { team = 1, class = "recycler", odf = "avrecy.odf" }, { team = 3, class = "recycler", odf = "cvrecy.odf" },
+  { team = 2, class = "recycler", odf = "svrecy.odf" } }
+now = 200; Update()
+check(#added == 2 and added[1][1] == 2 and added[2][1] == 3 and bootstraps == 1, "both AI teams, one bootstrap")
+check(applied[2] and applied[2][2] == 4 and applied[3] and applied[3][2] == 1 and applied[3][1] == "enemy",
+  "each team gets its own difficulty")
+world[4] = { team = 4, class = "recycler", odf = "svrecy.odf" }
+now = 210; Update()
+check(#added == 2, "a map's other AI team (not configured) stays out")
+-- second AI off: only the first AI team, as before
+added = {}
+local O = dofile("Scripts/CRSkirmish.lua")
+O.Install("units", "[Skirmish]\nAi2=off\n")
+now = 300; Update()
+check(#added == 1 and added[1][1] == 2, "second AI off: team 2 only")
 
 -- ini parsing
 local ini = "[Graphics]\nAiMode = units\n[Skirmish] ; picker\r\nEnabled = 1\nAIMODE = full ; comment\n"
