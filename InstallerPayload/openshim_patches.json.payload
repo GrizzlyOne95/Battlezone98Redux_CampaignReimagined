@@ -4,7 +4,9 @@
   },
   "build": {
     "label": "2.2.301",
-    "time_date_stamps": ["0x58D9D6CC"],
+    "time_date_stamps": [
+      "0x58D9D6CC"
+    ],
     "identity": "Battlezone 98 Redux 2.2.301, the GOG build and the Steam public manifest 7411172603041703474: one link (PE timestamp 0x58D9D6CC, PDB GUID 04FFCABE-6837-4AB9-9D42-E5B9DF4C7CBA); Steam wraps it in SteamStub. Every address below is for this build; other builds go in build_overlays (see include/build_overlay.h)."
   },
   "patches": [
@@ -26,6 +28,33 @@
       "fallback": "0x00000000",
       "require_unique": true,
       "identity": "Released GOG Redux 2.2.301 SHA256 8D71F56C1314E69A8AD38F4EEAF20A8FF825965A84CF196E5F77EA4CC3377413, map-description loader 0x0076EB90, reached from the IA map-selection call at 0x00789A78 and shared with the multiplayer description path. At 0x0076ED0E the loader clamps GetItemSize to 2400, copies that many resource bytes to a 2400-byte local array, then range-checks the terminator index against 2400 at 0x0076ED6C. Crash dump battlezone98redux.exe.65088.dmp records FAST_FAIL_RANGE_CHECK_FAILURE with length 2400 and arsenals.des; the full 3020-byte resource and copied prefix match the installed file. Native ReadProcessMemory of harness-launched GOG PID 60408 after 18 seconds on 2026-10-29 matched this loader's installed-image bytes. Replace both 2400 immediates with 2399 in one guarded 22-byte write; keep the terminator bounds check, resource ownership, and short descriptions unchanged. Exact pattern must match uniquely; no fallback. Steam/Proton/Wine runtime qualification remains separate."
+    },
+    {
+      "name": "MultG Team Path Find Init",
+      "pattern": "83 C4 0C 8D 4D DC 51 E8 ?? ?? ?? ?? 83 C4 04 89 85 64 FF FF FF",
+      "offset": 8,
+      "expected_size": 4,
+      "fallback": "0x0056E4CD",
+      "require_unique": true,
+      "identity": "MultGMission (maps named multG*, registered by 0x00409250 -> MultGMissionClass ctor 0x0056E140) Init 0x0056E340 (E8 at 0x0056E4CC; result stored at [EBP-9Ch]) calls AiPath::Find 0x00460FC0 (cdecl: push name; call; add esp,4) on the sprintf'd \"team%da\" name and reads [eax+8] (point array x,z) with no null check, so a map without the path crashes. Redirected to the MultG spawn path guard, which returns a fallback path when the lookup fails. Single match in the GOG 2.2.301 image (scan 2026-12-08)."
+    },
+    {
+      "name": "MultG Team Path Find Respawn",
+      "pattern": "83 C4 0C 8D 4D E8 51 E8 ?? ?? ?? ?? 83 C4 04 89 45 80 BA 08 00 00 00",
+      "offset": 8,
+      "expected_size": 4,
+      "fallback": "0x0056E74F",
+      "require_unique": true,
+      "identity": "MultGMission (maps named multG*, registered by 0x00409250 -> MultGMissionClass ctor 0x0056E140) Respawn 0x0056E6F0 (E8 at 0x0056E74E; result stored at [EBP-80h]) calls AiPath::Find 0x00460FC0 (cdecl: push name; call; add esp,4) on the sprintf'd \"team%da\" name and reads [eax+8] (point array x,z) with no null check, so a map without the path crashes. Redirected to the MultG spawn path guard, which returns a fallback path when the lookup fails. Single match in the GOG 2.2.301 image (scan 2026-12-08)."
+    },
+    {
+      "name": "MultG Team Path Find Reset",
+      "pattern": "83 C4 0C 8D 45 DC 50 E8 ?? ?? ?? ?? 83 C4 04 89 85 60 FF FF FF",
+      "offset": 8,
+      "expected_size": 4,
+      "fallback": "0x0056DA68",
+      "require_unique": true,
+      "identity": "MultGMission (maps named multG*, registered by 0x00409250 -> MultGMissionClass ctor 0x0056E140) MultGEvent::Execute 0x0056D9E0 round reset (E8 at 0x0056DA67; result stored at [EBP-A0h]) calls AiPath::Find 0x00460FC0 (cdecl: push name; call; add esp,4) on the sprintf'd \"team%da\" name and reads [eax+8] (point array x,z) with no null check, so a map without the path crashes. Redirected to the MultG spawn path guard, which returns a fallback path when the lookup fails. Single match in the GOG 2.2.301 image (scan 2026-12-08)."
     },
     {
       "name": "Custom Planet Video Playback",
@@ -445,8 +474,8 @@
       "fallback": "0x0050BE3B",
       "require_unique": true,
       "identity": "Accepted-shot OrdnanceClass factory call (E8 at 0x0050BE3A) inside MachineGun::Simulate 0x0050B960 on GOG Redux 2.2.301, slot +0x18 of the .?AVMachineGun@@ vtable 0x0087D4D0. Same frame contract as the Cannon site: this = Weapon stored at [EBP-250h] (0x0050B975), final Matrix [EBP-44h] and owner OBJ76 [weapon+18h] pushed, ECX = [weapon+0Ch], factory 0x00586FF0 RET 8, result stored at [EBP-268h]. Redirected by ShellCasings to the same bridge. Single match in the GOG image (whole-image scan 2026-10-05)."
-      },
-      {
+    },
+    {
       "name": "Path Block Faces BlockCells Hook",
       "pattern": "55 8B EC 83 EC 64 A1 ?? ?? ?? ?? 33 C5 89 45 FC 83 3D ?? ?? ?? ?? 00 75 05 E9 ?? ?? ?? ?? 8B 4D 08 83 C1 18 8B 45 08 8B 50 18 8B 02 FF D0 83 78 1C 05 0F 84",
       "offset": 0,
@@ -973,7 +1002,7 @@
       "fallback": "0x007D7050",
       "prefer": "scan",
       "require_unique": true,
-      "identity": "FUN_007d7050 on GOG Redux 2.2.301 (bool __cdecl(int)). Sole caller is FUN_007f1b50, the Boost.Spirit.Karma JSON string generator print predicate (grammar FUN_007d8c80, invoked by BZRNet JSON serializer 0x007D7970). Stock passes a sign-extended char to MSVCR120!isprint(), corrupting or splitting UTF-8 profile names (e.g. 'DFØ:') under non-C/C locales and breaking BZRNet Authorization (#1077)."
+      "identity": "FUN_007d7050 on GOG Redux 2.2.301 (bool __cdecl(int)). Sole caller is FUN_007f1b50, the Boost.Spirit.Karma JSON string generator print predicate (grammar FUN_007d8c80, invoked by BZRNet JSON serializer 0x007D7970). Stock passes a sign-extended char to MSVCR120!isprint(), corrupting or splitting UTF-8 profile names (e.g. 'DF\u00d8:') under non-C/C locales and breaking BZRNet Authorization (#1077)."
     },
     {
       "name": "SetLoopTimes::FrameCall",
@@ -1064,6 +1093,16 @@
       "prefer": "scan",
       "require_unique": true,
       "identity": "SetLoopTimes 0x00822AE0 on GOG Redux 2.2.301 (void(void), no stack args): operand of the `cmp [x],eax` in the Sleep(1) spin on the clock 0x00822E60. uint32 clock value of the previous frame; SetLoopTimes computes dt = clock - [x] (`mov ecx,[ebp-4]; sub ecx,[x]; mov [Timestep::ClampedMs],ecx`) and stores the new clock here when dt != 0. Written by the frame-capture fixed step so the next dt equals the configured step."
+    },
+    {
+      "name": "AiPath::Find",
+      "pattern": "55 8B EC 83 EC 2C 8D 4D F8 E8 ?? ?? ?? ?? 8D 45",
+      "offset": 0,
+      "mode": "address",
+      "fallback": "0x00460FC0",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "AiPath::Find(name) on GOG 2.2.301: cdecl, one name argument, returns the AiPath or null; [path+8] is the point array. Its three MultGMission team-path callers (Init 0x0056E4CC, Respawn 0x0056E74E, MultGEvent::Execute 0x0056DA67) each push the sprintf team%da buffer and pop it with add esp,4. Used only to check those call sites still target it."
     },
     {
       "name": "PlanetVideo::ViewPlay",
@@ -3295,6 +3334,12 @@
       "address": "0x0076A600",
       "expected": "55 8B EC 6A FF 68 A3 D6 85 00 64 A1 00 00 00 00",
       "identity": "buildSingleIAResource (__thiscall, one stack arg, ret 4): logs \"buildSingleIAResource for %s started/complete\", re-registers every Modable resource location through FUN_006679c0 -> FUN_00667ed0 (recursive std::tr2::sys walk) and then calls ResourceGroupManager::clearResourceGroup/initialiseResourceGroup(\"Modable\"). Called from FUN_0076e6c0. Skips everything when the requested mod set equals the last built set and this+0x8C is clear."
+    },
+    {
+      "name": "WorkshopMountSkipFlag",
+      "address": "0x00915568",
+      "kind": "data",
+      "identity": "int flag: every cWorkshop mount setter (0x0076A030..0x0076B350) and 0x00764980/0x007649C0 return early while it is non-zero; set to 1 only by 0x004344B0 when its run-mode argument is 2. Skirmish reads it before mounting a workshop strategy map."
     },
     {
       "name": "VehicleListSet",
@@ -5824,7 +5869,8 @@
       "address": "0x0059DEA5",
       "expected": "0F B6 85 AE FC FF FF 85 C0 74 26",
       "identity": "Person::Simulate landing: movzx eax,[ebp-jumpHeld]; test eax,eax; je sniper-check"
-    },    {
+    },
+    {
       "name": "PersonUpdateWeaponAim",
       "address": "0x005A12A0",
       "expected": "55 8B EC 81 EC 24 03 00 00 A1 00 70 8E 00 33 C5",
@@ -6383,6 +6429,24 @@
       "identity": "Returns the ISteamUGC interface, cdecl() (FUN_00773a50; 0x00773D80 calls it before GetItemState +0xE8 and DownloadItem +0xF4). Workshop download log only calls it."
     },
     {
+      "name": "WorkshopGoGVtable",
+      "address": "0x0089CFD8",
+      "kind": "data",
+      "identity": "RTTI .?AVcWorkshopGoG@@ vtable written by cWorkshopGoG ctor FUN_00773920 (mov dword ptr [eax], 0x0089CFD8). Slot 1 (+0x04) is WorkshopGoGEnsureItem (0x00773990), slot 3 (+0x0C) is WorkshopGoGIsReady (0x00461C90). Verified on GOG Redux 2.2.301 static image."
+    },
+    {
+      "name": "WorkshopGoGEnsureItem",
+      "address": "0x00773990",
+      "expected": "55 8B EC 51 89 4D FC B0 01 8B E5 5D C2 08 00",
+      "identity": "cWorkshopGoG vtable slot 1 ensureItem(const std::string* id, bool download), thiscall ret 8 (FUN_00773990): stock stub returning 1. Replaced by gog_workshop_download.cpp on GOG builds only when [Mods] GogWorkshopAutoDownload = 1."
+    },
+    {
+      "name": "WorkshopGoGIsReady",
+      "address": "0x00461C90",
+      "expected": "55 8B EC 51 89 4D FC B0 01 8B E5 5D C2 04 00",
+      "identity": "cWorkshopGoG vtable slot 3 isReady(const std::string* id), thiscall ret 4 (FUN_00461C90): shared stock stub returning 1. Only cWorkshopGoG's vtable slot 3 is replaced by gog_workshop_download.cpp on GOG builds."
+    },
+    {
       "name": "AIBuildConstructionBegin",
       "address": "0x00690570",
       "expected": "55 8B EC 8B 45 08 8B 0C 85 C0 0F 93 00 8B 55 0C",
@@ -6881,6 +6945,18 @@
       "identity": "RTTI .?AVDayWrecker@@ primary vtable"
     },
     {
+      "name": "ChargeGunVtable",
+      "address": "0x00876FA8",
+      "kind": "data",
+      "identity": "RTTI .?AVChargeGun@@ primary vtable (scripts/audit_vtable_hooks.py scan of GOG 2.2.301, 2026-12-08: the only vtable holding 0x0048FEC0). Slot 6 (+0x18) holds ChargeGun::Simulate 0x0048FEC0."
+    },
+    {
+      "name": "ChargeGunSimulate",
+      "address": "0x0048FEC0",
+      "expected": "55 8B EC 81 EC B8 03 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "ChargeGun::Simulate (FUN_0048fec0.c): pending salvo [w+0xF0] seeded from stage salvoCount on release (line 173); fire loop reads cost [[w+0x0C]+0x4C] before its null check (lines 265-266), so a stage with salvoCount >= 1 and null ordnance crashes. Stage array base [w+0xE8], current [w+0xE4], 0x2C a stage. Wrapped at ChargeGunVtable slot 6 by the ChargeGun salvo guard."
+    },
+    {
       "name": "MachineGunVtable",
       "address": "0x0087D4D0",
       "kind": "data",
@@ -6897,6 +6973,54 @@
       "address": "0x0048EFE0",
       "expected": "55 8B EC 81 EC 68 03 00 00 A1 00 70 8E 00 33 C5",
       "identity": "Cannon::Simulate (FUN_0048efe0.c): slot gate [w+0xD0] == [w+0xB4], salvo [w+0xC4] = salvoCount [class+0x84], timer -= cycle [w+0xCC] / groupCount [w+0xB8], one-shot sound (0x1000) from [class+0x58] at salvo start, salvo shots every salvoDelay [class+0x88]. Cannon/Mortar/SniperGun vtable slot 6. Called directly by MachineGun cannon params on MachineGun weapons (MachineGun ctor 0x0050B8D0 chains the Cannon ctor 0x0048EDA0, which sets [w+0xCC])."
+    },
+    {
+      "name": "LauncherVtable",
+      "address": "0x0087B81C",
+      "kind": "data",
+      "identity": "RTTI .?AVLauncher@@ primary vtable (COL 0x008A86F0 at vtable-4). Slot 6 (+0x18, 0x0087B834) holds Launcher::Simulate 0x004F82D0 (byte read of the GOG 2.2.301 image 2026-12-08). Wrapped by Launcher salvo."
+    },
+    {
+      "name": "ImageLauncherVtable",
+      "address": "0x0087AF1C",
+      "kind": "data",
+      "identity": "RTTI .?AVImageLauncher@@ primary vtable (COL 0x008A8000). Slot 6 (+0x18, 0x0087AF34) holds the shared Launcher::Simulate 0x004F82D0 (Shadower; byte read 2026-12-08). Wrapped by Launcher salvo."
+    },
+    {
+      "name": "ThermalLauncherVtable",
+      "address": "0x00888684",
+      "kind": "data",
+      "identity": "RTTI .?AVThermalLauncher@@ primary vtable (COL 0x008AC2E8). Slot 6 (+0x18, 0x0088869C) holds the shared Launcher::Simulate 0x004F82D0 (Hornet; byte read 2026-12-08). Wrapped by Launcher salvo."
+    },
+    {
+      "name": "LauncherSimulate",
+      "address": "0x004F82D0",
+      "expected": "55 8B EC 81 EC 14 01 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "Launcher::Simulate (FUN_004f82d0.c, disassembly 2026-12-08): clock [w+0xC0] += dt; fires on lock [w+0xE4] != 0, trigger byte [w+0xE0] clear, aim gate 0x00611840 and clock > 0: ammo (ecx = [w+0xD8], 0x00417C80) >= [class+0x34], fire sound [class+0x58] (0x1000), holder vtable+0x18(-[ordnance+0x4C]), muzzle 0x0081FE60(out, [w+0x10]+0x20, w+0x28), factory 0x00586FF0 (ecx = [w+0x0C], matrix, owner [w+0x18]), then 0x0056A490(round, GetObj 0x004DA060([w+0xE4])); clears lock/+0xC4/+0xD0, clock -= shotDelay [class+0x84]; clears trigger; RET 4. Slot 6 of the Launcher, ImageLauncher and ThermalLauncher vtables; reimplemented by Launcher salvo for opted-in ODFs."
+    },
+    {
+      "name": "WeaponAimGate",
+      "address": "0x00611840",
+      "expected": "55 8B EC 81 EC DC 00 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "Weapon aim/clearance check FUN_00611840: __thiscall(weapon), no stack arguments, returns bool in AL (plain RET at 0x00611917/0x00611993). Called from Launcher::Simulate 0x004F833A (ecx = weapon, movzx edx,al), Cannon::Simulate and MachineGun::Simulate. Called by Launcher salvo."
+    },
+    {
+      "name": "CannonSpreadRotation",
+      "address": "0x0081ED60",
+      "expected": "55 8B EC 83 EC 54 A1 00 70 8E 00 33 C5 89 45 FC",
+      "identity": "Rotation matrix builder FUN_0081ED60, __cdecl(Matrix* out, float pitch, float yaw), returns out; Cannon::Simulate 0x0048F4D5 pushes r1 * shotVariance, then r2 * shotVariance - shotPitch, then out, and cleans 0xC; the result R is applied as 0x0081FE60(out, R, muzzle). Called by Launcher salvo for shotVariance."
+    },
+    {
+      "name": "WeaponSpreadRandom",
+      "address": "0x004464C0",
+      "expected": "55 8B EC A1 34 67 94 00 83 C0 01 A3 34 67 94 00",
+      "identity": "Table random FUN_004464C0: __cdecl, no arguments, steps the byte index [0x00946734] and returns a float from the table at 0x02CC3BA0 in ST0. Cannon::Simulate calls it twice per round for the shotVariance spread (0x0048F472, 0x0048F49C). Called by Launcher salvo."
+    },
+    {
+      "name": "OrdnanceSetTarget",
+      "address": "0x0056A490",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 08 50 E8 F0 D0 F0 FF",
+      "identity": "Ordnance target setter FUN_0056A490: __thiscall(round, GameObject* target), RET 4; stores 0x00477590(target) (null-safe object -> handle) at [round+0xF0]. Launcher::Simulate 0x004F849F calls it with ecx = the factory result and the GetObj 0x004DA060 of the lock handle. Called by Launcher salvo."
     },
     {
       "name": "DayWreckerDistributedVtable",
@@ -7229,6 +7353,36 @@
       "identity": "CNetGameLobby::IsOwner, __thiscall; GetLobbyOwner (+0x68) of this+0x28 (current lobby id, the add ecx,0x28 here) compared with GetMyID (+0x38). Called first by AssignTeam 0x007468F8"
     },
     {
+      "name": "BzrNetLobbySetPlayerData",
+      "address": "0x0074BF60",
+      "expected": "55 8B EC 83 EC 14 89 4D F4 8B 45 08 50 8D 4D FC",
+      "identity": "BZRNetLobby::SetPlayerData (vtable 0x89ADDC +0x1C), __thiscall(const LobbyId* = lobby+0x28, const std::string* key, const std::string* value), ret 0xC; updates the local member cache when the local user is a member, then sends SetPlayerData on the websocket (inline, bails when not connected). Lobby OpenShim markers publish their key through the live vtable slot only while it holds this address"
+    },
+    {
+      "name": "BzrNetLobbySetLobbyData",
+      "address": "0x0074C0C0",
+      "expected": "55 8B EC 83 EC 0C 89 4D F8 8B 45 08 50 8D 4D FC",
+      "identity": "BZRNetLobby::SetLobbyData (vtable 0x89ADDC +0x20), same signature as SetPlayerData; stock republishes gameSettings through it (FUN_0073D020). Lobby OpenShim markers call it only while IsOwner"
+    },
+    {
+      "name": "BzrNetLobbyGetPlayerData",
+      "address": "0x0074BE70",
+      "expected": "55 8B EC 83 EC 20 89 4D F0 8B 45 08 50 8D 4D EC",
+      "identity": "BZRNetLobby::GetPlayerData (vtable 0x89ADDC +0x28), __thiscall(const LobbyId*, const UserId* = cUser+0x08, const std::string* key), ret 0xC; returns const std::string* into the member cache (lobby map 0x0260B1C0) or the static empty string"
+    },
+    {
+      "name": "BzrNetLobbyGetLobbyData",
+      "address": "0x0074C020",
+      "expected": "55 8B EC 83 EC 18 89 4D F4 8B 45 08 50 8D 4D F0",
+      "identity": "BZRNetLobby::GetLobbyData (vtable 0x89ADDC +0x2C), __thiscall(const LobbyId*, const std::string* key), ret 8; returns const std::string* or the static empty string 0x008A1AD8"
+    },
+    {
+      "name": "BzrNetLobbyGetMyId",
+      "address": "0x0074B670",
+      "expected": "55 8B EC 51 89 4D FC 68 C8 B1 60 02 8B 4D 08 E8",
+      "identity": "BZRNetLobby::GetMyID (vtable 0x89ADDC +0x38), __thiscall(StableId* out), ret 4: copy-constructs the local user id from the global at the push operand (0x0260B1C8). IsOwner compares two such ids with no destructor call, so the global is passed directly as the local UserId*"
+    },
+    {
       "name": "StagingChatSend",
       "address": "0x00745FA0",
       "expected": "55 8B EC 6A FF 68 D0 B6 85 00 64 A1 00 00 00 00",
@@ -7449,6 +7603,12 @@
       "address": "0x0094FE90",
       "kind": "data",
       "identity": "std::string \"chinese\" (static initializer 0x00404993, literal 0x0087693C): the key factory case 0x22 (Red Odyssey, CHMission_SinglePlayer) passes. campaign_reset.cpp reads the text before each use."
+    },
+    {
+      "name": "CampaignKeyCurrent",
+      "address": "0x0094FEE0",
+      "kind": "data",
+      "identity": "Active campaign key std::string returned by FUN_00482850 (mov eax, 0x0094FEE0; ret) and set by FUN_00482860 at cUI_Mission ctor line 48. Read by cUI_MissionFailed (0x00792000) and cUI_MissionSuccess (0x007932C0) to choose faction screens."
     },
     {
       "name": "DescriptionFileLoad",
@@ -8962,6 +9122,96 @@
       "identity": "AiMission::GetCurrent, cdecl, returns [0x00915694] (FUN_0045ca50.c line 5). Dispenser::Simulate hands a new pod to the mission through its vtable +0x1C at 0x004B6063-0x004B6086 (FUN_004b5da0.c lines 85-86); mru_class.cpp does the same after building a pod. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-11-19. See Docs/MRU_CLASS.md."
     },
     {
+      "name": "SkirmishSetScrap",
+      "address": "0x005CADD0",
+      "expected": "55 8B EC 51 8B 45 08 50",
+      "identity": "Native mission SetScrap(int team, int amount), cdecl: Team::Get 0x005E0BC0 (call at +0x08), then Team::AddScrap(amount - current) 0x005E1010; no null check on the Team. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md)."
+    },
+    {
+      "name": "SkirmishSetAip",
+      "address": "0x005CB2D0",
+      "expected": "55 8B EC 83 EC 28 56 83 7D 08 00 75 21 8B 45 0C",
+      "identity": "Native mission SetAIP(const char* plan, int team), cdecl: a NULL plan clears the team (the cmp [ebp+8],0 / jne in the guard); otherwise caches the plan by name in a 16-byte slot (no length check) and assigns it through 0x006A3840 to AI_Team::SetPlan 0x00695560. Stock inst01 calls it as SetAIP(inst01.aip, 2) from its first Execute (FUN_004f55b0). Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md)."
+    },
+    {
+      "name": "SkirmishSucceedMission",
+      "address": "0x0045BE60",
+      "expected": "55 8B EC 51 89 4D FC 6A 00 8B 45 0C 50 51 F3 0F",
+      "identity": "SucceedMission, thiscall(AiMission*, float time, const char* des), ret 8: pushes failed=0 (the 6A 00), the name and the time and calls AiMission::End 0x0045DAF0 (the AiMission::End patch row). Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md)."
+    },
+    {
+      "name": "SkirmishFailMission",
+      "address": "0x0045BE30",
+      "expected": "55 8B EC 51 89 4D FC 6A 01 8B 45 0C 50 51 F3 0F",
+      "identity": "FailMission, thiscall(AiMission*, float time, const char* des), ret 8: same body as SucceedMission 0x0045BE60 with failed=1 (the 6A 01), into AiMission::End 0x0045DAF0. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md)."
+    },
+    {
+      "name": "SkirmishSetAiControl",
+      "address": "0x006A3780",
+      "expected": "55 8B EC 69 45 08 E0 01 00 00 8A 4D 0C 88 88",
+      "identity": "AI_SetControl(int team, bool on), cdecl, the native behind Lua SetAIControl (via 0x005CB280): stores the byte at 0x02CE9B18 + team*0x1E0 (the imul 0x1E0 / mov [eax+0x02CE9B18],cl in the guard) and creates nothing. DR_AI_Init 0x0068F7B0 creates the AI team object for each team whose byte is set; the MultSTMission constructor 0x0056EBF0 clears team 2 with SetAIControl(2,0), so the skirmish sets it again after construction. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md, Phase 0b)."
+    },
+    {
+      "name": "SkirmishSetPilot",
+      "address": "0x005CACB0",
+      "expected": "55 8B EC 51 8B 45 08 50 E8 03 5F 01 00 83 C4 04 89 45 FC",
+      "identity": "Native mission SetPilot(int team, int count), cdecl: Team::Get 0x005E0BC0 (the call rel32 in the guard is specific to this site), then the Team setter. BeginBuild 0x005AECB0 refuses a build when pilotCost exceeds the team pilots. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md, Phase 0b)."
+    },
+    {
+      "name": "SkirmishRemoveObject",
+      "address": "0x005C83E0",
+      "expected": "55 8B EC 51 8B 45 08 50 E8 43 A2 E9 FF 83 C4 04 89 45 FC",
+      "identity": "Native mission RemoveObject(Handle h), cdecl, plain ret: GetObj(h) (the call rel32 is specific to this site), then the object's +0x18 sub-object vtable slot 0x10 (GameObject::Remove). The call stock Lua RemoveObject makes; directly after the BuildObject family (0x005C82B0/0x005C8380). Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-08. skirmish.cpp PlayerShip swap (issue #1227)."
+    },
+    {
+      "name": "SkirmishSetAsUser",
+      "address": "0x004DB930",
+      "expected": "55 8B EC 6A FF 68 0C A1 84 00 64 A1 00 00 00 00 50 83 EC 20 A1 00 70 8E 00 33 C5 50 8D 45 F4 64 A3 00 00 00 00 89 4D F0 8B 45 F0",
+      "identity": "GameObject::SetAsUser(), thiscall ECX=GameObject*, no stack args: makes the object the local user craft. Same entry EXU binds for exu.SetAsUser (EngineAddresses GameObject::SetAsUser, SEH-wrapped there). Exact GOG Redux 2.2.301, bytes read from the shipped image 2026-12-08 (the SEH handler push is specific to this function). skirmish.cpp PlayerShip swap (issue #1227)."
+    },
+    {
+      "name": "SkirmishMissionLoad",
+      "address": "0x004F6870",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 08 50 8B 4D FC",
+      "identity": "The function MultSTMission vtable slot 1 (entry 0x00883AE4 of vtable 0x00883AE0) holds: thiscall(this, arg) ret 4, forwarding to the LuaMission load. RtimeClass::Load 0x005D7370 calls it right after building the mission object, before AI init (0x0045D4F0 -> 0x006A31E0). skirmish.cpp checks the slot still holds this address before redirecting it. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md, Phase 0b)."
+    },
+    {
+      "name": "SkirmishMultStLoadSlot",
+      "address": "0x00883AE4",
+      "kind": "data",
+      "identity": "MultSTMission vtable 0x00883AE0 slot 1 entry (read-only data), holding SkirmishMissionLoad 0x004F6870. skirmish.cpp redirects this one entry, only with [Skirmish] Enabled = 1, to set the AI team control byte after the mission constructor and before AI init. Other vtables holding 0x004F6870 are untouched. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-07. skirmish.cpp (issue #1227, reverse_engineering/notes/skirmish_phase0_re_20261207.md, Phase 0b)."
+    },
+    {
+      "name": "SkirmishAiTeamTable",
+      "address": "0x00920F04",
+      "kind": "data",
+      "identity": "The per-team AI object table DR_AI_Init 0x0068F7B0 fills through AI_CreateTeam 0x0068F6C0 (RE note Phase 0b Q2); AI_SetControl-gated SetAIP 0x006A3840 reads it. skirmish.cpp only reads it for a diagnostic log line, both as an array at this address and as a pointer to one, because the note leaves the form open. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), 2026-12-07."
+    },
+    {
+      "name": "SkirmishAiAddObjectClass",
+      "address": "0x006A2200",
+      "expected": "55 8B EC 83 EC 20 8B 45 0C 50 8B 4D 08 51 E8",
+      "identity": "AI AddObjectClass(GameObjectClass* cls, GameObjectClass* maker), cdecl: FindObjectClass 0x006A2150 then, for a new CNST/ARMR/FACT/RCYC class, recursion over its 9 build slots at cls+0x608; maker 0 for a root, an already registered class is a no-op. The guard stops before the FindObjectClass rel32 at 0x006A220F, which AI Multi Producer Maker Collect redirects. skirmish.cpp registers the configured AI Recycler with it. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read 2026-12-07 (RE note Phase 0d)."
+    },
+    {
+      "name": "SkirmishAiInitCall",
+      "address": "0x006A31D2",
+      "expected": "E8 E9 E8 FF FF 5D C3 CC",
+      "identity": "CALL 0x006A1AC0 inside AI mission init 0x006A3170 (called from the AiMission constructor 0x0045CA60), right after the registry build CALL 0x006A2500 at 0x006A31CD. The guard covers the call, the pop ebp / ret after it and one padding byte. skirmish.cpp redirects this call (RedirectCallTarget, original target checked) to register extra classes before type ids are assigned, then calls 0x006A1AC0. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read 2026-12-07 (RE note Phase 0d)."
+    },
+    {
+      "name": "SkirmishAiInitTail",
+      "address": "0x006A1AC0",
+      "expected": "55 8B EC 6A 00 6A 00 E8 24 EC FF FF 83 C4 08",
+      "identity": "AI init tail, cdecl void(void): 0x006A06F0(0,0), 0x00690180, 0x00690270, 0x006A1A30, 0x006A4090, then Units_Init 0x006A3E20 (type ids from the registry size). Target of SkirmishAiInitCall. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read 2026-12-07 (RE note Phase 0d)."
+    },
+    {
+      "name": "SkirmishTestDamage",
+      "address": "0x005CB1C0",
+      "expected": "55 8B EC 51 8B 45 08 50 E8 63 74 E9 FF 83 C4 04 89 45 FC 83 7D FC 00",
+      "identity": "Lua Damage(handle, float amount) worker (binding name \"Damage\" 0x0087C97C, table entry 0x00871FB0 -> wrapper 0x00503600), cdecl: resolves the handle (0x00462630), fills the global damage record 0x02A13D68 (no attacker, amount), then calls the object interface (+0x18) vtable +0x38, the class take-damage routine, which applies AddHealth and sets the dead flag at zero health. skirmish.cpp binds it only when OPENSHIM_SKIRMISH_TEST_KILL is set, to destroy a producer in a live test of win/loss. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read 2026-12-07."
+    },
+    {
       "name": "GameObjectSetVelocity",
       "address": "0x0046FB20",
       "expected": "55 8B EC 83 EC 08 89 4D FC 8B 45 FC 05 2C 01 00 00 8B 4D 08 8B 11 89 10 8B 51 04 89",
@@ -9485,6 +9735,60 @@
       "expected": "6A 00 6A 03 8B 4D F0 E8 D8 6F 01 00",
       "early": true,
       "identity": "ControlPanel ctor -> AddView(view 3, priority 0): same sequence as EarlyEditorOverViewRegister. editor_view_order.cpp rewrites the priority byte (offset 1) to 1. Early row, rewritten at runtime."
+    },
+    {
+      "name": "OffensiveProcessShouldAttack",
+      "address": "0x00583430",
+      "expected": "55 8B EC 83 EC 0C 89 4D F8 8B 45 08 89 45 F4 8B",
+      "identity": "OffensiveProcess::ShouldAttack(State) (vtable 0x00884C28 +0xE8, called from OffensiveProcess::DoSubTask 0x00583520). Inline-detoured by modern_rts_ai.cpp for RtsAttackMove."
+    },
+    {
+      "name": "OffensiveProcessFindEnemy",
+      "address": "0x00583500",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 08 50 8B 4D FC 8B 51 34 52 E8 29",
+      "identity": "OffensiveProcess::FindEnemy(float* rangeSq) (vtable 0x00884C28 +0xE4, tail-calls GetClosestEnemyWithin 0x00463240). Inline-detoured by modern_rts_ai.cpp for SquadFocusFire."
+    },
+    {
+      "name": "FollowTaskResetOffset",
+      "address": "0x004D39F0",
+      "expected": "55 8B EC 83 EC 10 89 4D FC 8B 45 FC 8B 88 1C 01",
+      "identity": "FollowTask::ResetOffset() (writes +0x110/+0x114 from FollowGroup +0x11C). Inline-detoured by modern_rts_ai.cpp for SquadFormations."
+    },
+    {
+      "name": "FollowGroupGetFollowCount",
+      "address": "0x004D3490",
+      "expected": "55 8B EC 51 89 4D FC 8B 4D FC 83 C1 04 E8 6E 2F",
+      "identity": "FollowGroup::GetFollowCount() called at 0x004D3A02 from FollowTask::ResetOffset. Called by modern_rts_ai.cpp for SquadFormations."
+    },
+    {
+      "name": "FollowGroupGetSlot",
+      "address": "0x004D34B0",
+      "expected": "55 8B EC 83 EC 1C 89 4D F4 C7 45 F8 00 00 00 00 8D 4D FC E8 C8 D0 F5 FF",
+      "identity": "FollowGroup::GetSlot(GameObject*) called from FollowTask::ResetOffset 0x004D39F0. Called by modern_rts_ai.cpp for SquadFormations."
+    },
+    {
+      "name": "AttackTaskAssignFollowOffset",
+      "address": "0x00478550",
+      "expected": "55 8B EC 83 EC 2C 89 4D FC 8B 45 FC 8B 48 14 51 E8 CB A0 FE",
+      "identity": "AttackTask::AssignFollowOffset() (writes +0x110/+0x114 around himHandle +0x14). Inline-detoured by modern_rts_ai.cpp for SquadCombatAi arc spread."
+    },
+    {
+      "name": "ScavengerProcessDoState",
+      "address": "0x005C4AA0",
+      "expected": "55 8B EC 83 EC 4C 56 89 4D FC 8B 45 FC 8B 48 1C",
+      "identity": "ScavengerProcess::DoState() (switches curState +0x1C, manages RECYCLE->RETREAT). Inline-detoured by modern_rts_ai.cpp for ScavengerThreatAvoidance."
+    },
+    {
+      "name": "RecycleTaskDoStuck",
+      "address": "0x005B70E0",
+      "expected": "55 8B EC 81 EC 7C 03 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "RecycleTask::DoStuck() (stuckState +0x28, me +0x2C, scrapHandle +0x40). Inline-detoured by modern_rts_ai.cpp for SmartStuckRecovery."
+    },
+    {
+      "name": "UnitTaskDoStuck",
+      "address": "0x006029B0",
+      "expected": "55 8B EC 81 EC 80 03 00 00 A1 00 70 8E 00 33 C5 89 45 FC 89 8D 28 FE FF",
+      "identity": "UnitTask::DoStuck() (stuckState +0x94, me +0x10). Inline-detoured by modern_rts_ai.cpp for SmartStuckRecovery."
     }
   ],
   "module_addresses": [
@@ -9861,16 +10165,6 @@
       "expected_original": "70 95 67 00"
     },
     {
-      "name": "Lobby BZRNET Integration HOST",
-      "fallback": "0x00743C05",
-      "expected_original": "8D 85 00 FF FF"
-    },
-    {
-      "name": "Lobby BZRNET Integration CLIENT",
-      "fallback": "0x0073E71C",
-      "expected_original": "C6 45 FC 07 8D"
-    },
-    {
       "name": "Custom Command /help Handler",
       "fallback": "0x0062480B",
       "expected_original": "68 3C D5 88 00"
@@ -10044,6 +10338,56 @@
       "expected_original": "CC DF 89 00",
       "require_unique": true,
       "identity": "GOG Redux 2.2.301 SHA256 8D71F56C...3377413: cUI_MainScreen banner builder FUN_0078dde0 stores the new \"movie\" widget at +0x15C (decomp line 26) then pushes the literal \"bzone.ogv\" (0x0089DFCC, its only xref) for the set-movie call 0x007D3850. The imm32 is pointed at the shim's banner-name buffer, which holds bzone.ogv or odyssey.ogv. Callers: 0x0078CDC7 (end of intro) and 0x0078DDAE (menu build)."
+    },
+    {
+      "name": "Craft Cloak PlaySound",
+      "pattern": "C7 80 98 02 00 00 01 00 00 00 6A 00 8B 4D FC 83 C1 18 8B 55 FC 8B 42 18 8B 50 30 FF D2 50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 0C",
+      "offset": 36,
+      "expected_size": 4,
+      "fallback": "0x004AE9DD",
+      "expected_original": "DF 8C F8 FF",
+      "require_unique": true,
+      "identity": "GOG Redux 2.2.301: Craft::Cloak (FUN_004ae900) sets cloakState=1 (+0x298) then calls PlaySound3D(\"cloakon.wav\", pos, 0) at 0x004AE9DC with Craft* this in [ebp-4]. Replaced to honor TRO 1.3's [CraftClass] cloakOnSound ODF key."
+    },
+    {
+      "name": "Craft Decloak PlaySound",
+      "pattern": "C7 80 98 02 00 00 03 00 00 00 6A 00 8B 4D FC 83 C1 18 8B 55 FC 8B 42 18 8B 50 30 FF D2 50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 0C",
+      "offset": 36,
+      "expected_size": 4,
+      "fallback": "0x004AEACD",
+      "expected_original": "EF 8B F8 FF",
+      "require_unique": true,
+      "identity": "GOG Redux 2.2.301: Craft::Decloak (FUN_004ae9f0) sets cloakState=3 (+0x298) then calls PlaySound3D(\"cloakoff.wav\", pos, 0) at 0x004AEACC with Craft* this in [ebp-4]. Replaced to honor TRO 1.3's [CraftClass] cloakOffSound ODF key."
+    },
+    {
+      "name": "TRO Mission Success Image",
+      "pattern": "C6 85 BB 0B FE FF 01 EB 10 68 ?? ?? ?? ?? 8B 8D BC 0B FE FF E8 ?? ?? ?? ?? 8B 85 BC 0B FE FF",
+      "offset": 21,
+      "expected_size": 4,
+      "fallback": "0x00793406",
+      "expected_original": "66 F4 03 00",
+      "require_unique": true,
+      "identity": "GOG Redux 2.2.301: cUI_MissionSuccess normal-win builder FUN_007932c0 calls SetTextureOff(\"win.png\") at 0x00793405 for all non-CCA campaigns. Replaced to show TRO Black Dog / CRA victory screens."
+    },
+    {
+      "name": "TRO Mission Failed Image",
+      "pattern": "E8 ?? ?? ?? ?? EB 10 68 ?? ?? ?? ?? 8B 8D BC 0B FE FF E8 ?? ?? ?? ?? 68 44 01 00 00 FF 15",
+      "offset": 19,
+      "expected_size": 4,
+      "fallback": "0x00792127",
+      "expected_original": "45 07 04 00",
+      "require_unique": true,
+      "identity": "GOG Redux 2.2.301: cUI_MissionFailed ctor FUN_00792000 calls SetTextureOff(\"failed.png\") at 0x00792126 on the non-NSDF/non-CCA fallback branch (Black Dog and CRA). Replaced to show TRO Black Dog / CRA failure screens."
+    },
+    {
+      "name": "TRO Mission Briefing Image",
+      "pattern": "8B 8D 2C 0A FE FF E8 ?? ?? ?? ?? 50 8B 8D C8 0A FE FF E8 ?? ?? ?? ?? C6 45 FC 02",
+      "offset": 19,
+      "expected_size": 4,
+      "fallback": "0x0078F23F",
+      "expected_original": "2D 36 04 00",
+      "require_unique": true,
+      "identity": "GOG Redux 2.2.301: cUI_Mission ctor FUN_0078f030 calls SetTextureOff(bgName) at 0x0078F23E after GetCampaignBriefingBackground (FUN_00489020) returns \"msnbrfus_center.png\" for Black Dog and CRA. Replaced to load msnbrfbd_center.png / msnbrfch_center.png when available."
     }
   ],
   "static_pointers": [
@@ -10115,14 +10459,6 @@
     {
       "name": "RetAddr_VehicleListModFix4",
       "address": "0x00798BE6"
-    },
-    {
-      "name": "RetAddr_BzrnetHost",
-      "address": "0x00743C30"
-    },
-    {
-      "name": "RetAddr_BzrnetClient",
-      "address": "0x0073E748"
     },
     {
       "name": "RetAddr_CommandHelpHandled",

@@ -594,4 +594,51 @@ do
 end
 ResetInstalledCurrent()
 
+-- Bundled VC++ runtime: copied beside the game before winmm.dll is staged,
+-- and a missing runtime blocks staging (winmm.dll would stop the game launching).
+do
+    local msvcp, vcrt = string.rep("5", 64), string.rep("6", 64)
+    manifest.payloads.vcRuntime = {
+        { source = "msvcp140.dll", sha256 = msvcp, size = 10 },
+        { source = "vcruntime140.dll", sha256 = vcrt, size = 10 },
+    }
+    Put(modRoot .. "\\msvcp140.dll", msvcp)
+    Put(modRoot .. "\\vcruntime140.dll", vcrt)
+
+    -- Fresh install: runtime copied, suite staged.
+    ResetInstalledCurrent()
+    Remove(working .. "\\winmm.dll")
+    Remove(working .. "\\msvcp140.dll")
+    Remove(working .. "\\vcruntime140.dll")
+    local stagesBefore = stageCalls
+    local applied = Installer.Apply(Installer.Inspect())
+    assert(fileHashes[working .. "\\msvcp140.dll"] == msvcp, "msvcp140 not installed")
+    assert(fileHashes[working .. "\\vcruntime140.dll"] == vcrt, "vcruntime140 not installed")
+    assert(applied.vcRuntimeAction == "msvcp140.dll installed, vcruntime140.dll installed",
+        tostring(applied.vcRuntimeAction))
+    assert(stageCalls == stagesBefore + 1, "suite was not staged after the runtime")
+
+    -- Already current: left alone (clear the staged state the previous apply left).
+    ResetInstalledCurrent()
+    Remove(working .. "\\winmm.dll")
+    applied = Installer.Apply(Installer.Inspect())
+    assert(applied.vcRuntimeAction == "msvcp140.dll current, vcruntime140.dll current",
+        tostring(applied.vcRuntimeAction))
+
+    -- Bundled copy missing and none installed: blocked, nothing staged.
+    Remove(modRoot .. "\\vcruntime140.dll")
+    Remove(working .. "\\vcruntime140.dll")
+    ResetInstalledCurrent()
+    Remove(working .. "\\winmm.dll")
+    stagesBefore = stageCalls
+    applied = Installer.Apply(Installer.Inspect())
+    assert(applied.action == "blocked", tostring(applied.action))
+    assert(applied.detail:find("vcruntime140.dll", 1, true), applied.detail)
+    assert(stageCalls == stagesBefore, "winmm.dll staged without its runtime")
+
+    manifest.payloads.vcRuntime = nil
+    Remove(working .. "\\msvcp140.dll")
+    ResetInstalledCurrent()
+end
+
 print("OpenShimInstaller diagnostics/action/gameplay-check tests passed")

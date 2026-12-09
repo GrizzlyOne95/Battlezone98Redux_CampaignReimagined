@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6577,
+  "count": 6583,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -10887,8 +10887,16 @@
       "runtime": "exu.dll"
     },
     {
+      "source": "Bin\\msvcp140.dll",
+      "runtime": "msvcp140.dll"
+    },
+    {
       "source": "Bin\\openshim.dll",
       "runtime": "openshim.dll"
+    },
+    {
+      "source": "Bin\\vcruntime140.dll",
+      "runtime": "vcruntime140.dll"
     },
     {
       "source": "Bin\\winmm.dll",
@@ -21367,12 +21375,24 @@
       "runtime": "OpenShimPayload\\ui\\osh_bans_center.png"
     },
     {
+      "source": "OpenShimPayload\\ui\\osh_bd_fail.png",
+      "runtime": "OpenShimPayload\\ui\\osh_bd_fail.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_bd_win.png",
+      "runtime": "OpenShimPayload\\ui\\osh_bd_win.png"
+    },
+    {
       "source": "OpenShimPayload\\ui\\osh_career_center.png",
       "runtime": "OpenShimPayload\\ui\\osh_career_center.png"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_category_center.png",
       "runtime": "OpenShimPayload\\ui\\osh_category_center.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_ch_fail.png",
+      "runtime": "OpenShimPayload\\ui\\osh_ch_fail.png"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_database_center.png",
@@ -21417,6 +21437,10 @@
     {
       "source": "OpenShimPayload\\ui\\osh_reticle_center.png",
       "runtime": "OpenShimPayload\\ui\\osh_reticle_center.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_skirmish_center.png",
+      "runtime": "OpenShimPayload\\ui\\osh_skirmish_center.png"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_tile_ck.png",
