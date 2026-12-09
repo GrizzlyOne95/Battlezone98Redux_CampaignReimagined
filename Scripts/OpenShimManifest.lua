@@ -2,14 +2,14 @@
 -- Do not edit payload metadata by hand.
 return {
     formatVersion = 3,
-    version = "1.0.0.89",
-    sha256 = "009026b71f96b2e748b3224b988091d22da65a8b2620957ec61ea4801669d56d",
+    version = "1.0.0.90",
+    sha256 = "2fef585343edee35c1a1ffaa6a3d59fa228aee437448651154778808ceaf20a7",
     size = 191488,
     architecture = "x86",
     payloads = {
-        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "009026b71f96b2e748b3224b988091d22da65a8b2620957ec61ea4801669d56d", size = 191488, version = "1.0.0.89", architecture = "x86" },
-        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "29e77c9ff3ce6b511569cbe534c13b5f64a1c1bbe271bda95904ac30ea69709d", size = 62464, version = "1.0.0.89", architecture = "x86" },
-        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "b19b08424bc1a846a34565442410d23e4657d7b62be4d04859289b9680c52e46", size = 8839680, version = "1.0.0.89", architecture = "x86" },
+        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "2fef585343edee35c1a1ffaa6a3d59fa228aee437448651154778808ceaf20a7", size = 191488, version = "1.0.0.90", architecture = "x86" },
+        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "6f185464c7706e846102289582a7317dcea46646e93b01d38e4677976383e631", size = 62464, version = "1.0.0.90", architecture = "x86" },
+        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "5a419b63d796689a87c475f2c7f972e9d6da23012ba8f85a84d2485d49c6ab88", size = 8839680, version = "1.0.0.90", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
         patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "bdb825dca8eeae7de8d13906c6ad3c17c3b6c20e5df76f318cd68fa97bec6b31", size = 778087 },
         playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "a592f8046fd21ace851658391bc6491c2b9d62a286ac003a32e86b925feb6aea", size = 79358, overwrite = false },
