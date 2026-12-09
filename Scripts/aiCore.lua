@@ -3089,8 +3089,6 @@ function producer.GetQueueOwner(teamNum, teamObj)
     return nil
 end
 
--- True while a team holds fewer live scavengers than it wants (Config.minScavengers, else the
--- difficulty's Config.scavengerCount).
 -- Wanted scavengers, clamped to the difficulty cap (Config.unitCaps.scavenger) so a team
 -- never waits for scavengers CheckBuildList will not queue. withCount adds scavengerCount.
 function aiCore.WantedScavengers(teamObj, withCount)
@@ -3103,6 +3101,8 @@ function aiCore.WantedScavengers(teamObj, withCount)
     return wanted
 end
 
+-- True while a team holds fewer live scavengers than it wants (Config.minScavengers, else the
+-- difficulty's Config.scavengerCount).
 local function BelowMinScavengers(teamObj)
     local minScavengers = aiCore.WantedScavengers(teamObj, true)
     if minScavengers <= 0 then return false end
@@ -12903,7 +12903,8 @@ function aiCore.Team:UpdateStrategyRotation()
         if self.strategicMode == "pressure" or self.strategicMode == "defend" then
             desired = counter or desired
         elseif self.strategicMode == "balanced" or not desired then
-            desired = counter or self:ChooseFallbackStrategy()
+            local custom = self.baseStrategy and string.sub(self.baseStrategy, 1, 10) == "__custom__"
+            desired = counter or (custom and self.baseStrategy) or self:ChooseFallbackStrategy()
         end
 
         if desired then
@@ -14003,8 +14004,12 @@ function aiCore.Team:CheckBuildList(list, mgr)
             if not IsValid(item.handle) then
                 local inQueue = false
                 -- Check aiCore shadow queue
+                -- Producers (constructor, factory, armory) are also replaced by
+                -- UpdateBaseMaintenance under another priority: one queued is enough.
+                local singleProducer = item.category == "constructor" or item.category == "factory"
+                    or item.category == "armory"
                 for _, qItem in ipairs(mgr.queue) do
-                    if qItem.priority == p then
+                    if qItem.priority == p or (singleProducer and qItem.odf == item.odf) then
                         inQueue = true
                         break
                     end
