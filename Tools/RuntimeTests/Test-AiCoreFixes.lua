@@ -1979,4 +1979,77 @@ H.try("armory powerups and cameras", function()
     check("armory: no camera past the live-camera limit", #H.buildAts == 0)
 end)
 
+-- Review 5/8/9/10/12: the rest of the aiCore review.
+H.try("review rest", function()
+    resetBuildingWorld()
+    H.reset()
+    -- 5: a stale, unbacked shadow entry no longer blocks its slot.
+    local t, rec = buildingTeam()
+    t.Config.unitCaps = nil
+    t.recyclerBuildList = { [1] = { odf = "svscav", category = "scavenger", account = "economy" } }
+    t.recyclerMgr.queue = { { odf = "svscav", priority = 1, queuedAt = H.now - 1000 } }
+    producer.Queue[2] = {}
+    t:CheckBuildList(t.recyclerBuildList, t.recyclerMgr)
+    local q = t.recyclerMgr.queue
+    check("review 5: a stale unbacked shadow entry is replaced by a fresh one",
+        #q == 1 and q[1].queuedAt == H.now and #(producer.Queue[2] or {}) == 1)
+    t:CheckBuildList(t.recyclerBuildList, t.recyclerMgr)
+    check("review 5: a fresh entry still blocks double-queueing", #(producer.Queue[2] or {}) == 1)
+
+    -- 8: scavengers are outside the shared utility clamp.
+    check("review 8: scavengers have their own unclamped bucket",
+        t:GetRuleUnitRoleBucket("scavenger", "svscav") == "economy" and t:GetRuleSlotCap("economy") == nil
+        and t:GetRuleUnitRoleBucket("apc", "svapc") == "utility")
+
+    -- 9: no scrap is reserved for a job whose producer is dead.
+    resetBuildingWorld()
+    H.reset()
+    local realGetScrap = GetScrap
+    GetScrap = function() return 100 end
+    t, rec = buildingTeam()
+    H.costs.rsvbig9, H.costs.rsvscav9 = 150, 30
+    producer.QueueJob("rsvbig9", 2, nil, nil, { priority = 1, type = "unit", producer = "factory" })
+    producer.ProcessQueues(t)
+    H.now = H.now + 30.0
+    producer.QueueJob("rsvscav9", 2, nil, nil, { priority = 2, type = "unit", producer = "recycler" })
+    producer.ProcessQueues(t)
+    check("review 9: a job with no Factory does not hold back Recycler work", #H.builds == 1
+        and H.builds[1].odf == "rsvscav9")
+    GetScrap = realGetScrap
+
+    -- 10: our own production joins the pool without a build-list link.
+    resetBuildingWorld()
+    H.reset()
+    t = newTeam(2, 2)
+    local realCreated = producer.ProcessCreated
+    producer.ProcessCreated = function() return true end
+    local tank = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true }
+    t:AddObject(tank)
+    producer.ProcessCreated = realCreated
+    local pooled = false
+    for _, u in ipairs(t.pool) do if u == tank then pooled = true end end
+    check("review 10: a produced unit with no build-list slot joins the pool", pooled)
+
+    -- 12: a scavenger collecting elsewhere is not pulled to another hotspot.
+    H.reset()
+    local scrap1 = H.addObject { team = 0, odf = "npscr1", pos = { x = 0, y = 0, z = 0 } }
+    local scrap2 = H.addObject { team = 0, odf = "npscr1", pos = { x = 500, y = 0, z = 0 } }
+    local scav = H.addObject { team = 2, odf = "svscav", class = "scavenger", craft = true,
+        command = AiCommand.SCAVENGE, target = scrap1 }
+    t.scavengers = { scav }
+    t.scrapHotspots = { { position = H.vec(500, 0, 0), totalValue = 24 } }
+    t.GetBestAvailableHotspotScrap = function() return scrap2 end
+    local realSelected = IsSelected
+    IsSelected = function() return false end
+    H.commands = {}
+    t:AssignScavengersToHotspots()
+    check("review 12: a busy scavenger keeps its scrap", #H.commands == 0)
+    scav.command, scav.target = AiCommand.NONE, nil
+    t:AssignScavengersToHotspots()
+    check("review 12: an idle scavenger is still assigned", #H.commands == 1)
+    IsSelected = realSelected
+    resetBuildingWorld()
+    H.reset()
+end)
+
 H.finish("aiCore fix")
