@@ -3,13 +3,13 @@
 return {
     formatVersion = 3,
     version = "1.0.0.89",
-    sha256 = "e7646b636cb64eb1a07828c766184523894cd76e73bafdfcff4b73b2dcefb827",
-    size = 182784,
+    sha256 = "009026b71f96b2e748b3224b988091d22da65a8b2620957ec61ea4801669d56d",
+    size = 191488,
     architecture = "x86",
     payloads = {
-        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "e7646b636cb64eb1a07828c766184523894cd76e73bafdfcff4b73b2dcefb827", size = 182784, version = "1.0.0.89", architecture = "x86" },
-        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "45acaa88bb686b0e4bba9f58c20bc5c22ded482d2edbd962d1ab52e2024be11b", size = 47104, version = "1.0.0.89", architecture = "x86" },
-        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "04f5a24d30e26f30ee333f5853296ab34c12d47b841f4a42d60313601055afe9", size = 8851968, version = "1.0.0.89", architecture = "x86" },
+        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "009026b71f96b2e748b3224b988091d22da65a8b2620957ec61ea4801669d56d", size = 191488, version = "1.0.0.89", architecture = "x86" },
+        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "29e77c9ff3ce6b511569cbe534c13b5f64a1c1bbe271bda95904ac30ea69709d", size = 62464, version = "1.0.0.89", architecture = "x86" },
+        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "b19b08424bc1a846a34565442410d23e4657d7b62be4d04859289b9680c52e46", size = 8839680, version = "1.0.0.89", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
         patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "bdb825dca8eeae7de8d13906c6ad3c17c3b6c20e5df76f318cd68fa97bec6b31", size = 778087 },
         playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "a592f8046fd21ace851658391bc6491c2b9d62a286ac003a32e86b925feb6aea", size = 79358, overwrite = false },
