@@ -93,19 +93,38 @@ function CRSkirmish.ModeFromIni(text)
     return MODES[mode] and mode or "units"
 end
 
--- team -> difficulty 0..4 from AiTeam/AiDifficulty and Ai2Team/Ai2Difficulty.
+-- The AI teams OpenShim spawns, resolved as skirmish.cpp LoadConfig does:
+-- AiTeam (2..15, default 2); Ai2Team (default 3, never AiTeam) only when
+-- Ai2 is "ally" or "enemy". text may be nil (defaults).
+function CRSkirmish.TeamsFromIni(text)
+    local function int(key)
+        local v = tonumber(CRSkirmish.IniValue(text, "Skirmish", key) or "")
+        return v and math.floor(v) or nil
+    end
+    local aiTeam = int("AiTeam")
+    if not aiTeam or aiTeam < 2 or aiTeam > 15 then aiTeam = 2 end
+    local ai2 = string.lower(CRSkirmish.IniValue(text, "Skirmish", "Ai2") or "")
+    local ai2Team = nil
+    if ai2 == "ally" or ai2 == "enemy" then
+        ai2Team = int("Ai2Team")
+        if not ai2Team or ai2Team < 2 or ai2Team > 15 or ai2Team == aiTeam then
+            ai2Team = (aiTeam == 3) and 4 or 3
+        end
+    end
+    return aiTeam, ai2Team
+end
+
+-- team -> difficulty 0..4 from AiDifficulty / Ai2Difficulty for those teams.
 -- A team without a valid difficulty key is left out (game difficulty).
 function CRSkirmish.DifficultiesFromIni(text)
     local out = {}
-    local function add(teamKey, defaultTeam, diffKey)
-        local team = tonumber(CRSkirmish.IniValue(text, "Skirmish", teamKey) or "") or defaultTeam
+    local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(text)
+    local function add(team, diffKey)
         local d = tonumber(CRSkirmish.IniValue(text, "Skirmish", diffKey) or "")
-        if team and team >= 2 and team <= 15 and d and d >= 0 and d <= 4 then
-            out[math.floor(team)] = math.floor(d)
-        end
+        if team and d and d >= 0 and d <= 4 then out[team] = math.floor(d) end
     end
-    add("AiTeam", 2, "AiDifficulty")
-    add("Ai2Team", 3, "Ai2Difficulty")
+    add(aiTeam, "AiDifficulty")
+    add(ai2Team, "Ai2Difficulty")
     return out
 end
 
@@ -141,7 +160,7 @@ local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 -- teams: team -> { faction, odf, perimeterPending }. Scans keep running for
 -- SCAN_WINDOW s after the first team so a second AI is picked up too.
 local SCAN_WINDOW = 30.0
-local S = { teams = {}, ready = false, nextScan = 0, firstAt = nil, difficulty = {} }
+local S = { teams = {}, ready = false, nextScan = 0, firstAt = nil, difficulty = {}, allowed = { [2] = true } }
 
 local function Log(msg) print("[CRSkirmish] " .. msg) end
 
@@ -151,14 +170,16 @@ local function OdfName(h)
     return string.lower(odf)
 end
 
--- Non-human teams (2..15) that own a Recycler and are not yet active, with their
+-- The configured AI teams (S.allowed: AiTeam, and Ai2Team when a second AI is
+-- on; a map's other pre-placed AI teams stay out) that own a non-human
+-- Recycler and are not yet active, with their
 -- faction from the ODF prefix (avrecy/svrecy/cvrecy/bvrecy). OpenShim spawns them
 -- during native Init.
 local function FindNewAiTeams()
     local found, seen = {}, {}
     for h in AllCraft() do
         local team = GetTeamNum(h)
-        if team >= 2 and team <= 15 and not S.teams[team] and not seen[team]
+        if S.allowed[team] and not S.teams[team] and not seen[team]
             and GetClassLabel(h) == "recycler" and not aiCore.IsHumanCraft(h) then
             local odf = OdfName(h)
             local faction = odf and FACTION_BY_PREFIX[odf:sub(1, 1)]
@@ -240,6 +261,7 @@ function CRSkirmish.Load(state, aiData)
         S.teams[state.aiTeam] = { faction = state.faction, perimeterPending = state.perimeterPending == true }
     end
     S.difficulty = type(state.difficulty) == "table" and state.difficulty or S.difficulty
+    for team in pairs(S.teams) do S.allowed[team] = true end
     S.nextScan, S.firstAt = 0, nil
     CRSkirmish.Mode = state.mode or CRSkirmish.Mode
     S.ready = state.ready == true and aiData ~= nil
@@ -253,14 +275,18 @@ end
 
 -- Defines the mission callbacks. Called once from a multstNN.lua stub.
 -- mode: optional override (tests); otherwise [Skirmish] AiMode.
-function CRSkirmish.Install(mode)
+-- iniText: optional openshim.ini text (tests); otherwise read from disk.
+function CRSkirmish.Install(mode, iniText)
     if type(IsNetGame) == "function" and IsNetGame() then
         Log("network game: not installed")
         return false
     end
-    local ini = ReadIni()
+    local ini = iniText or ReadIni()
     CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
     S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}
+    local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
+    S.allowed = { [aiTeam] = true }
+    if ai2Team then S.allowed[ai2Team] = true end
     function Start() end
     function Update() CRSkirmish.Update() end
     function AddObject(h) CRSkirmish.AddObject(h) end
