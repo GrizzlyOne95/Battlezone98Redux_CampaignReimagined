@@ -3969,8 +3969,9 @@ aiCore.Units[aiCore.Factions.NSDF] = {
     bomber = "avhraz",
     walker = "avwalk",
     unique = "avltmp",
-    repair = "aprepa",
-    ammo = "apammo",
+    repair = "napsrepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    ammo = "napsammo",
+    camera = "napcamr",
     pilot = "aspilo",
     soldier = "assold",
     mine = "proxmine",
@@ -4008,8 +4009,9 @@ aiCore.Units[aiCore.Factions.CCA] = {
     bomber = "svhraz",
     walker = "svwalk",
     unique = "svsav",
-    repair = "aprepa",
-    ammo = "apammo",
+    repair = "ssprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    ammo = "sspammo",
+    camera = "sspcamr",
     pilot = "sspilo",
     soldier = "sssold",
     mine = "proxmine",
@@ -4047,8 +4049,9 @@ aiCore.Units[aiCore.Factions.CRA] = {
     bomber = "cvhraz",
     walker = "cvwalk",
     unique = "cvhtnk",
-    repair = "aprepa",
-    ammo = "apammo",
+    repair = "csprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    ammo = "cspammo",
+    camera = "cspcamr",
     pilot = "cspilo",
     soldier = "cssold",
     mine = "proxmine",
@@ -4086,8 +4089,9 @@ aiCore.Units[aiCore.Factions.BDOG] = {
     bomber = "bvhraz",
     walker = "bvwalk",
     unique = "bvrdev",
-    repair = "aprepa",
-    ammo = "apammo",
+    repair = "baprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    ammo = "bapammo",
+    camera = "bapcamr",
     pilot = "bspilo",
     soldier = "bssold",
     mine = "proxmine",
@@ -6328,6 +6332,8 @@ aiCore.Constants = {
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
     UNAFFORDABLE_RESERVE_DELAY = 20.0, -- Seconds a head unit job may be unaffordable before its scrap is reserved
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
+    CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
+    SQUAD_IDLE_DISBAND = 20.0,         -- Seconds a squad may sit with nothing to fight before it rejoins the pool
     REBUILD_COOLDOWN = 25.0,           -- Seconds before a destroyed planned building is queued again
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
@@ -7316,7 +7322,15 @@ function aiCore.Squad:Update()
         end
 
         if not IsBusy(self.leader) then
-            enemy = IsValid(enemy) and enemy or GetNearestEnemy(self.leader)
+            if not IsValid(enemy) and self.goalMode ~= "defend" then
+                -- Attack squads may pick up a nearby enemy around their goal, not one across the map.
+                local near = GetNearestEnemy(self.leader)
+                local center = self.goalPos or ResolveReferencePosition(self.goalAnchor)
+                local reach = (self.goalRadius or 220.0) * 2.0
+                if IsValid(near) and (not center or GetDistance(near, center) <= reach) then
+                    enemy = near
+                end
+            end
             if IsValid(enemy) then
                 self:IssueAttackOrders(enemy)
             elseif self.goalMode == "defend" then
@@ -7325,6 +7339,20 @@ function aiCore.Squad:Update()
         end
     end
 
+    -- Disband: a lone survivor is no squad, and a squad with nothing to fight near its goal
+    -- for a while is done. UpdateSquads returns the living units to the pool.
+    if self.state == "attacking" then
+        local living = 0
+        for _, m in ipairs(self.members) do if IsValid(m) and IsAlive(m) then living = living + 1 end end
+        if living > 0 then self.hadMembers = true end
+        if living == 0 and self.hadMembers then return "disband" end
+        if IsBusy(self.leader) then
+            self.idleSince = nil
+        else
+            self.idleSince = self.idleSince or GetTime()
+            if GetTime() - self.idleSince >= aiCore.Constants.SQUAD_IDLE_DISBAND then return "disband" end
+        end
+    end
     return true
 end
 
@@ -13058,6 +13086,12 @@ function aiCore.Team:UpdateUnitRoles()
         threatenedAnchor = strategicDefenseGoal.anchor or threatenedAnchor
         recyclerUnderAttack = recyclerUnderAttack or ((strategicDefenseGoal.threat or 0.0) > 0.0)
     end
+    -- Idle units answer only a threat close to what they guard. A far target used to pull
+    -- every idle unit off alone (one at a time, as each was built), so the pool never reached
+    -- the 3+ units UpdateSquads needs for an attack or flank squad.
+    local localRadius = (self.Config.tacticalThreatRadius or 220.0) * 2.0
+    local frontIsLocal = IsValid(threatenedFront) and (strategicDefenseGoal ~= nil or
+        (IsValid(threatenedAnchor) and GetDistance(threatenedAnchor, threatenedFront) <= localRadius))
 
     local walkerHotspot = nil
     for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do
@@ -13139,7 +13173,7 @@ function aiCore.Team:UpdateUnitRoles()
             return
         end
 
-        if idle and IsValid(threatenedFront) then
+        if idle and frontIsLocal then
             aiCore.TryAttack(u, threatenedFront, GetCommandableAttackPriority(), { minInterval = 0.8 })
             return
         end
@@ -13856,7 +13890,13 @@ function aiCore.Team:UpdateSquads()
     -- 2. Update Squads
     for i = #self.squads, 1, -1 do
         local sq = self.squads[i]
-        if not sq:Update() or (#sq.members == 0 and not IsValid(sq.leader)) then
+        local result = sq:Update()
+        if result == "disband" then
+            for _, u in ipairs({ sq.leader, unpack(sq.members) }) do
+                if IsValid(u) and IsAlive(u) and GetTeamNum(u) == self.teamNum then UniqueInsert(self.pool, u) end
+            end
+            table.remove(self.squads, i)
+        elseif not result or (#sq.members == 0 and not IsValid(sq.leader)) then
             table.remove(self.squads, i)
         end
     end
@@ -13874,7 +13914,8 @@ function aiCore.Team:UpdateUpgrades()
         if IsValid(armory) and CanBuild(armory) then
             -- Find targets (Turrets without ammo, damaged buildings)
             local target = nil
-            local powerup = "apammo"
+            local units = aiCore.Units[self.faction] or aiCore.EmptyList
+            local powerup = units.ammo or "apammo"
 
             -- 1. Heal/Resupply Turrets
             for obj in ObjectsInRange(500, armory) do -- Range check optimization
@@ -13882,11 +13923,11 @@ function aiCore.Team:UpdateUpgrades()
                     local isBuilding = IsBuilding(obj)
                     if GetHealth(obj) < 0.5 then
                         target = obj
-                        powerup = "aprepa"
+                        powerup = units.repair or "aprepa"
                         break
                     elseif not isBuilding and GetAmmo(obj) < 0.3 then
                         target = obj
-                        powerup = "apammo"
+                        powerup = units.ammo or "apammo"
                         break
                     end
                 end
@@ -13902,6 +13943,25 @@ function aiCore.Team:UpdateUpgrades()
                     BuildAt(armory, powerup, target, 1)
                 end
                 if aiCore.Debug then print("Team " .. self.teamNum .. " launching " .. powerup) end
+            elseif units.camera and math.random(1, 3) == 1 then
+                -- Spy camera, as aiSpecial's nav launch: one chance in three per interval while the
+                -- Armory has nothing to resupply, at most CAMERA_LIMIT live cameras per team.
+                local live = {}
+                for _, c in ipairs(self.liveCameras or aiCore.EmptyList) do
+                    if IsValid(c) then live[#live + 1] = c end
+                end
+                self.liveCameras = live
+                if #live < aiCore.Constants.CAMERA_LIMIT then
+                    local enemyTeam = self:GetPrimaryEnemyTeam()
+                    if enemyTeam < 0 then enemyTeam = (self.teamNum == 1) and 2 or 1 end
+                    local spyTarget = self:FindCriticalTarget()
+                    if not IsValid(spyTarget) then spyTarget = GetRecyclerHandle(enemyTeam) end
+                    if IsValid(spyTarget) then
+                        self.lastArmoryTarget = spyTarget
+                        BuildAt(armory, units.camera, spyTarget, 1)
+                        if aiCore.Debug then print("Team " .. self.teamNum .. " launching camera " .. units.camera) end
+                    end
+                end
             end
         end
     end
@@ -14280,6 +14340,10 @@ function aiCore.Team:AddObject(h)
     -- BUG FIX: Day Wrecker / Powerup Workaround (Team 1 + GO command)
     -- As seen in aiSpecial.CreateWrecker: projectiles need Team 1 to receive GO commands properly in BZR
     if (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
+        if cls == "camerapod" then
+            self.liveCameras = self.liveCameras or {}
+            UniqueInsert(self.liveCameras, h)
+        end
         if self.teamNum ~= 1 then -- If it belongs to an AI team
             SetTeamNum(h, 1)      -- Swap to player team
             if IsValid(self.lastArmoryTarget) then
