@@ -203,6 +203,9 @@ local function Activate(team, faction, odf)
     if CRSkirmish.Mode == "full" then
         t:SetStrategy(FULL_STRATEGY)
         for key, value in pairs(FULL_CONFIG) do t:SetConfig(key, value) end
+        -- Economy first, as the native AIPs do: turrets and scouts wait for the
+        -- difficulty's scavenger count (DiffUtils: 2..6).
+        t:SetConfig("minScavengers", (t.Config and t.Config.scavengerCount) or 4)
         -- Power and towers face the enemy base; planned once the Recycler is down.
         entry.perimeterPending = true
     else

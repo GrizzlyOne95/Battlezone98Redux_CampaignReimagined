@@ -3089,8 +3089,24 @@ function producer.GetQueueOwner(teamNum, teamObj)
     return nil
 end
 
+-- True while a team holds fewer live scavengers than Config.minScavengers.
+local function BelowMinScavengers(teamObj)
+    local minScavengers = teamObj and teamObj.Config and teamObj.Config.minScavengers or 0
+    if minScavengers <= 0 then return false end
+    local count = 0
+    for _, s in ipairs(teamObj.scavengers or aiCore.EmptyList) do
+        if IsValid(s) and IsAlive(s) then count = count + 1 end
+    end
+    return count < minScavengers
+end
+
 function producer.GetJobSortScore(job, teamObj)
     local basePriority = (job and job.data and job.data.priority) or 999999
+    -- Economy first, as the native AIPs do: below minScavengers, scavengers outrank every job.
+    local units = teamObj and aiCore.Units and aiCore.Units[teamObj.faction]
+    if units and units.scavenger and job and job.odf == units.scavenger and BelowMinScavengers(teamObj) then
+        return -1
+    end
     if teamObj and teamObj.GetEffectiveBuildPriority then
         return teamObj:GetEffectiveBuildPriority((job.data and job.data.account) or nil, basePriority, job.data)
     end
@@ -3168,7 +3184,8 @@ function producer.ProcessQueues(teamObj)
             producer.RequeueJob(team, job, teamObj, builderChangedTeam and "builder_changed_team" or "builder_lost")
             producer.Orders[proc] = nil
         elseif IsValid(proc) and orderTeam == team and job
-            and (GetTime() - issuedAt) > 20.0 and not IsBusy(proc) then
+            and (GetTime() - issuedAt) > ((job.data and job.data.type == "building") and 20.0
+                or aiCore.Constants.PRODUCER_ORDER_STALL) and not IsBusy(proc) then
             if type(active) == "table" and active.baseCount ~= nil
                 and producer.CountNearbyOdf(proc, job.odf, team) > active.baseCount then
                 -- The unit was built but nothing forwarded it to aiCore.AddObject. Requeueing
@@ -3197,7 +3214,9 @@ function producer.ProcessQueues(teamObj)
 
     -- Identify available producers
     local producers = {}
-    if teamObj.recyclerMgr and IsValid(teamObj.recyclerMgr.handle) and not IsBusy(teamObj.recyclerMgr.handle) then
+    -- A Recycler builds only once deployed; an order given while it drives is dropped by the game.
+    if teamObj.recyclerMgr and IsValid(teamObj.recyclerMgr.handle) and not IsBusy(teamObj.recyclerMgr.handle)
+        and IsDeployed(teamObj.recyclerMgr.handle) then
         table.insert(producers, teamObj.recyclerMgr.handle)
     end
     if teamObj.factoryMgr and IsValid(teamObj.factoryMgr.handle) and not IsBusy(teamObj.factoryMgr.handle) and IsDeployed(teamObj.factoryMgr.handle) then
@@ -6294,6 +6313,7 @@ aiCore.Constants = {
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
     UNAFFORDABLE_RESERVE_DELAY = 20.0, -- Seconds a head unit job may be unaffordable before its scrap is reserved
+    PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     REBUILD_COOLDOWN = 25.0,           -- Seconds before a destroyed planned building is queued again
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
