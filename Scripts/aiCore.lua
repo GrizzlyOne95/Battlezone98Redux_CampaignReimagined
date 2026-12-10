@@ -11285,7 +11285,79 @@ function aiCore.Team:AddStrategicGoal(ref, priority, minForce, maxForce, mode, r
     self.strategicGoalTimer = 0.0
 end
 
+-- One tick's view of a team's craft and buildings: position, class and threat flags read once.
+-- The position scans below run for every building against every target; asking the engine again
+-- for each pair cost 45-65 ms a recompute in a grown skirmish. A row list is reused only within
+-- the same GetTime() and while GetCachedTeamTargets returns the same list.
+local targetSnapshots = {}
+local function GetTargetSnapshot(teamNum)
+    local list = aiCore.GetCachedTeamTargets(teamNum)
+    local now = GetTime()
+    local snap = targetSnapshots[teamNum]
+    if snap and snap.at == now and snap.list == list then return snap.rows end
+
+    local rows = {}
+    for _, obj in ipairs(list) do
+        if IsValid(obj) and IsAlive(obj) then
+            local pos = GetPosition(obj)
+            if pos then
+                local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
+                local craft, building = IsCraft(obj), IsBuilding(obj)
+                local risk = 0.0
+                if cls == utility.ClassLabel.TURRET or string.find(cls, utility.ClassLabel.TURRET_TANK) then
+                    risk = 1.5
+                elseif string.find(cls, utility.ClassLabel.HOWITZER) then
+                    risk = 2.0
+                elseif cls == utility.ClassLabel.POWERPLANT then
+                    risk = 0.85
+                elseif string.find(cls, utility.ClassLabel.WALKER) then
+                    risk = 1.75
+                elseif craft and (string.find(cls, utility.ClassLabel.RECYCLER) or string.find(cls, utility.ClassLabel.FACTORY)) and IsDeployed(obj) then
+                    risk = 1.1
+                end
+                rows[#rows + 1] = {
+                    obj = obj,
+                    x = pos.x, y = pos.y, z = pos.z,
+                    building = building,
+                    projectsThreat = craft or (building and (string.find(cls, utility.ClassLabel.HOWITZER)
+                        or string.find(cls, utility.ClassLabel.TURRET)
+                        or string.find(cls, utility.ClassLabel.TURRET_TANK)) ~= nil),
+                    siegeRisk = risk
+                }
+            end
+        end
+    end
+    targetSnapshots[teamNum] = { at = now, list = list, rows = rows }
+    return rows
+end
+
+-- The scan centre as plain numbers, or nil when ref has no position (ResolveReferencePosition
+-- hands a dead object's handle straight back, and indexing that would throw).
+local function GetScanPosition(ref)
+    local pos = ResolveReferencePosition(ref)
+    if not pos then return nil end
+    local ok, x, y, z = pcall(function() return pos.x, pos.y, pos.z end)
+    if ok and x and y and z then return { x = x, y = y, z = z } end
+    return nil
+end
+
+local function RowDistance(row, pos)
+    local dx, dy, dz = row.x - pos.x, row.y - pos.y, row.z - pos.z
+    return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+-- Only rows in range need a strength, so it is filled on first use.
+local function RowStrength(row)
+    local strength = row.strength
+    if not strength then
+        strength = aiCore.EstimateCombatStrength(row.obj)
+        row.strength = strength
+    end
+    return strength
+end
+
 function aiCore.Team:GetEnemyThreatAtPosition(pos, enemyTeam, radius)
+    pos = GetScanPosition(pos)
     if not pos then return 0.0, nil, 999999 end
 
     local bestThreat = nil
@@ -11293,21 +11365,14 @@ function aiCore.Team:GetEnemyThreatAtPosition(pos, enemyTeam, radius)
     local total = 0.0
     radius = radius or self.Config.tacticalThreatRadius or 220.0
 
-    for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) then
-            local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
-            local canProjectThreat = IsCraft(obj)
-                or string.find(cls, utility.ClassLabel.HOWITZER)
-                or string.find(cls, utility.ClassLabel.TURRET)
-                or string.find(cls, utility.ClassLabel.TURRET_TANK)
-            if canProjectThreat then
-                local d = DistanceBetweenRefs(obj, pos)
-                if d <= radius then
-                    total = total + aiCore.EstimateCombatStrength(obj)
-                    if d < bestDist then
-                        bestThreat = obj
-                        bestDist = d
-                    end
+    for _, row in ipairs(GetTargetSnapshot(enemyTeam)) do
+        if row.projectsThreat then
+            local d = RowDistance(row, pos)
+            if d <= radius then
+                total = total + RowStrength(row)
+                if d < bestDist then
+                    bestThreat = row.obj
+                    bestDist = d
                 end
             end
         end
@@ -11323,29 +11388,22 @@ function aiCore.Team:GetRelaxedThreatAtPosition(pos, enemyTeam, radius)
     local coeff = self.Config.tacticalRelaxationCoefficient or 0.0
     local step = self.Config.tacticalRelaxationStep or baseRadius
 
+    pos = GetScanPosition(pos)
     if not pos or cycles <= 0 or coeff <= 0.0 then
         return total, bestThreat, bestDist
     end
 
     local maxRadius = baseRadius + (step * cycles)
-    for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) then
-            local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
-            local canProjectThreat = IsCraft(obj)
-                or string.find(cls, utility.ClassLabel.HOWITZER)
-                or string.find(cls, utility.ClassLabel.TURRET)
-                or string.find(cls, utility.ClassLabel.TURRET_TANK)
-
-            if canProjectThreat then
-                local d = DistanceBetweenRefs(obj, pos)
-                if d > baseRadius and d <= maxRadius then
-                    local ring = math.ceil((d - baseRadius) / math.max(step, 1.0))
-                    local bleed = coeff ^ math.max(ring, 1)
-                    total = total + (aiCore.EstimateCombatStrength(obj) * bleed)
-                    if bestThreat == nil or not IsValid(bestThreat) or d < bestDist then
-                        bestThreat = obj
-                        bestDist = d
-                    end
+    for _, row in ipairs(GetTargetSnapshot(enemyTeam)) do
+        if row.projectsThreat then
+            local d = RowDistance(row, pos)
+            if d > baseRadius and d <= maxRadius then
+                local ring = math.ceil((d - baseRadius) / math.max(step, 1.0))
+                local bleed = coeff ^ math.max(ring, 1)
+                total = total + (RowStrength(row) * bleed)
+                if bestThreat == nil or not IsValid(bestThreat) or d < bestDist then
+                    bestThreat = row.obj
+                    bestDist = d
                 end
             end
         end
@@ -11355,10 +11413,11 @@ function aiCore.Team:GetRelaxedThreatAtPosition(pos, enemyTeam, radius)
 end
 
 function aiCore.Team:CountBuildingsNearPosition(teamNum, pos, radius)
+    pos = GetScanPosition(pos)
     if not pos then return 0 end
     local count = 0
-    for _, obj in ipairs(aiCore.GetCachedTeamTargets(teamNum)) do
-        if IsValid(obj) and IsAlive(obj) and IsBuilding(obj) and DistanceBetweenRefs(obj, pos) <= radius then
+    for _, row in ipairs(GetTargetSnapshot(teamNum)) do
+        if row.building and RowDistance(row, pos) <= radius then
             count = count + 1
         end
     end
@@ -11437,25 +11496,15 @@ function aiCore.Team:GetHotspotDenialValue(pos)
 end
 
 function aiCore.Team:GetSiegeRiskAtPosition(pos, enemyTeam, radius)
+    pos = GetScanPosition(pos)
     if not pos then return 0.0 end
 
     local risk = 0.0
     radius = radius or (self.Config.tacticalThreatRadius or 220.0)
 
-    for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and DistanceBetweenRefs(obj, pos) <= radius then
-            local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
-            if cls == utility.ClassLabel.TURRET or string.find(cls, utility.ClassLabel.TURRET_TANK) then
-                risk = risk + 1.5
-            elseif string.find(cls, utility.ClassLabel.HOWITZER) then
-                risk = risk + 2.0
-            elseif cls == utility.ClassLabel.POWERPLANT then
-                risk = risk + 0.85
-            elseif string.find(cls, utility.ClassLabel.WALKER) then
-                risk = risk + 1.75
-            elseif IsCraft(obj) and (string.find(cls, utility.ClassLabel.RECYCLER) or string.find(cls, utility.ClassLabel.FACTORY)) and IsDeployed(obj) then
-                risk = risk + 1.1
-            end
+    for _, row in ipairs(GetTargetSnapshot(enemyTeam)) do
+        if row.siegeRisk > 0.0 and RowDistance(row, pos) <= radius then
+            risk = risk + row.siegeRisk
         end
     end
 

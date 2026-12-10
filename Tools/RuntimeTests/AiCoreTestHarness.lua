@@ -111,7 +111,11 @@ IsIndependenceLocked = function(h) return valid(h) and h.locked == true end
 GetTeamNum = function(h) return valid(h) and h.team or -1 end
 GetPerceivedTeam = GetTeamNum
 GetOdf = function(h) return valid(h) and h.odf or "" end
-GetClassLabel = function(h) return valid(h) and (h.class or "wingman") or "" end
+H.classReads = 0
+GetClassLabel = function(h)
+    H.classReads = H.classReads + 1
+    return valid(h) and (h.class or "wingman") or ""
+end
 GetClassSig = function() return "" end
 GetLabel = function() return "" end
 GetDistance = distance
