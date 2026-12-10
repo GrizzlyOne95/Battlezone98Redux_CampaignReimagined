@@ -2,16 +2,16 @@
 -- Do not edit payload metadata by hand.
 return {
     formatVersion = 3,
-    version = "1.0.0.90",
-    sha256 = "2fef585343edee35c1a1ffaa6a3d59fa228aee437448651154778808ceaf20a7",
-    size = 191488,
+    version = "1.0.0.91",
+    sha256 = "105ada409eb56585cf55e1485216b2a916da8f359e5bcc537beb1e87d497a8c0",
+    size = 330240,
     architecture = "x86",
     payloads = {
-        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "2fef585343edee35c1a1ffaa6a3d59fa228aee437448651154778808ceaf20a7", size = 191488, version = "1.0.0.90", architecture = "x86" },
-        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "6f185464c7706e846102289582a7317dcea46646e93b01d38e4677976383e631", size = 62464, version = "1.0.0.90", architecture = "x86" },
-        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "5a419b63d796689a87c475f2c7f972e9d6da23012ba8f85a84d2485d49c6ab88", size = 8839680, version = "1.0.0.90", architecture = "x86" },
+        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "105ada409eb56585cf55e1485216b2a916da8f359e5bcc537beb1e87d497a8c0", size = 330240, version = "1.0.0.91", architecture = "x86" },
+        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "97178cda32e4f6b138fb39798a88eb8684f59ff1533306c7e9c9f8ebcb6b561c", size = 177152, version = "1.0.0.91", architecture = "x86" },
+        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "ff56250441f8b4e09be4872ebca7a89d41263b16d4beb37c305a7a8343dd647b", size = 9178624, version = "1.0.0.91", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
-        patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "bdb825dca8eeae7de8d13906c6ad3c17c3b6c20e5df76f318cd68fa97bec6b31", size = 778087 },
+        patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "e8d41259312c886fb82ba3d1bf284eef7d71c0e626e2bdeb8e4c5f175a0da810", size = 780645 },
         playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "a592f8046fd21ace851658391bc6491c2b9d62a286ac003a32e86b925feb6aea", size = 79358, overwrite = false },
         assetManifest = { source = "OpenShimAssets.ini.payload", destination = "openshim\\OpenShimAssets.ini", sha256 = "f60b0e8d8be42ad7a157588f165b19d0c9634c14f58e660a28a816a0628aff75", size = 1278 },
         earlyAddresses = { source = "openshim_early_addresses.ini.payload", destination = "openshim\\early_addresses.ini", sha256 = "9a0ef4ecb92c7da464eb622b48705d6fd3175762e72b7ff55efca1c3bbd2b3d3", size = 1315 },
@@ -19,7 +19,7 @@ return {
     },
     assetSets = {
         renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "7c27b30c444dd2f3fb39378499c6f589b0313d7c6cc7a4f2dbfd5ad1f00f6a6a", files = 118 },
-        customWidgets = { source = "OpenShimPayload\\ui", destination = "openshim\\ui", sha256 = "b4cd4dcee49550a6cd5b012bc90d752ccb4e9f684f7833d92c639a3a7f58b056", files = 29 },
+        customWidgets = { source = "OpenShimPayload\\ui", destination = "openshim\\ui", sha256 = "2f547f550d2ec9273c97e14d3488a0b1ff46c9def0df344957ffdf29724c0405", files = 29 },
     },
     assetFiles = {
         { set = "renderer", path = "openshim_dx11_fixedfunc-sm4.hlsl", sha256 = "4a63a4af9aee07b8481e5a3e84621aa4a22aa870a9c6b7c9a834795308862b92", size = 15725 },
@@ -158,7 +158,7 @@ return {
         { set = "customWidgets", path = "osh_prelobby_center.png", sha256 = "95c658f62237ca1003161531fe5829fe13a1ba612cd6b896f0c6bc577cde8476", size = 48473 },
         { set = "customWidgets", path = "osh_preview_white.png", sha256 = "8573341c79fa72fc8ae638efe7f2be5f5b1c59b0af3e679d3f812126a21c76ca", size = 78 },
         { set = "customWidgets", path = "osh_reticle_center.png", sha256 = "b836c2c8f8daf09a815fc1f25131704ed975cb711c75a4f7d7e9be78334d8397", size = 46217 },
-        { set = "customWidgets", path = "osh_skirmish_center.png", sha256 = "97624e1abaddbecccbcb2cffbd89c518e94650c18bc3ffc7d5d5cd20215dd3dd", size = 48346 },
+        { set = "customWidgets", path = "osh_skirmish_center.png", sha256 = "41f2b5d16b59ad4970a66e6ef4764d8c696520a6cf7b339fce017a1b4afa8777", size = 50876 },
         { set = "customWidgets", path = "osh_tile_ck.png", sha256 = "f31b8abd8c722df1f5f73c01a4ec625114170d8f4e00c44ffe0c6e6e9ee89ab2", size = 782 },
         { set = "customWidgets", path = "osh_tile_hv.png", sha256 = "ca44e46295f461a16ffd16b2d79c33bb3e1cea1217f2e929e36facf2a63c4b1c", size = 977 },
         { set = "customWidgets", path = "osh_tool_ck.png", sha256 = "da712934e03ada2e8577028f0d1cd1d6316c96a61e9a13ab1336b502eb4c05da", size = 434 },
