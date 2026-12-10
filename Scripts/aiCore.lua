@@ -816,6 +816,34 @@ local function UniqueInsert(list, value)
 end
 
 aiCore = {}
+-- What a deployed Armory can actually build, by role. The ODFs loaded depend on the mission:
+-- stock maps (skirmish) use stock armories (aprepa/sprepa...), CR missions CR's (napsrepa,
+-- ssprepa...). Pick the producer's own buildItem by its role suffix; fall back to the faction table.
+local ArmoryItemSuffix = { repair = "repa", ammo = "ammo", camera = "camr", wrecker = "wrck" }
+local ProducerItemCache = {}
+function aiCore.GetArmoryItem(armory, role, fallback)
+    local suffix = ArmoryItemSuffix[role]
+    if not suffix or not IsValid(armory) or not OpenODF or not GetODFString then return fallback end
+    local odfName = string.lower(utility.CleanString(GetOdf(armory) or ""))
+    if odfName == "" then return fallback end
+    local items = ProducerItemCache[odfName]
+    if not items then
+        items = {}
+        local odf = OpenODF(odfName)
+        if odf then
+            for i = 1, 16 do
+                local value = utility.CleanString(GetODFString(odf, "ProducerClass", "buildItem" .. i, "") or "")
+                if value ~= "" then items[#items + 1] = string.lower(value) end
+            end
+        end
+        ProducerItemCache[odfName] = items
+    end
+    for _, item in ipairs(items) do
+        if string.sub(item, -#suffix) == suffix then return item end
+    end
+    return fallback
+end
+
 function aiCore.GetDistance(h1, h2)
     if not IsValid(h1) or not IsValid(h2) then return 999999 end
     return GetDistance(h1, h2)
@@ -3985,7 +4013,7 @@ aiCore.Units[aiCore.Factions.NSDF] = {
     bomber = "avhraz",
     walker = "avwalk",
     unique = "avltmp",
-    repair = "napsrepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    repair = "napsrepa", -- CR's Armory items; GetArmoryItem prefers the deployed Armory's own list
     ammo = "napsammo",
     camera = "napcamr",
     pilot = "aspilo",
@@ -4025,7 +4053,7 @@ aiCore.Units[aiCore.Factions.CCA] = {
     bomber = "svhraz",
     walker = "svwalk",
     unique = "svsav",
-    repair = "ssprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    repair = "ssprepa", -- CR's Armory items; GetArmoryItem prefers the deployed Armory's own list
     ammo = "sspammo",
     camera = "sspcamr",
     pilot = "sspilo",
@@ -4065,7 +4093,7 @@ aiCore.Units[aiCore.Factions.CRA] = {
     bomber = "cvhraz",
     walker = "cvwalk",
     unique = "cvhtnk",
-    repair = "csprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    repair = "csprepa", -- CR's Armory items; GetArmoryItem prefers the deployed Armory's own list
     ammo = "cspammo",
     camera = "cspcamr",
     pilot = "cspilo",
@@ -4105,7 +4133,7 @@ aiCore.Units[aiCore.Factions.BDOG] = {
     bomber = "bvhraz",
     walker = "bvwalk",
     unique = "bvrdev",
-    repair = "baprepa", -- the faction Armory's buildItems; it cannot build the generic ap* powerups
+    repair = "baprepa", -- CR's Armory items; GetArmoryItem prefers the deployed Armory's own list
     ammo = "bapammo",
     camera = "bapcamr",
     pilot = "bspilo",
@@ -12812,7 +12840,7 @@ function aiCore.Team:UpdateWrecker()
                 ---@cast target handle
                 -- BUG FIX: Record target for Team 1 workaround in AddObject
                 self.lastArmoryTarget = target
-                local wreckerOdf = aiCore.Units[self.faction].wrecker or "apwrck"
+                local wreckerOdf = aiCore.GetArmoryItem(armory, "wrecker", aiCore.Units[self.faction].wrecker or "apwrck")
                 BuildAt(armory, wreckerOdf, target, 1)
             end
         end
@@ -12885,7 +12913,7 @@ function aiCore.Team:UpdateArmorySuicide()
                     end
 
                     if state.built < 3 and CanBuild(armory) and now >= (state.nextBuildAt or 0.0) then
-                        local wreckerOdf = "apwrck"
+                        local wreckerOdf = aiCore.GetArmoryItem(armory, "wrecker", "apwrck")
                         self.lastArmoryTarget = armory
                         BuildAt(armory, wreckerOdf, armory, 1)
                         state.built = state.built + 1
@@ -13993,7 +14021,7 @@ function aiCore.Team:UpdateUpgrades()
             -- Find targets (Turrets without ammo, damaged buildings)
             local target = nil
             local units = aiCore.Units[self.faction] or aiCore.EmptyList
-            local powerup = units.ammo or "apammo"
+            local powerup = aiCore.GetArmoryItem(armory, "ammo", units.ammo or "apammo")
 
             -- 1. Heal/Resupply Turrets
             for obj in ObjectsInRange(500, armory) do -- Range check optimization
@@ -14001,11 +14029,11 @@ function aiCore.Team:UpdateUpgrades()
                     local isBuilding = IsBuilding(obj)
                     if GetHealth(obj) < 0.5 then
                         target = obj
-                        powerup = units.repair or "aprepa"
+                        powerup = aiCore.GetArmoryItem(armory, "repair", units.repair or "aprepa")
                         break
                     elseif not isBuilding and GetAmmo(obj) < 0.3 then
                         target = obj
-                        powerup = units.ammo or "apammo"
+                        powerup = aiCore.GetArmoryItem(armory, "ammo", units.ammo or "apammo")
                         break
                     end
                 end
@@ -14021,7 +14049,7 @@ function aiCore.Team:UpdateUpgrades()
                     BuildAt(armory, powerup, target, 1)
                 end
                 if aiCore.Debug then print("Team " .. self.teamNum .. " launching " .. powerup) end
-            elseif units.camera and math.random(1, 3) == 1 then
+            elseif aiCore.GetArmoryItem(armory, "camera", units.camera) and math.random(1, 3) == 1 then
                 -- Spy camera, as aiSpecial's nav launch: one chance in three per interval while the
                 -- Armory has nothing to resupply, at most CAMERA_LIMIT live cameras per team.
                 local live = {}
@@ -14036,8 +14064,9 @@ function aiCore.Team:UpdateUpgrades()
                     if not IsValid(spyTarget) then spyTarget = GetRecyclerHandle(enemyTeam) end
                     if IsValid(spyTarget) then
                         self.lastArmoryTarget = spyTarget
-                        BuildAt(armory, units.camera, spyTarget, 1)
-                        if aiCore.Debug then print("Team " .. self.teamNum .. " launching camera " .. units.camera) end
+                        local cameraOdf = aiCore.GetArmoryItem(armory, "camera", units.camera)
+                        BuildAt(armory, cameraOdf, spyTarget, 1)
+                        if aiCore.Debug then print("Team " .. self.teamNum .. " launching camera " .. cameraOdf) end
                     end
                 end
             end
