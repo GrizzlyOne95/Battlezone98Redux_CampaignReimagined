@@ -2127,4 +2127,30 @@ H.try("strategy pacing", function()
     check("strategy pacing: the pending mode plan applies once settled", t.strategy == "Howitzer_Heavy")
 end)
 
+-- Armory items come from the deployed Armory's own buildItems (stock ODFs in a stock-map skirmish).
+H.try("armory stock items", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    aiCore.Units[2].repair, aiCore.Units[2].ammo, aiCore.Units[2].camera = "ssprepa", "sspammo", "sspcamr"
+    local stock = { buildItem1 = "sprepa", buildItem2 = "spammo", buildItem3 = "spcamr", buildItem4 = "apwrck" }
+    local realGet = GetODFString
+    GetODFString = function(h, section, key, default)
+        if h and h.odf == "svslf_stock" and section == "ProducerClass" then return stock[key] or default end
+        return realGet(h, section, key, default)
+    end
+    local armory = H.addObject { team = 2, odf = "svslf_stock", class = "armory", craft = true, deployed = true, ammo = 1.0 }
+    H.core.armory[2] = armory
+    check("armory stock: repair resolves to the stock item", aiCore.GetArmoryItem(armory, "repair", "ssprepa") == "sprepa")
+    check("armory stock: camera resolves to the stock item", aiCore.GetArmoryItem(armory, "camera", "sspcamr") == "spcamr")
+    check("armory stock: wrecker resolves from the list", aiCore.GetArmoryItem(armory, "wrecker", "x") == "apwrck")
+    local turret = H.addObject { team = 2, odf = "svturr", class = "turret", craft = true, health = 0.2, ammo = 1.0 }
+    t.upgradeTimer = 0
+    t:UpdateUpgrades()
+    check("armory stock: the stock Armory is asked for its own repair item",
+        H.buildAts[#H.buildAts] and H.buildAts[#H.buildAts].odf == "sprepa" and H.buildAts[#H.buildAts].where == turret)
+    local plain = H.addObject { team = 2, odf = "svslf_none", class = "armory", craft = true }
+    check("armory stock: no list falls back to the faction table", aiCore.GetArmoryItem(plain, "repair", "ssprepa") == "ssprepa")
+    GetODFString = realGet
+end)
+
 H.finish("aiCore fix")
