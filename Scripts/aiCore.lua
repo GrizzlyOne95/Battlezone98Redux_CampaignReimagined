@@ -6357,8 +6357,8 @@ aiCore.Constants = {
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
     BUILDING_SPACING = 50,             -- Spacing between buildings
     STRATEGY_ROTATION_INTERVAL = 120,  -- Seconds between strategy re-evaluations (not forced changes)
-    STRATEGY_MIN_DWELL = 360,
-    STRATEGY_MODE_MIN_DWELL = 90,      -- A tactical mode (not defend) may replace a plan only after this long          -- A plan holds at least this long unless a confirmed counter is needed
+    STRATEGY_MIN_DWELL = 360,          -- A plan holds at least this long unless a confirmed counter is needed
+    STRATEGY_MODE_MIN_DWELL = 90,      -- A tactical mode (not defend) may replace a plan only after this long
     PILOT_TOPOFF_PRIORITY = 1000,      -- Build priority of spare-pilot jobs (after every build-list slot)
     SHADOW_QUEUE_STALE_SECONDS = 240.0, -- Unit shadow-queue entries older than this (and unbacked) are dropped
     PILOT_RESOURCE_INTERVAL = 20,      -- Seconds between pilot checks
@@ -11231,8 +11231,12 @@ function aiCore.Team:UpdateStrategicFSM()
     local tacticalMode = aiCore.TacticalStrategyModes[self.strategicMode] == true
     local settled = self.strategicMode == "defend" or
         GetTime() - (self.strategySince or 0) >= aiCore.Constants.STRATEGY_MODE_MIN_DWELL
-    if modeChanged and tacticalMode and settled and self.strategicModeStrategy
-        and self.strategicModeStrategy ~= self.strategy then
+    -- Entering a tactical mode marks its plan pending; it is applied once settled (it may be
+    -- too soon after the last switch on the entry tick) and dropped when the mode ends.
+    if modeChanged then self._modePlanPending = tacticalMode end
+    if not tacticalMode or self.strategicModeStrategy == self.strategy then self._modePlanPending = nil end
+    if self._modePlanPending and settled and self.strategicModeStrategy then
+        self._modePlanPending = nil
         self._strategyReason = "mode " .. tostring(self.strategicMode) .. ": " .. tostring(self.strategicModeReason)
         self._applyingFsmStrategy = true
         self:SetStrategy(self.strategicModeStrategy)

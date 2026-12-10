@@ -2118,6 +2118,13 @@ H.try("strategy pacing", function()
     t.strategicModeTimer = 0
     t:UpdateStrategicFSM()
     check("strategy pacing: entering defend switches at once", t.strategy == "Rocket_Heavy")
+    -- A siege entered too soon after a switch is applied once the mode hold has passed.
+    t.EvaluateStrategicMode = function() return "siege", "test" end
+    t.ChooseModeStrategy = function(_, mode) return mode == "siege" and "Howitzer_Heavy" or "Balanced" end
+    H.now = H.now + 30; t.strategicModeTimer = 0; t:UpdateStrategicFSM()
+    check("strategy pacing: a tactical mode waits out the mode hold", t.strategy == "Rocket_Heavy")
+    H.now = H.now + aiCore.Constants.STRATEGY_MODE_MIN_DWELL; t.strategicModeTimer = 0; t:UpdateStrategicFSM()
+    check("strategy pacing: the pending mode plan applies once settled", t.strategy == "Howitzer_Heavy")
 end)
 
 H.finish("aiCore fix")
