@@ -2052,4 +2052,79 @@ H.try("review rest", function()
     H.reset()
 end)
 
+-- Strategy variety and the per-switch log line.
+H.try("strategy variety", function()
+    H.reset()
+    GetPilot = GetPilot or function() return 10 end
+    GetMaxPilot = GetMaxPilot or function() return 20 end
+    local t = newTeam(2, 2)
+    local seen = {}
+    local realRandom = math.random
+    for i = 0, 40 do
+        math.random = function(a, b) if a then return a end return i / 40 end
+        seen[t:ChooseFallbackStrategy()] = true
+    end
+    math.random = realRandom
+    check("strategy variety: the rotation can pick Light_Force, APC_Heavy and Minelayer_Heavy",
+        seen.Light_Force and seen.APC_Heavy and seen.Minelayer_Heavy)
+    local lines = {}
+    local realPrint = print
+    print = function(msg) lines[#lines + 1] = tostring(msg) end
+    local ok, err = pcall(function()
+        t:SetStrategy("Balanced")
+        t._strategyReason = "rotation, test"
+        t:SetStrategy("Tank_Heavy")
+        t:SetStrategy("Tank_Heavy")
+    end)
+    print = realPrint
+    if not ok then error(err) end
+    local switches = {}
+    for _, l in ipairs(lines) do if l:find("strategy", 1, true) and l:find("->", 1, true) then switches[#switches + 1] = l end end
+    check("strategy log: one line per actual switch (none when unchanged)", #switches == 1)
+    check("strategy log: the line names both plans and the reason",
+        switches[1] and switches[1]:find("Balanced -> Tank_Heavy (rotation, test)", 1, true) ~= nil)
+end)
+
+-- Strategy pacing: plans hold, counters need confirming.
+H.try("strategy pacing", function()
+    H.reset()
+    local t = newTeam(2, 2)
+    t.strategyLocked, t.strategicMode = false, "balanced"
+    t:SetStrategy("Balanced")
+    local counterNow = nil
+    t.GetCounterStrategy = function() return counterNow end
+    t.ChooseFallbackStrategy = function() return "Tank_Heavy" end
+    local I = aiCore.Constants.STRATEGY_ROTATION_INTERVAL
+    local function tick() t.strategyTimer = 0; t:UpdateStrategyRotation() end
+    H.now = H.now + I + 1; tick()
+    check("strategy pacing: no change inside the hold time", t.strategy == "Balanced")
+    counterNow = "Anti_APC_Spam"
+    H.now = H.now + I; tick()
+    check("strategy pacing: a counter seen once does not switch", t.strategy == "Balanced")
+    H.now = H.now + I; tick()
+    check("strategy pacing: a counter confirmed twice switches even inside the hold", t.strategy == "Anti_APC_Spam")
+    counterNow = nil
+    H.now = H.now + I; tick()
+    check("strategy pacing: the counter plan holds after the trigger drops", t.strategy == "Anti_APC_Spam")
+    H.now = H.now + aiCore.Constants.STRATEGY_MIN_DWELL; tick()
+    check("strategy pacing: after the hold the rotation may move on", t.strategy == "Tank_Heavy")
+    -- A flip into pressure (or balanced) must not reset the rotation's plan.
+    t.EvaluateStrategicMode = function() return "pressure", "test" end
+    t.strategicMode = "balanced"
+    t:UpdateStrategicFSM()
+    check("strategy pacing: entering pressure keeps the current plan", t.strategy == "Tank_Heavy")
+    t.EvaluateStrategicMode = function() return "defend", "base under attack" end
+    t.ChooseModeStrategy = function(_, mode) return mode == "defend" and "Rocket_Heavy" or "Balanced" end
+    t.strategicModeTimer = 0
+    t:UpdateStrategicFSM()
+    check("strategy pacing: entering defend switches at once", t.strategy == "Rocket_Heavy")
+    -- A siege entered too soon after a switch is applied once the mode hold has passed.
+    t.EvaluateStrategicMode = function() return "siege", "test" end
+    t.ChooseModeStrategy = function(_, mode) return mode == "siege" and "Howitzer_Heavy" or "Balanced" end
+    H.now = H.now + 30; t.strategicModeTimer = 0; t:UpdateStrategicFSM()
+    check("strategy pacing: a tactical mode waits out the mode hold", t.strategy == "Rocket_Heavy")
+    H.now = H.now + aiCore.Constants.STRATEGY_MODE_MIN_DWELL; t.strategicModeTimer = 0; t:UpdateStrategicFSM()
+    check("strategy pacing: the pending mode plan applies once settled", t.strategy == "Howitzer_Heavy")
+end)
+
 H.finish("aiCore fix")

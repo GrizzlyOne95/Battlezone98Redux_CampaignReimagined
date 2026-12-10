@@ -6356,7 +6356,9 @@ aiCore.Constants = {
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
     BUILDING_SPACING = 50,             -- Spacing between buildings
-    STRATEGY_ROTATION_INTERVAL = 180,  -- Seconds between strategy changes (3 minutes)
+    STRATEGY_ROTATION_INTERVAL = 120,  -- Seconds between strategy re-evaluations (not forced changes)
+    STRATEGY_MIN_DWELL = 360,          -- A plan holds at least this long unless a confirmed counter is needed
+    STRATEGY_MODE_MIN_DWELL = 90,      -- A tactical mode (not defend) may replace a plan only after this long
     PILOT_TOPOFF_PRIORITY = 1000,      -- Build priority of spare-pilot jobs (after every build-list slot)
     SHADOW_QUEUE_STALE_SECONDS = 240.0, -- Unit shadow-queue entries older than this (and unbacked) are dropped
     PILOT_RESOURCE_INTERVAL = 20,      -- Seconds between pilot checks
@@ -8208,6 +8210,7 @@ function aiCore.Team:new(teamNum, faction)
     t.wreckerTimer = GetTime() + (t.Config.wreckerInterval or 600)
     t.upgradeTimer = GetTime() + (t.Config.upgradeInterval or 240)
     t.strategyTimer = GetTime() + aiCore.Constants.STRATEGY_ROTATION_INTERVAL
+    t.strategySince = GetTime()
     t.weaponTimer = GetTime() + 1.0
     t.resourceBoostTimer = GetTime() + 10.0
     t.techTimer = 0
@@ -8641,7 +8644,7 @@ function aiCore.Team:UpdateOffensiveRetaliation()
 end
 
 function aiCore.Team:SetStrategy(stratName)
-    if self.strategyLocked then return end
+    if self.strategyLocked then self._strategyReason = nil; return end
 
     local appliedName = stratName
     local strat = aiCore.Strategies[stratName]
@@ -8649,7 +8652,16 @@ function aiCore.Team:SetStrategy(stratName)
         strat = aiCore.Strategies.Balanced
         appliedName = "Balanced"
     end
+    local previous = self.strategy
     self.strategy = appliedName
+    if previous ~= appliedName then
+        self.strategySince = GetTime()
+        -- One line per switch in the game log (BZLogger.txt), so players can see what the AI
+        -- chose and why without turning on aiCore.Debug.
+        print(string.format("aiCore: team %d strategy %s -> %s (%s)", self.teamNum or -1,
+            tostring(previous or "none"), appliedName, self._strategyReason or "set by mission"))
+    end
+    self._strategyReason = nil
     if not self._applyingFsmStrategy then
         self.baseStrategy = appliedName
     end
@@ -11185,6 +11197,9 @@ function aiCore.Team:RecordBuildAccountSpend(account, amount)
     self.buildAccountSpend[acct] = (self.buildAccountSpend[acct] or 0.0) + math.max(0.0, amount or 0.0)
 end
 
+-- Strategic modes whose entry may switch the build plan (see UpdateStrategicFSM).
+aiCore.TacticalStrategyModes = { defend = true, recover = true, siege = true, harass = true }
+
 function aiCore.Team:UpdateStrategicFSM()
     if self.strategyLocked then
         self.strategicMode = self.strategicMode or "balanced"
@@ -11210,7 +11225,19 @@ function aiCore.Team:UpdateStrategicFSM()
 
     -- Only on a mode change: in between, UpdateStrategyRotation picks counters within the mode
     -- and this tick used to undo them (and rebuild the lists) every 18 s.
-    if modeChanged and self.strategicModeStrategy and self.strategicModeStrategy ~= self.strategy then
+    -- Only tactical modes push their own plan on entry (defend at once, the others once the
+    -- current plan has run STRATEGY_MODE_MIN_DWELL). Balanced and pressure leave the plan to
+    -- UpdateStrategyRotation: they used to reset it to the base plan on every mode flip.
+    local tacticalMode = aiCore.TacticalStrategyModes[self.strategicMode] == true
+    local settled = self.strategicMode == "defend" or
+        GetTime() - (self.strategySince or 0) >= aiCore.Constants.STRATEGY_MODE_MIN_DWELL
+    -- Entering a tactical mode marks its plan pending; it is applied once settled (it may be
+    -- too soon after the last switch on the entry tick) and dropped when the mode ends.
+    if modeChanged then self._modePlanPending = tacticalMode end
+    if not tacticalMode or self.strategicModeStrategy == self.strategy then self._modePlanPending = nil end
+    if self._modePlanPending and settled and self.strategicModeStrategy then
+        self._modePlanPending = nil
+        self._strategyReason = "mode " .. tostring(self.strategicMode) .. ": " .. tostring(self.strategicModeReason)
         self._applyingFsmStrategy = true
         self:SetStrategy(self.strategicModeStrategy)
         self._applyingFsmStrategy = nil
@@ -12875,12 +12902,18 @@ function aiCore.Team:UpdateArmorySuicide()
 end
 
 function aiCore.Team:ChooseFallbackStrategy()
-    local options = { "Balanced", "Tank_Heavy", "Howitzer_Heavy", "Bomber_Heavy" }
+    local options = { "Balanced", "Tank_Heavy", "Howitzer_Heavy", "Bomber_Heavy", "Light_Force", "APC_Heavy",
+        "Minelayer_Heavy" }
+    -- The last three used to appear only when a mission set them; they now join the rotation
+    -- at a lower weight for variety.
     local weights = {
         Balanced = 1.0,
         Tank_Heavy = 1.0,
         Howitzer_Heavy = 1.0,
-        Bomber_Heavy = 1.0
+        Bomber_Heavy = 1.0,
+        Light_Force = 0.6,
+        APC_Heavy = 0.4,
+        Minelayer_Heavy = 0.4
     }
 
     local scrap = GetScrap(self.teamNum)
@@ -12894,6 +12927,8 @@ function aiCore.Team:ChooseFallbackStrategy()
     if scrapRatio < 0.25 then
         weights.Balanced = weights.Balanced + 2.0
         weights.Tank_Heavy = weights.Tank_Heavy + 1.0
+        weights.Light_Force = weights.Light_Force + 0.6
+        weights.APC_Heavy = math.max(0.1, weights.APC_Heavy - 0.2)
         weights.Howitzer_Heavy = math.max(0.2, weights.Howitzer_Heavy - 0.6)
         weights.Bomber_Heavy = math.max(0.2, weights.Bomber_Heavy - 0.5)
     elseif scrapRatio > 0.7 then
@@ -12916,15 +12951,14 @@ function aiCore.Team:ChooseFallbackStrategy()
         weights.Bomber_Heavy = weights.Bomber_Heavy + 1.2
     end
 
+    -- Keeping the current plan stays a real option (no forced change every evaluation); the
+    -- two plans before it are damped so the rotation does not bounce back and forth.
     local history = self.strategyHistory or {}
-    for i = #history, math.max(1, #history - 1), -1 do
+    for i = #history, math.max(1, #history - 2), -1 do
         local recent = history[i]
-        if weights[recent] then
+        if weights[recent] and recent ~= self.strategy then
             weights[recent] = math.max(0.1, weights[recent] * 0.35)
         end
-    end
-    if weights[self.strategy] then
-        weights[self.strategy] = math.max(0.1, weights[self.strategy] * 0.5)
     end
 
     local total = 0.0
@@ -12952,11 +12986,19 @@ function aiCore.Team:UpdateStrategyRotation()
         self.strategyTimer = GetTime() + aiCore.Constants.STRATEGY_ROTATION_INTERVAL
 
         local desired = self:ChooseModeStrategy(self.strategicMode or "balanced")
-        local counter = self:GetCounterStrategy()
+        -- A counter must be called for on two evaluations in a row (2-4 min), so a brief burst
+        -- of enemy APCs or scouts does not flip the plan; once adopted it persists while the
+        -- trigger holds.
+        local seen = self:GetCounterStrategy()
+        local counter = (seen and seen == self.lastCounterSeen) and seen or nil
+        self.lastCounterSeen = seen
+        -- Otherwise a plan holds for STRATEGY_MIN_DWELL before the rotation may change it.
+        local held = GetTime() - (self.strategySince or 0) < aiCore.Constants.STRATEGY_MIN_DWELL
+        if held and not (counter and counter ~= self.strategy) then return end
 
-        if self.strategicMode == "pressure" or self.strategicMode == "defend" then
+        if aiCore.TacticalStrategyModes[self.strategicMode] then
             desired = counter or desired
-        elseif self.strategicMode == "balanced" or not desired then
+        else
             local custom = self.baseStrategy and string.sub(self.baseStrategy, 1, 10) == "__custom__"
             desired = counter or (custom and self.baseStrategy) or self:ChooseFallbackStrategy()
         end
@@ -12964,6 +13006,14 @@ function aiCore.Team:UpdateStrategyRotation()
         if desired then
             self.strategicModeStrategy = desired
             if desired ~= self.strategy then
+                if counter and desired == counter then
+                    self._strategyReason = "countering enemy force, mode " .. tostring(self.strategicMode or "balanced")
+                elseif self.baseStrategy == desired then
+                    self._strategyReason = "back to mission strategy"
+                else
+                    self._strategyReason = string.format("rotation, scrap %d/%d, %d min", GetScrap(self.teamNum),
+                        GetMaxScrap(self.teamNum), math.floor(GetTime() / 60))
+                end
                 self._applyingFsmStrategy = true
                 self:SetStrategy(desired)
                 self._applyingFsmStrategy = nil
