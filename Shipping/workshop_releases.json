@@ -1,0 +1,13 @@
+{
+  "comment": "Campaign Reimagined builds uploaded to Steam Workshop item 3686673790, oldest first, each with the CR commit it was staged from. Tools/MissionTests/Test-CrossVersionSaves.py loads every mission's save from the last entry into the current scripts. Add a row with each upload. confirmed=false marks a commit inferred from CHANGELOG.md and openshim/OPENSHIM_PIN.txt that the owner has not confirmed yet (BZR #1312).",
+  "releases": [
+    {
+      "build": "OpenShim 1.0.0.84",
+      "commit": "b8446b9857361fb9d43fc82e71ca7f17b1b35e2f",
+      "date": "2026-12-06",
+      "openshimPin": "634f2b13d1b885005d0a1f3e830cf014bd3a2684",
+      "confirmed": false,
+      "source": "CHANGELOG.md 2026-12-07 names 1.0.0.84 as the last Workshop build; this is the commit that pinned OpenShim 634f2b13 (1.0.0.84)."
+    }
+  ]
+}
