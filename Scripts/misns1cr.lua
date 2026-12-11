@@ -450,14 +450,14 @@ local function DropStandby(R)
 end
 -- BZR #1323, highland route: the plateau of the CCA base (about 189 m) and the Soviet base (about 66 m) are split by a
 -- highland ridge that peaks near 380 m on the straight line between them (Missions/misns1.hg2). crns1b.aip's
--- attack_enemy_base_priority sends what the factory builds along that line, and the restored attack waves attack the
--- Soviet recycler the same way. Host only: combat craft that appear within 150 m of the factory once the body has
--- loaded its AIP take crs1_canyon (lowerpath down off the plateau and west, then south down the valley to the base
--- front) and are released at its end: a restored wave attacks its target, anything else goes back to the AIP.
--- The authored escorts and the cavalry are never routed. State: M.crcca.highland (handles in arrays, saved).
+-- attack_enemy_base_priority sends what the factory builds along that line, over the highland and into the rear of
+-- the Soviet base. The owner's rule: only scripted attacks come that way. Host only: combat craft the AIP builds at
+-- the factory (within 150 m of it, once the body has loaded its AIP) take crs1_canyon (lowerpath down off the plateau
+-- and west, then south down the valley to the base front) and go back to the AIP at its end. Everything the script
+-- builds or names (the factory waves, the escorts, the cavalry) keeps its stock orders. State: M.crcca.highland.
 local HighlandRoute = {}
 do
-    local PATH, END_X, END_Z = "crs1_canyon", 1880, 98730 -- the path's last point (Test-Misns1CoopContract.py)
+    local PATH, END_X, END_Z = "crs1_canyon", 1880, 98730 -- the path's last point (Test-Misns1HighlandRoute.py)
     local NEAR_FACTORY, ARRIVED, GIVE_UP, CHECK = 150, 80, 420, 1
     local COMBAT = { bvraz = true, bvtank = true, bvltnk = true, bvhraz = true, bvwalk = true, bvfigh = true,
         bvrckt = true, bvhtnk = true, bvapc = true }
@@ -475,7 +475,7 @@ do
     end
     local function Data(R)
         local s = R.State()
-        s.highland = s.highland or { pending = {}, units = {}, wants = {}, next = 0 }
+        s.highland = s.highland or { pending = {}, units = {}, scripted = {}, next = 0 }
         return s.highland
     end
     local function Armed()
@@ -485,27 +485,23 @@ do
         if not R.Coop.IsAuthority() or not Armed() then return end
         local d = Data(R)
         if d.loading or not R.PathExists(PATH) then return end
-        if Find(d.pending, h) or Find(d.units, h) then return end
+        if Find(d.pending, h) or Find(d.units, h) or Find(d.scripted, h) then return end
         d.pending[#d.pending + 1] = { h = h }
     end
-    -- A restored wave asks to attack: the route carries the order and gives it at the base front.
-    -- Returns true when the unit is on (or queued for) the route, so the caller holds its order.
-    function HighlandRoute.Hold(R, h, target)
-        if not R then return false end
+    -- A unit the script built (hooks.built: the factory waves and every other scaled spawn) is never routed.
+    function HighlandRoute.Scripted(R, h)
         local d = Data(R)
-        local i = Find(d.wants, h)
-        if i then d.wants[i].target = target else d.wants[#d.wants + 1] = { h = h, target = target } end
-        return Find(d.pending, h) ~= nil or Find(d.units, h) ~= nil
+        local i = Find(d.pending, h)
+        if i then table.remove(d.pending, i) end
+        if not Find(d.scripted, h) then d.scripted[#d.scripted + 1] = { h = h } end
     end
-    local function Release(d, unit)
-        local w = Find(d.wants, unit.h)
-        local target = w and d.wants[w].target
-        if w then table.remove(d.wants, w) end
+    local function Release(unit)
         if not Alive(unit.h) then return end
-        if Alive(target) then Attack(unit.h, target) else Stop(unit.h, 0) end
+        Stop(unit.h, 0) -- commandable again: the AIP takes it back at the base front
         SetIndependence(unit.h, 1)
     end
-    local function Scripted(h)
+    local function Scripted(d, h)
+        if Find(d.scripted, h) then return true end
         for _, key in ipairs(SCRIPTED) do if M[key] == h then return true end end
         return false
     end
@@ -518,7 +514,7 @@ do
             local factory = M and M.muf
             for _, entry in ipairs(d.pending) do
                 local h = entry.h
-                if Alive(h) and Alive(factory) and GetTeamNum(h) == 5 and COMBAT[Odf(h)] and not Scripted(h)
+                if Alive(h) and Alive(factory) and GetTeamNum(h) == 5 and COMBAT[Odf(h)] and not Scripted(d, h)
                     and GetDistance(h, factory) <= NEAR_FACTORY then
                     Goto(h, PATH, 1)
                     d.units[#d.units + 1] = { h = h, since = now }
@@ -530,19 +526,18 @@ do
         d.next = now + CHECK
         local keep = {}
         for _, unit in ipairs(d.units) do
-            if not Alive(unit.h) then
-                local w = Find(d.wants, unit.h)
-                if w then table.remove(d.wants, w) end
-            elseif Flat(unit.h, END_X, END_Z) <= ARRIVED or now - (unit.since or now) >= GIVE_UP then
-                Release(d, unit)
-            else
-                keep[#keep + 1] = unit
+            if Alive(unit.h) then -- the dead just leave the route
+                if Flat(unit.h, END_X, END_Z) <= ARRIVED or now - (unit.since or now) >= GIVE_UP then
+                    Release(unit)
+                else
+                    keep[#keep + 1] = unit
+                end
             end
         end
         d.units = keep
-        local wants = {}
-        for _, w in ipairs(d.wants) do if Alive(w.h) then wants[#wants + 1] = w end end
-        d.wants = wants
+        local scripted = {}
+        for _, entry in ipairs(d.scripted) do if Alive(entry.h) then scripted[#scripted + 1] = entry end end
+        d.scripted = scripted
     end
     -- A load drops the queue and ignores the engine's object callbacks until the next update.
     function HighlandRoute.Load(R)
@@ -582,7 +577,10 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
     presentationOps = dropOps,
     hooks = {
         start = function(R) DropStart(R) end,
-        built = function(_, h, request) if Restored then Restored.Built(h, request) end end,
+        built = function(R, h, request)
+            HighlandRoute.Scripted(R, h)
+            if Restored then Restored.Built(h, request) end
+        end,
         addObject = function(R, h) HighlandRoute.AddObject(R, h) end,
         update = function(R, _, authority) HighlandRoute.Update(R, authority) end,
         load = function(R)
@@ -807,8 +805,7 @@ if campaignRuntime then
         if not request.extra and aw.primaries == index * 3 then wave.sent = true end
         if wave.sent then
             for i = wave.done + 1, #wave.units do
-                -- BZR #1323: a unit on the highland route attacks when it reaches the base front.
-                if not HighlandRoute.Hold(runtime, wave.units[i], M.svrec) then MissionAttack(wave.units[i], M.svrec) end
+                MissionAttack(wave.units[i], M.svrec)
                 Independence(wave.units[i], 1)
             end
             wave.done = #wave.units

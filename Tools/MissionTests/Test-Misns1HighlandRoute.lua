@@ -1,6 +1,6 @@
--- BZR #1323: the misns1 highland route (Scripts/misns1cr.lua, "highland route"). Factory-built CCA combat craft take
--- crs1_canyon round the highland once the AIP is loaded, restored attack waves give their attack at the base front,
--- and nothing else changes. Mock engine (Tools/MissionTests/Misns1Fixture.lua): it checks the script's orders, not
+-- BZR #1323: the misns1 highland route (Scripts/misns1cr.lua, "highland route"). Combat craft the AIP builds at the
+-- CCA factory take crs1_canyon round the highland once the AIP is loaded; scripted attacks (the factory waves, the
+-- escorts, the cavalry) keep their stock orders. Mock engine (Tools/MissionTests/Misns1Fixture.lua): it checks the script's orders, not
 -- Redux pathfinding. Run from the repository root:
 --   lua5.1 Tools/MissionTests/Test-Misns1HighlandRoute.lua
 assert(_VERSION == "Lua 5.1")
@@ -76,48 +76,45 @@ check(not routed(p[1], ours), "Soviet craft are never routed")
 check(not routed(p[1], m.ef1), "the authored escorts are never routed")
 check(not routed(p[1], early), "a unit from before the AIP is still not routed")
 
--- ------------------------------------------------------------------ restored wave one: routed, attack held to the base front
+-- ------------------------------------------------------------------ scripted wave one keeps its stock orders
 local mark = #p[1].calls
 F.run(40)
 local wave = {}
 for _, b in ipairs(F.builds(p[1], mark)) do if b.where == MUF and (b.odf == "bvtank" or b.odf == "bvraz") then wave[#wave + 1] = b.h end end
 check(#wave == 3, "wave one is three craft offline, got " .. #wave)
 for _, h in ipairs(wave) do
-    check(routed(p[1], h), "wave unit " .. h .. " takes the canyon route")
-    check(attacks(p[1], h, SVREC) == 0, "wave unit " .. h .. " holds its attack while on the route")
+    check(not routed(p[1], h), "scripted wave unit " .. h .. " is not routed")
+    check(attacks(p[1], h, SVREC) == 1, "scripted wave unit " .. h .. " attacks the Soviet recycler as before")
 end
-check(#m.crcca.highland.units == 4, "four craft on the route (raider + wave), got " .. #m.crcca.highland.units)
+check(#m.crcca.highland.units == 1, "only the AIP raider is on the route, got " .. #m.crcca.highland.units)
+local second = nearFactory("bvtank", 50)
+F.run(2)
+check(routed(p[1], second), "a second AIP-built tank takes the route")
 
 -- ------------------------------------------------------------------ save and load keep the route; load-time callbacks are ignored
 local saved = p[1].env.Save()
 p[1].env.Load(saved)
 local stray = nearFactory("bvtank", 40) -- the engine announcing an existing object during the load
 F.run(2)
-check(#m.crcca.highland.units == 4, "the route survives a load")
+check(#m.crcca.highland.units == 2, "the route survives a load")
 check(not routed(p[1], stray), "objects announced during a load are not routed")
 
--- ------------------------------------------------------------------ arrival at the base front
-F.place(wave[1], END_X + 30, END_Z - 20)
+-- ------------------------------------------------------------------ arrival at the base front: back to the AIP
 F.place(raider, END_X - 40, END_Z)
 F.run(2)
-check(attacks(p[1], wave[1], SVREC) == 1, "a wave unit attacks the Soviet recycler at the base front")
-check(F.count(p[1], "Stop", raider) == 1 and F.last(p[1], "Stop")[3] == 0, "an AIP raider goes back to the AIP (commandable stop)")
+check(F.count(p[1], "Stop", raider) == 1 and F.last(p[1], "Stop")[3] == 0, "an arrived raider goes back to the AIP (commandable stop)")
 check(attacks(p[1], raider) == 0, "the raider gets no attack order of its own")
-check(F.count(p[1], "SetIndependence", raider) >= 1, "released craft may take initiative")
-check(#m.crcca.highland.units == 2, "the two arrivals left the route")
+check(F.count(p[1], "SetIndependence", raider) >= 1, "a released craft may take initiative")
+check(#m.crcca.highland.units == 1, "the arrival left the route")
 
 -- ------------------------------------------------------------------ the dead leave the route; the stuck give up
-F.kill(wave[2]); F.run(2)
-check(#m.crcca.highland.units == 1, "a dead unit leaves the route")
-check(attacks(p[1], wave[2]) == 0, "nothing orders a dead unit")
-local function onRoute(h)
-    for _, unit in ipairs(m.crcca.highland.units) do if unit.h == h then return true end end
-    return false
-end
-check(onRoute(wave[3]), "the last wave-one unit is still on the route")
+local third = nearFactory("bvraz", 60)
+F.run(2)
+check(#m.crcca.highland.units == 2, "the third craft joins the route")
+F.kill(third); F.run(2)
+check(#m.crcca.highland.units == 1 and F.count(p[1], "Stop", third) == 0, "a dead unit leaves the route without an order")
 F.run(430)
-check(not onRoute(wave[3]), "a unit that never reaches the end is released after the give-up time")
-check(attacks(p[1], wave[3], SVREC) == 1, "the released wave unit still gets its attack")
+check(#m.crcca.highland.units == 0 and F.count(p[1], "Stop", second) == 1, "a unit that never reaches the end is released after the give-up time")
 
 -- ------------------------------------------------------------------ no path in the map: the stock behaviour
 do
@@ -126,9 +123,6 @@ do
     local h = nearFactory("bvraz")
     F.run(42)
     check(routedCount(q[1]) == 0, "without crs1_canyon nothing is routed")
-    local n = 0
-    for _, c in ipairs(F.callsOf(q[1], "Attack")) do if c[3] == SVREC then n = n + 1 end end
-    check(n == 3, "the restored wave attacks at once, as before, got " .. n)
     check(m2.crcca.highland == nil or #m2.crcca.highland.units == 0, "no route state")
 end
 

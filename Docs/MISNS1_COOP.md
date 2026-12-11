@@ -129,23 +129,25 @@ Skipped, with the reason:
 
 ## Highland route [CR addition, BZR #1323]
 
-Once the AIPs build, what the factory makes drives the straight line to the Soviet base. On the shipped heightmap
-(`Missions/misns1.hg2`) the CCA plateau stands at about 189 m and the Soviet base at about 66 m, and that line climbs a
-ridge to about 380 m with grades steeper than 1 in 1 (confirmed from the heightmap; that the engine's pathing then
-stalls or strands units there is the owner's report, not checked here). `crns1b.aip`'s `attack_enemy_base_priority = 3000`
-is the likely reason they take it (inferred).
+Once the AIPs build, what the factory makes drives the straight line to the Soviet base, over the highland and into
+its rear. The owner's rule (BZR #1323): AI-built units take the canyons; only scripted attacks come over the
+highland. On the shipped heightmap (`Missions/misns1.hg2`) the CCA plateau stands at about 189 m and the Soviet base
+at about 66 m, and the straight line climbs a ridge to about 380 m with grades steeper than 1 in 1 (confirmed from
+the heightmap). `crns1b.aip`'s `attack_enemy_base_priority = 3000` is the likely reason they take it (inferred).
 
 - The map carries `crs1_canyon` (40 points): `lowerpath`'s first 31 points, down off the plateau to the north and west
   along the valley, then south down the low ground east of the scrap fields to the base front at (1880, 98730), about
-  125 m north of the Soviet recycler. It never climbs above the plateau (peak 189 m, steepest 20 m grade about 0.46; the straight line reaches 1.95); the
-  south leg is the least-cost line over the heightmap and skirts a rock at about (2080, 99330).
+  125 m north of the Soviet recycler. It never climbs above the plateau (peak 189 m, steepest 20 m grade about 0.46;
+  the straight line reaches 1.95); the south leg is the least-cost line over the heightmap and skirts a rock at about
+  (2080, 99330).
 - Host only, in the `co-op runtime` region (`HighlandRoute`): once the body has loaded its AIP (`coloradosafe` or
   `safety1`), a team-5 combat craft (`bvraz`, `bvtank`, `bvltnk`, `bvhraz`, `bvwalk`, `bvfigh`, `bvrckt`, `bvhtnk`,
-  `bvapc`) that appears within 150 m of the factory gets `Goto(h, "crs1_canyon", 1)` on the next update. Scavengers,
-  turrets, the authored escorts (`ef*`, `et*`) and the cavalry (`cav*`) are never routed.
-- Release: within 80 m of the path's end, or after 420 s on the route. A restored wave unit (see "Restored content")
-  holds its `Attack` on the Soviet recycler while on the route and gives it there; anything else gets `Stop(h, 0)`
-  (commandable, so the AIP takes it back) and independence 1.
+  `bvapc`) that appears within 150 m of the factory gets `Goto(h, "crs1_canyon", 1)` on the next update.
+- Never routed: anything the script builds (the runtime's `built` hook: the factory waves and their extras, with the
+  restored dispatch still attacking the Soviet recycler at once), the authored escorts (`ef*`, `et*`), the cavalry
+  (`cav*`), scavengers and turrets.
+- Release: within 80 m of the path's end, or after 420 s on the route, a craft gets `Stop(h, 0)` (commandable, so the
+  AIP takes it back) and independence 1.
 - State: `M.crcca.highland` (arrays of handles, saved). A load drops the queue and ignores the engine's object
   callbacks until the next update. A map without `crs1_canyon` routes nothing (the stock behaviour).
 
@@ -192,7 +194,7 @@ lua5.1 Tools/MissionTests/Test-Misns1Presentation.lua    # E/A/C protocol on a g
 python Tools/MissionTests/Test-Misns1CoopSourceParity.py # misns1cr.lua minus CR regions == misns1.lua
 python Tools/MissionTests/Test-Misns1CoopContract.py     # labels/paths/teams in misns1cr.bzn (skips with a message if the map is absent)
 lua5.1 Tools/MissionTests/Test-Misns1DropIn.lua          # the dropship opening: hold gate, nothing enemy before the landing, clocks, co-op, save/load
-lua5.1 Tools/MissionTests/Test-Misns1HighlandRoute.lua  # BZR #1323: who takes crs1_canyon, held attacks, release, save/load, guests
+lua5.1 Tools/MissionTests/Test-Misns1HighlandRoute.lua  # BZR #1323: who takes crs1_canyon, scripted waves untouched, release, save/load, guests
 python Tools/MissionTests/Test-Misns1HighlandRoute.py    # crs1_canyon in the map, the Lua end point, and the heightmap profile
 lua5.1 Tools/MissionTests/Test-Misns1.lua && python Tools/MissionTests/Test-Misns1SourceParity.py   # the faithful port, unchanged
 ```
@@ -220,7 +222,7 @@ The workflow `.github/workflows/campaign-validation.yml` is not yet wired to run
 5. Walker cut-off still works with several humans (ordering the shared walker).
 6. Venus sky renders on guests; no weather error in the log.
 7. Objective list stable (no flicker) after both outpost structures fall.
-8. Highland route (BZR #1323): watch from the satellite view after the AIP loads. Factory raiders and the restored waves
-   drive `crs1_canyon` (north off the plateau, west along the valley, south to the base front) and none climbs the ridge;
-   the log has no Lua error. If the AIP pulls them back onto the ridge after release, lower `attack_enemy_base_priority`
+8. Highland route (BZR #1323): watch from the satellite view after the AIP loads. AIP-built factory raiders
+   drive `crs1_canyon` (north off the plateau, west along the valley, south to the base front) and none climbs the ridge,
+   while the scripted factory waves still come the stock way; the log has no Lua error. If the AIP pulls them back onto the ridge after release, lower `attack_enemy_base_priority`
    in `crns1b.aip` or edit the terrain.
