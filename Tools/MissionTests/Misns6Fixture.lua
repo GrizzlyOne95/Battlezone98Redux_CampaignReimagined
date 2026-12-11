@@ -381,6 +381,11 @@ function F.makePeer(id, team, network, options)
         if m == nil then error("module '" .. name .. "' not found") end
         return m
     end
+    -- options.debugStart = { bzfile = fake }: the real debug start module over a stand-in bzfile (Test-CRDebugStart.lua).
+    if options.debugStart then
+        modules.bzfile = options.debugStart.bzfile
+        modules.CRDebugStart = setfenv(assert(loadfile("Scripts/CRDebugStart.lua")), e)()
+    end
     modules.CRCCARuntime = setfenv(assert(loadfile("Scripts/CRCCARuntime.lua")),e)()
     if options.faithful then e.CR_TEST_FAITHFUL = true end
     setfenv(assert(loadfile(options.script or "Scripts/misns6cr.lua")), e)()

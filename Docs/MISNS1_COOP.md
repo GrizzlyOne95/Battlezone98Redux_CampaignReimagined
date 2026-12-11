@@ -211,6 +211,10 @@ The workflow `.github/workflows/campaign-validation.yml` is not yet wired to run
 - Factory units may appear at the factory in front of a nearby human (treated as production).
 - The out-of-lives path is not exercised by the host tests (leader departure is).
 
+## Debug start
+
+- Debug start (testers only, BZR #1321): `StartPhase=misns1:1` (convoy) or `:2` (base assault) in `campaignReimagined_debug.cfg`; see [`DEBUG_START_PHASE.md`](DEBUG_START_PHASE.md).
+
 ## Live checklist (unrun)
 
 0. Dropship opening: the svdrop lands on this map (site, ramp collision, clamshell swing sense, recycler clearing the roof at
@@ -226,3 +230,4 @@ The workflow `.github/workflows/campaign-validation.yml` is not yet wired to run
    drive `crs1_canyon` (north off the plateau, west along the valley, south to the base front) and none climbs the ridge,
    while the scripted factory waves still come the stock way; the log has no Lua error. If the AIP pulls them back onto the ridge after release, lower `attack_enemy_base_priority`
    in `crns1b.aip` or edit the terrain.
+9. Debug start (testers): with `StartPhase=misns1:1` the convoy leaves at once; with `:2` the Colorado dies and the base assault starts; no Lua error; delete the cfg and the mission starts normally.
