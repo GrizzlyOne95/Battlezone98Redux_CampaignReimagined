@@ -31,7 +31,7 @@ STOCK_API_DEFINITION_FILES = {"scripts/scriptutils.lua"}
 # bytes with CRLF normalised to LF; every repository pins the same values.
 SHARED_BZR_DOCS = {
     "Docs/BZR_LUA_AGENT_REFERENCE.md":
-        "ed560acf91206732bacb173e3b56ddb501db85f84393bc8f2e89b00ca4df6bca",
+        "903e6410f3312c59d7b21445d7534f0f2f5399a9d3ccf3755a4c8f7ca861ad53",
     "Docs/BZR_PLATFORM_COMPATIBILITY.md":
         "b9af9f6452996080a046949f3164e102ec8aa4eefaa9d0c4b8d194e52b516fb3",
 }
