@@ -8,9 +8,9 @@
       "bone": 17,
       "skin": 0,
       "pivot": [
-        0.0,
-        7.303237440253405,
-        -0.5643866779908648
+        1.7999999999999998,
+        6.330277165072122,
+        -0.5643865567491262
       ],
       "emit": [
         1.8,
@@ -39,13 +39,13 @@
       "carrier": "bcv11nac"
     },
     {
-      "part": "bcv11nac-1.80",
-      "bone": 17,
+      "part": "bcv11ncl-1.80",
+      "bone": 18,
       "skin": 0,
       "pivot": [
-        0.0,
-        7.303237440253405,
-        -0.5643866779908648
+        -1.7999999999999998,
+        6.330277165072129,
+        -0.5643865567491262
       ],
       "emit": [
         -1.8,
@@ -71,7 +71,7 @@
       ],
       "yaw": -180,
       "source": "carrier",
-      "carrier": "bcv11nac"
+      "carrier": "bcv11ncl"
     }
   ],
   "flameDirection": "-y of each emitter frame",
@@ -199,9 +199,9 @@
       "klass": 75,
       "parent": "bcv11nac",
       "position": [
-        -1.8,
-        0.0,
-        0.0
+        -2.220446049250313e-16,
+        -1.728227759123513e-06,
+        -0.97296024187738
       ],
       "orientation": [
         [
@@ -230,21 +230,21 @@
         0.0,
         -8.816678032564947e-23,
         -0.9999999315442245,
-        -1.8,
-        0.0,
-        0.0
+        -2.220446049250313e-16,
+        -1.728227759123513e-06,
+        -0.97296024187738
       ],
       "existing": false,
       "moved": false
     },
     {
-      "name": "bcv11fa0",
+      "name": "bcv11fcl",
       "klass": 75,
-      "parent": "bcv11nac",
+      "parent": "bcv11ncl",
       "position": [
-        1.8,
-        0.0,
-        0.0
+        2.220446049250313e-16,
+        -1.728227759123513e-06,
+        -0.9729602418773728
       ],
       "orientation": [
         [
@@ -273,9 +273,9 @@
         0.0,
         -8.816678032564947e-23,
         -0.9999999315442245,
-        1.8,
-        0.0,
-        0.0
+        2.220446049250313e-16,
+        -1.728227759123513e-06,
+        -0.9729602418773728
       ],
       "existing": false,
       "moved": false
@@ -296,19 +296,19 @@
         0.0,
         0.0,
         1.0,
-        0.0,
-        0.4460010914927999,
-        -3.749239101422427
+        -1.7999999999999998,
+        0.446002819720559,
+        -2.776278859545047
       ],
       "pivot": [
-        0.0,
-        7.303237440253405,
-        -0.5643866779908648
+        1.7999999999999998,
+        6.330277165072122,
+        -0.5643865567491262
       ],
       "posedPivot": [
-        0.0,
-        4.000000038636355,
-        -4.759633078587649
+        1.7999999999999998,
+        4.000001766864114,
+        -3.7866728367102693
       ],
       "geo": "bcv11nac.geo",
       "bone": {
@@ -316,9 +316,9 @@
         "handle": 17,
         "parent": "bcv11bda",
         "position": [
-          -0.0,
-          0.44600109149279954,
-          -3.749239101422427
+          -1.7999999999999998,
+          0.44600281972055883,
+          -2.7762788595450476
         ],
         "orientation": [
           1.0,
@@ -336,26 +336,92 @@
       "skeletonSource": "TRO/bvcnst.skeleton",
       "skeleton": "bvcnst.skeleton",
       "center": [
-        0.0,
-        9.313225746154785e-08,
-        0.9729602187871933
+        -1.4901161193847656e-08,
+        -1.6391277313232422e-06,
+        5.960464477539063e-08
       ],
       "halfSize": [
-        1.9500000476837158,
-        0.1249999962747097,
-        1.194854274392128
+        0.15000003576278687,
+        0.125,
+        1.1948543190956116
       ],
-      "radius": 2.2903715685600687,
-      "triangles": 1092
+      "radius": 1.2107030414557796,
+      "triangles": 546
+    },
+    {
+      "name": "bcv11ncl",
+      "klass": 67,
+      "parent": "bcv11bda",
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.7999999999999998,
+        0.446002819720559,
+        -2.7762788595450543
+      ],
+      "pivot": [
+        -1.7999999999999998,
+        6.330277165072129,
+        -0.5643865567491262
+      ],
+      "posedPivot": [
+        -1.7999999999999998,
+        4.000001766864114,
+        -3.7866728367102764
+      ],
+      "geo": "bcv11ncl.geo",
+      "bone": {
+        "name": "bcv11ncl",
+        "handle": 18,
+        "parent": "bcv11bda",
+        "position": [
+          1.7999999999999998,
+          0.44600281972055883,
+          -2.7762788595450547
+        ],
+        "orientation": [
+          1.0,
+          0,
+          0,
+          0
+        ]
+      },
+      "gains": {
+        "pitchThrotNacelleRun": 0.05,
+        "pitchSteerNacelleRun": 0.05,
+        "pitchThrotNacelleJump": 0.05,
+        "pitchSteerNacelleJump": 0.05
+      },
+      "skeletonSource": "TRO/bvcnst.skeleton",
+      "skeleton": "bvcnst.skeleton",
+      "center": [
+        1.4901161193847656e-08,
+        -1.6391277313232422e-06,
+        5.960464477539063e-08
+      ],
+      "halfSize": [
+        0.15000003576278687,
+        0.125,
+        1.1948543190956116
+      ],
+      "radius": 1.2107030414557796,
+      "triangles": 546
     }
   ],
   "notes": [
     "bcv11nac+1.80: pod turned 180 degrees about the flame axis, because as configured: AssertionError: zero-area triangle left in the solid",
-    "bcv11nac-1.80: pod turned 180 degrees about the flame axis, because as configured: AssertionError: zero-area triangle left in the solid",
+    "bcv11ncl-1.80: pod turned 180 degrees about the flame axis, because as configured: AssertionError: zero-area triangle left in the solid",
     "bcv11nac+1.80: class 75 flame part",
-    "bcv11nac-1.80: class 75 flame part",
+    "bcv11ncl-1.80: class 75 flame part",
     "bcv11nac+1.80: the nozzle hangs 0.03 m below the emit point so stock mesh stays out of its throat (skin +0.000 m from the emit point)",
-    "bcv11nac-1.80: the nozzle hangs 0.03 m below the emit point so stock mesh stays out of its throat (skin +0.000 m from the emit point)"
+    "bcv11ncl-1.80: the nozzle hangs 0.03 m below the emit point so stock mesh stays out of its throat (skin +0.000 m from the emit point)"
   ],
   "housings": [
     {
@@ -500,7 +566,7 @@
         "vent": 66
       },
       "parts": [
-        "bcv11nac-1.80"
+        "bcv11ncl-1.80"
       ],
       "mirrored": [
         true
@@ -617,5 +683,5 @@
       "adjusted": "pod turned 180 degrees about the flame axis, because as configured: AssertionError: zero-area triangle left in the solid"
     }
   ],
-  "stageMesh": "d4b630ae150433e285234e950f03c40958828185ea01fad3a6a80eb98b9489b2"
+  "stageMesh": "be859b97f3448cf87ac012688fc9b55aea1aa70ea80796da06dba9d9743f6454"
 }
