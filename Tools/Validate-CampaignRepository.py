@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -433,11 +434,68 @@ def check_openshim_manifest_assets() -> list[str]:
     return errors
 
 
+VC_RUNTIME_DLL = re.compile(r"^(msvcp\d|msvcr\d|vcruntime\d|concrt\d|ucrtbase|api-ms-win-crt-)", re.IGNORECASE)
+
+
+def pe_imports(data: bytes) -> list[str]:
+    """DLL names in a PE file's import and delay-import tables."""
+    if data[:2] != b"MZ":
+        raise ValueError("not a PE file")
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("not a PE file")
+    section_count, optional_size = struct.unpack_from("<H12xH", data, pe + 6)
+    optional = pe + 24
+    directories = optional + (112 if struct.unpack_from("<H", data, optional)[0] == 0x20B else 96)
+    sections = [struct.unpack_from("<4I", data, optional + optional_size + 40 * i + 8)
+                for i in range(section_count)]
+
+    def offset(rva: int) -> int:
+        for virtual_size, address, raw_size, raw in sections:
+            if address <= rva < address + max(virtual_size, raw_size):
+                return rva - address + raw
+        raise ValueError(f"RVA {rva:#x} is outside every section")
+
+    names = []
+    # (directory index, descriptor size, offset of the name RVA in a descriptor)
+    for index, size, name_field in ((1, 20, 12), (13, 32, 4)):
+        table = struct.unpack_from("<I", data, directories + 8 * index)[0]
+        if not table:
+            continue
+        entry = offset(table)
+        while name_rva := struct.unpack_from("<I", data, entry + name_field)[0]:
+            start = offset(name_rva)
+            names.append(data[start:data.index(b"\0", start)].decode("ascii"))
+            entry += size
+    return names
+
+
+def check_bundled_natives_need_no_vc_runtime() -> list[str]:
+    """Players must never need a VC++ redistributable: without it, a DLL that
+    imports the runtime can keep the game from starting at all."""
+    errors = []
+    binaries = [path for path in sorted((ROOT / "Bin").rglob("*")) if path.suffix.lower() in (".dll", ".exe")]
+    if not binaries:
+        errors.append("Bin holds no .dll or .exe, so the VC++ runtime check tested nothing.")
+    for path in binaries:
+        relative = path.relative_to(ROOT).as_posix()
+        try:
+            imports = pe_imports(path.read_bytes())
+        except (OSError, ValueError, struct.error) as exc:
+            errors.append(f"{relative}: cannot read its imports: {exc}")
+            continue
+        runtime = [name for name in imports if VC_RUNTIME_DLL.match(name)]
+        if runtime:
+            errors.append(f"{relative} needs the VC++ redistributable ({', '.join(runtime)}); link it with /MT.")
+    return errors
+
+
 def main() -> int:
     files = list(project_files())
     errors: list[str] = []
     errors.extend(check_shared_bzr_docs())
     errors.extend(check_openshim_manifest_assets())
+    errors.extend(check_bundled_natives_need_no_vc_runtime())
     errors.extend(check_case_collisions(files))
     errors.extend(check_engine_filenames(files))
     errors.extend(check_hover_sound_name_length(files))
