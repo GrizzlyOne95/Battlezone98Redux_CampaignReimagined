@@ -395,6 +395,15 @@ jobs:
           "$LUA" Tools/UnitsAndBuildings/Test-PlayerPilotMode.lua
           python Tools/MissionTests/Test-Misn05CoopContract.py
 
+      - name: Test difficulty scaling and the Enemy AI setting
+        shell: bash
+        run: |
+          set -euo pipefail
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/RuntimeTests/Test-CRCCARuntimeDifficulty.lua
+          "$LUA" Tools/MissionTests/Test-NSDFDifficulty.lua
+          "$LUA" Tools/RuntimeTests/Test-EnemyAISetting.lua
+
       - name: Test N64 Pilot Mode branches (misn05-18)
         shell: bash
         run: |

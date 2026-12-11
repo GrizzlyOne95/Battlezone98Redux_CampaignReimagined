@@ -87,6 +87,7 @@ PersistentConfig.DefaultSettings = {
     RetroLighting = false,          -- Legacy compatibility mirror for LightingMode=Retro
     WeaponStatsHud = true,          -- Persistent weapon stats panel
     PilotModeEnabled = false,       -- Player-side pilot mode automation
+    EnemyAI = 1,                    -- 1=Enhanced (CR combat layer, Scripts/CRCombatAI.lua) 2=Classic (stock unit AI)
     UnitVerbosity = 1,              -- 1=Normal 2=Decreased 3=None
     SubtitleOpacity = 0.50,         -- Main subtitle opacity
     SubtitleFontScale = 2.00,       -- Subtitle font scale (0.85-2.00)
@@ -5421,6 +5422,33 @@ function PersistentConfig._SetPilotModeEnabled(enabled)
     return true
 end
 
+-- Enemy AI (BZR #1317): Enhanced runs the CR combat layer on scripted enemy units, Classic leaves them to the
+-- stock unit AI. CRCombatAI reads the setting on the machine that runs the enemy (the co-op host), so a guest's
+-- row only shows that the host decides.
+function PersistentConfig._GetEnemyAIName()
+    return PersistentConfig.Settings.EnemyAI == 2 and "Classic" or "Enhanced"
+end
+
+function PersistentConfig._IsEnemyAIHostOnly()
+    local coop = package.loaded["CRCoop"]
+    return type(coop) == "table" and type(coop.IsNetworkGame) == "function" and coop.IsNetworkGame() == true
+        and type(coop.IsAuthority) == "function" and not coop.IsAuthority()
+end
+
+function PersistentConfig._SetEnemyAI(mode)
+    if PersistentConfig._IsEnemyAIHostOnly() then
+        return false
+    end
+    mode = (mode == 2) and 2 or 1
+    if PersistentConfig.Settings.EnemyAI == mode then
+        return false
+    end
+    PersistentConfig.Settings.EnemyAI = mode
+    PersistentConfig._SettingsActions.CommitPdaSettingChange()
+    ShowSettingsFeedback("Enemy AI: " .. string.upper(PersistentConfig._GetEnemyAIName()), 0.8, 1.0, 0.8)
+    return true
+end
+
 GetSettingsPageEntries = function()
     local function DirectionEnabled(delta)
         return (delta or 0) > 0
@@ -5552,6 +5580,13 @@ GetSettingsPageEntries = function()
                 or (PersistentConfig.Settings.PilotModeEnabled and "On" or "Off"),
             adjust = function(delta)
                 return PersistentConfig._SetPilotModeEnabled(DirectionEnabled(delta))
+            end,
+        },
+        {
+            label = "Enemy AI",
+            value = PersistentConfig._IsEnemyAIHostOnly() and "Host's choice" or PersistentConfig._GetEnemyAIName(),
+            adjust = function()
+                return PersistentConfig._SetEnemyAI(PersistentConfig.Settings.EnemyAI == 2 and 1 or 2)
             end,
         },
         {
@@ -5733,6 +5768,8 @@ function PersistentConfig.LoadConfig()
                     PersistentConfig.Settings.WeaponStatsHud = (val == "true")
                 elseif key == "PilotModeEnabled" then
                     PersistentConfig.Settings.PilotModeEnabled = (val == "true")
+                elseif key == "EnemyAI" then
+                    PersistentConfig.Settings.EnemyAI = tonumber(val) or 1
                 elseif key == "SubtitleOpacity" then
                     PersistentConfig.Settings.SubtitleOpacity = tonumber(val) or 0.50
                 elseif key == "SubtitleFontScale" then
@@ -5834,6 +5871,7 @@ function PersistentConfig.LoadConfig()
     PersistentConfig.Settings.PdaOpacity = ClampUnitInterval(PersistentConfig.Settings.PdaOpacity, 1.00)
     PersistentConfig.Settings.UnitVerbosity = ClampIndex(PersistentConfig.Settings.UnitVerbosity, 1,
         #PersistentConfig.UnitVerbosityPresets, 1)
+    PersistentConfig.Settings.EnemyAI = ClampIndex(PersistentConfig.Settings.EnemyAI, 1, 2, 1)
     PersistentConfig.Settings.SubtitleFontScale = ClampRange(PersistentConfig.Settings.SubtitleFontScale,
         PersistentConfig.FontScale.subtitle.min, PersistentConfig.FontScale.subtitle.max, 1.0)
     PersistentConfig.Settings.PdaFontScale = ClampRange(PersistentConfig.Settings.PdaFontScale,
@@ -5901,6 +5939,7 @@ function PersistentConfig.SaveConfig()
         f:Writeln("RetroLighting=" .. tostring(PersistentConfig.Settings.RetroLighting))
         f:Writeln("WeaponStatsHud=" .. tostring(PersistentConfig.Settings.WeaponStatsHud))
         f:Writeln("PilotModeEnabled=" .. tostring(PersistentConfig.Settings.PilotModeEnabled))
+        f:Writeln("EnemyAI=" .. tostring(PersistentConfig.Settings.EnemyAI))
         f:Writeln("SubtitleOpacity=" .. tostring(PersistentConfig.Settings.SubtitleOpacity))
         f:Writeln("SubtitleFontScale=" .. tostring(PersistentConfig.Settings.SubtitleFontScale))
         f:Writeln("PdaOpacity=" .. tostring(PersistentConfig.Settings.PdaOpacity))
