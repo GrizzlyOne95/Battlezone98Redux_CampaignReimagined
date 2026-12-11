@@ -202,6 +202,10 @@ or `STEAM_STOCK_FIXES_BBCODE.txt` stale.
    `Battlezone98Redux_Shim/Docs/STEAM_STOCK_FIXES_BBCODE.txt`.
 6. Let Steam download Workshop item `3686673790` and perform the normal final
    Steam runtime verification.
+7. Add the upload to `Shipping/workshop_releases.json` (build, the exact CR commit, date, OpenShim pin,
+   `"confirmed": true`). CI's `Tools/MissionTests/Test-CrossVersionSaves.py` then loads every mission's
+   save from that build into later scripts, so a state field a later change relies on cannot break old saves
+   unnoticed (BZR #1312).
 
 **The Workshop publication is not considered complete until the Roadmap and
  stock bug fixes discussions have been synchronized.**

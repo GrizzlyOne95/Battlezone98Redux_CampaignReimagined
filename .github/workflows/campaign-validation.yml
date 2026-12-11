@@ -438,6 +438,9 @@ jobs:
             "$LUA" "$f"
           done
 
+      - name: Test saves from the last Workshop build load in the current scripts
+        run: python Tools/MissionTests/Test-CrossVersionSaves.py
+
       - name: Test weather
         shell: bash
         run: |
