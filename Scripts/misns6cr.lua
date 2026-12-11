@@ -103,10 +103,12 @@ function Pilot.Disable() Pilot.Branch().Release(Pilot.State()) end
 local RESTORED_VOICE_LINES = true -- unused shipped lines misns606/607/610/611/612/813 (Docs/MISNS6_COOP.md)
 local HOWITZER_MARKERS = true -- CR addition: mark a howitzer once a human is within 300 m (Docs/MISNS6_COOP.md)
 local ARTILLERY_BYPASS_PUNISH = true -- CR addition: Black Dogs strike the Recycler if the goal is reached with a howitzer alive
+local GOAL_BASE = true -- CR addition (BZR #1322): the command centre's base produces once the AIP loads (Docs/MISNS6_COOP.md)
 local Restored = {}
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
     id = "misns6", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, blackDogUnits = true,
+    combatAI = true, -- aiCore combat layer for the Black Dogs (Scripts/CRCombatAI.lua); orders stay the body's and the AIP's
     rallyPoints = { [0] = "svrecy0_recycler" },
     pilotMode = { update = Pilot.Update, enable = Pilot.Enable, disable = Pilot.Disable },
     -- The two Black Dog raiders and the silo counter-attack are the scaled spawns; the mines never are.
@@ -343,6 +345,20 @@ if campaignRuntime then
             Attack(h, M.recy)
         end
     end
+    -- BZR #1322: the map's base round the command centre (crs6_* power, gun towers, silo, comm tower and a Black Dog
+    -- factory) has no recycler or scavengers, so crns6.aip has nothing to build with. Once the body loads the AIP
+    -- (120 s in), the Black Dogs get one fixed scrap stock, plus a share per extra human, while the factory stands.
+    -- Offline difficulty scales it through the SetScrap shadow. One-shot, latched in M.crcca.r.
+    local GOAL_BASE_SCRAP, GOAL_BASE_SCRAP_PER_GUEST = 40, 10
+    function Restored.GoalBase()
+        if not GOAL_BASE or not M.start_done or M.aip_time ~= 99999.0 then return end
+        local r = RestoredState()
+        if r.goalBaseFunded then return end
+        r.goalBaseFunded = true
+        if M.won or M.lost or M.success_scheduled then return end
+        if not IsAlive(GetHandle("crs6_factory")) then return end
+        SetScrap(2, GOAL_BASE_SCRAP + GOAL_BASE_SCRAP_PER_GUEST * (campaignRuntime.HumanCount() - 1))
+    end
 end
 -- CR restored content <<
 function Start()
@@ -563,7 +579,7 @@ function Update(timestep)
         FailMission(GetTime() + 2.0, "misns6l1.des")
     end
 -- CR restored content >>
-    if campaignRuntime then Restored.Voice(); Restored.Howitzers(); Restored.Punish() end
+    if campaignRuntime then Restored.Voice(); Restored.Howitzers(); Restored.Punish(); Restored.GoalBase() end
 -- CR restored content <<
 -- CR co-op callback >>
     if campaignRuntime then campaignRuntime.AfterUpdate() end

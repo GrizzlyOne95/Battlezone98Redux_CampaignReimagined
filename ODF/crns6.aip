@@ -111,6 +111,8 @@ ACCOUNT Defense[MAX_ACCOUNT_LENGTH];
 	15,		"bvturr",	NUMBER_TO_HAVE,		5;
         14,             "bvraz",       NUMBER_TO_HAVE,        4;
                 14,             "bvtank",       NUMBER_TO_HAVE,                 4;
+// CR (BZR #1322): the goal base's factory (bvmuf) builds tanks and rocket tanks, not bvturr/bvraz.
+                13,             "bvrckt",       NUMBER_TO_HAVE,                 2;
 
 #END_DATA
 
