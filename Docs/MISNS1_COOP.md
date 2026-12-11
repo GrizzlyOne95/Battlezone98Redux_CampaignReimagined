@@ -185,6 +185,10 @@ The workflow `.github/workflows/campaign-validation.yml` is not yet wired to run
 - Factory units may appear at the factory in front of a nearby human (treated as production).
 - The out-of-lives path is not exercised by the host tests (leader departure is).
 
+## Debug start
+
+- Debug start (testers only, BZR #1321): `StartPhase=misns1:1` (convoy) or `:2` (base assault) in `campaignReimagined_debug.cfg`; see [`DEBUG_START_PHASE.md`](DEBUG_START_PHASE.md).
+
 ## Live checklist (unrun)
 
 0. Dropship opening: the svdrop lands on this map (site, ramp collision, clamshell swing sense, recycler clearing the roof at
@@ -196,3 +200,4 @@ The workflow `.github/workflows/campaign-validation.yml` is not yet wired to run
 5. Walker cut-off still works with several humans (ordering the shared walker).
 6. Venus sky renders on guests; no weather error in the log.
 7. Objective list stable (no flicker) after both outpost structures fall.
+8. Debug start (testers): with `StartPhase=misns1:1` the convoy leaves at once; with `:2` the Colorado dies and the base assault starts; no Lua error; delete the cfg and the mission starts normally.

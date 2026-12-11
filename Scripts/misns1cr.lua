@@ -448,6 +448,18 @@ local function DropStandby(R)
     end
     if not coop.IsAuthority() then DropIn.Update(M.dropin) end
 end
+-- Debug only (BZR #1321, Docs/DEBUG_START_PHASE.md): a tester's campaignReimagined_debug.cfg line
+-- StartPhase=misns1:<n> jumps here after the first frame, single player only. Players never have that file.
+local DebugPhases = {
+    -- The Colorado convoy leaves now instead of 180 s in (the body picks its pass next frame).
+    [1] = { name = "convoy", apply = function(M) M.startconvoy = GetTime() end },
+    -- The Colorado is destroyed before it escapes: next frame the body loads misn14.aip and marks the silo and
+    -- factory (the base assault).
+    [2] = { name = "base assault", apply = function(M)
+        assert(IsAlive(M.colorado), "the Colorado is already gone")
+        Damage(M.colorado, 1000000)
+    end },
+}
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
     cameraTarget = function(h) return DropIn and DropIn.StandIn and DropIn.StandIn(h) or h end, -- a guest's own copy of a flying dropship
     id = "misns1", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, blackDogUnits = true,
@@ -456,6 +468,7 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
     scaledOdfs = { avfigh = true, avtank = true },
     fallbackEntries = { "cavpath1", "cavpath2" },
     failDes = "misns1l2.des",
+    debugPhases = DebugPhases,
     pilotMode = Pilot.Mode,
     wonFlags = { "missionwon" },
     endedFlags = { "success_called", "escape_failure_called", "recycler_failure_called" },

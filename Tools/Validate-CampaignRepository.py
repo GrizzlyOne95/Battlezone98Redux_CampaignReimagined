@@ -36,6 +36,9 @@ SHARED_BZR_DOCS = {
         "b9af9f6452996080a046949f3164e102ec8aa4eefaa9d0c4b8d194e52b516fb3",
 }
 
+# Tester-only files (BZR #1321): the debug start request must never reach a player's install.
+DEBUG_ONLY_FILES = {"campaignreimagined_debug.cfg"}
+
 
 def project_files():
     for path in ROOT.rglob("*"):
@@ -264,6 +267,25 @@ def check_shipping_lock_resolves() -> list[str]:
             f"shipping lock names {len(missing)} file(s) that do not exist; "
             f"a fresh clone cannot deploy them and -bless would silently drop "
             f"them. First few: {', '.join(missing[:5])}")
+    return errors
+
+
+
+def check_debug_only_files_never_ship(files, entries=None) -> list[str]:
+    """campaignReimagined_debug.cfg asks a mission to start at a later phase (Scripts/CRDebugStart.lua). Testers
+    write it in their own game folder; a copy in the repository or a shipping-lock row would switch the jump on for
+    every player, so neither is allowed."""
+    errors: list[str] = []
+    for _path, relative in files:
+        if relative.name.casefold() in DEBUG_ONLY_FILES:
+            errors.append(f"tester-only file is in the repository (it must never ship): {relative.as_posix()}")
+    if entries is None:
+        entries, _ = _load_shipping_lock()
+    for entry in entries:
+        for key in ("source", "runtime"):
+            value = str(entry.get(key) or "").replace(chr(92), "/")
+            if value.rsplit("/", 1)[-1].casefold() in DEBUG_ONLY_FILES:
+                errors.append(f"shipping lock ships the tester-only file {value} ({key})")
     return errors
 
 
@@ -506,6 +528,7 @@ def main() -> int:
     errors.extend(lua_errors)
     errors.extend(check_shipping_lock_resolves())
     errors.extend(check_shipped_materials_ship_their_textures(files))
+    errors.extend(check_debug_only_files_never_ship(files))
 
     print(f"Validated {len(files)} repository files.")
     if warnings:

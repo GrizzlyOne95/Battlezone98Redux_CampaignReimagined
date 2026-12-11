@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6582,
+  "count": 6583,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -21777,6 +21777,10 @@
     {
       "source": "Scripts\\CRCrystals17.lua",
       "runtime": "CRCrystals17.lua"
+    },
+    {
+      "source": "Scripts\\CRDebugStart.lua",
+      "runtime": "CRDebugStart.lua"
     },
     {
       "source": "Scripts\\CRDifficulty.lua",

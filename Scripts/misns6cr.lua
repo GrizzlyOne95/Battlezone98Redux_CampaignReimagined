@@ -104,6 +104,18 @@ local RESTORED_VOICE_LINES = true -- unused shipped lines misns606/607/610/611/6
 local HOWITZER_MARKERS = true -- CR addition: mark a howitzer once a human is within 300 m (Docs/MISNS6_COOP.md)
 local ARTILLERY_BYPASS_PUNISH = true -- CR addition: Black Dogs strike the Recycler if the goal is reached with a howitzer alive
 local Restored = {}
+-- Debug only (BZR #1321, Docs/DEBUG_START_PHASE.md): a tester's campaignReimagined_debug.cfg line
+-- StartPhase=misns6:<n> jumps here after the first frame, single player only. Players never have that file.
+local DebugPhases = {
+    -- The Black Dog AIP loads now instead of 120 s in.
+    [1] = { name = "Black Dog AIP", apply = function(M) M.aip_time = GetTime() end },
+    -- The player stands on the command centre's mesa (flat 22.5 m ground, 64 m from abcafe8_i76building), so the
+    -- body's own 300 m check turns the last objective on next frame; the AIP loads too.
+    [2] = { name = "command centre", apply = function(M, _, D)
+        M.aip_time = GetTime()
+        D.Teleport(GetPlayerHandle(), 2680, 101620)
+    end },
+}
 if not CR_TEST_FAITHFUL then require("crreqfix").Initialize({"campaignReimagined", "3686673790"}) end -- the asset searcher cuts module names to 11 chars
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
     id = "misns6", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, blackDogUnits = true,
@@ -113,6 +125,7 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
     scaledOdfs = { bvraz = true, bvltnk = true, bvtank = true, bvrckt = true },
     fallbackEntries = { "counter3", "counter4", "counter2", "counter5" },
     failDes = "misns6l1.des",
+    debugPhases = DebugPhases,
     wonFlags = { "won" },
     endedFlags = { "success_scheduled", "lost" },
     weather = { module = "CRTitanWeather", sites = "CRTitanSitesS6", startLevel = 1, targetLevel = 2,
