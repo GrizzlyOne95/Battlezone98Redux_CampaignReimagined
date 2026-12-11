@@ -37,12 +37,17 @@ The DX11 Enhanced base and terrain shaders are the exception to CR ownership: th
 - During iteration, run the narrowest meaningful checks. Run broader validation at a stable checkpoint and the release checklist only for a release candidate.
 - Missions do not call exu setters to force OpenShim player options (turbo, reticle range, ordnance velocity inheritance and the like); the player's `openshim.ini` owns them.
 - A fix in only one variant of a mission (single player or co-op) is incomplete. Port it to the other, or state in the PR why that variant can't have it.
+- `origin/main` is not always the newest code. Before cutting a branch, run `gh pr list --state open` and `git log --all --since="3 weeks ago" --oneline -- <files you will touch>`. If an open PR or recent branch changes those files, base on it as a stacked PR or ask the user.
+- Live tests share one game install with other agents. Before deploying to it or launching the game, read the live-test entry ("Any game launch or harness work") in OpenShim's `AGENTS.md`: take `bzr_livetest.lock` in the game root, use `BZRHarness.ps1`, back up and hash-restore every file you replace, and stop only the game you started, by PID, never by image name.
+- Never overwrite a player's existing config values in an update, installer or migration; only the defaults of absent keys may change.
+- Before asking to merge a risky native change (hooks, D3D state, memory, threads, shutdown, multiplayer), get an independent review from an agent that sees only the diff and the touched files.
 - Stage only task-owned files. Never blanket-stage, clean, restore, or overwrite unrelated work. Do not force-push or rewrite shared history unless explicitly requested.
 - Agents may commit and push coherent task-owned checkpoints. PR merges, releases/tags, Workshop uploads, and other public publication require explicit user instruction.
 
 ## Deployment guardrails
 
 - Use `Manage-CampaignFiles.ps1` non-interactively. The GOG mod at `C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux\mods\3686673790` is the development target; never copy source into Steam's Workshop cache. Final Steam evidence comes only after an upload/download.
+- Every DLL and EXE in `Bin\` must run without a VC++ redistributable; `Tools/Validate-CampaignRepository.py` enforces it. Fix a failure in the owning repository (`/MT`), never by bundling or requiring the runtime.
 - New shipped files require `-bless`; review the lock diff. Use `-allow-removals` only when removing shipping entries intentionally. Deploy verifies against the lock by default.
 - Preserve runtime-only files excluded by the manager. Installed copies and `Local\Workshop` are generated output, not source.
 - `Bin\` and the OpenShim files are committed and ship exactly as committed; `-deploy`, `-release` and Workshop staging never read sibling builds. Only `-refresh-natives` re-pins them from the sibling repositories (`BZR_OPENSHIM_REPO`, `BZR_EXU_REPO`, `BZR_BZFILE_REPO`); review and commit its result.
