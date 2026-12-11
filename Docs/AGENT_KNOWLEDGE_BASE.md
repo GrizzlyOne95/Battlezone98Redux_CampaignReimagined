@@ -422,6 +422,11 @@ Rules:
   blending; at zero weight a layer contributes nothing. Do not fold changes to Environment's own `DayFog`
   into a weather-only commit. The owner explicitly authorized the final/base cap
   and subtle Moon/Venus integration on 2026-10-15; see `ATMOSPHERE_AUDIT_20261015.md`.
+- **Native OpenShim skirmish has no Environment loop** (2026-12-10, issue #1293): `CRSkirmish.lua` is
+  installed by the `multstNN.lua` stubs, but it does not load campaign weather. Its single-player
+  callback clamps any current fog end that exceeds the map's `VisibilityRange` (falling back to `FogEnd`)
+  and scales the fog start to preserve the ramp. Keep this guard here; campaign weather remains owned by
+  Environment/CRWeather.
 - **Shared weather sensors** [owner, 2026-10-15]: every weather-enabled campaign mission now applies
   sensor effects through Environment, including Moon dust/glow, Io, Europa, Titan and Mars 06.
   See `Docs/WEATHER_SENSOR_POLICY.md`; this supersedes the old visual-only mission exceptions.
