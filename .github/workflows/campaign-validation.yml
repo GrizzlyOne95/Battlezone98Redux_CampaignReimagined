@@ -85,7 +85,9 @@ jobs:
           command -v luac5.1 || command -v luac
 
       - name: Validate repository invariants
-        run: python Tools/Validate-CampaignRepository.py
+        run: |
+          python Tools/Validate-CampaignRepository.py
+          python Tools/Release/Test-PreviewMarking.py
 
       - name: Check shipped scripts only reference shipped repo files
         run: python Tools/Release/Test-LockedReferences.py
