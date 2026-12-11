@@ -626,6 +626,8 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns1Coop.lua
           lua5.1 Tools/MissionTests/Test-Misns1Presentation.lua
           lua5.1 Tools/MissionTests/Test-Misns1DropIn.lua
+          lua5.1 Tools/MissionTests/Test-Misns1HighlandRoute.lua
+          python Tools/MissionTests/Test-Misns1HighlandRoute.py
           python Tools/MissionTests/Test-Misns1CoopSourceParity.py
           python Tools/MissionTests/Test-Misns1CoopContract.py
       - name: Test misns2 co-op layer, presentation and map contract
