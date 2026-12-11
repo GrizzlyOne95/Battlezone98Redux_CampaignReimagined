@@ -14,7 +14,15 @@ local CRCombatAI = {}
 -- Defaults ON. A mission or test may turn the layer off for the whole script.
 CRCombatAI.Enabled = true
 function CRCombatAI.SetEnabled(on) CRCombatAI.Enabled = on and true or false end
-function CRCombatAI.IsEnabled() return CRCombatAI.Enabled == true end
+-- PDA "Enemy AI" (PersistentConfig.Settings.EnemyAI, BZR #1317): 2 = Classic turns the layer off, so scripted units
+-- keep the stock unit AI. Read live on the machine that runs the layer (the authority; guests never run it).
+function CRCombatAI.ClassicChosen()
+    local loaded = package and package.loaded
+    local pc = loaded and loaded["PersistentConfig"]
+    local settings = type(pc) == "table" and pc.Settings
+    return type(settings) == "table" and tonumber(settings.EnemyAI) == 2
+end
+function CRCombatAI.IsEnabled() return CRCombatAI.Enabled == true and not CRCombatAI.ClassicChosen() end
 
 -- Only the CCA enemy team 5 (and team 2 in the single-player-only misn17/18). Human co-op teams 1-4,
 -- Fury (6) and team 7 are never registered.
@@ -25,7 +33,7 @@ end
 CRCombatAI.TeamAllowed = TeamAllowed
 
 function CRCombatAI.Register(h, enemyTeam)
-    if not CRCombatAI.Enabled or not TeamAllowed(enemyTeam) then return false end
+    if not CRCombatAI.IsEnabled() or not TeamAllowed(enemyTeam) then return false end
     if not h or not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= enemyTeam then return false end
     if not CRCoop.IsAuthority() or CRCoop.IsHumanCraft(h) then return false end
     if CRCoop.IsNetworkGame() and not IsLocal(h) then return false end
@@ -35,7 +43,7 @@ end
 
 -- Registers every living object of the enemy team (bootstrap and post-load pass).
 function CRCombatAI.RegisterTeam(enemyTeam)
-    if not CRCombatAI.Enabled or not TeamAllowed(enemyTeam) then return end
+    if not CRCombatAI.IsEnabled() or not TeamAllowed(enemyTeam) then return end
     for h in AllObjects() do
         if IsValid(h) and GetTeamNum(h) == enemyTeam then CRCombatAI.Register(h, enemyTeam) end
     end
@@ -45,7 +53,7 @@ end
 local ready = false
 
 local function Authority()
-    return CRCombatAI.Enabled and (not CRCoop.IsNetworkGame() or CRCoop.IsAuthority())
+    return CRCombatAI.IsEnabled() and (not CRCoop.IsNetworkGame() or CRCoop.IsAuthority())
 end
 
 function CRCombatAI.IsReady() return ready end
