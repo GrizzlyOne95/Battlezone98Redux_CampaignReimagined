@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-10
+
+- Re-pinned OpenShim to release v1.0.0.91 and EXU to 1.3.6. Neither needs the Visual C++ redistributable any more: without it, the game did not start after SETUP / REPAIR.
+- Skirmish (OpenShim): a second AI as ally or enemy, a difficulty per AI, respawning while you still own a Recycler or Factory, a proper end screen with a debrief, safer spawns, and AI Recyclers that start at a geyser. Stock maps no longer pick up content from other installed mods.
+- Skirmish AI (aiCore): every AI team runs aiCore at its own difficulty. It builds scavengers first, keeps its army when it changes strategy, forms squads instead of sending units one by one, varies its strategy, and uses its Armory for repairs, ammo and spy cameras. Campaign missions that use aiCore get the same fixes.
+- Fixed a 30-60 ms freeze every few seconds when AI teams re-scored their goals.
+- New HD outro movie for the NSDF campaign.
+- Orange (CCA) and blood-red (Black Dog) engine flames now also work where CR's flame sprites are not loaded, such as stock-map skirmishes.
+
 ## 2026-12-09
 
 - Re-pinned OpenShim to release v1.0.0.90 (ec12ddee1); 1.0.0.89 was skipped because its Skirmish hook made every CR mission fail to load. New: a Skirmish setup screen on Single Player (AI modes, build plans, map thumbnail, ship preview; workshop strategy maps without their own Lua), Modern RTS attack-move with squad formations, launcher salvo and shot variance, an opt-in GOG Workshop auto-downloader, a Run Benchmark button in Options, and OpenShim players marked in the lobby Player Status (off by default). Fixes: the world going blank after a DX11 GPU reset, Alt-Tab losing the applied resolution, a ChargeGun salvo crash, a MultG spawn crash, and the first mission load stalling while shaders compiled (they are now prepared on the title menu). Faster frames from GPU instancing of Enhanced passes and fewer per-frame checks.
