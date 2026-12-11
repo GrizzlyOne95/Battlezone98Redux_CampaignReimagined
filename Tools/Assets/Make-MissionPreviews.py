@@ -122,7 +122,7 @@ def fit(draw, text, width, start):
 def title(mission):
     text = (ROOT / "Config" / f"{mission}.ini").read_text(encoding="utf-8", errors="replace")
     name = re.search(r'missionName\s*=\s*"([^"]+)"', text).group(1)
-    return re.sub(r"\s+Coop$", "", name)
+    return re.sub(r"\s+Coop$", "", re.sub(r"\s+\(Preview\)$", "", name))
 
 
 def build(mission):
