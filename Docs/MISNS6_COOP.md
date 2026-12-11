@@ -18,7 +18,7 @@ Status: **host-tested only**; nothing here has run in the game (see "Live checkl
 | `ODF/crns6.aip` | The Black Dog version of stock `misns6.aip`; all opposing unit entries use Black Dog ODFs. |
 | `Missions/misns6cr.bzn` | Map roster; authored NSDF vehicles are switched to Black Dog ODFs while their labels stay intact. |
 | `Missions/misns6cr.vxt`, `misns6.{hg2,lgt,mat,trn}` | Terrain and map companions. |
-| `Tools/MissionTests/Misns6Fixture.lua`, `Test-Misns6Coop.lua`, `Test-Misns6CoopSourceParity.py`, `Test-Misns6CoopContract.py` | Multi-peer fixture and tests. `Test-Misns6.lua` / `Test-Misns6SourceParity.py` still cover the faithful port, unchanged. No presentation test: the mission has no cameras and no cutscene. |
+| `Tools/MissionTests/Misns6Fixture.lua`, `Test-Misns6Coop.lua`, `Test-Misns6CoopSourceParity.py`, `Test-Misns6CoopContract.py`, `Test-Misns6GoalBase.lua`, `Test-Misns6GoalBase.py` | Multi-peer fixture and tests. `Test-Misns6.lua` / `Test-Misns6SourceParity.py` still cover the faithful port, unchanged. No presentation test: the mission has no cameras and no cutscene. |
 
 ## Teams and ownership
 
@@ -143,6 +143,30 @@ Two additions that are not in the shipped mission. The idea came from a Workshop
 - `HOWITZER_MARKERS`: the first time any human is within 300 m of a living howitzer (`art1`, `art2`), `SetObjectiveOn` marks it. Once per howitzer. When a marked howitzer is destroyed the leader calls `SetObjectiveOff` once (a destroyed object has no identity to replicate, so guests skip it; the engine drops a dead object's marker anyway).
 - `ARTILLERY_BYPASS_PUNISH`: the frame the body's `last_objective` turns true (a human within 300 m of the command centre) with at least one howitzer still alive, the Black Dogs send `bvtank`, `bvtank`, `bvrckt` from `counter_attack` to attack the CCA Recycler. One-shot; skipped if the Recycler is gone or the mission is won, lost or scheduled. The spawn is scaled like the silo wave (3 units, plus extras at 2 to 4 humans: 4, 4, 5) and falls back to another authored approach when `counter_attack` is watched (the command centre is inside its no-pop-in radius, so expect `counter3`/`counter4`).
 
+## Goal base [CR addition, BZR #1322]
+
+In the shipped mission the command centre stands nearly alone on its mesa: two turret tanks and a hangar, with the
+only power and gun towers about 700 m away and no Black Dog producer on the map, so the AIP had nothing to build
+with. `Missions/misns6cr.bzn` now gives the mesa (flat ground at 22.5 m, lowland to the north, cliffs east and
+south) a small Black Dog base, all team 5 and inside 250 m of the goal:
+
+| Label | ODF | Position (x, z) |
+| --- | --- | --- |
+| `crs6_power1`, `crs6_power2` | `bblpow` | (2650, 101760), (2490, 101760) |
+| `crs6_tower1`, `crs6_tower2`, `crs6_tower3` | `bbtowe` | (2630, 101650), (2530, 101740), (2750, 101730) |
+| `crs6_silo` | `bbsilo` | (2540, 101680) |
+| `crs6_comm` | `bbcomm` | (2700, 101780) |
+| `crs6_factory` | `bvmuf` | (2770, 101840), facing west |
+
+Each object sits at heightmap level on ground flat within 0.35 m across its mesh footprint, footprints keep 10 m
+gaps, and every tower is within 125 m of a power plant (`Test-Misns6GoalBase.py`; the positions are chosen from the
+heightmap, not seen in the game). Behind `GOAL_BASE` in the `CR restored content` region, the leader gives the
+Black Dogs one scrap stock the frame the body loads `crns6.aip` (40, plus 10 per extra human), once, and only while
+`crs6_factory` stands and the mission is not over (latch `M.crcca.r.goalBaseFunded`). The factory can build only
+`bvmuf` build items, so `crns6.aip`'s Defense account also asks for two `bvrckt` (its `bvturr`/`bvraz` entries
+are not factory items). `CONFIG.combatAI = true` gives the scripted Black Dog units the shared combat layer
+(`Scripts/CRCombatAI.lua`, authority only, never production). `Test-Misns6GoalBase.lua` covers the funding.
+
 ## Stock bugs fixed in the CR layer (the faithful body is untouched)
 
 The body already carries its own documented port fixes (uninitialised `closest`, the success latch, distance for
@@ -170,3 +194,4 @@ missing handles). In the CR layer:
 8. After 120 s the Black Dog AIP (`crns6.aip`) builds only Black Dog units.
 9. A dead human's ship pauses the shared mission until respawn (the runtime's session-ready gate); check it feels acceptable.
 10. CR additions: a howitzer gets its marker once when you come within 300 m and loses it when destroyed (check the native `SetObjectiveOff` on a dead handle raises no engine alert). Reach the command centre with a howitzer alive: three Black Dog units arrive from a fallback entry out of sight and attack the Recycler, once. Destroy both howitzers first: nothing arrives.
+11. Goal base (#1322): every `crs6_*` building stands level on the mesa, nothing floats or is buried, nothing blocks the command centre or the approach; the towers are powered and fire; after the AIP loads the factory builds Black Dog units that defend; the base is a fair fight offline and at four players.

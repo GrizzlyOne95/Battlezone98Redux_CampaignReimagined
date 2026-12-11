@@ -654,6 +654,8 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns6Coop.lua
           python Tools/MissionTests/Test-Misns6CoopSourceParity.py
           python Tools/MissionTests/Test-Misns6CoopContract.py
+          lua5.1 Tools/MissionTests/Test-Misns6GoalBase.lua
+          python Tools/MissionTests/Test-Misns6GoalBase.py
       - name: Test misns4 co-op layer and map contract
         run: |
           lua5.1 Tools/MissionTests/Test-Misns4Coop.lua
