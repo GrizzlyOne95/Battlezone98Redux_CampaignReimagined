@@ -76,7 +76,7 @@ for ext in ('trn', 'mat', 'lgt', 'hg2'):
     assert (ROOT / 'Missions' / f'misn18.{ext}').stat().st_size > 0, ext
 assert (ROOT / 'Missions/misn18.hg2').stat().st_size == 1048588, 'unsmoothed 1.5 heightmap'
 ini = (ROOT / 'Config/misn18cr.ini').read_text(encoding='utf-8')
-assert 'missionName = "CR 17: The Ultimate Quake Coop"' in ini and 'mapType = "multiplayer"' in ini
+assert 'missionName = "CR 17: The Ultimate Quake Coop (Preview)"' in ini and 'mapType = "multiplayer"' in ini
 assert 'minPlayers = "2"' in ini and 'maxPlayers = "4"' in ini and 'gameType = "S"' in ini
 des = (ROOT / 'Missions/Descriptions/misn18cr.mpdes').read_bytes()
 assert len(des) <= 300 and des.endswith(b'\r\n') and b'\n' not in des.replace(b'\r\n', b''), 'des: <= 300 bytes, CRLF'
@@ -87,7 +87,7 @@ assert vxt == ['avtank ,', 'avfimp ,', 'avltnk ,', 'avrckt ,', 'avhraz ,', ''], 
 for row in vxt[:-1]:
     assert (ROOT / 'ODF' / (row.split()[0] + '.odf')).is_file(), 'starting ship ODF ships: ' + row
 campaign = (ROOT / 'Config/crcampgn.ini').read_text(encoding='utf-8')
-assert re.search(r'\[MISSION18\]\n(?:;[^\n]*\n)?missionName = "The Ultimate Quake"\nmissionBZN = "misn18cr.bzn"\nplanet = "custom"\nplanetDisplay = "crachil.ogv"\nplanetDesc = "crachil.des"\nvoice = "misn1800.wav"',
+assert re.search(r'\[MISSION18\]\n(?:;[^\n]*\n)?missionName = "The Ultimate Quake \(Preview\)"\nmissionBZN = "misn18cr.bzn"\nplanet = "custom"\nplanetDisplay = "crachil.ogv"\nplanetDesc = "crachil.des"\nvoice = "misn1800.wav"',
                  campaign.replace('\r\n', '\n')), 'campaign entry after MISSION17'
 for line in ('misn1817', 'misn1818', 'misn1800'):
     assert (ROOT / 'Text' / (line + '.txt')).is_file(), 'subtitle: ' + line

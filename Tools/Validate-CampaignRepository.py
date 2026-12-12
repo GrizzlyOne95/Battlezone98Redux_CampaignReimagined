@@ -36,6 +36,10 @@ SHARED_BZR_DOCS = {
         "b9af9f6452996080a046949f3164e102ec8aa4eefaa9d0c4b8d194e52b516fb3",
 }
 
+# Missions whose co-op doc says "Status: **host-tested only**" carry this tag on every listing name (BZR #1315).
+PREVIEW_TAG = " (Preview)"
+HOST_TESTED_RE = re.compile(r"Status:\s+\*\*host-tested only\*\*")
+
 
 def project_files():
     for path in ROOT.rglob("*"):
@@ -490,6 +494,74 @@ def check_bundled_natives_need_no_vc_runtime() -> list[str]:
     return errors
 
 
+def coop_doc_mission(stem: str) -> str:
+    """Docs/<STEM>_COOP.md -> mission stem: BDMISN01 -> bd01cr, CHMISN01 -> ch01cr, MISNS1 -> misns1cr."""
+    match = re.fullmatch(r"(BD|CH)MISN(\d\d)", stem)
+    if match:
+        return f"{match[1].lower()}{match[2]}cr"
+    return stem.lower() + "cr"
+
+
+def ini_sections(text: str) -> dict[str, str]:
+    sections: dict[str, str] = {}
+    name = ""
+    for line in text.splitlines():
+        header = re.match(r"^\s*\[([^\]]+)\]", line)
+        if header:
+            name = header[1].strip().upper()
+            sections.setdefault(name, "")
+        else:
+            sections[name] = sections.get(name, "") + line + "\n"
+    return sections
+
+
+def ini_value(body: str, key: str) -> str | None:
+    match = re.search(r'^\s*' + key + r'\s*=\s*"([^"\r\n]*)"', body, re.MULTILINE | re.IGNORECASE)
+    return match[1] if match else None
+
+
+def check_preview_marking(root: Path = ROOT) -> list[str]:
+    """Untested missions say so where players pick them (BZR #1315).
+
+    A mission whose Docs/<NAME>_COOP.md status reads "host-tested only" ends every listing name with " (Preview)":
+    its multiplayer INI (Config/<mission>.ini) and its entry in a campaign INI (the [MISSIONn] whose missionBZN is
+    <mission>.bzn). Every other listing has no tag, so the tag goes when the doc's status changes. Only names
+    change; campaignID and file names stay, so saves keep their campaign.
+    """
+    errors: list[str] = []
+    preview: dict[str, str] = {}
+    for doc in sorted((root / "Docs").glob("*_COOP.md")):
+        if HOST_TESTED_RE.search(doc.read_text(encoding="utf-8", errors="replace")):
+            preview[coop_doc_mission(doc.stem[:-len("_COOP")])] = doc.name
+    listed: set[str] = set()
+    for ini in sorted((root / "Config").glob("*.ini")):
+        sections = ini_sections(ini.read_text(encoding="utf-8", errors="replace"))
+        map_type = (ini_value(sections.get("WORKSHOP", ""), "mapType") or "").lower()
+        names: list[tuple[str, str, str]] = []
+        if map_type == "multiplayer":
+            name = ini_value(sections.get("DESCRIPTION", ""), "missionName")
+            if name is not None:
+                names.append((ini.stem.lower(), name, f"Config/{ini.name} [DESCRIPTION]"))
+        elif map_type == "campaign":
+            for section, body in sections.items():
+                bzn = ini_value(body, "missionBZN") if section.startswith("MISSION") else None
+                name = ini_value(body, "missionName")
+                if bzn and name is not None:
+                    names.append((Path(bzn).stem.lower(), name, f"Config/{ini.name} [{section}]"))
+        for mission, name, where in names:
+            listed.add(mission)
+            if mission in preview and not name.endswith(PREVIEW_TAG):
+                errors.append(f'{where} missionName "{name}" needs the "{PREVIEW_TAG.strip()}" tag: '
+                              f"Docs/{preview[mission]} says host-tested only.")
+            elif mission not in preview and PREVIEW_TAG.strip() in name:
+                errors.append(f'{where} missionName "{name}" is tagged Preview, but no co-op doc marks '
+                              f"{mission} host-tested only; drop the tag.")
+    for mission, doc in sorted(preview.items()):
+        if mission not in listed:
+            errors.append(f"Docs/{doc} says host-tested only, but no Config INI lists {mission}.")
+    return errors
+
+
 def main() -> int:
     files = list(project_files())
     errors: list[str] = []
@@ -506,6 +578,7 @@ def main() -> int:
     errors.extend(lua_errors)
     errors.extend(check_shipping_lock_resolves())
     errors.extend(check_shipped_materials_ship_their_textures(files))
+    errors.extend(check_preview_marking())
 
     print(f"Validated {len(files)} repository files.")
     if warnings:
