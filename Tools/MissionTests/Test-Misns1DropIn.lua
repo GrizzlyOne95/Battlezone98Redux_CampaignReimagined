@@ -110,6 +110,7 @@ do
     check(F.count(p, "RemoveObject") >= 2, "the pod and the ship are removed")
     check(w.objects[p.player].alive and w.objects[RECY].alive, "nobody was lost")
     check(m.dropin.released and m.dropin.phase == "done", "the drop is over")
+    check(F.count(p, "DisplayMessage") == 1, "the rider is told once to drive out")
 end
 
 -- ---------------------------------------------------------------- the stock start without the module
@@ -178,6 +179,7 @@ do
     for i = 1, 3 do
         local d = F.state(peers[i]).dropin
         check(d.released, "peer " .. i .. " released")
+        check(F.count(peers[i], "DisplayMessage") == 1, "peer " .. i .. " is told once to drive out")
         check(F.heardCount(peers[i], "misns101.wav") == 1, "peer " .. i .. " hears the briefing once, after the landing")
     end
     for i = 1, 3 do
