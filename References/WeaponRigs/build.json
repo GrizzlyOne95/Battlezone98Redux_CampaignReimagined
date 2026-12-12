@@ -4296,7 +4296,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "8f96f5a54ce933cce34c0f34e4dc322de61333892fb479ab88c05a86f61cec94",
+      "mesh": "cf72af2db0c62e9dce81f16083681eb2ea50a9992ef92e86eb6346425b2bc9d7",
       "skeleton": "fce251a21685d0e14cda38d5b52adfcc197d7d36c3ba16f26087fc01d7c33329",
       "bind_poses": {
         "age11bda": [
@@ -4732,7 +4732,7 @@
     "outputs": {
       "Assets/Models/bvwalk_recoil.skeleton": "b8c50c15e9fb75113008f141ce8c276260b8ddca24e715d04c3d2dcd85091ed3",
       "Assets/ModelFixes/bvwalk.mesh": "f888de3a10c108f852f3a438a1db94d78050daf3408d4986cdfea8680991bf21",
-      "Assets/ModelFixes/bvwalk_c.mesh": "21b1a4724fb537e9f8442d0fed2d9116c7824236ad4a475e83ed22e7ca433ef2",
+      "Assets/ModelFixes/bvwalk_c.mesh": "31b33ecc0def0729b8802f102e5cf258d1cc2bbcdb79aa5b14ee0d6d66b58276",
       "Assets/Models/bvwalk_cockpit_recoil.skeleton": "c0229261b14b3a20bb32a9b947d20de09bd0e83675d7935873915de6258c8e5a"
     },
     "hardpoints": {

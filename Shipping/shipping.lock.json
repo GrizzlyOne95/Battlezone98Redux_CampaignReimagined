@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6583,
+  "count": 6585,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -555,6 +555,10 @@
       "runtime": "acv11nac.geo"
     },
     {
+      "source": "Assets\\ModelFixes\\acv11ncl.geo",
+      "runtime": "acv11ncl.geo"
+    },
+    {
       "source": "Assets\\ModelFixes\\adr11bdy.geo",
       "runtime": "adr11bdy.geo"
     },
@@ -917,6 +921,10 @@
     {
       "source": "Assets\\ModelFixes\\bcv11nac.geo",
       "runtime": "bcv11nac.geo"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bcv11ncl.geo",
+      "runtime": "bcv11ncl.geo"
     },
     {
       "source": "Assets\\ModelFixes\\boltmine.mesh",

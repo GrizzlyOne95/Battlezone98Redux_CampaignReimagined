@@ -21,6 +21,8 @@
 --
 -- Single player only: Install does nothing in a network game.
 local aiCore = require("aiCore")
+local okExu, exu = pcall(require, "exu")
+if not okExu or type(exu) ~= "table" then exu = nil end
 local okDiff, DiffUtils = pcall(require, "DiffUtils")
 if not okDiff then DiffUtils = nil end
 
@@ -160,9 +162,76 @@ local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 -- teams: team -> { faction, odf, perimeterPending }. Scans keep running for
 -- SCAN_WINDOW s after the first team so a second AI is picked up too.
 local SCAN_WINDOW = 30.0
-local S = { teams = {}, ready = false, nextScan = 0, firstAt = nil, difficulty = {}, allowed = { [2] = true } }
+local S = {
+    teams = {}, ready = false, nextScan = 0, firstAt = nil,
+    difficulty = {}, allowed = { [2] = true },
+    fogHorizon = nil, nextFogCheck = 0.0, fogClampLogged = false,
+}
 
 local function Log(msg) print("[CRSkirmish] " .. msg) end
+
+-- Campaign missions run Environment.lua, which clamps its final fog range to
+-- the terrain horizon. Native skirmish maps do not start that system, so keep
+-- their map fog from extending past the terrain renderer's VisibilityRange.
+local function ReadTerrainFogHorizon()
+    if type(GetMapTRNFilename) ~= "function" or type(OpenODF) ~= "function"
+        or type(GetODFFloat) ~= "function" then
+        return nil
+    end
+
+    local okName, name = pcall(GetMapTRNFilename)
+    if not okName or type(name) ~= "string" or name == "" then return nil end
+    local okTrn, trn = pcall(OpenODF, name)
+    if not okTrn or not trn then return nil end
+
+    local okRange, range = pcall(GetODFFloat, trn, "NormalView", "VisibilityRange", 0)
+    if okRange then
+        range = tonumber(range)
+        if range and range > 1.0 then return range end
+    end
+
+    -- Match Environment.lua's fallback for maps without VisibilityRange.
+    local okFog, fogEnd = pcall(GetODFFloat, trn, "NormalView", "FogEnd", 0)
+    if okFog then
+        fogEnd = tonumber(fogEnd)
+        if fogEnd and fogEnd > 1.0 then return fogEnd end
+    end
+    return nil
+end
+
+local function ClampFogToTerrainHorizon()
+    local now = (type(GetTime) == "function" and tonumber(GetTime())) or 0.0
+    if now < S.nextFogCheck then return false end
+    S.nextFogCheck = now + 1.0
+
+    if not S.fogHorizon then
+        S.fogHorizon = ReadTerrainFogHorizon()
+    end
+    local horizon = S.fogHorizon
+    if not horizon or not exu or type(exu.GetFog) ~= "function"
+        or type(exu.SetFog) ~= "function" then
+        return false
+    end
+
+    local okFog, fog = pcall(exu.GetFog)
+    if not okFog or type(fog) ~= "table" then return false end
+    local r, g, b = tonumber(fog.r), tonumber(fog.g), tonumber(fog.b)
+    local start = tonumber(fog.fogStart or fog.start)
+    local ending = tonumber(fog.fogEnd or fog["end"])
+    if not r or not g or not b or not start or not ending or ending <= horizon then
+        return false
+    end
+
+    -- Preserve the ramp's shape while making the terrain cutoff fully fogged.
+    local clampedStart = math.min(horizon * 0.99, start * horizon / ending)
+    local okSet = pcall(exu.SetFog, r, g, b, clampedStart, horizon)
+    if not okSet then return false end
+    if not S.fogClampLogged then
+        Log(string.format("fog end %.1f m exceeds terrain horizon %.1f m; clamped", ending, horizon))
+        S.fogClampLogged = true
+    end
+    return true
+end
 
 local function OdfName(h)
     local odf = GetOdf and GetOdf(h)
@@ -217,6 +286,7 @@ local function Activate(team, faction, odf)
 end
 
 function CRSkirmish.Update()
+    ClampFogToTerrainHorizon()
     if CRSkirmish.Mode == "aip" then return end
     local now = GetTime()
     if (not S.ready or now - (S.firstAt or now) < SCAN_WINDOW) and now >= S.nextScan then
@@ -290,7 +360,7 @@ function CRSkirmish.Install(mode, iniText)
     local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
     S.allowed = { [aiTeam] = true }
     if ai2Team then S.allowed[ai2Team] = true end
-    function Start() end
+    function Start() ClampFogToTerrainHorizon() end
     function Update() CRSkirmish.Update() end
     function AddObject(h) CRSkirmish.AddObject(h) end
     function DeleteObject(h) CRSkirmish.DeleteObject(h) end

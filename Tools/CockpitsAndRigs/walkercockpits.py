@@ -44,8 +44,10 @@ def geometry(fullpath,fullskel,skelpath,base,game,root):
     h=hardware.Hardware(origin,R,scout.CHARTS,hardware.ART_ASPECT[cfg['faction']])
     # A broad industrial command station, not a scout canopy: split low banks
     # leave the central sightline and waist-height gun-arm side windows open.
+    # Match the bomber crop where the Black Dog chart's left-side dial intrudes.
+    left_console=(0,.30) if cfg['faction']=='bdog' else (0,.33)
     for sign in (-1,1):
-        h.cassette([(sign*.18,-.49,1.16),(sign*.86,-.47,1.10),(sign*.80,-.78,.65),(sign*.15,-.80,.72)],'console',.036,section=(0,.33) if sign>0 else (.68,1))
+        h.cassette([(sign*.18,-.49,1.16),(sign*.86,-.47,1.10),(sign*.80,-.78,.65),(sign*.15,-.80,.72)],'console',.036,section=left_console if sign>0 else (.68,1))
         h.cassette([(sign*.85,-.55,.65),(sign*1.01,-.55,-.32),(sign*.92,-.85,-.48),(sign*.72,-.86,.42)],'switch' if sign>0 else 'service',.026)
         h.cassette([(sign*.98,-.79,-.66),(sign*.94,-.79,.83),(sign*.68,-.96,.83),(sign*.71,-.96,-.66)],'armor',.012)
         h.cassette([(sign*.20,-.96,-.24),(sign*.58,-.96,-.24),(sign*.58,-.84,.62),(sign*.20,-.84,.62)],'armor',.012)
