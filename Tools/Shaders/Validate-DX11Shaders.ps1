@@ -1464,8 +1464,9 @@ foreach ($case in $sweepCases) {
     }
 
     # The legacy depth-based fog belongs to every non-Enhanced permutation and
-    # must never be replaced by the radial factor.
-    $legacyFogSites = [regex]::Matches($text, 'saturate\s*\(\s*\(\s*vDepth\s*-\s*fogParams\s*\.\s*y\s*\)\s*\*\s*fogParams\s*\.\s*w\s*\)').Count
+    # must never be replaced by the radial factor. Retro terrain feeds it
+    # fogDist (vDepth plus the BZ 1.5 lateral/ground-fog terms, OpenShim #1224).
+    $legacyFogSites = [regex]::Matches($text, 'saturate\s*\(\s*\(\s*(?:vDepth|fogDist)\s*-\s*fogParams\s*\.\s*y\s*\)\s*\*\s*fogParams\s*\.\s*w\s*\)').Count
     if (-not $isEnhanced -or $isVertexLit -or $isRetro) {
         if ($legacyFogSites -ne 1) {
             $preprocessFailures += "$($case.Name): expected the legacy depth-based fog to survive in this non-Enhanced permutation, found $legacyFogSites occurrences."
