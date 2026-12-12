@@ -26,7 +26,15 @@
 #
 # Budgets are wall seconds from sending the trigger to the last shell "transition end" line.
 @{
-    Settings = @{ Width = '1280'; Height = '720' }
+    Settings = @{
+        Width = '1280'; Height = '720'
+        # Options that ship off by default, on for the whole run so their code loads, plays and quits cleanly.
+        OpenShimIni = @{
+            'Gameplay/TugPiloted' = '1'; 'Gameplay/RtsPersonOrders' = '1'; 'Gameplay/RtsGunTowerOrders' = '1'
+            'Diagnostics/GameStateBroadcast' = '1'; 'Diagnostics/GameStateBroadcastFile' = '1'
+            'Skirmish/Ai2' = 'ffa'   # Skirmish group below: second AI as free-for-all
+        }
+    }
 
     Budgets = @{
         Transition         = 4      # ordinary screen change
@@ -202,5 +210,26 @@
         # Row 1 (y 180) is the CR setup map, which ends at once on a debrief; row 2 is a real IA map.
         @{ Group = 'mission_instant_l2'; Name = 'mi_pick_l2'; Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
         @{ Group = 'mission_instant_l2'; Name = 'mission_instant_l2'; Do = 'mission'; T = 'Launch' }
+
+        # ---------------------------------------------------------------- Newer modes (after lap 2: outside the leak gate)
+        # Kinds used here: altenter (Cycles, SettleS) posts Alt+Enter; crsetting (Key, Value) edits
+        # campaignReimagined_settings.cfg, which the runner backs up and restores byte-exact.
+        # 6. Skirmish on a stock IA map, second AI free-for-all (Settings.OpenShimIni Skirmish/Ai2)
+        @{ Group = 'mission_skirmish'; Name = 'mk_sp';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_skirmish'; Name = 'mk_instant'; Do = 'click'; T = 'Instant'; Budget = 'Heavy' }
+        @{ Group = 'mission_skirmish'; Name = 'mk_pick';    Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
+        @{ Group = 'mission_skirmish'; Name = 'mk_screen';  Do = 'click'; T = 'OpenShimSkirmish_Button' }
+        @{ Group = 'mission_skirmish'; Name = 'mission_skirmish'; Do = 'mission'; T = 'OpenShimSkirmish_Launch'; PlayS = 90 }
+        # 7. CR NSDF mission with PDA Enemy AI = Classic (2); set back to Enhanced (1) after it
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_set';   Do = 'crsetting'; Key = 'EnemyAI'; Value = '2' }
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_sp';    Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_list';  Do = 'click'; T = 'CampaignLaunch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_pick';  Do = 'pickcampaign'; Campaign = 'Campaign Reimagined: NSDF'; SettleS = 1.5 }
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_enter'; Do = 'click'; T = 'Launch'; Budget = 'Heavy' }
+        @{ Group = 'mission_cr_classic'; Name = 'mission_cr_classic'; Do = 'mission'; T = 'Launch'; ExpectSource = 'cr'; ExpectBzn = 'misn[0-9]*cr.bzn' }
+        @{ Group = 'mission_cr_classic'; Name = 'mcc_reset'; Do = 'crsetting'; Key = 'EnemyAI'; Value = '1' }
+        # 8. Display changes (BZR #1314): Alt+Enter twice on the main menu, then twice more
+        @{ Group = 'display'; Name = 'disp_menu';  Do = 'altenter'; Cycles = 2 }
+        @{ Group = 'display'; Name = 'disp_menu2'; Do = 'altenter'; Cycles = 2 }
     )
 }
