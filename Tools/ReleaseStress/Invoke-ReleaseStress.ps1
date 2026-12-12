@@ -761,7 +761,11 @@ try {
         $k = "mods\...\$n"
         if ($DllSet.Contains($k) -and $DllBefore[$k] -ne $BinHashes[$n]) { Add-Anom 'CANDIDATE' "installed $k differs from this checkout's Bin\$n (installed $($DllBefore[$k].Substring(0, [math]::Min(12, $DllBefore[$k].Length))), Bin $($BinHashes[$n].Substring(0, [math]::Min(12, $BinHashes[$n].Length))))" }
     }
-    if ($DllBefore['plugins\openshim.dll'] -ne $BinHashes['openshim.dll']) { Add-Anom 'CANDIDATE' 'plugins\openshim.dll differs from Bin\openshim.dll' }
+    # The game root loads these, not the mod folder's copies; -deploy only refreshes the mod
+    # folder, so a stale root would test an older OpenShim than the one being released.
+    foreach ($pair in @(@('winmm.dll', 'winmm.dll'), @('bzloader.dll', 'bzloader.dll'), @('plugins\openshim.dll', 'openshim.dll'))) {
+        if ($DllBefore[$pair[0]] -ne $BinHashes[$pair[1]]) { Add-Anom 'CANDIDATE' "$($pair[0]) in the game folder differs from Bin\$($pair[1]): copy Bin's OpenShim files into the game folder first" }
+    }
     # verify the folder this run tests (the Steam Workshop copy on a Steam run), not the GOG default
     $prevRuntime = $env:BZR_CAMPAIGN_RUNTIME_DIR; $env:BZR_CAMPAIGN_RUNTIME_DIR = $ModDir
     try { $ver = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepoRoot 'Manage-CampaignFiles.ps1') -verify 2>&1 | Out-String; $verOk = ($LASTEXITCODE -eq 0) }
@@ -769,6 +773,8 @@ try {
     Set-Content -LiteralPath (Join-Path $RunDir 'install-verify.txt') -Value $ver
     if (-not $verOk) { Add-Anom 'CANDIDATE' 'Manage-CampaignFiles.ps1 -verify: installed mod does not match the shipping lock (see install-verify.txt)' }
     Write-Host "Install verify: $(if ($verOk) { 'matches shipping lock' } else { 'MISMATCH' })"
+    # Stop now rather than spend the whole run on an install that cannot qualify.
+    if (@($Anoms | Where-Object Kind -eq 'CANDIDATE').Count) { throw 'the install is not the candidate (see the CANDIDATE anomalies); nothing else was run' }
 
     # ---- phase 0: cold shader cache
     if (-not $SkipCold) {
