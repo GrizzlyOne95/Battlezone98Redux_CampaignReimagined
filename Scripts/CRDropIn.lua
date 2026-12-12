@@ -694,6 +694,10 @@ local function release(s)
     s.released, s.releasedAt = true, GetTime()
     lock(false)
     Drop.QuakeStop()
+    -- A rider is never driven out (only cargo is), so say so: players took a parked ship for a stuck tank.
+    if s.crew and s.crew[call("myTeam")] and type(DisplayMessage) == "function" then
+        pcall(DisplayMessage, "Ramps down: drive out of the dropship.")
+    end
     local L = s.lead
     if L then
         if L.camera then
