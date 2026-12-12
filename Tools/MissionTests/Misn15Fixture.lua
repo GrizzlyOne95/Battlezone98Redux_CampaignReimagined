@@ -1,10 +1,10 @@
 -- The real co-op registry loads shared Lua helpers through require().
 package.path = "Scripts/?.lua;" .. package.path
 -- Shared mock world for the misn15 suites (Test-Misn15.lua offline, Test-Misn15Coop.lua multi-peer,
--- Test-Misn15Presentation.lua). Each peer runs the complete Scripts/misn15.lua in its own Lua 5.1
+-- Test-Misn15Presentation.lua). Each peer runs the complete Scripts/misn15cr.lua in its own Lua 5.1
 -- environment over the real CRCoop registry and the E/A + C presentation transport. The engine, AI and
 -- combat are mocks: they verify script decisions, not Redux native map loading, pathfinding, Lua wire
--- serialization or EXU hooks. Coordinates are the authored ones (Missions/misn15.bzn).
+-- serialization or EXU hooks. Coordinates are the authored ones (Missions/misn15cr.bzn).
 local PeerTransport = dofile("Tools/RuntimeTests/BZRPeerTransportSim.lua")
 local F = {}
 
@@ -396,7 +396,7 @@ function F.makePeer(id, team, network, options)
         return m
     end
     modules.CRMisn15 = setfenv(assert(loadfile("Scripts/CRMisn15.lua")),e)()
-    setfenv(assert(loadfile("Scripts/misn15.lua")), e)()
+    setfenv(assert(loadfile("Scripts/misn15cr.lua")), e)()
     p.chunkCalls = #p.calls -- everything recorded so far ran at chunk load, before Start
     p.env, p.coop = e, modules.CRCoop
     e.Start()

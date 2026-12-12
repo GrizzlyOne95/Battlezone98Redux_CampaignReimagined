@@ -1,12 +1,12 @@
 -- Tools/Test-Misn01Training.lua
--- Offline Lua 5.1 verification for Scripts/misn01.lua:
+-- Offline Lua 5.1 verification for Scripts/misn01cr.lua:
 --   1. Key-binding parser (custom rebound input.map + gamekey.map)
 --   2. Full 12-stage walkthrough verifying every stock VO in order, 0 cutoffs, 0 FailMission
 --   3. 2D distance immunity to jump height (Y)
 --   4. No-fail craft respawn
 --   5. Mid-mission Save/Load round-trip with zero live AI calls during Load()
 
-local scriptPath = arg[1] or "Scripts/misn01.lua"
+local scriptPath = arg[1] or "Scripts/misn01cr.lua"
 
 local function runTest(customKeys)
     local now = 0.0

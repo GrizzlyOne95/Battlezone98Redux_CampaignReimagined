@@ -8,7 +8,7 @@ import re
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "References/Misn16Source/Misn16Mission.cpp"
 HEADER = ROOT / "References/Misn16Source/Misn16Mission.h"
-PORT = ROOT / "Scripts/misn16.lua"
+PORT = ROOT / "Scripts/misn16cr.lua"
 checks = 0
 
 

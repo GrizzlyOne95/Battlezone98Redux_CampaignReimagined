@@ -1,0 +1,20 @@
+This mission will teach you how to drive and fight in your tank.  You must drive your tank through an obstacle course, jump into a crater, follow a series of jumps in order to get out of the crater and then destroy some test range turrets.
+
+The following is a default control configuration.  You may change this configuration in the Input Configuration menu.
+
+Fast Forward: W
+Slow Forward: Q
+Jump: E
+Strafe Right: D
+Strafe Left: A
+Stop: Tap the S key
+Reverse: Hold down the S key
+Mouse Right: Steer Right
+Mouse Left: Steer Left
+Mouse Back: Look Up 
+            (Reverse in Play Options)
+Mouse Forward: Look Down
+Left Mouse: Fire
+Right Mouse: Change Weapons
+
+Get into any vehicle that is sitting on the ground by running into it.  If a vehicle is hovering above the ground, use the command interface to have it pick you up.

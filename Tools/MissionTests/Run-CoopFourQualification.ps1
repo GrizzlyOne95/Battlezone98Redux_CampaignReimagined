@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$HarnessRepo,
     [Parameter(Mandatory)][string]$CampaignContent,
     [Parameter(Mandatory)][string]$BZRCoopRoot,
-    [string[]]$Missions=@('misn15','misn13cr','misn14cr','misn12cr','misn2bcr','misn03cr','misn04cr','misn07cr','misn08cr'),
+    [string[]]$Missions=@('misn15cr','misn13cr','misn14cr','misn12cr','misn2bcr','misn03cr','misn04cr','misn07cr','misn08cr'),
     [switch]$StopOnFailure,
     # Missions without a Test-<Misn>Live.ps1 progression scenario run the
     # harness's generic coop-smoke (load, authority, roster, 45 s synced play).

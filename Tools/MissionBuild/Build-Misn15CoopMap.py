@@ -25,8 +25,8 @@ def build(source, toolbox):
     base.RETEAM_LABELS['misn15'] = {label: (7, 7) for label in
         ('svtank0_wingman', 'svtank1_wingman', 'svapc0_apc')}
     base.CLEAR_COMMANDS.add('misn15')
-    text = base.convert(source, toolbox).replace('TerrainName = misn15b.bzn\n', 'TerrainName = misn15.bzn\n')
-    text = text.replace('msn_filename = misn15b.bzn\n', 'msn_filename = misn15.bzn\n')
+    text = base.convert(source, toolbox).replace('TerrainName = misn15b.bzn\n', 'TerrainName = misn15cr.bzn\n')
+    text = text.replace('msn_filename = misn15b.bzn\n', 'msn_filename = misn15cr.bzn\n')
     result = read_bzn(base.build(text, 'misn15').encode('latin-1'))
     templates = {}
     for name in ('misn09', 'misn14'):
@@ -99,9 +99,9 @@ def main():
     ap.add_argument('--toolbox', type=Path, default=ROOT.parent/'Battlezone98_Modding_Toolbox')
     args = ap.parse_args()
     data = build(args.source, args.toolbox)
-    (ROOT/'Missions/misn15.bzn').write_bytes(data)
+    (ROOT/'Missions/misn15cr.bzn').write_bytes(data)
     for ext in ('trn','mat','hg2','lgt'):
-        (ROOT/'Missions'/f'misn15.{ext}').write_bytes((ROOT/'Missions'/f'misn15b.{ext}').read_bytes())
+        (ROOT/'Missions'/f'misn15cr.{ext}').write_bytes((ROOT/'Missions'/f'misn15b.{ext}').read_bytes())
     print('Built misn15 from misn15b: six preplaced rescue units and four human starts')
 
 

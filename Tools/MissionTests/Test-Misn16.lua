@@ -101,7 +101,7 @@ local function fresh(startTime)
         assert(value >= lo and value <= hi, "bad test random choice")
         return value
     end
-    dofile("Scripts/misn16.lua")
+    dofile("Scripts/misn16cr.lua")
     Start()
     return Save()
 end

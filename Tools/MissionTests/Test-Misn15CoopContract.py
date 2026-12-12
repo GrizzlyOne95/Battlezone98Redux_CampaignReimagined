@@ -9,10 +9,10 @@ def load(name,path):
     spec=importlib.util.spec_from_file_location(name,ROOT/path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
 
-raw=(ROOT/'Missions/misn15.bzn').read_bytes()
+raw=(ROOT/'Missions/misn15cr.bzn').read_bytes()
 text=raw.decode('latin-1').replace('\r\n','\n')
 assert b'\n' not in raw.replace(b'\r\n',b''), 'native BZN line endings'
-assert 'TerrainName = misn15\n' in text and 'name = MultSTMission\n' in text
+assert 'TerrainName = misn15cr\n' in text and 'name = MultSTMission\n' in text
 blocks=text.split('[GameObject]\n')[1:]
 assert len(blocks)==60
 labels={};starts=[]
@@ -31,7 +31,7 @@ for label,odf in {'cr15_nw_scav':'avscav','cr15_nw_apc':'avapc','cr15_nw_turret'
                   'cr15_ne_scav1':'avscav','cr15_ne_scav2':'avscav','cr15_ne_artillery':'avartl'}.items():
     assert labels[label]==odf
 for ext in ('trn','hg2','mat','lgt'):
-    runtime=(ROOT/'Missions'/f'misn15.{ext}').read_bytes()
+    runtime=(ROOT/'Missions'/f'misn15cr.{ext}').read_bytes()
     source=(ROOT/'Missions'/f'misn15b.{ext}').read_bytes()
     # TRN is text: Git normalizes the new runtime stem but retains CRLF in
     # the older source blob. Windows checkout conversion hid that difference.
@@ -49,9 +49,9 @@ for path in text.split('[AiPath]\n')[1:]:
     assert size==len(name[1].encode('latin-1')) if name else size==0, 'native path label allocation size'
 assert '[MISSION15]' in (ROOT/'Config/crcampgn.ini').read_text()
 assert 'voice = "misn1500.wav"' in (ROOT/'Config/crcampgn.ini').read_text()
-assert len((ROOT/'Missions/Descriptions/misn15.mpdes').read_bytes())<=300
-assert (ROOT/'Assets/Graphics/misn15.bmp').read_bytes()[:2]==b'BM'
-assert (ROOT/'Missions/misn15.vxt').read_bytes()==(ROOT/'Missions/misn14cr.vxt').read_bytes()
+assert len((ROOT/'Missions/Descriptions/misn15cr.mpdes').read_bytes())<=300
+assert (ROOT/'Assets/Graphics/misn15cr.bmp').read_bytes()[:2]==b'BM'
+assert (ROOT/'Missions/misn15cr.vxt').read_bytes()==(ROOT/'Missions/misn14cr.vxt').read_bytes()
 
 # Independent reconstruction from the shipping MAT and HG2, including inland
 # plateaus and mixed shore tiles that must never become water.
@@ -63,9 +63,9 @@ mask=set()
 for row,runs in data['rowsData'].items():
     for start,length in runs:
         mask.update((row,col) for col in range(start,start+length))
-_,hg2=sites.read_hg2((ROOT/'Missions/misn15.hg2').read_bytes())
+_,hg2=sites.read_hg2((ROOT/'Missions/misn15cr.hg2').read_bytes())
 lo,hi=sites.cell_extremes(hg2,256)
-mat=venus.unzone((ROOT/'Missions/misn15.mat').read_bytes(),4,4)
+mat=venus.unzone((ROOT/'Missions/misn15cr.mat').read_bytes(),4,4)
 assert len(mask)>2000
 for row,col in mask:
     word=mat[row][col]
@@ -76,9 +76,9 @@ assert 'CR/Titan/Methane15' in (ROOT/'Materials/cr_methane.material').read_text(
 assert 'cr_titan15_wet.png' in (ROOT/'Materials/cr_methane.material').read_text()
 assert 'CRTitanSites15' in (ROOT/'Scripts/CRMisn15.lua').read_text()
 members={e['source'].replace('\\','/'):e['runtime'] for e in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
-for path in ('Scripts/CRMisn15.lua','Scripts/CRTitanSites15.lua','Missions/misn15.bzn','Missions/misn15.trn',
-             'Missions/misn15.hg2','Missions/misn15.mat','Missions/misn15.lgt','Missions/misn15.vxt',
-             'Config/misn15.ini','Missions/Descriptions/misn15.mpdes','Assets/Textures/cr_titan15_wet.png',
+for path in ('Scripts/CRMisn15.lua','Scripts/CRTitanSites15.lua','Missions/misn15cr.bzn','Missions/misn15cr.trn',
+             'Missions/misn15cr.hg2','Missions/misn15cr.mat','Missions/misn15cr.lgt','Missions/misn15cr.vxt',
+             'Config/misn15cr.ini','Missions/Descriptions/misn15cr.mpdes','Assets/Textures/cr_titan15_wet.png',
              'Assets/Audio/misn1506.wav','Assets/Audio/misn1508.wav','Assets/Audio/misn1512.wav',
              'Text/misn15l2.des','Text/misn15l3.des'):
     assert members.get(path)==Path(path).name, 'shipping membership: '+path

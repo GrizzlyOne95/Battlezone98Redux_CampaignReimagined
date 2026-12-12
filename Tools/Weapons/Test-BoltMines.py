@@ -77,7 +77,7 @@ for p in ship:check(members.get(p.relative_to(ROOT).as_posix())==p.name,'shippin
 lua=(ROOT/'Scripts/misn05cr.lua').read_text()
 check('BuildObject("cromine", MINE_TEAM, pathName)' in lua and 'BuildObject("boltmine", MINE_TEAM' not in lua,'Mars uses Olympian mines')
 check('BuildObject("crfmine",FURY_TEAM,position)' in (ROOT/'Scripts/CRMisn15.lua').read_text(),'Tartarus uses Fury mines')
-bzn=(ROOT/'Missions/misn16.bzn').read_bytes()
+bzn=(ROOT/'Missions/misn16cr.bzn').read_bytes()
 check(bzn.count(b'PrjID [1] =\r\ncrfmine\r\n')==6 and b'PrjID [1] =\r\nboltmine\r\n' not in bzn,'all six Mission 16 map mines explicitly swapped')
 check('cromine' not in (ROOT/'Scripts/CRFuryRoster.lua').read_text(),'later Fury adapter never selects Olympian mines')
 print(f'Bolt mine variants: {count} checks passed')

@@ -62,7 +62,7 @@ MISSIONS = {
     "misn09cr": (["misn09cr"], "nsdf"), "misn10cr": (["misn10cr"], "nsdf"),
     "misn11cr": (["misn11cr"], "nsdf"), "misn12cr": (["misn12cr"], "nsdf"),
     "misn13cr": (["misn13cr"], "nsdf"), "misn14cr": (["misn14cr"], "nsdf"),
-    "CRMisn15": (["misn15", "misn15b"], "nsdf"), "CRMisn16": (["misn16", "misn16b"], "nsdf"),
+    "CRMisn15": (["misn15cr", "misn15b"], "nsdf"), "CRMisn16": (["misn16cr", "misn16b"], "nsdf"),
     "misn17cr": (["misn17cr"], "nsdf"), "misn18cr": (["misn18cr"], "nsdf"),
     "misns1cr": (["misns1cr"], "cca"), "misns2cr": (["misns2cr"], "cca"),
     "misns3cr": (["misns3cr"], "cca"), "misns4cr": (["misns4cr", "misns4"], "cca"),

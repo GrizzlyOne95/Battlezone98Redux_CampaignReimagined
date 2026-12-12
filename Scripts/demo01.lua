@@ -211,7 +211,7 @@ extern void QuickExit(void);
 DemoMission
 */
 
-// used by (misn01.bzn) as first training mission
+// used by (misn01cr.bzn) as first training mission
 
 #include "..\fun3d\AiMission.h"
 

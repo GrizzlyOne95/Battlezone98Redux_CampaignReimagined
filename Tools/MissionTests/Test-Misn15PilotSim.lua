@@ -1,4 +1,4 @@
--- Win-path simulation for CRMisn15's N64 Pilot Mode branch (Missions/misn15.bzn, the misn15b map).
+-- Win-path simulation for CRMisn15's N64 Pilot Mode branch (Missions/misn15cr.bzn, the misn15b map).
 -- The win (CRMisn15.lua ~985) needs: a live recycler within 200 m of the Supply nav (cam5), the CCA
 -- convoy joined (s.cca), the Massachusetts survivors recovered (s.nw), 75 team-1 scrap, and the
 -- player within 300 m of cam5. The AI duties the pilot block performs for a player who only flies:
@@ -25,7 +25,7 @@ local PRELUDE = table.concat({
 
 local function run(stall)
     local sim = PilotSim.new{ name = "misn15" .. (stall and "+stall" or ""), script = "Scripts/CRMisn15.lua",
-        bzn = "Missions/misn15.bzn", speeds = { avhraz = 25 }, -- the BZN player craft is a hover
+        bzn = "Missions/misn15cr.bzn", speeds = { avhraz = 25 }, -- the BZN player craft is a hover
         pattern = "%-%- CR pilot mode >>\n(.-)\n%-%- CR pilot mode <<",
         transform = function(s) return (s:gsub("%-%- CR pilot mode >>\n", function() return "-- CR pilot mode >>\n" .. PRELUDE end, 1)) end,
         exports = "update = PilotUpdate, add = PilotAddObject",

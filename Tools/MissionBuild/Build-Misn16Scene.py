@@ -29,8 +29,8 @@ def build(game, toolbox):
     base.CLEAR_COMMANDS.add('misn16')
     base.STRIP_UNNAMED_PATHS.add('misn16')
     source = (ROOT/'Missions/misn16b.bzn').read_text(encoding='latin-1')
-    source = source.replace('msn_filename = misn16b.bzn', 'msn_filename = misn16.bzn')
-    source = source.replace('TerrainName = misn16b.bzn', 'TerrainName = misn16.bzn')
+    source = source.replace('msn_filename = misn16b.bzn', 'msn_filename = misn16cr.bzn')
+    source = source.replace('TerrainName = misn16b.bzn', 'TerrainName = misn16cr.bzn')
     blocks=source.split('[GameObject]\n')
     for i in range(1,len(blocks)):
         if re.search(r'(?m)^team \[1\] =\n2$',blocks[i]):
@@ -53,7 +53,7 @@ def build(game, toolbox):
     distance = np.maximum(abs(xx*5-pad_x), abs(zz*5+97280-pad_z))
     weight = np.clip((80-distance)/20, 0, 1)
     height = np.rint(height*(1-weight)+50*weight).astype(np.uint16)
-    write_hg2(ROOT/'Missions/misn16.hg2', height, header.zones_x, header.zones_z)
+    write_hg2(ROOT/'Missions/misn16cr.hg2', height, header.zones_x, header.zones_z)
     materials = read_mat(ROOT/'Missions/misn16b.mat',4,4)
     original_mat = materials.copy()
     for z in range(materials.shape[0]):
@@ -63,11 +63,11 @@ def build(game, toolbox):
             apron = 3660<=wx<3840 and abs(wz-pad_z)<=20
             if pad or apron:
                 materials[z,x] = encode_entry(1,1,variant=(x+z)%2)
-    write_mat(ROOT/'Missions/misn16.mat',materials,4,4)
+    write_mat(ROOT/'Missions/misn16cr.mat',materials,4,4)
     trn = (ROOT/'Missions/misn16b.trn').read_bytes()
     trn += b'\r\n; CR evacuation pad: stock Titan base tiles, A/B atlas variants.\r\n[TextureType1]\r\nSolidA0=ti11sa0.map\r\nSolidB0=ti11sb0.map\r\n'
-    (ROOT/'Missions/misn16.trn').write_bytes(trn)
-    (ROOT/'Missions/misn16.lgt').write_bytes((ROOT/'Missions/misn16b.lgt').read_bytes())
+    (ROOT/'Missions/misn16cr.trn').write_bytes(trn)
+    (ROOT/'Missions/misn16cr.lgt').write_bytes((ROOT/'Missions/misn16b.lgt').read_bytes())
 
     def ground(x,z):
         return float(height[round((z-97280)/5),round(x/5)])*.1
@@ -124,7 +124,7 @@ def build(game, toolbox):
     assert len(checked.objects)==145
     assert all(o.fields['team'].value not in (2,3,4) or o.prjid=='pspwn_1' for o in checked.objects)
     assert all(p['label.size'].value==len(p['label'].value) for p in checked.paths if 'label' in p)
-    (ROOT/'Missions/misn16.bzn').write_bytes(data)
+    (ROOT/'Missions/misn16cr.bzn').write_bytes(data)
     summary={'pad':{'x':pad_x,'z':pad_z,'height':5,'width':120,'material':'Titan TI11SA0/TI11SB0'},
              'height_samples_changed':int(np.count_nonzero(height!=original_height)),
              'material_tiles_changed':int(np.count_nonzero(materials!=original_mat)),
