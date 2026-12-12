@@ -51,7 +51,7 @@ Height2  = 80
 Radius      = 300
 
 Texture00   = saturn.map
-Size00      = 200
+Size00      = 0
 Azimuth00   = 180
 Elevation00 = 15
 Roll00      = 0

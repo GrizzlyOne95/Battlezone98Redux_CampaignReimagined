@@ -99,8 +99,9 @@ speed 2: the drizzle leans only slightly.
 haze dome: a fog-to-brown gradient, slow zonal haze bands, billowing banks and rare methane streaks
 (`crsky_titan_haze.png`), and a soft sun glow with no disc (the five Titan TRNs now leave `SunTexture` empty,
 as Venus does). The dome draws Saturn itself, oblate and ringed (`crsky_saturn.png`, `crsky_saturn_rings.png`),
-at the place the TRN's `[Stars]` `saturn.map` entry gives it (heading 180, 15 degrees up). It hides that quad
-and the `acloud2` sprites, and the `[StarList]` stars, which no real eye would see through the haze. Saturn takes the sun for its phase and casts its shadow on the rings. The rings
+at the place the TRN's `[Stars]` `saturn.map` entry gives it (heading 180, 15 degrees up). The TRNs keep that
+entry for its place but set `Size00 = 0`, so the stock quad no longer draws (retexturing `SATURN.MAP` did not
+hide it). It hides the `acloud2` sprites and the `[StarList]` stars, which no real eye would see through the haze. Saturn takes the sun for its phase and casts its shadow on the rings. The rings
 shadow the globe. It shows only faintly through the haze and fades as the ladder thickens and a roll comes in:
 `V.SkyState()` returns `{ storm = GetSeverity(), bank = GetRollIntensity() }`, which Environment reads through
 `BindWeatherSensors` (the director still registers no Environment modifier).

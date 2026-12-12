@@ -983,6 +983,10 @@ Each bullet: the pitfall, the one-line why, and where to read more.
   in lockstep. `time_0_x 3600` with periods that divide 3600 (meteor slot 25 s, satellite cycle 300 s)
   so the wrap is invisible. Pass emissive x enables, y forces every slot (testing only);
   `openshim.ini [Display] SkyEvents=0` switches both off through `RuntimeEnhancements.SetSkyEventsEnabled`.
+- **A `[Stars]` body cannot be hidden by retexturing (2026-12-12, Titan double Saturn):**
+  `exu.SetMaterialTexture("SATURN.MAP","cr06void.dds")` returns true, yet the stock Saturn quad kept drawing
+  (live, misn16cr frame 4200, behind CR's dome Saturn). To hide a `[Stars]` body a dome replaces, keep the
+  entry (CRWorldArt reads its Texture/Azimuth/Elevation) and set its `Size%02d = 0` in the TRN.
 - **No terrain master light on the first mission update (2026-11-10, misn2bcr sun flip):** at `Init`
   (game time 0.004) `exu.GetSunDirection`/`GetSunDiffuse` return nil, `GetSunPowerScale`/
   `GetSunShadowFarDistance` return 0, ambient reads 0,0,0, and `SetSunDirection` is silently dropped;
