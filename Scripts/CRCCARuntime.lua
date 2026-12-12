@@ -92,6 +92,14 @@ if config.combatAI then
     local okCombat, module = pcall(require, "CRCombatAI") -- optional layer: harnesses without aiCore skip it
     if okCombat then CombatAI = module else print("[CRCombatAI] not loaded: " .. tostring(module)) end
 end
+-- config.debugPhases = { [n] = { name = "...", apply = function(M, R, D) end } } (D = CRDebugStart): debug-only "start at phase n"
+-- (BZR #1321, Scripts/CRDebugStart.lua). Only a tester's campaignReimagined_debug.cfg asks for one; single player.
+local DebugStart = nil
+if type(config.debugPhases) == "table" then
+    local okDebug, module = pcall(require, "CRDebugStart")
+    if okDebug then DebugStart = module end
+end
+local loadingState = false
 -- Single-player difficulty (co-op locks it to Medium). Optional: without DiffUtils nothing is scaled.
 local hasDiff, DiffUtils = pcall(require, "DiffUtils")
 if not hasDiff then DiffUtils = nil end
@@ -1037,6 +1045,11 @@ function R.Start()
         envStarted = pcall(Environment.Init, config.environment)
     end
     StartPilotMode()
+    -- A fresh Start reads the tester's request; a Load never does (its state already holds the phase).
+    if DebugStart and not loadingState then
+        local okRead, phase = pcall(DebugStart.Requested, ID, config.debugPhases, CRCoop.IsNetworkGame())
+        State().debugPhase = okRead and phase or nil
+    end
     Hook("start")
 end
 function R.AddObject(h)
@@ -1088,6 +1101,11 @@ function R.Update(dt)
     return true
 end
 function R.AfterUpdate()
+    local debugPhase = State().debugPhase
+    if debugPhase then -- after the body's first frame, so its own start-up has run
+        State().debugPhase = nil
+        if DebugStart and not CRCoop.IsNetworkGame() then DebugStart.Apply(ID, config.debugPhases, debugPhase, M, R) end
+    end
     FlushObjectives()
     State().event = nil
     Hook("afterUpdate")
@@ -1105,7 +1123,11 @@ function R.Load()
     M = getState()
     ShutdownWeather()
     if Weather and Environment.InvalidateRenderer then pcall(Environment.InvalidateRenderer) end
-    R.Start()
+    loadingState = true
+    local okStart, err = pcall(R.Start)
+    loadingState = false
+    if not okStart then error(err, 0) end
+    State().debugPhase = nil
     if CombatAI then CombatAI.Load(State().combatAIState) end
     Hook("load")
 end

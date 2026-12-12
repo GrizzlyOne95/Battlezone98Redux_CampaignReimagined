@@ -673,6 +673,10 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns4Coop.lua
           python Tools/MissionTests/Test-Misns4CoopSourceParity.py
           python Tools/MissionTests/Test-Misns4CoopContract.py
+      - name: Test debug start phases and the tester-only cfg guard
+        run: |
+          lua5.1 Tools/MissionTests/Test-CRDebugStart.lua
+          python Tools/Release/Test-DebugOnlyFiles.py
       - name: Test misns3 co-op layer and map contract
         run: |
           lua5.1 Tools/MissionTests/Test-Misns3Coop.lua
