@@ -182,6 +182,10 @@ missing handles). In the CR layer:
   raid entry and the order is replayed on the ticket's extras.
 - The engine's `AddObject` callback runs on guests too; the wrapper keeps the order-issuing registration on the authority.
 
+## Debug start
+
+- Debug start (testers only, BZR #1321): `StartPhase=misns6:1` (Black Dog AIP) or `:2` (command centre) in `campaignReimagined_debug.cfg`; see [`DEBUG_START_PHASE.md`](DEBUG_START_PHASE.md).
+
 ## Live checklist (host-tested only)
 
 1. Offline: briefing `misns601`, objectives; 3 `avmine` (team 5) walk to `s1..s3` and lay mines.
@@ -195,3 +199,4 @@ missing handles). In the CR layer:
 9. A dead human's ship pauses the shared mission until respawn (the runtime's session-ready gate); check it feels acceptable.
 10. CR additions: a howitzer gets its marker once when you come within 300 m and loses it when destroyed (check the native `SetObjectiveOff` on a dead handle raises no engine alert). Reach the command centre with a howitzer alive: three Black Dog units arrive from a fallback entry out of sight and attack the Recycler, once. Destroy both howitzers first: nothing arrives.
 11. Goal base (#1322): every `crs6_*` building stands level on the mesa, nothing floats or is buried, nothing blocks the command centre or the approach; the towers are powered and fire; after the AIP loads the factory builds Black Dog units that defend; the base is a fair fight offline and at four players.
+12. Debug start (testers): with `StartPhase=misns6:1` the AIP loads at once; with `:2` you stand on the mesa by the command centre, the objective turns green and it is marked; no Lua error.

@@ -1,9 +1,17 @@
 """Author first-person sniper rifle recoil clips and pilot ODF presentation keys.
 
 Updates Assets/ModelFixes/{a,s,b,c}spilo_fp.skeleton with a kick-and-return
-`fireRecoilSniper` animation on each faction's first-person rifle bone
+`crRecoilSniper` animation on each faction's first-person rifle bone
 (`*sp21mg1`), and writes the matching `[PersonClass]` presentation keys on
 every player-pilot ODF carrying `weaponName2 = "gsnipe"`.
+
+`fireRecoilSniper` is not ours to author. The engine plays it as the snipe-mode
+idle pose (pilot animation index 3, a constant full-body pose), so the kick
+lives in its own clip and `fireRecoilSniper` is left as shipped. Earlier
+builds wrote the kick over `fireRecoilSniper`, which dropped the snipe pose
+(BZR #1292). When the stock TRO `cspilo_fp.skeleton` is installed, the stock
+pose is copied back into ours; otherwise a warning says the CRA pose still
+needs that restore.
 """
 
 from __future__ import annotations
@@ -38,7 +46,8 @@ PILOT_SKELETONS = (
 # space (rotation around local +Z = world -X, pitching muzzle up). Because the
 # FP skeletons use ANIMBLEND_AVERAGE alongside `idle` (weight 1), the authored
 # amplitudes are 2x the desired on-screen deflection.
-CLIP_NAME = "fireRecoilSniper"
+CLIP_NAME = "crRecoilSniper"
+POSE_CLIP_NAME = "fireRecoilSniper"
 CLIP_DURATION = 0.26
 KEYFRAMES = (
     # (time_s, (tx, ty, tz), pitch_up_deg)
@@ -54,7 +63,7 @@ ODF_BLOCK = "\n".join(
     [
         ODF_BEGIN,
         'flashOffset2 = "0 0 0"',
-        'recoilAnimation2 = "fireRecoilSniper"',
+        f'recoilAnimation2 = "{CLIP_NAME}"',
         "recoilCockpit2 = 1",
         ODF_END,
     ]
@@ -66,6 +75,45 @@ def rot_z_quat(degrees: float) -> Quaternion:
     return Quaternion(math.cos(half), 0.0, 0.0, math.sin(half))
 
 
+def is_cr_kick(anim, bone_name: str) -> bool:
+    """True when `anim` is the one-bone kick earlier builds wrote over the pose."""
+    if anim is None:
+        return False
+    tracks = list(anim.tracks())
+    return (
+        len(tracks) == 1
+        and tracks[0].target_bone.name == bone_name
+        and abs(anim.duration - CLIP_DURATION) < 1e-4
+    )
+
+
+def restore_stock_pose(skel, path: Path) -> None:
+    """Copy the stock snipe pose back over a kick an earlier build wrote."""
+    if path.name != "cspilo_fp.skeleton" or not STOCK_CSPILO_FP_SKELETON.is_file():
+        print(
+            f"WARNING: {path.name}: {POSE_CLIP_NAME} still holds the old CR kick, not the "
+            "snipe pose. Restore it from the stock skeleton (BZR #1292)."
+        )
+        return
+    with STOCK_CSPILO_FP_SKELETON.open("rb") as fh:
+        stock = SkeletonSerializer(fh).read()
+    src = stock.animation_map.get(POSE_CLIP_NAME)
+    if src is None:
+        raise ValueError(f"stock {path.name}: missing {POSE_CLIP_NAME}")
+    pose = skel.animation_map[POSE_CLIP_NAME]
+    pose.duration = src.duration
+    pose.track_map.clear()
+    for src_track in src.tracks():
+        bone = skel.get_bone_by_name(src_track.target_bone.name)
+        if bone is None:
+            raise ValueError(f"{path.name}: missing bone {src_track.target_bone.name}")
+        track = pose.create_track(bone)
+        for kf in src_track.keyframe_list:
+            track.create_keyframe(kf.time, rot=kf.rotation, trans=kf.translation)
+        track.sort()
+    print(f"Restored stock {POSE_CLIP_NAME} pose in {path.name}")
+
+
 def update_skeleton(path: Path, bone_name: str) -> None:
     if not path.is_file():
         if path.name == "cspilo_fp.skeleton" and STOCK_CSPILO_FP_SKELETON.is_file():
@@ -75,6 +123,9 @@ def update_skeleton(path: Path, bone_name: str) -> None:
 
     with path.open("rb") as fh:
         skel = SkeletonSerializer(fh).read()
+
+    if is_cr_kick(skel.animation_map.get(POSE_CLIP_NAME), bone_name):
+        restore_stock_pose(skel, path)
 
     bone = skel.get_bone_by_name(bone_name)
     if bone is None:

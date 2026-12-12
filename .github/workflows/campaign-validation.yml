@@ -61,6 +61,7 @@ jobs:
           python Tools/Weapons/Test-WeaponPresentation.py
           python Tools/Weapons/Build-CasingMeshes.py --check
           python Tools/Weapons/Test-CombatPresentation.py
+          python Tools/Weapons/Test-PilotSniperPresentation.py
           python Tools/CockpitsAndRigs/Test-WeaponRigs.py
           python Tools/UnitsAndBuildings/Test-ConstructorBuildMenu.py
 
@@ -84,7 +85,9 @@ jobs:
           command -v luac5.1 || command -v luac
 
       - name: Validate repository invariants
-        run: python Tools/Validate-CampaignRepository.py
+        run: |
+          python Tools/Validate-CampaignRepository.py
+          python Tools/Release/Test-PreviewMarking.py
 
       - name: Check shipped scripts only reference shipped repo files
         run: python Tools/Release/Test-LockedReferences.py
@@ -395,6 +398,15 @@ jobs:
           "$LUA" Tools/UnitsAndBuildings/Test-PlayerPilotMode.lua
           python Tools/MissionTests/Test-Misn05CoopContract.py
 
+      - name: Test difficulty scaling and the Enemy AI setting
+        shell: bash
+        run: |
+          set -euo pipefail
+          LUA="$(command -v lua5.1 || command -v lua)"
+          "$LUA" Tools/RuntimeTests/Test-CRCCARuntimeDifficulty.lua
+          "$LUA" Tools/MissionTests/Test-NSDFDifficulty.lua
+          "$LUA" Tools/RuntimeTests/Test-EnemyAISetting.lua
+
       - name: Test N64 Pilot Mode branches (misn05-18)
         shell: bash
         run: |
@@ -425,6 +437,9 @@ jobs:
             echo "== $f"
             "$LUA" "$f"
           done
+
+      - name: Test saves from the last Workshop build load in the current scripts
+        run: python Tools/MissionTests/Test-CrossVersionSaves.py
 
       - name: Test weather
         shell: bash
@@ -626,6 +641,8 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns1Coop.lua
           lua5.1 Tools/MissionTests/Test-Misns1Presentation.lua
           lua5.1 Tools/MissionTests/Test-Misns1DropIn.lua
+          lua5.1 Tools/MissionTests/Test-Misns1HighlandRoute.lua
+          python Tools/MissionTests/Test-Misns1HighlandRoute.py
           python Tools/MissionTests/Test-Misns1CoopSourceParity.py
           python Tools/MissionTests/Test-Misns1CoopContract.py
       - name: Test misns2 co-op layer, presentation and map contract
@@ -658,6 +675,10 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns4Coop.lua
           python Tools/MissionTests/Test-Misns4CoopSourceParity.py
           python Tools/MissionTests/Test-Misns4CoopContract.py
+      - name: Test debug start phases and the tester-only cfg guard
+        run: |
+          lua5.1 Tools/MissionTests/Test-CRDebugStart.lua
+          python Tools/Release/Test-DebugOnlyFiles.py
       - name: Test misns3 co-op layer and map contract
         run: |
           lua5.1 Tools/MissionTests/Test-Misns3Coop.lua

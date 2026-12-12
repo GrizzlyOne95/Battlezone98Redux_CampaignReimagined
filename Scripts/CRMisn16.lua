@@ -374,7 +374,7 @@ local function CameraFinish()
     cameraSkipped = false
     local wasActive = localCameraActive
     localCameraActive = false
-    if not CRCoop.IsNetworkGame() or wasActive then return native.CameraFinish() end
+    if wasActive then return native.CameraFinish() end
 end
 
 -- Camera frames carry their subject/target as "@handle@label" (or "!" when the leader

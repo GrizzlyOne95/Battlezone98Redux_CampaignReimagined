@@ -95,4 +95,21 @@ C.SetEnabled(false); reset()
 check(not C.Register(e1, 5) and #special == 0, "disabled layer registers nothing")
 C.SetEnabled(true)
 
+-- PDA "Enemy AI" (BZR #1317): Classic (2) turns the layer off, read live from PersistentConfig.Settings.
+local pda = { Settings = { EnemyAI = 1 } }
+env.package = { loaded = { PersistentConfig = pda } }
+check(C.IsEnabled() and not C.ClassicChosen(), "Enhanced (1) keeps the layer on")
+pda.Settings.EnemyAI = 2; reset()
+check(C.ClassicChosen() and not C.IsEnabled(), "Classic (2) turns the layer off")
+check(not C.Register(e1, 5) and #special == 0, "Classic registers nothing")
+C.RegisterTeam(5); check(#special == 0, "Classic RegisterTeam registers nothing")
+local tc = ticks; C.Update(5); check(ticks == tc, "Classic never ticks the layer")
+local tr = #tracked; C.OnAddObject("e2", 5); check(#tracked == tr, "Classic ignores new objects")
+pda.Settings.EnemyAI = "2"; check(not C.IsEnabled(), "a string 2 from the cfg is Classic too")
+pda.Settings.EnemyAI = 1; reset()
+check(C.Register(e1, 5) and special[1] == "e1", "back to Enhanced registers again")
+C.Update(5); check(ticks == tc + 1, "back to Enhanced ticks again")
+pda.Settings = nil; check(C.IsEnabled(), "a PDA without settings is Enhanced")
+env.package = nil; check(C.IsEnabled(), "no package table (no PDA) is Enhanced")
+
 print("CRCombatAI: " .. checks .. " checks passed")

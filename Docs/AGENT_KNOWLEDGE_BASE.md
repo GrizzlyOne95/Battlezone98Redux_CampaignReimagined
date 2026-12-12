@@ -422,6 +422,11 @@ Rules:
   blending; at zero weight a layer contributes nothing. Do not fold changes to Environment's own `DayFog`
   into a weather-only commit. The owner explicitly authorized the final/base cap
   and subtle Moon/Venus integration on 2026-10-15; see `ATMOSPHERE_AUDIT_20261015.md`.
+- **Native OpenShim skirmish has no Environment loop** (2026-12-10, issue #1293): `CRSkirmish.lua` is
+  installed by the `multstNN.lua` stubs, but it does not load campaign weather. Its single-player
+  callback clamps any current fog end that exceeds the map's `VisibilityRange` (falling back to `FogEnd`)
+  and scales the fog start to preserve the ramp. Keep this guard here; campaign weather remains owned by
+  Environment/CRWeather.
 - **Shared weather sensors** [owner, 2026-10-15]: every weather-enabled campaign mission now applies
   sensor effects through Environment, including Moon dust/glow, Io, Europa, Titan and Mars 06.
   See `Docs/WEATHER_SENSOR_POLICY.md`; this supersedes the old visual-only mission exceptions.
@@ -898,6 +903,9 @@ Each bullet: the pitfall, the one-line why, and where to read more.
 - Redux has no ODF class inheritance (parent is a descriptor; basename is the mesh), and renamed ODF
   sections can crash (null payload faults on frame 1). Custom ODFs need `aiName`.
 - Hardpoints live in the skeleton, not the ODF; cockpit is a sibling node; pilot aim lives in the node.
+- Pilot `fireRecoilSniper` (FP skeleton clip, pilot animation index 3) is the engine's snipe-mode idle
+  pose, not a recoil clip. Never rewrite it: author recoil as a new clip (`crRecoilSniper`) and point
+  `recoilAnimation2` at that (BZR #1292; `Tools/Weapons/Build-PilotSniperPresentation.py`).
 - A stock mission can have no shipping `.bzn`/`.ini` at all (evolve/"sammy": only the two debrief `.des`
   files ship; a same-named but unrelated map can exist too, e.g. the `evolve_1..5.bzn` deathmatch pack).
   Check the classic BZ1 1.5 `tro_cam.zfs` archive (`Tools/MissionBuild/Build-CoopMap.py` already reads it for Black

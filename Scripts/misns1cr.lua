@@ -448,6 +448,115 @@ local function DropStandby(R)
     end
     if not coop.IsAuthority() then DropIn.Update(M.dropin) end
 end
+-- BZR #1323, highland route: the plateau of the CCA base (about 189 m) and the Soviet base (about 66 m) are split by a
+-- highland ridge that peaks near 380 m on the straight line between them (Missions/misns1.hg2). crns1b.aip's
+-- attack_enemy_base_priority sends what the factory builds along that line, over the highland and into the rear of
+-- the Soviet base. The owner's rule: only scripted attacks come that way. Host only: combat craft the AIP builds at
+-- the factory (within 150 m of it, once the body has loaded its AIP) take crs1_canyon (lowerpath down off the plateau
+-- and west, then south down the valley to the base front) and go back to the AIP at its end. Everything the script
+-- builds or names (the factory waves, the escorts, the cavalry) keeps its stock orders. State: M.crcca.highland.
+local HighlandRoute = {}
+do
+    local PATH, END_X, END_Z = "crs1_canyon", 1880, 98730 -- the path's last point (Test-Misns1HighlandRoute.py)
+    local NEAR_FACTORY, ARRIVED, GIVE_UP, CHECK = 150, 80, 420, 1
+    local COMBAT = { bvraz = true, bvtank = true, bvltnk = true, bvhraz = true, bvwalk = true, bvfigh = true,
+        bvrckt = true, bvhtnk = true, bvapc = true }
+    local SCRIPTED = { "ef1", "ef2", "ef3", "et1", "et2", "et3", "et4", "cav1", "cav2", "cav3", "cav4", "cav5" }
+    local function Alive(h) return h ~= nil and h ~= 0 and IsValid(h) and IsAlive(h) end
+    local function Odf(h) return string.lower(tostring(GetOdf(h) or "")):gsub("%.odf$", "") end
+    local function Flat(h, x, z)
+        local p = GetPosition(h)
+        if not p then return math.huge end
+        local dx, dz = p.x - x, p.z - z
+        return math.sqrt(dx * dx + dz * dz)
+    end
+    local function Find(list, h)
+        for i, entry in ipairs(list) do if entry.h == h then return i end end
+    end
+    local function Data(R)
+        local s = R.State()
+        s.highland = s.highland or { pending = {}, units = {}, scripted = {}, next = 0 }
+        return s.highland
+    end
+    local function Armed()
+        return M ~= nil and (M.coloradosafe == true or M.safety1 == true)
+    end
+    function HighlandRoute.AddObject(R, h)
+        if not R.Coop.IsAuthority() or not Armed() then return end
+        local d = Data(R)
+        if d.loading or not R.PathExists(PATH) then return end
+        if Find(d.pending, h) or Find(d.units, h) or Find(d.scripted, h) then return end
+        d.pending[#d.pending + 1] = { h = h }
+    end
+    -- A unit the script built (hooks.built: the factory waves and every other scaled spawn) is never routed.
+    function HighlandRoute.Scripted(R, h)
+        local d = Data(R)
+        local i = Find(d.pending, h)
+        if i then table.remove(d.pending, i) end
+        if not Find(d.scripted, h) then d.scripted[#d.scripted + 1] = { h = h } end
+    end
+    local function Release(unit)
+        if not Alive(unit.h) then return end
+        Stop(unit.h, 0) -- commandable again: the AIP takes it back at the base front
+        SetIndependence(unit.h, 1)
+    end
+    local function Scripted(d, h)
+        if Find(d.scripted, h) then return true end
+        for _, key in ipairs(SCRIPTED) do if M[key] == h then return true end end
+        return false
+    end
+    function HighlandRoute.Update(R, authority)
+        if not authority then return end
+        local d = Data(R)
+        d.loading = nil
+        local now = GetTime()
+        if #d.pending > 0 then
+            local factory = M and M.muf
+            for _, entry in ipairs(d.pending) do
+                local h = entry.h
+                if Alive(h) and Alive(factory) and GetTeamNum(h) == 5 and COMBAT[Odf(h)] and not Scripted(d, h)
+                    and GetDistance(h, factory) <= NEAR_FACTORY then
+                    Goto(h, PATH, 1)
+                    d.units[#d.units + 1] = { h = h, since = now }
+                end
+            end
+            d.pending = {}
+        end
+        if now < (d.next or 0) then return end
+        d.next = now + CHECK
+        local keep = {}
+        for _, unit in ipairs(d.units) do
+            if Alive(unit.h) then -- the dead just leave the route
+                if Flat(unit.h, END_X, END_Z) <= ARRIVED or now - (unit.since or now) >= GIVE_UP then
+                    Release(unit)
+                else
+                    keep[#keep + 1] = unit
+                end
+            end
+        end
+        d.units = keep
+        local scripted = {}
+        for _, entry in ipairs(d.scripted) do if Alive(entry.h) then scripted[#scripted + 1] = entry end end
+        d.scripted = scripted
+    end
+    -- A load drops the queue and ignores the engine's object callbacks until the next update.
+    function HighlandRoute.Load(R)
+        local d = Data(R)
+        d.pending, d.loading, d.next = {}, true, 0
+    end
+end
+-- Debug only (BZR #1321, Docs/DEBUG_START_PHASE.md): a tester's campaignReimagined_debug.cfg line
+-- StartPhase=misns1:<n> jumps here after the first frame, single player only. Players never have that file.
+local DebugPhases = {
+    -- The Colorado convoy leaves now instead of 180 s in (the body picks its pass next frame).
+    [1] = { name = "convoy", apply = function(M) M.startconvoy = GetTime() end },
+    -- The Colorado is destroyed before it escapes: next frame the body loads misn14.aip and marks the silo and
+    -- factory (the base assault).
+    [2] = { name = "base assault", apply = function(M)
+        assert(IsAlive(M.colorado), "the Colorado is already gone")
+        Damage(M.colorado, 1000000)
+    end },
+}
 local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(function() return M end, {
     cameraTarget = function(h) return DropIn and DropIn.StandIn and DropIn.StandIn(h) or h end, -- a guest's own copy of a flying dropship
     id = "misns1", leaderTeam = 1, enemyTeam = 5, mapEnemyTeam = 2, blackDogUnits = true,
@@ -456,6 +565,7 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
     scaledOdfs = { avfigh = true, avtank = true },
     fallbackEntries = { "cavpath1", "cavpath2" },
     failDes = "misns1l2.des",
+    debugPhases = DebugPhases,
     pilotMode = Pilot.Mode,
     wonFlags = { "missionwon" },
     endedFlags = { "success_called", "escape_failure_called", "recycler_failure_called" },
@@ -480,10 +590,16 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
     presentationOps = dropOps,
     hooks = {
         start = function(R) DropStart(R) end,
-        built = function(_, h, request) if Restored then Restored.Built(h, request) end end,
-        load = function()
+        built = function(R, h, request)
+            HighlandRoute.Scripted(R, h)
+            if Restored then Restored.Built(h, request) end
+        end,
+        addObject = function(R, h) HighlandRoute.AddObject(R, h) end,
+        update = function(R, _, authority) HighlandRoute.Update(R, authority) end,
+        load = function(R)
             if Restored then Restored.OnLoad() end
             if DropIn then DropIn.OnLoad(M.dropin) end
+            HighlandRoute.Load(R)
         end,
     },
 })

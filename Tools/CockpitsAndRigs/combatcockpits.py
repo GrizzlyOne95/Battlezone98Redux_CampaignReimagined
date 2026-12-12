@@ -246,8 +246,10 @@ def geometry(source,skelpath,base,game,root):
         # Thunderbolt: a tall tapered bomber screen and split side desks keep
         # its angular, open bomb-aiming pit; the scout canopy is not reused.
         rim=[(-.98,-.48,1.37),(0,-.45,1.64),(.98,-.48,1.37),(1.03,.20,.94),(.48,.75,.58),(-.48,.75,.58),(-1.03,.20,.94)]
+        # The Black Dog chart places a round dial just beyond the left console.
+        left_console=(0,.30) if cfg['faction']=='bdog' else (0,.33)
         for sign in (-1,1):
-            h.cassette([(sign*.19,-.49,1.35),(sign*.81,-.47,1.18),(sign*.77,-.79,.73),(sign*.17,-.80,.91)],'console',.035,section=(0,.33) if sign>0 else (.70,1.))
+            h.cassette([(sign*.19,-.49,1.35),(sign*.81,-.47,1.18),(sign*.77,-.79,.73),(sign*.17,-.80,.91)],'console',.035,section=left_console if sign>0 else (.70,1.))
             h.cassette([(sign*.77,-.54,.75),(sign*.94,-.49,-.04),(sign*.88,-.88,-.28),(sign*.64,-.91,.52)],'switch' if sign>0 else 'service',.03)
             h.strut([(sign*1.03,.20,.94),(sign*1.06,.31,-.72)],.036)
             h.strut([(sign*.48,.75,.58),(sign*.60,.82,-.72)],.029)
