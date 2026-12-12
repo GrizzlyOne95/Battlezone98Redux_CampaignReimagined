@@ -219,7 +219,10 @@
         @{ Group = 'mission_skirmish'; Name = 'mk_instant'; Do = 'click'; T = 'Instant'; Budget = 'Heavy' }
         @{ Group = 'mission_skirmish'; Name = 'mk_pick';    Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
         @{ Group = 'mission_skirmish'; Name = 'mk_screen';  Do = 'click'; T = 'OpenShimSkirmish_Button' }
-        @{ Group = 'mission_skirmish'; Name = 'mission_skirmish'; Do = 'mission'; T = 'OpenShimSkirmish_Launch'; PlayS = 90 }
+        @{ Group = 'mission_skirmish'; Name = 'mission_skirmish'; Do = 'mission'; T = 'OpenShimSkirmish_Launch'; PlayS = 90
+           # Both AI teams spawn and deploy their Recyclers (they build), and the second AI is free-for-all
+           ExpectLog = @('\[SKIRMISH\] AI Recycler at spawn \d+', '\[SKIRMISH\] second AI \(free-for-all\): team 3 \S+ at spawn \d+ \(ok\)',
+                         '\[SKIRMISH\] team 2 Recycler deployed: .*\(ok\)', '\[SKIRMISH\] team 3 Recycler deployed: .*\(ok\)') }
         # 7. CR NSDF mission with PDA Enemy AI = Classic (2); set back to Enhanced (1) after it
         @{ Group = 'mission_cr_classic'; Name = 'mcc_set';   Do = 'crsetting'; Key = 'EnemyAI'; Value = '2' }
         @{ Group = 'mission_cr_classic'; Name = 'mcc_sp';    Do = 'click'; T = 'SinglePlayer_MainScreen' }
