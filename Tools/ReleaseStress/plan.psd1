@@ -33,6 +33,7 @@
             'Gameplay/TugPiloted' = '1'; 'Gameplay/RtsPersonOrders' = '1'; 'Gameplay/RtsGunTowerOrders' = '1'
             'Diagnostics/GameStateBroadcast' = '1'; 'Diagnostics/GameStateBroadcastFile' = '1'
             'Skirmish/Ai2' = 'ffa'   # Skirmish group below: second AI as free-for-all
+            'Skirmish/LastMap' = 'multst29'   # 3 spawn points; the 2-spawn group steps from here to multst32
         }
     }
 
@@ -223,6 +224,17 @@
            # Both AI teams spawn and deploy their Recyclers (they build), and the second AI is free-for-all
            ExpectLog = @('\[SKIRMISH\] AI Recycler at spawn \d+', '\[SKIRMISH\] second AI \(free-for-all\): team 3 \S+ at spawn \d+ \(ok\)',
                          '\[SKIRMISH\] team 2 Recycler deployed: .*\(ok\)', '\[SKIRMISH\] team 3 Recycler deployed: .*\(ok\)') }
+        # 6b. Same session: step the Skirmish map from multst29 (3 spawns) to multst32 (2), second AI still
+        # free-for-all. No second AI may spawn, get a plan or deploy (and none left over from 6).
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_sp';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_instant'; Do = 'click'; T = 'Instant'; Budget = 'Heavy' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_pick';    Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_screen';  Do = 'click'; T = 'OpenShimSkirmish_Button' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next1';   Do = 'click'; T = 'OpenShimSkirmish_Next8'; Expect = 'none' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next2';   Do = 'click'; T = 'OpenShimSkirmish_Next8'; Expect = 'none' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mission_skirmish_2spawn'; Do = 'mission'; T = 'OpenShimSkirmish_Launch'; PlayS = 45
+           ExpectLog = @('multst32\.bzn', '\[SKIRMISH\] second AI off: the map has 2 spawn points', '\[SKIRMISH\] team 2 Recycler deployed: .*\(ok\)')
+           RejectLog = @('\[SKIRMISH\] second AI \(', 'SetAIP\([^,]+, 3\)', '\[SKIRMISH\] team 3 Recycler deployed') }
         # 7. CR NSDF mission with PDA Enemy AI = Classic (2); set back to Enhanced (1) after it
         @{ Group = 'mission_cr_classic'; Name = 'mcc_set';   Do = 'crsetting'; Key = 'EnemyAI'; Value = '2' }
         @{ Group = 'mission_cr_classic'; Name = 'mcc_sp';    Do = 'click'; T = 'SinglePlayer_MainScreen' }
