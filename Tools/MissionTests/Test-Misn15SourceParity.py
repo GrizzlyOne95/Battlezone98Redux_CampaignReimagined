@@ -21,7 +21,7 @@ for name, expected in EXPECTED.items():
     assert actual == expected, f"authoritative source changed: {name}: {actual}"
 
 source = (ARCHIVE / "Misn15Mission.cpp").read_text()
-lua = (ROOT / "Scripts" / "misn15.lua").read_text()
+lua = (ROOT / "Scripts" / "misn15cr.lua").read_text()
 # Strip only the explicitly marked adapter; the faithful body must remain intact.
 lua = re.sub(r"(?ms)^-- CR runtime >>\n.*?^-- CR runtime <<\n?", "", lua)
 

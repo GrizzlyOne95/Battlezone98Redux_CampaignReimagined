@@ -1,4 +1,4 @@
--- misn01.lua
+-- misn01cr.lua
 -- Rebuilt NSDF Combat Training (misn01) for Campaign Reimagined
 -- Single-player training mission covering all original BZ1 training beats,
 -- previously unused stock voice lines (misn0114-0120), and beginner-friendly

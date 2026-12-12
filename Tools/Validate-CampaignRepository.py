@@ -293,6 +293,28 @@ def check_debug_only_files_never_ship(files, entries=None) -> list[str]:
     return errors
 
 
+def check_no_shipped_stock_mission_names(entries=None) -> list[str]:
+    """The engine finds a mission's BZN by name in every mod folder, so a shipped CR .bzn or mission-listing .ini
+    named like a stock or bundled mission replaces it outside CR (Tools/Release/stock_mission_names.txt). Terrain
+    companions (.hg2/.trn/.mat/.lgt) are only read while a CR mission has the CR folder mounted and may keep stock
+    names."""
+    names_path = ROOT / "Tools" / "Release" / "stock_mission_names.txt"
+    stock = {
+        line.strip().casefold().removesuffix(".bzn")
+        for line in names_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    if entries is None:
+        entries, _ = _load_shipping_lock()
+    errors: list[str] = []
+    for entry in entries:
+        runtime = str(entry.get("runtime") or "").replace(chr(92), "/").rsplit("/", 1)[-1].casefold()
+        stem, _, ext = runtime.rpartition(".")
+        if ext in ("bzn", "ini") and stem in stock:
+            errors.append(f"shipping lock ships {runtime}, which shadows the stock mission {stem}.bzn; rename it (e.g. {stem}cr.{ext})")
+    return errors
+
+
 def check_shipped_materials_ship_their_textures(files) -> list[str]:
     """A shipped material must not reference a repo texture the lock omits.
 
@@ -602,6 +624,7 @@ def main() -> int:
     errors.extend(check_shipped_materials_ship_their_textures(files))
     errors.extend(check_preview_marking())
     errors.extend(check_debug_only_files_never_ship(files))
+    errors.extend(check_no_shipped_stock_mission_names())
 
     print(f"Validated {len(files)} repository files.")
     if warnings:

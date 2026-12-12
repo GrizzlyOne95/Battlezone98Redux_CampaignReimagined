@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6585,
+  "count": 6583,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -375,12 +375,12 @@
       "runtime": "misn14cr.bmp"
     },
     {
-      "source": "Assets\\Graphics\\misn15.bmp",
-      "runtime": "misn15.bmp"
+      "source": "Assets\\Graphics\\misn15cr.bmp",
+      "runtime": "misn15cr.bmp"
     },
     {
-      "source": "Assets\\Graphics\\misn16.bmp",
-      "runtime": "misn16.bmp"
+      "source": "Assets\\Graphics\\misn16cr.bmp",
+      "runtime": "misn16cr.bmp"
     },
     {
       "source": "Assets\\Graphics\\misn17cr.bmp",
@@ -11103,8 +11103,8 @@
       "runtime": "ma_detail_atlas.csv"
     },
     {
-      "source": "Config\\misn01.ini",
-      "runtime": "misn01.ini"
+      "source": "Config\\misn01cr.ini",
+      "runtime": "misn01cr.ini"
     },
     {
       "source": "Config\\misn03cr.ini",
@@ -11155,12 +11155,12 @@
       "runtime": "misn14cr.ini"
     },
     {
-      "source": "Config\\misn15.ini",
-      "runtime": "misn15.ini"
+      "source": "Config\\misn15cr.ini",
+      "runtime": "misn15cr.ini"
     },
     {
-      "source": "Config\\misn16.ini",
-      "runtime": "misn16.ini"
+      "source": "Config\\misn16cr.ini",
+      "runtime": "misn16cr.ini"
     },
     {
       "source": "Config\\misn17cr.ini",
@@ -14951,6 +14951,10 @@
       "runtime": "evolvecr.mpdes"
     },
     {
+      "source": "Missions\\Descriptions\\misn01cr.des",
+      "runtime": "misn01cr.des"
+    },
+    {
       "source": "Missions\\Descriptions\\misn03cr.des",
       "runtime": "misn03cr.des"
     },
@@ -15047,12 +15051,20 @@
       "runtime": "misn14cr.mpdes"
     },
     {
-      "source": "Missions\\Descriptions\\misn15.mpdes",
-      "runtime": "misn15.mpdes"
+      "source": "Missions\\Descriptions\\misn15cr.des",
+      "runtime": "misn15cr.des"
     },
     {
-      "source": "Missions\\Descriptions\\misn16.mpdes",
-      "runtime": "misn16.mpdes"
+      "source": "Missions\\Descriptions\\misn15cr.mpdes",
+      "runtime": "misn15cr.mpdes"
+    },
+    {
+      "source": "Missions\\Descriptions\\misn16cr.des",
+      "runtime": "misn16cr.des"
+    },
+    {
+      "source": "Missions\\Descriptions\\misn16cr.mpdes",
+      "runtime": "misn16cr.mpdes"
     },
     {
       "source": "Missions\\Descriptions\\misn17cr.des",
@@ -15155,16 +15167,16 @@
       "runtime": "evolvecr.bzn"
     },
     {
-      "source": "Missions\\misn01.bzn",
-      "runtime": "misn01.bzn"
-    },
-    {
       "source": "Missions\\misn01.hg2",
       "runtime": "misn01.hg2"
     },
     {
       "source": "Missions\\misn01.trn",
       "runtime": "misn01.trn"
+    },
+    {
+      "source": "Missions\\misn01cr.bzn",
+      "runtime": "misn01cr.bzn"
     },
     {
       "source": "Missions\\misn02.hg2",
@@ -15463,30 +15475,6 @@
       "runtime": "misn14cr.vxt"
     },
     {
-      "source": "Missions\\misn15.bzn",
-      "runtime": "misn15.bzn"
-    },
-    {
-      "source": "Missions\\misn15.hg2",
-      "runtime": "misn15.hg2"
-    },
-    {
-      "source": "Missions\\misn15.lgt",
-      "runtime": "misn15.lgt"
-    },
-    {
-      "source": "Missions\\misn15.mat",
-      "runtime": "misn15.mat"
-    },
-    {
-      "source": "Missions\\misn15.trn",
-      "runtime": "misn15.trn"
-    },
-    {
-      "source": "Missions\\misn15.vxt",
-      "runtime": "misn15.vxt"
-    },
-    {
       "source": "Missions\\misn15b.hg2",
       "runtime": "misn15b.hg2"
     },
@@ -15503,32 +15491,28 @@
       "runtime": "misn15b.trn"
     },
     {
-      "source": "Missions\\misn16.bzn",
-      "runtime": "misn16.bzn"
+      "source": "Missions\\misn15cr.bzn",
+      "runtime": "misn15cr.bzn"
     },
     {
-      "source": "Missions\\misn16.hg2",
-      "runtime": "misn16.hg2"
+      "source": "Missions\\misn15cr.hg2",
+      "runtime": "misn15cr.hg2"
     },
     {
-      "source": "Missions\\misn16.lgt",
-      "runtime": "misn16.lgt"
+      "source": "Missions\\misn15cr.lgt",
+      "runtime": "misn15cr.lgt"
     },
     {
-      "source": "Missions\\misn16.mat",
-      "runtime": "misn16.mat"
+      "source": "Missions\\misn15cr.mat",
+      "runtime": "misn15cr.mat"
     },
     {
-      "source": "Missions\\misn16.trn",
-      "runtime": "misn16.trn"
+      "source": "Missions\\misn15cr.trn",
+      "runtime": "misn15cr.trn"
     },
     {
-      "source": "Missions\\misn16.vxt",
-      "runtime": "misn16.vxt"
-    },
-    {
-      "source": "Missions\\misn16b.bzn",
-      "runtime": "misn16b.bzn"
+      "source": "Missions\\misn15cr.vxt",
+      "runtime": "misn15cr.vxt"
     },
     {
       "source": "Missions\\misn16b.hg2",
@@ -15545,6 +15529,30 @@
     {
       "source": "Missions\\misn16b.trn",
       "runtime": "misn16b.trn"
+    },
+    {
+      "source": "Missions\\misn16cr.bzn",
+      "runtime": "misn16cr.bzn"
+    },
+    {
+      "source": "Missions\\misn16cr.hg2",
+      "runtime": "misn16cr.hg2"
+    },
+    {
+      "source": "Missions\\misn16cr.lgt",
+      "runtime": "misn16cr.lgt"
+    },
+    {
+      "source": "Missions\\misn16cr.mat",
+      "runtime": "misn16cr.mat"
+    },
+    {
+      "source": "Missions\\misn16cr.trn",
+      "runtime": "misn16cr.trn"
+    },
+    {
+      "source": "Missions\\misn16cr.vxt",
+      "runtime": "misn16cr.vxt"
     },
     {
       "source": "Missions\\misn17.hg2",
@@ -15675,10 +15683,6 @@
       "runtime": "misns3cr.vxt"
     },
     {
-      "source": "Missions\\misns4.bzn",
-      "runtime": "misns4.bzn"
-    },
-    {
       "source": "Missions\\misns4.hg2",
       "runtime": "misns4.hg2"
     },
@@ -15725,10 +15729,6 @@
     {
       "source": "Missions\\misns5cr.vxt",
       "runtime": "misns5cr.vxt"
-    },
-    {
-      "source": "Missions\\misns6.bzn",
-      "runtime": "misns6.bzn"
     },
     {
       "source": "Missions\\misns6.hg2",
@@ -22255,8 +22255,8 @@
       "runtime": "MaterialTracker.lua"
     },
     {
-      "source": "Scripts\\misn01.lua",
-      "runtime": "misn01.lua"
+      "source": "Scripts\\misn01cr.lua",
+      "runtime": "misn01cr.lua"
     },
     {
       "source": "Scripts\\misn03cr.lua",
@@ -22307,12 +22307,12 @@
       "runtime": "misn14cr.lua"
     },
     {
-      "source": "Scripts\\misn15.lua",
-      "runtime": "misn15.lua"
+      "source": "Scripts\\misn15cr.lua",
+      "runtime": "misn15cr.lua"
     },
     {
-      "source": "Scripts\\misn16.lua",
-      "runtime": "misn16.lua"
+      "source": "Scripts\\misn16cr.lua",
+      "runtime": "misn16cr.lua"
     },
     {
       "source": "Scripts\\misn17cr.lua",
@@ -22351,10 +22351,6 @@
       "runtime": "misns3cr.lua"
     },
     {
-      "source": "Scripts\\misns4.lua",
-      "runtime": "misns4.lua"
-    },
-    {
       "source": "Scripts\\misns4cr.lua",
       "runtime": "misns4cr.lua"
     },
@@ -22365,10 +22361,6 @@
     {
       "source": "Scripts\\misns5cr.lua",
       "runtime": "misns5cr.lua"
-    },
-    {
-      "source": "Scripts\\misns6.lua",
-      "runtime": "misns6.lua"
     },
     {
       "source": "Scripts\\misns6cr.lua",

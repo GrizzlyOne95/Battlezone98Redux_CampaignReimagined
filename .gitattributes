@@ -4,6 +4,8 @@
 # These restored stock BZNs retain their native binary payloads.
 Missions/misns4.bzn binary
 Missions/misns6.bzn binary
+# Binary-save BZN (version 1030): CRLF only on its four text header lines, raw payload.
+Missions/misn01cr.bzn binary
 # Terrain rasters must remain byte-exact, including light maps with no NULs.
 *.hg2 binary
 *.mat binary
@@ -14,7 +16,7 @@ Missions/crsetup.trn whitespace=-blank-at-eol,-blank-at-eof
 Missions/misn14.trn -text whitespace=-blank-at-eol,-blank-at-eof
 Missions/misn15b.trn -text whitespace=-blank-at-eol,-blank-at-eof
 Missions/misn16b.trn -text whitespace=-blank-at-eol,-blank-at-eof
-Missions/misn16.trn -text whitespace=-blank-at-eol,-blank-at-eof
+Missions/misn16cr.trn -text whitespace=-blank-at-eol,-blank-at-eof
 Missions/misn18.trn -text whitespace=-blank-at-eol,-blank-at-eof
 # The misn18 briefing must stay CRLF on every checkout (Test-Misn18CoopContract.py).
 misn18cr.mpdes -text

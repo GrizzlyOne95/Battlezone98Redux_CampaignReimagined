@@ -101,7 +101,7 @@ local function reset(config)
     now, serial, scrap = 0, 0, options.scrap or 0
     audioDone, cancelled, randomBranch = false, false, 1
     objects, labels, calls, distances, objectives = {}, {}, {}, {}, {}
-    dofile("Scripts/misn15.lua")
+    dofile("Scripts/misn15cr.lua")
     if options.mapSilos then
         for _ = 1, options.mapSilos do AddObject(object("absilo", 1)) end
     end

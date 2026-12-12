@@ -6,10 +6,10 @@ import struct
 ROOT=Path(__file__).resolve().parents[2]
 layout=json.loads((ROOT/'References/Misn16Fury/scene-layout.json').read_text())
 assert layout['pad']['x']-60>layout['outside_edge_x']
-raw=(ROOT/'Missions/misn16.bzn').read_bytes()
+raw=(ROOT/'Missions/misn16cr.bzn').read_bytes()
 assert b'\n' not in raw.replace(b'\r\n',b'')
 text=raw.decode('latin-1').replace('\r\n','\n')
-assert 'name = MultSTMission\n' in text and 'TerrainName = misn16\n' in text
+assert 'name = MultSTMission\n' in text and 'TerrainName = misn16cr\n' in text
 objects=text.split('[GameObject]\n')[1:]
 assert len(objects)==145
 for name,count in [('cr16cmd',1),('cr16hng',1),('cr16pwr',4),('cr16tow',4),('hbtran00',1),('hbtrn200',4),('crfmine',6)]:
@@ -32,10 +32,10 @@ def diff_points(old,new,offset,size,cell):
             changed.append(((zx*size+x)*cell,97280+(zz*size+z)*cell))
     assert all(3820<=x<=3980 and 99920<=z<=100080 for x,z in changed) if size==256 else all(3660<=x<=3960 and 99940<=z<=100060 for x,z in changed)
     return len(changed)
-assert diff_points(ROOT/'Missions/misn16b.hg2',ROOT/'Missions/misn16.hg2',12,256,5)==24
-assert diff_points(ROOT/'Missions/misn16b.mat',ROOT/'Missions/misn16.mat',0,64,20)==54
-assert (ROOT/'Missions/misn16.lgt').read_bytes()==(ROOT/'Missions/misn16b.lgt').read_bytes()
-assert (ROOT/'Missions/misn16.trn').read_bytes().startswith((ROOT/'Missions/misn16b.trn').read_bytes())
+assert diff_points(ROOT/'Missions/misn16b.hg2',ROOT/'Missions/misn16cr.hg2',12,256,5)==24
+assert diff_points(ROOT/'Missions/misn16b.mat',ROOT/'Missions/misn16cr.mat',0,64,20)==54
+assert (ROOT/'Missions/misn16cr.lgt').read_bytes()==(ROOT/'Missions/misn16b.lgt').read_bytes()
+assert (ROOT/'Missions/misn16cr.trn').read_bytes().startswith((ROOT/'Missions/misn16b.trn').read_bytes())
 lock={r['source'].replace('\\','/') for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for n in (9,10,11,14,15,16):
     p='Assets/Audio/misn16'+str(n).zfill(2)+'.wav'

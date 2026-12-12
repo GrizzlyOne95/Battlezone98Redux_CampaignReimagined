@@ -1,4 +1,4 @@
--- Win-path simulation for CRMisn16's N64 Pilot Mode branch (Missions/misn16.bzn). The win (CRMisn16.lua
+-- Win-path simulation for CRMisn16's N64 Pilot Mode branch (Missions/misn16cr.bzn). The win (CRMisn16.lua
 -- ~877: the alien HQ and hangar destroyed, then the evacuation film) is the player's job, but the
 -- player can only win while the CR base he fights from stands. The AI duties the pilot block performs:
 --   * the recycler and the factory drive to eggeizr112 / eggeizr113 and deploy (Goto + 6 s Resend),
@@ -26,7 +26,7 @@ local PRELUDE = table.concat({
 
 local function scenario(stall, pilots)
     local sim = PilotSim.new{ name = "misn16" .. (stall and "+stall" or ""), script = "Scripts/CRMisn16.lua",
-        bzn = "Missions/misn16.bzn",
+        bzn = "Missions/misn16cr.bzn",
         pattern = "%-%- CR pilot mode >>\n(.-)\n%-%- CR pilot mode <<",
         transform = function(s) return (s:gsub("%-%- CR pilot mode >>\n", function() return "-- CR pilot mode >>\n" .. PRELUDE end, 1)) end,
         exports = "update = PilotUpdate, add = PilotAddObject",

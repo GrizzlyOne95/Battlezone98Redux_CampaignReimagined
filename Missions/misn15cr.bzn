@@ -2,12 +2,12 @@ version [1] =
 2016
 binarySave [1] =
 false
-msn_filename = misn15.bzn
+msn_filename = misn15cr.bzn
 seq_count [1] =
 75
 missionSave [1] =
 true
-TerrainName = misn15
+TerrainName = misn15cr
 size [1] =
 60
 [GameObject]

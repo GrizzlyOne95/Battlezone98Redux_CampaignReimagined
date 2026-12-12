@@ -1,4 +1,4 @@
--- Mission 16 campaign runtime. The faithful port remains in misn16.lua.
+-- Mission 16 campaign runtime. The faithful port remains in misn16cr.lua.
 -- Presentation transport adapted from misn14's validated ordered E/A and C stream.
 local Runtime = {}
 function Runtime.Create(getState)
