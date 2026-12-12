@@ -78,6 +78,13 @@ public static class Native {
         System.Threading.Thread.Sleep(holdMs);
         PostMessage(h, 0x0101, (IntPtr)vk, unchecked((IntPtr)(int)0xC0000001));
     }
+    // Alt+Enter as the window sees it from the keyboard: WM_SYSKEYDOWN / WM_SYSKEYUP for VK_RETURN with the
+    // context-code bit (29, Alt held) set. Posted, so it never takes focus from the user.
+    public static void AltEnter(IntPtr h) {
+        PostMessage(h, 0x0104, (IntPtr)0x0D, (IntPtr)(0x20000001 | (0x1C << 16)));
+        System.Threading.Thread.Sleep(60);
+        PostMessage(h, 0x0105, (IntPtr)0x0D, unchecked((IntPtr)(int)(0xE0000001 | (0x1C << 16))));
+    }
     public static void Close(IntPtr h) { PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
 }
 public static class Launcher {

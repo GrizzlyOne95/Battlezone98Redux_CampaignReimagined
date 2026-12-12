@@ -40,6 +40,7 @@ $Exe        = Join-Path $GameDir 'battlezone98redux.exe'
 # launch when the new file is absent, and ignored (with a [LAYOUT] WARNING) when both exist. Edit the file the game reads.
 $RootIniPath = Join-Path $GameDir 'openshim.ini'
 $SubIniPath  = Join-Path $GameDir 'openshim\openshim.ini'
+$CrCfgPath   = Join-Path $GameDir 'campaignReimagined_settings.cfg'
 $IniPath     = if (Test-Path -LiteralPath $SubIniPath) { $SubIniPath } else { $RootIniPath }
 $OgrePath   = Join-Path $GameDir 'Ogre.cfg'
 $LogsDir    = Join-Path $GameDir 'logs'
@@ -495,6 +496,30 @@ function Invoke-PlanStep($S) {
             return $true
         }
         'text'    { Send-Text $S.Text; Sleep-Ticking 0.5; Add-Step $name 'text' $S.Text 0 0 0 PASS ''; return $true }
+        'altenter' {
+            # Display-change stress (BZR #1314): toggle fullscreen/windowed Cycles times (even = ends as it started).
+            $cycles = if ($S.Cycles) { [int]$S.Cycles } else { 2 }
+            $settle = if ($S.SettleS) { [double]$S.SettleS } else { 4.0 }
+            for ($i = 0; $i -lt $cycles; $i++) {
+                [RS.Native]::AltEnter($script:Hwnd); Sleep-Ticking $settle
+                if ($script:Proc.HasExited) { Add-Step $name 'altenter' "$cycles" 0 0 0 FAIL "game exited after toggle $($i + 1)"; return $false }
+            }
+            $script:Hwnd = [RS.Native]::MainWindow([uint32]$script:Proc.Id)
+            $ping = [RS.Native]::Ping($script:Hwnd, 5000)
+            $res = if ($ping -ge 0) { 'PASS' } else { 'FAIL' }
+            Add-Step $name 'altenter' "$cycles" 0 0 0 $res "window answers after $cycles toggles: ping=$ping"
+            return ($res -eq 'PASS')
+        }
+        'crsetting' {
+            # Sets Key=Value in CR's campaignReimagined_settings.cfg (backed up at start, restored byte-exact).
+            if (-not (Test-Path -LiteralPath $CrCfgPath)) { Add-Fixture $name 'crsetting' "no $CrCfgPath"; return $false }
+            $lines = @(Get-Content -LiteralPath $CrCfgPath)
+            $hit = $false
+            $lines = @($lines | ForEach-Object { if ($_ -match "^$([regex]::Escape($S.Key))=") { $hit = $true; "$($S.Key)=$($S.Value)" } else { $_ } })
+            if (-not $hit) { $lines += "$($S.Key)=$($S.Value)" }
+            Set-Content -LiteralPath $CrCfgPath -Value $lines
+            Add-Step $name 'crsetting' "$($S.Key)=$($S.Value)" 0 0 0 PASS ''; return $true
+        }
         'key'     { [RS.Native]::Key($script:Hwnd, [int]$S.VK, 60); Sleep-Ticking $(if ($S.SettleS) { [double]$S.SettleS } else { 1.0 }); Add-Step $name 'key' "$($S.VK)" 0 0 0 PASS ''; return $true }
         'wait'    { Sleep-Ticking ([double]$S.Seconds); Add-Step $name 'wait' "$($S.Seconds)" 0 $S.Seconds 0 PASS ''; return $true }
         'snapshot' { Add-Snapshot $S.Label; Add-Step $name 'snapshot' $S.Label 0 0 0 PASS ''; return $true }
@@ -699,7 +724,9 @@ $ProcessWasKilled = $false
 $SettingsOk = $false
 try {
     # ---- back up + apply temporary settings (recorded BEFORE anything is changed)
-    foreach ($pair in @(@($IniPath, 'openshim.ini'), @($OgrePath, 'Ogre.cfg'))) {
+    $backupPairs = @(@($IniPath, 'openshim.ini'), @($OgrePath, 'Ogre.cfg'))
+    if (Test-Path -LiteralPath $CrCfgPath) { $backupPairs += ,@($CrCfgPath, 'campaignReimagined_settings.cfg') }
+    foreach ($pair in $backupPairs) {
         $bk = Join-Path "$RunDir\backup" $pair[1]
         Copy-Item -LiteralPath $pair[0] -Destination $bk -Force
         $sha = Get-Sha256 $pair[0]
@@ -714,6 +741,10 @@ try {
     $ini = Set-IniValue $ini 'General' 'RawMouseInput' '0'
     $ini = Set-IniValue $ini 'Testing' 'RunInBackground' '1'
     $ini = Set-IniValue $ini 'Network' 'NoAuthLan' '1'
+    # Plan-level opt-ins (Settings.OpenShimIni = @{ 'Section/Key' = 'value' }): exercise options that ship off by default.
+    if ($PlanData.Settings.OpenShimIni) {
+        foreach ($k in $PlanData.Settings.OpenShimIni.Keys) { $sk = $k -split '/', 2; $ini = Set-IniValue $ini $sk[0] $sk[1] ([string]$PlanData.Settings.OpenShimIni[$k]) }
+    }
     [IO.File]::WriteAllBytes($IniPath, $script:Latin1.GetBytes($ini))
     $ogre = $script:Latin1.GetString([IO.File]::ReadAllBytes($OgrePath))
     [IO.File]::WriteAllBytes($OgrePath, $script:Latin1.GetBytes((Set-OgreVideo $ogre $PlanData.Settings.Width $PlanData.Settings.Height)))
