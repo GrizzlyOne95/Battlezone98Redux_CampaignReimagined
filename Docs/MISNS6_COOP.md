@@ -157,6 +157,10 @@ south) a small Black Dog base, all team 5 and inside 250 m of the goal:
 | `crs6_silo` | `bbsilo` | (2540, 101680) |
 | `crs6_comm` | `bbcomm` | (2700, 101780) |
 | `crs6_factory` | `bvmuf` | (2770, 101840), facing west |
+| `crs6_factory_geyser` | `eggeizr1` | (2770, 101840), under the factory |
+
+The factory is saved deployed, so its `undefptr` holds the `obj_addr` of the geyser it stands on, and that geyser
+comes earlier in the file. A dangling one makes the game quit with "failed to load game files" at the factory.
 
 Each object sits at heightmap level on ground flat within 0.35 m across its mesh footprint, footprints keep 10 m
 gaps, and every tower is within 125 m of a power plant (`Test-Misns6GoalBase.py`; the positions are chosen from the

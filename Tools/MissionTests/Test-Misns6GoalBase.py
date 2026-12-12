@@ -56,6 +56,18 @@ assert size == len(blocks), "the object count matches the blocks (%d, %d)" % (si
 assert len(set(seqnos)) == len(seqnos), "seqnos are unique"
 assert seq_count > max(seqnos), "seq_count stays above every seqno"
 
+# A deployed producer's undefptr is the obj_addr of the geyser it stands on; a dangling one aborts the mission load
+# ("failed to load game files" at the factory).
+addrs = {re.search(r"^obj_addr = (\S+)$", b, re.M)[1]: b for b in blocks}
+fac = next(b for b in blocks if re.search(r"^label = crs6_factory$", b, re.M))
+geyser = addrs.get(re.search(r"^undefptr = (\S+)$", fac, re.M)[1])
+assert geyser and re.search(r"^PrjID \[1\] =\neggeizr1$", geyser, re.M), "crs6_factory's undefptr names its geyser"
+assert blocks.index(geyser) < blocks.index(fac), "the factory's geyser loads before the factory"
+assert re.search(r"^label = crs6_factory_geyser$", geyser, re.M), "the factory stands on crs6_factory_geyser"
+g = objects["crs6_factory_geyser"]
+assert math.dist((g["x"], g["z"]), (objects["crs6_factory"]["x"], objects["crs6_factory"]["z"])) < 1, \
+    "crs6_factory_geyser is under the factory"
+
 goal = objects[GOAL]
 for label, odf in BASE.items():
     o = objects.get(label)
@@ -132,7 +144,7 @@ for label in BASE:
                 worst = max(worst, abs(height(o["x"] + dx, o["z"] + dz) - ground))
     assert worst <= FLAT, "%s stands on flat ground (%.2f m)" % (label, worst)
     for other, p in placed.items():
-        if other == label:
+        if other == label or {label, other} == {"crs6_factory", "crs6_factory_geyser"}:
             continue
         gap = math.dist((o["x"], o["z"]), (p["x"], p["z"])) - r - radii[other]
         assert gap >= GAP, "%s keeps clear of %s (%.1f m)" % (label, other, gap)
