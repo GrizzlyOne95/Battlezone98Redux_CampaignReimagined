@@ -13,7 +13,6 @@ vertex_program CRWX_WetGlass_vertex_SM4 hlsl
 		param_named_auto wvpMat worldviewproj_matrix
 		param_named_auto fovY fov
 		param_named_auto viewportSize viewport_size
-		param_named maskExtent float4 1.9 1.0 0 0
 		param_named_auto maskXform texture_matrix 1
 	}
 }
@@ -27,6 +26,8 @@ fragment_program CRWX_WetGlass_fragment_SM4 hlsl
 	default_params
 	{
 		param_named opacity float 1
+		// Read by wet_fragment only; on the vertex program SM3 drops it and Ogre throws
+		param_named maskExtent float4 1.9 1.0 0 0
 		// Sized for the 64 deg default view (tan 32 deg); curvature 0 flat, 1 dome, 1.5 wraps tighter
 		param_named canopy float4 0.625 1.5 0 0
 	}
@@ -44,7 +45,6 @@ vertex_program CRWX_WetGlass_vertex_SM3 hlsl
 		param_named_auto wvpMat worldviewproj_matrix
 		param_named_auto fovY fov
 		param_named_auto viewportSize viewport_size
-		param_named maskExtent float4 1.9 1.0 0 0
 		param_named_auto maskXform texture_matrix 1
 	}
 }
@@ -59,6 +59,8 @@ fragment_program CRWX_WetGlass_fragment_SM3 hlsl
 	default_params
 	{
 		param_named opacity float 1
+		// Read by wet_fragment only; on the vertex program SM3 drops it and Ogre throws
+		param_named maskExtent float4 1.9 1.0 0 0
 		// Sized for the 64 deg default view (tan 32 deg); curvature 0 flat, 1 dome, 1.5 wraps tighter
 		param_named canopy float4 0.625 1.5 0 0
 	}
