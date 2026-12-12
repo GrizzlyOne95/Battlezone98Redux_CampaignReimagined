@@ -383,6 +383,9 @@ function Invoke-Mission($S) {
     $loadBudget = if ($S.LoadBudgetS) { [double]$S.LoadBudgetS } else { [double]$B.MissionLoad }
     $note = @(); $fail = $false
     [void](Get-NewLog 'openshim.log'); [void](Get-NewLog 'BZLogger.txt')
+    # ExpectLog: openshim.log lines this mission must write (read from here, so earlier missions don't count)
+    $osLogPath = Join-Path $LogsDir 'openshim.log'
+    $osLogStart = if (Test-Path -LiteralPath $osLogPath) { (Get-Item -LiteralPath $osLogPath).Length } else { 0 }
     $script:MaxUnresp = 0.0; $script:MaxPing = 0
     $before = Get-ScreenType
     $t0 = Get-Date
@@ -423,6 +426,12 @@ function Invoke-Mission($S) {
         $unrespBad = $playUnresp -gt [double]$B.UnresponsiveSeconds
         Add-Step "$name.play" 'mission-play' '' $play $play 0 $(if ($unrespBad) { 'FAIL' } else { 'PASS' }) ("max unresponsive {0:N1}s; ping max {1} ms; private {2} MB" -f $playUnresp, $script:MaxPing, $script:LastSample.private)
         if ($unrespBad) { Add-Anom 'UNRESPONSIVE' "$name play: window unresponsive $([math]::Round($playUnresp,1)) s" $shot; $fail = $true }
+        if ($S.ExpectLog) {
+            $osText = (Read-LogFrom $osLogPath $osLogStart).Text
+            $missing = @(@($S.ExpectLog) | Where-Object { $osText -notmatch $_ })
+            Add-Step "$name.expect" 'mission-expect' '' 0 0 0 $(if ($missing.Count) { 'FAIL' } else { 'PASS' }) $(if ($missing.Count) { "missing: $($missing -join ' | ')" } else { "$(@($S.ExpectLog).Count) expected openshim.log line(s) seen" })
+            if ($missing.Count) { Add-Anom 'EXPECT' "${name}: openshim.log never matched: $($missing -join ' | ')" $shot; $fail = $true }
+        }
     }
     # Leave: ESC -> pause screen -> Abort
     $ok = $false
