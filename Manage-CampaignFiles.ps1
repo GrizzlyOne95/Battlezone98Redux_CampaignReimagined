@@ -143,6 +143,13 @@ $SourceExcludedRelativePaths = @(
     "Tools"
 )
 $SourceExcludedRootFiles = @(
+    # Build inputs and faithful-port test fixtures kept in the repo but never shipped:
+    # their stock names shadow the Chronology campaign maps (#746).
+    "Missions\misn16b.bzn",
+    "Missions\misns4.bzn",
+    "Missions\misns6.bzn",
+    "Scripts\misns4.lua",
+    "Scripts\misns6.lua",
     ".gitignore",
     ".gitattributes",
     "AGENTS.md",
