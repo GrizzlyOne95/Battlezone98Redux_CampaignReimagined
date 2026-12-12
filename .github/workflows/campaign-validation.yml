@@ -61,6 +61,7 @@ jobs:
           python Tools/Weapons/Test-WeaponPresentation.py
           python Tools/Weapons/Build-CasingMeshes.py --check
           python Tools/Weapons/Test-CombatPresentation.py
+          python Tools/Weapons/Test-PilotSniperPresentation.py
           python Tools/CockpitsAndRigs/Test-WeaponRigs.py
           python Tools/UnitsAndBuildings/Test-ConstructorBuildMenu.py
 
