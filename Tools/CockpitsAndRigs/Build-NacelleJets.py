@@ -138,9 +138,12 @@ CONFIG = {
     # svcnst: on the rear side panels of the main body, outboard of the narrower tail box.
     'svcnst': unit('cca', .5, .5, conform=True, carrier=dict(name='scv11nac', parent='scv11bda', at=((1.15, 1.3),))),
     # avcnst/bvcnst (one mesh layout; the skeleton binds the body deployed, so `at` is in the packed VDF pose):
-    # on the upper rear corners of the body, outboard of the tail cylinder's frame.
-    'avcnst': unit('nsdf', .5, .5, conform=True, carrier=dict(name='acv11nac', parent='acv11bda', at=((1.8, 4.0),))),
-    'bvcnst': unit('blackdogs', .5, .5, conform=True, carrier=dict(name='bcv11nac', parent='bcv11bda', at=((1.8, 4.0),))),
+    # on the upper rear corners of the body, outboard of the tail cylinder's frame. Split: one nacelle
+    # bone per housing pivoting at the housing centre, not one centre-line pivot at the emit mean
+    # (the pods run ~2.2 m forward of the emit point in bind space, so the shared pivot sat inside
+    # the hull and the pods swept through the skin when gimballed; issue 1291).
+    'avcnst': unit('nsdf', .5, .5, conform=True, carrier=dict(name='acv11nac', parent='acv11bda', at=((1.8, 4.0),), split='acv11ncl')),
+    'bvcnst': unit('blackdogs', .5, .5, conform=True, carrier=dict(name='bcv11nac', parent='bcv11bda', at=((1.8, 4.0),), split='bcv11ncl')),
 }
 
 def unit_vectors(v):
@@ -221,10 +224,23 @@ def carrier_jets(car, parts, W, skeleton, mesh, pose):
     emitter, 193462-193473; throttle scaling needs the class 67 parent, 193771-193776). The new
     bone (reused when a shipped skeleton already has it) follows the hull's VDF pose."""
     names = {p.name.lower() for p in parts}; assert car['name'].lower() not in names, (car['name'], 'is already a VDF part')
+    split = car.get('split')  # left nacelle part name: each housing rides its own bone, pivoting at itself
+    if split: assert split.lower() not in names, (split, 'is already a VDF part')
     parent = next(b for b in skeleton.bones if b.name.lower() == car['parent'].lower())
-    own = next((b for b in skeleton.bones if b.name.lower() == car['name'].lower()), None)
-    handle = own.handle if own else max(b.handle for b in skeleton.bones) + 1
-    pose[handle] = pose[parent.handle]; whole = hull(mesh)[0]; out = []
+    # Handles are allocated against the stock skeleton (Build-UnitAnimSlots adds the bones
+    # there in receipt order, each the next free handle): the stage skeleton may already
+    # carry later weapon-rig bones past the carrier's slot.
+    stock_path = next(p for p in (wr.GAME / 'BZ_ASSETS/common/models').rglob('*.skeleton')
+                      if p.name.lower() == mesh.skeleton_name.lower())
+    next_handle = [max(b.handle for b in wr.read_skeleton(stock_path).bones) + 1]
+    def handle_for(cname):
+        own = next((b for b in skeleton.bones if b.name.lower() == cname.lower()), None)
+        handle = own.handle if own and own.handle == next_handle[0] else next_handle[0]
+        next_handle[0] += 1; return handle
+    handles = {car['name']: handle_for(car['name'])}
+    if split: handles[split] = handle_for(split)
+    for handle in handles.values(): pose[handle] = pose[parent.handle]
+    whole = hull(mesh)[0]; out = []
     # Build frame columns: x = -mesh x, y (toward the skin) = +z, z (the pod's chord) = +y; the flame runs along -z.
     # `at` and the ray are in the VDF (driving) pose. A parent whose bind pose differs from it (avcnst/bvcnst: the
     # skeleton binds the body in its deployed, 90-degree pitched pose; the VDF record is the packed pose = anim
@@ -236,33 +252,47 @@ def carrier_jets(car, parts, W, skeleton, mesh, pose):
     axes = axes.tolist()
     for x, y in car['at']:
         for sx in (abs(x), -abs(x)):
+            cname = split if (split and sx < 0) else car['name']; handle = handles[cname]
             start = D.T @ (np.array((sx, y, -20.)) - shift) if turned else np.array((sx, y, -20.))
             d = ahead(whole, start, ray)
             assert d is not None, (car['name'], 'no rear skin at', (sx, y))
-            jet = dict(part='%s%+.2f' % (car['name'], sx), bone=handle, skin=parent.handle, emit=(start + ray * (d - .02)).tolist() if turned else [sx, y, -20. + d - .02], axes=axes,
-                       source='carrier', carrier=car['name'], toSkin=True, relocate=False)
-            jet['_vdf'] = dict(parent=car['name'], frame=None, existing=None, names=names | {car['name'].lower()})
+            jet = dict(part='%s%+.2f' % (cname, sx), bone=handle, skin=parent.handle, emit=(start + ray * (d - .02)).tolist() if turned else [sx, y, -20. + d - .02], axes=axes,
+                       source='carrier', carrier=cname, toSkin=True, relocate=False)
+            jet['_vdf'] = dict(parent=cname, frame=None, existing=None, names=names | {car['name'].lower()} | ({split.lower()} if split else set()))
             jet['_pose'] = pose[handle]; out.append(place(jet))
     return out
+
+
+def carrier_frame(own, cname, car, W, skeleton, pose, pivot_bind=None):
+    """One new nacelle's record: its pivot (bind space), VDF frame and bone in the parent's
+    frame (the toolkit serializer's native frame: x mirrored). Without pivot_bind the pivot
+    is on the centre line at the group's mean seated emit point, so a small pitch keeps the
+    housing roots in the skin; with it the pivot is the caller's bind-space point (a split
+    carrier's housing centre, so its own housing pitches in place instead of sweeping
+    around a point inside the hull between the pair)."""
+    Rp, tp = W[car['parent'].lower()]
+    handle = own[0]['bone']; D, shift = pose[handle]
+    if pivot_bind is None:
+        posed = np.mean([j['posed']['emit'] for j in own], 0); posed[0] = 0.
+        pivot = np.linalg.solve(D, posed - shift)
+    else:
+        pivot = np.array(pivot_bind, float); posed = D @ pivot + shift
+    t = posed * S
+    for j in own:
+        j['_vdf']['frame'] = (Rp, t); j['pivot'] = pivot.tolist()
+    parent = next(b for b in skeleton.bones if b.name.lower() == car['parent'].lower())
+    pos, q = wr.flash.bone_world(skeleton, parent.handle); local = quat_matrix(q).T @ (pivot - np.array(pos, float))
+    return dict(name=cname, klass=67, parent=car['parent'], matrix=np.eye(3).ravel().tolist() + ((t - tp) @ Rp.T).tolist(),
+                pivot=pivot.tolist(), posedPivot=posed.tolist(), geo=cname.lower() + '.geo',
+                bone=dict(name=cname, handle=handle, parent=parent.name, position=(local * S).tolist(), orientation=[1., 0, 0, 0]),
+                gains=car.get('gains', dict(pitchThrotNacelleRun=.05, pitchSteerNacelleRun=.05, pitchThrotNacelleJump=.05, pitchSteerNacelleJump=.05)))
 
 
 def carrier_frames(jets, car, W, skeleton, pose):
     """Once seated: the new nacelle's pivot (on the centre line, at the mean seated emit point,
     so a small pitch keeps the housing roots in the skin), its VDF frame and part record, and
     its bone in the parent's frame (the toolkit serializer's native frame: x mirrored)."""
-    own = [j for j in jets if j.get('carrier')]; Rp, tp = W[car['parent'].lower()]
-    posed = np.mean([j['posed']['emit'] for j in own], 0); posed[0] = 0.; t = posed * S
-    for j in own:
-        j['_vdf']['frame'] = (Rp, t)
-    handle = own[0]['bone']; D, shift = pose[handle]; pivot = np.linalg.solve(D, posed - shift)
-    parent = next(b for b in skeleton.bones if b.name.lower() == car['parent'].lower())
-    pos, q = wr.flash.bone_world(skeleton, parent.handle); local = quat_matrix(q).T @ (pivot - np.array(pos, float))
-    for j in own:
-        j['pivot'] = pivot.tolist()
-    return dict(name=car['name'], klass=67, parent=car['parent'], matrix=np.eye(3).ravel().tolist() + ((t - tp) @ Rp.T).tolist(),
-                pivot=pivot.tolist(), posedPivot=posed.tolist(), geo=car['name'].lower() + '.geo',
-                bone=dict(name=car['name'], handle=handle, parent=parent.name, position=(local * S).tolist(), orientation=[1., 0, 0, 0]),
-                gains=car.get('gains', dict(pitchThrotNacelleRun=.05, pitchSteerNacelleRun=.05, pitchThrotNacelleJump=.05, pitchSteerNacelleJump=.05)))
+    return carrier_frame([j for j in jets if j.get('carrier')], car['name'], car, W, skeleton, pose)
 
 
 def nacelle_geo(record, data, faces, owner, unit):
@@ -1238,13 +1268,18 @@ def build(unit, render, shipped=False):
     if cfg.get('housing') is False:
         return emit_only(unit, cfg, mesh, skeleton, jets, pose, work, review, revision, render, shipped)
     housings = group(cfg, jets, mesh, pose, work)
-    nacelle = None
+    nacelles = None; skel_source = None
     if any(j.get('carrier') for j in jets):
-        assert all(j['bone'] == jets[0]['bone'] for j in jets) and not any('skipped' in j for j in jets), 'every carrier housing rides the new nacelle'
-        W = vdf_world(legacy.read_vdf(base_vdf(unit)).band(0))[0]; nacelle = carrier_frames(jets, cfg['carrier'], W, skeleton, pose)
-        nacelle['skeletonSource'] = next(p for p in (wr.GAME / 'BZ_ASSETS/common/models').rglob('*.skeleton')
-                                         if p.name.lower() == mesh.skeleton_name.lower()).relative_to(wr.GAME / 'BZ_ASSETS/common/models').as_posix()
-        nacelle['skeleton'] = mesh.skeleton_name
+        assert not any('skipped' in j for j in jets), 'every carrier housing rides a new nacelle'
+        W = vdf_world(legacy.read_vdf(base_vdf(unit)).band(0))[0]
+        skel_source = next(p for p in (wr.GAME / 'BZ_ASSETS/common/models').rglob('*.skeleton')
+                           if p.name.lower() == mesh.skeleton_name.lower()).relative_to(wr.GAME / 'BZ_ASSETS/common/models').as_posix()
+        if cfg['carrier'].get('split'):
+            nacelles = None  # split frames after the housings are built: pivots at their centres
+        else:
+            assert all(j['bone'] == jets[0]['bone'] for j in jets), 'every carrier housing rides the new nacelle'
+            rec = carrier_frames(jets, cfg['carrier'], W, skeleton, pose)
+            rec['skeletonSource'] = skel_source; rec['skeleton'] = mesh.skeleton_name; nacelles = [rec]
     if not housings[0]['shape'].get('auto'):
         paint, source = paint_colour(mesh, housings[0]['jets'][0][0]['bone'])
     cells = math.ceil(math.sqrt(len(housings))); atlas = {}; data, faces, owner, solids, counts = [], [], [], [], []
@@ -1282,10 +1317,18 @@ def build(unit, render, shipped=False):
         save_bc(image, work / f'{material}_{key}.dds'); image.save(work / f'{material}_{key}.png')
     (work / (material + '.material')).write_text('\n'.join(['import * from "CR_BZBase.material"', ''] + material_block(material)), newline='\n')
     preview_mesh(mesh, material, np.concatenate(data), np.concatenate(faces), np.concatenate(owner), work / (unit + '.mesh'))
-    if nacelle:  # the housings in the VDF pose, for the new nacelle's GEO
+    if nacelles is None and skel_source is not None:  # split carrier: frame each side at its housing centre
+        rows_all = np.concatenate(data); owner_all = np.concatenate(owner); nacelles = []
+        for cname in dict.fromkeys(j['carrier'] for j in jets):
+            grp = [j for j in jets if j.get('carrier') == cname]
+            pts = rows_all[owner_all == grp[0]['bone']][:, :3]
+            rec = carrier_frame(grp, cname, cfg['carrier'], W, skeleton, pose, pivot_bind=(pts.min(0) + pts.max(0)) / 2)
+            rec['skeletonSource'] = skel_source; rec['skeleton'] = mesh.skeleton_name; nacelles.append(rec)
+    if nacelles:  # the housings in the VDF pose, for the new nacelles' GEOs
         posed = [p for name, p, _, _, _ in posed_parts(shared.read_mesh(work / (unit + '.mesh')), pose) if name == material][0]
-        rows = np.concatenate(data).astype(float); rows[:, :3] = posed; rows[:, 3:6] = rows[:, 3:6] @ pose[nacelle['bone']['handle']][0].T
-        (work / nacelle['geo']).write_bytes(nacelle_geo(nacelle, rows, np.concatenate(faces), np.concatenate(owner), unit))
+        rows = np.concatenate(data).astype(float); rows[:, :3] = posed; rows[:, 3:6] = rows[:, 3:6] @ pose[nacelles[0]['bone']['handle']][0].T
+        for rec in nacelles:
+            (work / rec['geo']).write_bytes(nacelle_geo(rec, rows, np.concatenate(faces), np.concatenate(owner), unit))
     first = housings[0]; keep = ('part', 'bone', 'skin', 'pivot', 'emit', 'axes', 'yaw', 'source', 'carrier', 'rides', 'estimate', 'skipped', 'emitShift')
     paint = first['paint']; emit_shifts(jets)
     receipt = dict(unit=unit, faction=cfg['faction'], material=material, emitters=[{k: j[k] for k in keep if k in j} for j in jets],
@@ -1297,8 +1340,8 @@ def build(unit, render, shipped=False):
     parts = vdf_parts(jets)
     if parts:
         receipt['vdfParts'] = parts
-    if nacelle:  # Tools/CockpitsAndRigs/Build-UnitAnimSlots.py adds the part and the bone; the ODF carries the gains
-        receipt['newNacelles'] = [nacelle]
+    if nacelles:  # Tools/CockpitsAndRigs/Build-UnitAnimSlots.py adds the parts and bones; the ODF carries the gains
+        receipt['newNacelles'] = nacelles
     if first['shape'].get('auto'):  # fitted shapes: how each solid seats, and who carries it
         receipt.update(flameDirection='-y of each emitter frame', notes=notes, housings=[
             dict(counts[n], parts=[j['part'] for j, _ in h['jets']], mirrored=[m for _, m in h['jets']], underside=h['fit'], maxError=h['error'],
