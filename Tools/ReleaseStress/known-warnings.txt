@@ -71,3 +71,4 @@
 *openshim*.log ::: \[TERRAIN-PROXY\] follow-camera rejecting implausible player position ::: OpenShim terrain proxy refuses to follow the placeholder player position the engine reports while a mission is still loading or tearing down (z ~1e5); the guard is the fix, logged once per occurrence
 *BZLogger.txt ::: GameObject "(b_cnsvrt|sbshtw)\.odf" not found ::: known engine ODF lookup miss for CR build-menu items that do exist in the mod (OpenShim issue 1341); remove when that is fixed
 *BZLogger.txt ::: Couldn.t find file "(b_cnsvrt|sbshtw)\.odf" ::: same lookup miss as above (OpenShim issue 1341)
+*openshim*.log ::: \[SKIRMISH\] second AI off: the map has 2 spawn points, it needs 3 ::: expected: plan group mission_skirmish_2spawn launches a 2-spawn map with the second AI on
