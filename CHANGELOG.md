@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+
+- Titan missions no longer show two Saturns: the stock Saturn sprite drew behind CR's own hazy Saturn.
+
 ## 2026-12-10
 
 - Re-pinned OpenShim to release v1.0.0.91 and EXU to 1.3.6. Neither needs the Visual C++ redistributable any more: without it, the game did not start after SETUP / REPAIR.
