@@ -514,7 +514,9 @@ function M.Create(d)
                     -- switchOn=false (rename only, marker stays as-is).
                     local off = call("objectiveOn", h) == false
                     if off or mark.label ~= label then
-                        call("objective", h, label, clean(p.name), off)
+                        -- switchOn must be true whenever a label is
+                        -- (re)applied (the dispatcher's fifth argument).
+                        call("objective", h, label, clean(p.name), true)
                         mark.label = label
                     end
                 end
