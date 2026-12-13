@@ -226,4 +226,28 @@ do
     check(L.GetKeepOut("radar"), "rebuilds after Reset")
 end
 
+-- Transient panels: set/clear bump the generation, an unchanged set does not, Reset drops them.
+do
+    local L, exu = fresh(), makeExu()
+    L.Refresh(0, exu)
+    local g = L.GetGeneration()
+    L.SetPanel("pda", 10, 20, 300, 400)
+    check(L.GetGeneration() > g, "SetPanel bumps the generation")
+    local px, py, pw, ph = L.GetPanel("pda")
+    check(px == 10 and py == 20 and pw == 300 and ph == 400, "GetPanel returns the rect")
+    g = L.GetGeneration()
+    L.SetPanel("pda", 10, 20, 300, 400)
+    check(L.GetGeneration() == g, "an unchanged panel does not bump")
+    L.SetPanel("pda", 0 / 0, 20, 300, 400)
+    check(L.GetGeneration() == g, "a NaN rect is ignored")
+    L.ClearPanel("pda")
+    check(L.GetPanel("pda") == nil and L.GetGeneration() > g, "ClearPanel removes it and bumps")
+    g = L.GetGeneration()
+    L.ClearPanel("pda")
+    check(L.GetGeneration() == g, "clearing an absent panel does not bump")
+    L.SetPanel("pda", 1, 2, 3, 4)
+    L.Reset(exu)
+    check(L.GetPanel("pda") == nil, "Reset drops panels")
+end
+
 print("Test-CRHudLayout OK (" .. checks .. " checks)")

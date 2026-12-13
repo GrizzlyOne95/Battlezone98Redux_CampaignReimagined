@@ -1114,6 +1114,7 @@ function PersistentConfig._HidePdaOverlay(kind)
 
     if kind == "stats" then
         state.statsVisible = false
+        pcall(HudLayout.ClearPanel, "pda")
     elseif kind == "feedback" then
         state.feedbackVisible = false
         state.feedbackExpireAt = 0.0
@@ -1635,6 +1636,8 @@ function PersistentConfig._ShowPdaOverlay(kind, rawText, duration, r, g, b, page
 
     if kind == "stats" then
         PersistentConfig.PdaOverlay.statsVisible = true
+        -- Lets the co-op team strip move beside the open PDA instead of drawing through it.
+        pcall(HudLayout.SetPanel, "pda", layout.panelX, layout.panelY, layout.panelWidth, layout.panelHeight)
     elseif kind == "feedback" then
         PersistentConfig.PdaOverlay.feedbackVisible = true
         PersistentConfig.PdaOverlay.feedbackExpireAt = GetTime() + math.max(tonumber(duration) or 2.5, 0.10)

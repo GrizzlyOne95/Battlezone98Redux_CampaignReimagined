@@ -64,6 +64,12 @@ function M.Create(d)
                 local okR, rx, ry = pcall(L.Reserve, LAYOUT_ID, "left_mid", math.ceil(w * 0.3),
                     math.ceil(size * 1.45 * MAX_LINES))
                 if okR and rx then x, y = rx, ry end
+                -- The open PDA sits over left_mid; move beside it rather than drawing through it.
+                local okP, px0, py0, pw, ph = pcall(L.GetPanel, "pda")
+                local sw, sh = w * 0.3, size * 1.45 * MAX_LINES
+                if okP and px0 and x < px0 + pw and px0 < x + sw and y < py0 + ph and py0 < y + sh then
+                    x = math.min(px0 + pw + 6, w - sw)
+                end
                 local okG, gen = pcall(L.GetGeneration)
                 seenGeneration = okG and gen or nil
             end
