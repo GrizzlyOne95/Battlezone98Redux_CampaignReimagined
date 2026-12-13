@@ -1,5 +1,9 @@
 # Campaign Reimagined
 
+<p align="center">
+  <img src="Open_Community_Patch_rel.svg" alt="Open Community Patch" width="500">
+</p>
+
 Campaign Reimagined is an experimental, unofficial campaign overhaul and community patch for **Battlezone 98 Redux**. It combines Lua mission rewrites, replacement maps and assets, shared gameplay systems, and native engine extensions. Its goal is to preserve the original campaign's identity while improving reliability, presentation, AI, and player options.
 
 The integrated runtime uses [OpenShim](https://github.com/GrizzlyOne95/Battlezone98Redux_Shim) for low-level engine fixes, [Extra Utilities](https://github.com/GrizzlyOne95/ExtraUtilities) for native Lua/Ogre features, and bzfile for file and persistence services. Installing the Lua scripts alone does not provide the full experience.
