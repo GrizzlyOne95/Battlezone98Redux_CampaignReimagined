@@ -48,6 +48,7 @@ for id in pairs(registry) do
         userTarget = function() return peers[mine].target end,
         objectiveName = function(h) return names[h] or h.name end,
         objective = function(h, label) if label then names[h] = label end end,
+        hint = function(text) peers[mine].hint = text; peers[mine].hints = (peers[mine].hints or 0) + 1 end,
         command = function(h, name, who, where, param)
             check(mine == 10, "only the host runs orders")
             commands[#commands + 1] = { h = h, name = name, who = who, where = where, param = param }
@@ -113,10 +114,14 @@ check(G.GuestOrdersOn() and not G.GuestProductionOn(), "guest sees orders on")
 
 -- Target hint lists the allowed orders on the guest only.
 advance(0.3)
-local hint = peers[20].names[O.tank]
-check(hint and hint:find("^Tank 1\n") and hint:find("F4: follow you") and hint:find("F5: return to the host")
-    and hint:find("F7: hunt") and not hint:find("F6"), "guest hint lists usable orders")
-check(peers[10].names[O.tank] == nil, "host's name untouched")
+local hint = peers[20].hint
+check(hint and hint:find("F4 follow you") and hint:find("F5 return to the host")
+    and hint:find("F7 hunt") and not hint:find("F6"), "guest hint lists usable orders")
+check(peers[20].names[O.tank] == nil and peers[10].names[O.tank] == nil, "no unit is renamed")
+check(peers[10].hint == nil, "host shows no order hint")
+local hintCalls = peers[20].hints
+advance(0.3)
+check(peers[20].hints == hintCalls, "unchanged hint is not redrawn")
 
 -- F4 follow.
 check(order(Comms.FOLLOW) == true, "guest follow order sent")
@@ -205,16 +210,11 @@ check(G.GetHostInfo().scrap == 1, "leader HOSTINFO applied")
 H.Receive(20, "J", 2, 13, 5001, O.guest, 3, 0, false, 9, 9, 9, 9)
 check(H.GetHostInfo() == nil or H.GetHostInfo().scrap ~= 9, "non-leader HOSTINFO ignored")
 
--- Untargeting puts the name back.
+-- Untargeting clears the hint line.
 peers[20].target = O.tank; advance(0.3)
-check(peers[20].names[O.tank]:find("F4"), "hint back on")
+check(peers[20].hint and peers[20].hint:find("F4"), "hint back on")
 peers[20].target = nil; advance(0.3)
-check(peers[20].names[O.tank] == "Tank 1", "name restored when untargeted")
--- A name changed by someone else is left alone.
-peers[20].target = O.tank; advance(0.3)
-peers[20].names[O.tank] = "Renamed"
-peers[20].target = nil; advance(0.3)
-check(peers[20].names[O.tank] == "Renamed", "foreign rename kept")
+check(peers[20].hint == nil, "hint cleared when untargeted")
 
 -- The host rate-limits orders itself: forged rapid orders run once.
 advance(Comms.ORDER_COOLDOWN)
@@ -224,19 +224,14 @@ for i = 1, 5 do
 end
 flush()
 check(#commands == before + 1, "host runs one order per cooldown per guest")
--- An engine-truncated hint is still recognised and restored.
+-- A multi-line mission name: order messages use its first line.
 advance(Comms.ORDER_COOLDOWN)
-peers[20].names[O.tank] = nil
-peers[20].target = O.tank; advance(0.3)
-peers[20].names[O.tank] = peers[20].names[O.tank]:sub(1, 20)
-peers[20].target = nil; advance(0.3)
-check(peers[20].names[O.tank] == "Tank 1", "truncated hint restored")
--- A multi-line mission name comes back whole.
 peers[20].names[O.tank] = "Tank 1\nEscort"
 peers[20].target = O.tank; advance(0.3)
-check(peers[20].names[O.tank]:find("^Tank 1\n\n\nF4"), "hint shows the first line")
+check(order(Comms.FOLLOW) == true and lastMessage(20):find("Ordered Tank 1 to follow you", 1, true),
+    "order message names the first line")
+check(peers[20].names[O.tank] == "Tank 1\nEscort", "mission name untouched")
 peers[20].target = nil; advance(0.3)
-check(peers[20].names[O.tank] == "Tank 1\nEscort", "multi-line name restored whole")
 -- A new host handle restarts HOSTINFO sequencing.
 local newHost = obj({ team = 1, owner = 10, class = "wingman", craft = true, name = "Host" })
 registry[10].handle = newHost

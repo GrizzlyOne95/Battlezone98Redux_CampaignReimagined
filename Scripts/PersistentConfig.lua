@@ -4846,6 +4846,15 @@ require("CRCoop").SetNoticeHandler(function(title, sub, kind, seconds)
         PlayPdaSound(require("CRCoopComms").SOUND_NOTIFY)
     end
 end)
+-- Guest F4-F7 order hint: one small line under the target readout, not a rename.
+PersistentConfig.CoopHint = require("CRCoopBanner").Create({
+    exu = exu, time = function() return GetTime() end,
+    prefix = "CR/CoopHint/", top = 0.35, titleScale = 0.45,
+})
+require("CRCoop").SetHintHandler(function(text)
+    if text then PersistentConfig.CoopHint.Show(text, "", "info", 1e9)
+    else PersistentConfig.CoopHint.Destroy() end
+end)
 PersistentConfig.CoopPartnerBars = require("CRCoopPartnerBars").Create({
     exu = exu, coop = require("CRCoop"),
     comms = function() return require("CRCoop").GetComms() end,
@@ -6259,6 +6268,7 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     PersistentConfig.CoopPingHud.Update()
     PersistentConfig.CoopTeamStrip.Update(uiInteractionSuppressed)
     pcall(PersistentConfig.CoopBanner.Update, uiInteractionSuppressed)
+    pcall(PersistentConfig.CoopHint.Update, uiInteractionSuppressed)
     -- CRHudLayout polls at most once a second; CRLockBadge re-places itself when its generation changes.
     pcall(HudLayout.Refresh, GetTime(), exu)
     local okBadge, LockBadge = pcall(require, "CRLockBadge")
@@ -7023,6 +7033,7 @@ function PersistentConfig.Initialize()
     PersistentConfig.CoopPingHud.Destroy()
     PersistentConfig.CoopTeamStrip.Destroy()
     PersistentConfig.CoopBanner.Destroy()
+    PersistentConfig.CoopHint.Destroy()
     pcall(HudLayout.Reset, exu)
     PersistentConfig.CoopPartnerBars.Destroy()
     InputState.missionEnded = false
@@ -7099,6 +7110,7 @@ function PersistentConfig.Initialize()
         PersistentConfig.CoopPingHud.Destroy()
         PersistentConfig.CoopTeamStrip.Destroy()
         PersistentConfig.CoopBanner.Destroy()
+        PersistentConfig.CoopHint.Destroy()
         pcall(HudLayout.Reset, exu)
         PersistentConfig.CoopPartnerBars.Destroy()
         InputState.pdaOverlayRefreshPending = false

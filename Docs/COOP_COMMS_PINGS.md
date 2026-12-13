@@ -135,12 +135,12 @@ saved between missions:
 | F4 | `FOLLOW` the guest |
 | F5 | Back to the host: wingmen `FORMATION`, others `FOLLOW` |
 | F6 | Guest on foot only: the stock rescue (same path as SEND RIDE) |
-| F7 | Scavenger `SCAVENGE`; wingman/walker `HUNT`; turret `DROPOFF` (deploy); minelayer `LAY_MINES`; APC/howitzer `ATTACK` the nearest enemy within 300 m; armory (needs GUEST PRODUCTION) `BUILD` a repair pod, or an ammo pod when the guest's ammo is lower than its hull |
+| F7 | Scavenger `SCAVENGE` (as BZP; it lands as the scavenger's idle auto-scavenge, so it mainly releases it from another order); wingman/walker `HUNT`; turret `DROPOFF` (deploy); minelayer `LAY_MINES`; APC/howitzer `ATTACK` the nearest enemy within 300 m; armory (needs GUEST PRODUCTION) `BUILD` a repair pod, or an ammo pod when the guest's ammo is lower than its hull |
 
-Targeting an orderable host unit adds the usable orders to its name in the
-target box, on that guest's machine only (`SetObjectiveName` is local). The
-name goes back when the target changes, unless something else renamed it in
-the meantime (a ping's rename is waited out). F-keys are read raw, so the stock
+Targeting an orderable host unit shows the usable orders as one small overlay
+line under the target readout ("F4 follow you    F5 return to the host ..."), on
+that guest's machine only. The unit is never renamed: BZP's rename also printed
+the hint over the stock command panel. F-keys are read raw, so the stock
 F4-F7 unit-group selection still happens; a key does nothing extra and says
 nothing unless a host unit is targeted. Orders have a 3-second cooldown. The
 host hears and reads each order ("Ann ordered your Tank to follow them.").
@@ -189,10 +189,17 @@ Provide the changed Lua modules and a freshly built `exu.dll` through
 `-ContentOverride`. Neither this scenario nor this checkpoint deploys files to
 a player's installed game or publishes Workshop content.
 
-**Guest orders and production, not yet live-verified:** that `SetCommand` on
-the host carries each order (in particular turret `DROPOFF` and the armory
-`BUILD` pod aimed at a guest), that the target-box rename shows the extra
-lines, and that a guest's build order on a selected host producer replicates.
+**Guest orders, live-verified** (two loopback clients, misn03cr,
+`Tools/RuntimeTests/Test-CoopOrdersLive.ps1`): orders-off refusal, the hint
+line (guest only), F4 follow, F5 formation, F7 scavenge reaching the host, F7
+turret deploy, F6 rescue dispatch for a guest on foot, HOSTINFO scrap on the
+guest PDA, the guest's native sharing opt-in, and the banner.
+
+**Not yet live-verified:** the armory `BUILD` pod aimed at a guest; a
+scavenger's AI after F7 (it keeps reporting command 0); and a guest's build
+order on a host producer. In the live run the guest's own view of the host
+team's scrap stayed 0 after OpenShim's native sharing opt-in, so guest
+production through OpenShim #1054 likely does not work on remote clients yet.
 
 **Not yet live-verified:** whether the native rescue targets a remote guest's
 pilot and the guest can board the bailed craft, whether `BuildSyncObject`

@@ -5,7 +5,6 @@
 -- priority does not replace a higher one still showing. The text fades over its last
 -- FADE seconds. Every EXU call is pcall-guarded: without the overlay API it shows nothing.
 local M = {}
-local P = "CR/CoopBanner/"
 local FADE = 0.6
 local PIXELS = 1 -- exu.OVERLAY_METRICS.PIXELS
 -- kind -> title colour and priority (higher wins while both would show).
@@ -17,7 +16,10 @@ M.KINDS = {
 }
 local SUB = { 0.9, 0.9, 0.9 }
 
+-- d.prefix, d.top (fraction of screen height) and d.titleScale (fraction of
+-- the default title size) let a second instance draw a smaller line elsewhere.
 function M.Create(d)
+    local P = d.prefix or "CR/CoopBanner/"
     local banner, built, current, hidden = {}, false, nil, false
     local function call(fn, ...)
         local exu = d.exu
@@ -46,7 +48,7 @@ function M.Create(d)
             local ok, rw, rh = pcall(exu.GetGameResolution)
             if ok and type(rw) == "number" and type(rh) == "number" and rw > 0 and rh > 0 then w, h = rw, rh end
         end
-        local big = math.max(20, math.min(72, h * 0.05))
+        local big = math.max(12, math.min(72, h * 0.05 * (d.titleScale or 1)))
         local small = math.max(12, math.min(32, h * 0.024))
         local px = (exu.OVERLAY_METRICS and exu.OVERLAY_METRICS.PIXELS) or PIXELS
         local width = w * 0.6
@@ -56,7 +58,7 @@ function M.Create(d)
             and call("SetOverlayZOrder", P .. "Overlay", 505)
             and call("SetOverlayMetricsMode", P .. "Root", px)
         if ok then
-            call("SetOverlayPosition", P .. "Root", (w - width) / 2, h * 0.2)
+            call("SetOverlayPosition", P .. "Root", (w - width) / 2, h * (d.top or 0.2))
             call("SetOverlayDimensions", P .. "Root", width, big * 1.3 + small * 1.4)
             for _, row in ipairs({ { "Title", 0, big }, { "Sub", big * 1.3, small } }) do
                 local t = P .. row[1]
@@ -72,6 +74,8 @@ function M.Create(d)
                 call("SetOverlayPosition", t, width / 2, row[2])
                 call("SetOverlayDimensions", t, width, row[3] * 1.3)
                 call("SetOverlayTextCharHeight", t, row[3])
+                -- Text areas start hidden; the root's Show does not show children.
+                call("ShowOverlayElement", t)
             end
         end
         if not ok then destroy(); return false end

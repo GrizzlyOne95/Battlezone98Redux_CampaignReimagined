@@ -195,13 +195,16 @@ function M.Create(d)
         return hostInfo and hostInfo.flags or 0
     end
     local function allows(flag) return math.floor(hostFlags() / flag) % 2 == 1 end
-    -- Order hints renamed on this machine: handle -> { original, text }.
-    local hinted, hintCheckAt = {}, 0
+    -- The order hint line on this machine (drawn by d.hint, never a rename).
+    local shownHint, hintCheckAt = nil, 0
     local function firstLine(s) return (tostring(s or ""):match("^[^\n]*")) end
+    local function setHint(text)
+        if text == shownHint then return end
+        shownHint = text
+        call("hint", text)
+    end
     local function unitName(h)
-        local hint = hinted[h]
-        local text = hint and hint.original or call("objectiveName", h)
-        text = firstLine(text)
+        local text = firstLine(call("objectiveName", h))
         return text ~= "" and clean(text) or "unit"
     end
     -- What a guest's order does to a host unit, or nil and why not. Run by
@@ -409,36 +412,8 @@ function M.Create(d)
         return true
     end
     local publish = service.Publish
-    -- Put back every name an order hint replaced (if it still shows the hint).
-    local function pinged(h)
-        for _, ping in pairs(pings) do if ping.handle == h then return true end end
-        return false
-    end
-    -- Still our hint: the full text, or the engine's truncated copy of it.
-    local function showsHint(h, hint)
-        local name = call("objectiveName", h)
-        if type(name) ~= "string" then return false end
-        return name == hint.text or (#name > #hint.original and hint.text:sub(1, #name) == name)
-    end
-    local function clearHints(keep)
-        for h, hint in pairs(hinted) do
-            if h ~= keep then
-                if not valid(h) then
-                    hinted[h] = nil
-                elseif showsHint(h, hint) then
-                    call("objective", h, hint.original)
-                    hinted[h] = nil
-                elseif not pinged(h) then
-                    -- Renamed since by someone else, not a ping that will put
-                    -- our hint back when it ends: the name is theirs now.
-                    hinted[h] = nil
-                end
-            end
-        end
-    end
     function service.Reset(active)
-        clearHints(nil)
-        hinted = {}
+        setHint(nil)
         hostInfo, nextHostInfo, nextOrder = nil, 0, 0
         orderRanAt = {}
         for _, mark in pairs(marked) do
@@ -852,28 +827,16 @@ function M.Create(d)
             local t = call("userTarget")
             if t == 0 then t = nil end
             local text
-            if orderable(t) and not pinged(t) then
+            if orderable(t) then
                 local rows = {}
                 local function row(kind, key)
                     local plan = orderPlan(t, kind, me)
-                    if plan then rows[#rows + 1] = key .. ": " .. plan.verb end
+                    if plan then rows[#rows + 1] = key .. " " .. plan.verb end
                 end
                 row(M.FOLLOW, "F4"); row(M.RETURN, "F5"); row(M.PICKUP, "F6"); row(M.SPECIAL, "F7")
-                if rows[1] then
-                    local hint = hinted[t]
-                    -- Keep the whole original name (missions may set several
-                    -- lines); the hint shows only its first line.
-                    local original = hint and hint.original or tostring(call("objectiveName", t) or "")
-                    text = firstLine(original) .. "\n\n\n" .. table.concat(rows, "\n")
-                    if not hint or hint.text ~= text then
-                        if not hint or showsHint(t, hint) then
-                            call("objective", t, text)
-                            hinted[t] = { original = original, text = text }
-                        end
-                    end
-                end
+                if rows[1] then text = table.concat(rows, "    ") end
             end
-            clearHints(text and t or nil)
+            setHint(text)
         end
         for subject, job in pairs(dispatches) do
             local target = player(subject)

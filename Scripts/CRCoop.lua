@@ -15,6 +15,9 @@ local comms, respawn
 -- Big on-screen notices (CRCoopBanner, owned by PersistentConfig's HUD).
 local noticeHandler = nil
 function CRCoop.SetNoticeHandler(fn) noticeHandler = type(fn) == "function" and fn or nil end
+-- The guest's F4-F7 order hint line (text, or nil to clear); drawn by the HUD.
+local hintHandler = nil
+function CRCoop.SetHintHandler(fn) hintHandler = type(fn) == "function" and fn or nil end
 local function Notice(title, sub, kind, seconds)
     if noticeHandler then pcall(noticeHandler, title, sub, kind, seconds) end
 end
@@ -352,6 +355,7 @@ function CRCoop.Initialize(options)
             nearestEnemy = function(h) return GetNearestEnemy(h) end,
             sound = function(name) if type(StartSound) == "function" then StartSound(name, nil, 80, false, 100) end end,
             notice = function(...) Notice(...) end,
+            hint = function(text) if hintHandler then pcall(hintHandler, text) end end,
             objectiveName = function(h) return GetObjectiveName(h) end,
             resources = function(team)
                 return { scrap = GetScrap(team), maxScrap = GetMaxScrap(team),

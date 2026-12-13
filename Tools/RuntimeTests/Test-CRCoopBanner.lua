@@ -17,10 +17,11 @@ local exu = {
     SetOverlayTextColor = function(n, r, g, b, a) colors[n] = { r, g, b, a }; return true end,
     ShowOverlay = function(n) visible[n] = true; return true end,
     HideOverlay = function(n) visible[n] = false; return true end,
+    ShowOverlayElement = function(n) visible[n] = true; return true end,
 }
 for _, fn in ipairs({ "AddOverlay2D", "RemoveOverlay2D", "SetOverlayZOrder", "SetOverlayMetricsMode", "SetOverlayPosition",
     "SetOverlayDimensions", "AddOverlayElementChild", "RemoveOverlayElementChild", "SetOverlayTextFont",
-    "SetOverlayMaterial", "SetOverlayParameter", "SetOverlayTextCharHeight", "ShowOverlayElement" }) do
+    "SetOverlayMaterial", "SetOverlayParameter", "SetOverlayTextCharHeight" }) do
     exu[fn] = function() return true end
 end
 local P = "CR/CoopBanner/"
@@ -29,6 +30,7 @@ local b = Banner.Create({ exu = exu, time = function() return now end })
 check(b.Show("RESPAWNED", "Lives left: 3", "info", 3), "notice shown")
 check(captions[P .. "Title"] == "RESPAWNED" and captions[P .. "Sub"] == "Lives left: 3", "captions set")
 check(visible[P .. "Overlay"] == true and colors[P .. "Title"][4] == 1, "visible at full alpha")
+check(visible[P .. "Title"] == true and visible[P .. "Sub"] == true, "text elements shown (they start hidden)")
 check(b.Show("LAST LIFE", "x", "danger", 5), "higher priority replaces")
 check(not b.Show("UNIT SENT", "", "good", 3), "lower priority waits while a higher one shows")
 check(captions[P .. "Title"] == "LAST LIFE", "danger notice kept")
