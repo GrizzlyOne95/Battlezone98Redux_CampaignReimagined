@@ -509,11 +509,12 @@ function M.Create(d)
                         mark.label = label
                     end
                 else
+                    -- Craft fallback only (no EXU marker spawn): re-apply
+                    -- exactly when found off; a pure rename passes
+                    -- switchOn=false (rename only, marker stays as-is).
                     local off = call("objectiveOn", h) == false
                     if off or mark.label ~= label then
-                        -- switchOn must be true whenever a label is
-                        -- (re)applied (the dispatcher's fifth argument).
-                        call("objective", h, label, clean(p.name), true)
+                        call("objective", h, label, clean(p.name), off)
                         mark.label = label
                     end
                 end
