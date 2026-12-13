@@ -255,6 +255,8 @@ function CRCoop.Initialize(options)
                 (type(IsAlive) ~= "function" or IsAlive(h)) end,
             position = function(h) return GetPosition(h) end,
             target = function(h) SetUserTarget(h) end,
+            -- Current user target handle (shared-target broadcast, #18).
+            userTarget = function() return GetUserTarget() end,
             network = IsNetworkGame,
             ready = function() return CRCoop.IsSessionReady() end,
             authority = function() return CRCoop.IsAuthority() end,
@@ -315,6 +317,25 @@ function CRCoop.Initialize(options)
             objectiveOn = function(h)
                 local x = package.loaded.exu
                 if x and type(x.IsObjectiveOn) == "function" then return x.IsObjectiveOn(h) end
+            end,
+            -- Local-only marker objects for teammates (the crping ODF, as
+            -- CRCoopPingHud spawns for terrain pings): an async object is
+            -- never synced, so its objective flag cannot be overwritten
+            -- from the craft owner's peer. Comms follows the craft with
+            -- markerMove. Nil without EXU; comms then falls back to
+            -- marking the craft itself.
+            markerSpawn = function(pos)
+                local x = package.loaded.exu
+                if not (x and type(x.BuildAsyncObject) == "function") then return nil end
+                local h = x.BuildAsyncObject("crping", 0, SetVector(pos.x, pos.y, pos.z))
+                if type(IsValid) == "function" and IsValid(h) then return h end
+            end,
+            markerMove = function(h, pos) SetPosition(h, SetVector(pos.x, pos.y, pos.z)) end,
+            markerRemove = function(h) RemoveObject(h) end,
+            -- Shared-target highlight switch (#18): marker on/off only,
+            -- never a rename (comms decides ownership before calling).
+            targetMark = function(h, on)
+                if on then SetObjectiveOn(h) else SetObjectiveOff(h) end
             end,
         })
     end
