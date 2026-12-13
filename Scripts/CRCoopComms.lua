@@ -234,6 +234,9 @@ function M.Create(d)
     end
     local publish = service.Publish
     function service.Reset(active)
+        for _, mark in pairs(marked) do
+            if mark.spawned and valid(mark.marker) then call("markerRemove", mark.marker) end
+        end
         pings, requests, seen, outbox = {}, {}, {}, {}
         statuses, dispatches, gives, taken, marked = {}, {}, {}, {}, {}
         seq, nextPing, nextRequest = 0, 0, 0
@@ -459,11 +462,21 @@ function M.Create(d)
         local dx, dz = a.x - b.x, a.z - b.z
         return math.sqrt(dx * dx + dz * dz)
     end
-    -- A teammate's marker is switched on once and renamed only when its
-    -- status text changes. Re-marking every period would bury the mission's
-    -- own SetObjectiveOn calls under co-op ones (and undo a ping's rename).
-    -- A marker found switched off (the mission or engine cleared it) is
-    -- switched back on; that needs EXU IsObjectiveOn.
+    -- A teammate's marker is a spawned local-only crping object following
+    -- the craft, named with the status text. Marking the craft itself
+    -- blinked on/off every period (coop test 2026-12-12, #17): the craft's
+    -- objective flag is cleared again between periods (owner sync and/or
+    -- a rename), so re-applying on the craft cannot stick. The spawned
+    -- marker is never synced, so its flag and name stay. Without EXU
+    -- (markerSpawn nil) the marker falls back to the craft itself.
+    local function clearMark(id, mark)
+        if mark.spawned then
+            if valid(mark.marker) then call("markerRemove", mark.marker) end
+        elseif valid(mark.handle) then
+            call("objective", mark.handle, nil, clean(mark.plain))
+        end
+        marked[id] = nil
+    end
     local function updateMarkers(time)
         if time < nextMarkers then return end
         nextMarkers = time + MARKER_PERIOD
@@ -472,16 +485,33 @@ function M.Create(d)
             local h = player(id) and id ~= me and valid(p.handle) and p.handle or nil
             local mark = marked[id]
             if mark and mark.handle ~= h then
-                if valid(mark.handle) then call("objective", mark.handle, nil, clean(p.name)) end
-                marked[id], mark = nil, nil
+                clearMark(id, mark)
+                mark = nil
             end
             if h and (markers or hostMarker and p.team == d.leaderTeam()) then
                 local word = service.Describe(id)
                 local label = clean(p.name) .. (word ~= "" and "  " .. word or "")
                 if not mark then
-                    call("objective", h, label, clean(p.name), true)
-                    marked[id] = { handle = h, label = label }
+                    local mh = nil
+                    local pos = position(h)
+                    if pos and coordinates(pos) then mh = call("markerSpawn", pos) end
+                    if mh ~= nil then
+                        call("objective", mh, label, clean(p.name), true)
+                        marked[id] = { handle = h, marker = mh, spawned = true,
+                                       label = label, plain = clean(p.name) }
+                    else
+                        call("objective", h, label, clean(p.name), true)
+                        marked[id] = { handle = h, label = label, plain = clean(p.name) }
+                    end
+                elseif mark.spawned then
+                    if mark.label ~= label then
+                        call("objective", mark.marker, label, clean(p.name), true)
+                        mark.label = label
+                    end
                 else
+                    -- Craft fallback only (no EXU marker spawn): re-apply
+                    -- exactly when found off; a pure rename passes
+                    -- switchOn=false (rename only, marker stays as-is).
                     local off = call("objectiveOn", h) == false
                     if off or mark.label ~= label then
                         call("objective", h, label, clean(p.name), off)
@@ -489,8 +519,16 @@ function M.Create(d)
                     end
                 end
             elseif h and mark then
-                call("objective", h, nil, clean(p.name))
-                marked[id] = nil
+                clearMark(id, mark)
+            end
+        end
+    end
+    -- Spawned markers follow their craft every frame.
+    local function followMarkers()
+        for _, mark in pairs(marked) do
+            if mark.spawned and valid(mark.handle) and valid(mark.marker) then
+                local pos = position(mark.handle)
+                if coordinates(pos) then call("markerMove", mark.marker, pos) end
             end
         end
     end
@@ -578,6 +616,7 @@ function M.Create(d)
         end
         for id in pairs(delivery) do if not player(id) then delivery[id] = nil end end
         updateMarkers(time)
+        followMarkers()
     end
     return service
 end
