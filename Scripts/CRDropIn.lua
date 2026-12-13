@@ -574,6 +574,8 @@ end
 --               along = m, lat = m (optional: else the next free lane slot after the crew)} } }, ... } (1-2 ships)
 --   focus   = ship index the camera looks at (default the last); team = ship team (default 1)
 --   exclude = { [handle] = true } objects that do not block a site (the cargo itself)
+--   keepClear = { {x, z}, ... } points that block a site like an object would, for what the mission builds at the
+--             landing (stock spawn paths: the ship would otherwise come down on top of it)
 --   lateral = {x, z} the side-by-side line for a single anchor
 --   profile = a Drop.PROFILES name (default "avdrop"); a cargo entry may name a profile slot instead of along/lat:
 --             { h = recycler, goal = pos, slot = "recycler" }; `fixed = true` (needs goal) is set down on its goal at
@@ -608,11 +610,22 @@ function Drop.BeginPlan(s, spec)
         anchors[i] = a
     end
     local exclude = spec.exclude or {}
+    local keepClear = {}
+    for _, p in ipairs(spec.keepClear or {}) do
+        if type(p) == "table" and isNum(p.x) and isNum(p.z) then keepClear[#keepClear + 1] = p end
+    end
+    local inRange = type(ObjectsInRange) == "function"
     local blocked = nil
-    if type(ObjectsInRange) == "function" then
+    if inRange or #keepClear > 0 then
         blocked = function(x, z)
-            for h in ObjectsInRange(45, V(x, ground(x, z), z)) do
-                if not exclude[h] and (IsBuilding(h) or IsCraft(h)) then return true end
+            for _, p in ipairs(keepClear) do
+                local dx, dz = p.x - x, p.z - z
+                if dx * dx + dz * dz < 45 * 45 then return true end
+            end
+            if inRange then
+                for h in ObjectsInRange(45, V(x, ground(x, z), z)) do
+                    if not exclude[h] and (IsBuilding(h) or IsCraft(h)) then return true end
+                end
             end
             return false
         end

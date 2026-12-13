@@ -652,6 +652,23 @@ end
 local function hullDir(odf)
     for h, o in pairs(objects) do if o.odf == odf then return o.dir end end
 end
+-- 4l. keepClear: a point the mission builds on at the landing (misns1's stock turr1/turr2) vetoes a site within
+-- 45 m like an object would, so the ship does not come down on top of what spawns there.
+do
+    local function sitePlan(spec)
+        local D, s = reset()
+        check(D.Begin(s, spec) == true, "keepClear: the leader begins the drop")
+        local plan
+        for _, c in ipairs(calls) do if c[1] == "present" and c[2] == "DropShip" then plan = c end end
+        return plan[5], plan[6]
+    end
+    local x0, z0 = sitePlan(shipSpec("svdrop"))
+    local spec = shipSpec("svdrop")
+    spec.keepClear = { { x = x0, z = z0 }, { x = 0 / 0, z = 1 }, "junk" }
+    local x1, z1 = sitePlan(spec)
+    check(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) >= 45, "keepClear: no site within 45 m of a keep-clear point")
+end
+
 for _, name in ipairs({ "svdrop", "cvdrop" }) do
     local P = Drop.PROFILES[name]
     local D, s = reset()
