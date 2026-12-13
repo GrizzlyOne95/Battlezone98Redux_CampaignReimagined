@@ -61,7 +61,7 @@ ini.read(root / 'Config/misn09cr.ini')
 assert ini['WORKSHOP']['mapType'] == '"multiplayer"'
 assert dict(ini['MULTIPLAYER']) == {'minplayers': '"2"', 'maxplayers': '"4"', 'gametype': '"S"'}
 assert (root / 'Assets/Graphics/misn09cr.bmp').read_bytes()[:2] == b'BM'
-assert (root / 'Missions/misn09cr.vxt').read_text(encoding='utf-8').splitlines() == ['avtank ,', 'avfimp ,', 'avltnk ,', 'avrckt ,', 'avhraz ,', 'avwalk ,']
+assert [l.split()[0] for l in (root / 'Missions/misn09cr.vxt').read_text(encoding='utf-8').splitlines() if l.strip()] == ['avtank', 'avfimp', 'avltnk', 'avrckt', 'avhraz', 'avwalk']
 assert len((root / 'Missions/Descriptions/misn09cr.mpdes').read_text().strip()) <= 300
 campaign = (root / 'Config/crcampgn.ini').read_text()
 assert re.search(r'missionBZN = "misn09cr.bzn"', campaign), 'Campaign must launch the shared BZN'

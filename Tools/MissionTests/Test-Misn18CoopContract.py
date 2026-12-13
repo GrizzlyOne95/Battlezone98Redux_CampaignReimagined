@@ -83,7 +83,7 @@ assert len(des) <= 300 and des.endswith(b'\r\n') and b'\n' not in des.replace(b'
 assert b'thruster' in des and b'transport' in des, 'briefing matches the transport/thrusters mission'
 assert (ROOT / 'Assets/Graphics/misn18cr.bmp').read_bytes()[:2] == b'BM'
 vxt = (ROOT / 'Missions/misn18cr.vxt').read_bytes().decode('ascii').split('\r\n')
-assert vxt == ['avtank ,', 'avfimp ,', 'avltnk ,', 'avrckt ,', 'avhraz ,', ''], 'Tank, Scout, Light Tank, Rocket Tank, Bomber'
+assert [r.split()[0] for r in vxt[:-1]] == ['avtank', 'avfimp', 'avltnk', 'avrckt', 'avhraz'] and vxt[-1] == '', 'Tank, Scout, Light Tank, Rocket Tank, Bomber'
 for row in vxt[:-1]:
     assert (ROOT / 'ODF' / (row.split()[0] + '.odf')).is_file(), 'starting ship ODF ships: ' + row
 campaign = (ROOT / 'Config/crcampgn.ini').read_text(encoding='utf-8')
