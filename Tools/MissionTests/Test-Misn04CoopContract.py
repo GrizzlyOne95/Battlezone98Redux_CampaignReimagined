@@ -69,7 +69,7 @@ campaign.read(root / "Config" / "crcampgn.ini", encoding="utf-8")
 assert campaign["MISSION4"]["missionBZN"] == '"misn04cr.bzn"'
 assert campaign["WORKSHOP"]["mapType"] == '"campaign"'
 
-vehicles = [line.split(",")[0].strip() for line in
+vehicles = [line.split()[0] for line in
             (root / "Missions" / "misn04cr.vxt").read_text().splitlines() if line.strip()]
 assert vehicles == ['avtank', 'avfimp', 'avltnk'], "MP selection must match the mission production tier"
 for odf in vehicles:

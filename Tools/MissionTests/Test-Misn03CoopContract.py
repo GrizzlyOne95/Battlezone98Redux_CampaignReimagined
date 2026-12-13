@@ -74,7 +74,7 @@ campaign.read(root / "Config" / "crcampgn.ini", encoding="utf-8")
 assert campaign["MISSION3"]["missionBZN"] == '"misn03cr.bzn"'
 assert campaign["WORKSHOP"]["mapType"] == '"campaign"'
 
-vehicles = [line.split(",")[0].strip() for line in
+vehicles = [line.split()[0] for line in
             (root / "Missions" / "misn03cr.vxt").read_text().splitlines() if line.strip()]
 assert vehicles == ["avtank", "avfimp"], "MP selection must be tank or scout only"
 for odf in vehicles:

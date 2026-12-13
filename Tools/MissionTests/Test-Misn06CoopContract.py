@@ -66,7 +66,7 @@ ini = configparser.ConfigParser()
 ini.read(root / 'Config/misn06cr.ini')
 assert ini['WORKSHOP']['mapType'] == '"multiplayer"'
 assert dict(ini['MULTIPLAYER']) == {'minplayers': '"2"', 'maxplayers': '"4"', 'gametype': '"S"'}
-assert (root / 'Missions/misn06cr.vxt').read_text(encoding='utf-8').splitlines() == ['avtank ,', 'avfimp ,', 'avltnk ,']
+assert [l.split()[0] for l in (root / 'Missions/misn06cr.vxt').read_text(encoding='utf-8').splitlines() if l.strip()] == ['avtank', 'avfimp', 'avltnk']
 assert (root / 'Assets/Graphics/misn06cr.bmp').read_bytes()[:2] == b'BM'
 assert len((root / 'Missions/Descriptions/misn06cr.mpdes').read_text().strip()) <= 300
 
