@@ -2238,13 +2238,14 @@ if ((!help_spawn) && (support_time < Get_Time()))
         local w4 = BuildObject("svtank", ENEMY_TEAM, GetPositionNear(ssp, 0, 40))
         local w5 = BuildObject("svtank", ENEMY_TEAM, GetPositionNear(wsp, 0, 40))
 
-        if IsAlive(M.avrecycler) then
-            Attack(M.wave6_1, M.avrecycler)
-            Attack(M.wave6_2, M.avrecycler)
-            Attack(M.wave6_3, M.avrecycler)
-            Attack(w4, M.avrecycler)
-            Attack(w5, M.avrecycler)
-        end
+        -- The Recycler now drives to the launch pad during the evacuation, so an
+        -- Attack order dragged this wing onto the pad and lost the mission. Send
+        -- it into the Eagle's Nest base instead, where it engages the turrets.
+        Goto(M.wave6_1, "base", 1)
+        Goto(M.wave6_2, "base", 1)
+        Goto(M.wave6_3, "base", 1)
+        Goto(w4, "base", 1)
+        Goto(w5, "base", 1)
 
         M.ambush_message = true
     end
