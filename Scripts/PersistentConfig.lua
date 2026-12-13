@@ -4790,6 +4790,7 @@ RemoveCommanderHandle = PersistentConfig.R.RemoveCommanderHandle
 
 PersistentConfig.CoopPda = require("CRCoopPda").Create({
     coop = require("CRCoop"), exu = exu, pages = PdaPages,
+    sound = function(name) PlayPdaSound(name) end,
     intel = function() return PersistentConfig.Intel ~= nil and PersistentConfig.Intel.HasIntel() end,
     feedback = function(text) DisplayMessage("[CO-OP] " .. text) end,
     time = function() return GetTime() end,
@@ -6116,13 +6117,18 @@ end
 
 -- Raw key name (exu.GetGameKey) -> the name GameKey would have queued.
 local NetworkPolledGameKeys = {
-    { raw = "J", key = "J" }, { raw = "V", key = "V" }, { raw = "Z", key = "Z" }, { raw = "ENTER", key = "ENTER" }, { raw = "LBRACKET", key = "[" }, { raw = "RBRACKET", key = "]" },
+    { raw = "J", key = "J" }, { raw = "V", key = "V" }, { raw = "Z", key = "Z" },
+    -- Guest orders on the targeted host unit. Raw polling never consumes the
+    -- key, so the stock F4-F7 unit-group selection still happens.
+    { raw = "F4", key = "F4" }, { raw = "F5", key = "F5" }, { raw = "F6", key = "F6" }, { raw = "F7", key = "F7" }, { raw = "ENTER", key = "ENTER" }, { raw = "LBRACKET", key = "[" }, { raw = "RBRACKET", key = "]" },
     { raw = "UARROW", key = "UP" }, { raw = "DARROW", key = "DOWN" },
     { raw = "LARROW", key = "LEFT" }, { raw = "RARROW", key = "RIGHT" },
 }
+-- F4-F7: guest orders (CRCoopComms FOLLOW, RETURN, PICKUP, SPECIAL).
+local CoopOrderKeys = { F4 = 1, F5 = 2, F6 = 3, F7 = 4 }
 -- Every GameKey name the consumers below accept for those keys.
 local NetworkPolledKeyNames = {}
-for _, name in ipairs({ "J", "V", "Z", "ENTER", "RETURN", "NUMPADENTER", "KPENTER", "KP_ENTER", "[", "{", "SHIFT+[", "OEM_4", "LBRACKET", "LEFTBRACKET",
+for _, name in ipairs({ "J", "V", "Z", "F4", "F5", "F6", "F7", "ENTER", "RETURN", "NUMPADENTER", "KPENTER", "KP_ENTER", "[", "{", "SHIFT+[", "OEM_4", "LBRACKET", "LEFTBRACKET",
     "]", "}", "SHIFT+]", "OEM_6", "RBRACKET", "RIGHTBRACKET", "UP", "UPARROW", "DOWN", "DOWNARROW",
     "LEFT", "LEFTARROW", "RIGHT", "RIGHTARROW" }) do
     NetworkPolledKeyNames[name] = true
@@ -6174,7 +6180,8 @@ function PersistentConfig._PollNetworkGameKeys(typing)
         down[entry.raw] = now
         -- Quick actions are drained every frame, with or without the PDA.
         -- Navigation stays gated so it cannot replay when the PDA opens.
-        if edge and (entry.key == "J" or entry.key == "V" or entry.key == "Z" or PersistentConfig.Settings.WeaponStatsHud) then
+        local quick = entry.key == "J" or entry.key == "V" or entry.key == "Z" or CoopOrderKeys[entry.key] ~= nil
+        if edge and (quick or PersistentConfig.Settings.WeaponStatsHud) then
             PersistentConfig.R.QueueGameKey(entry.key)
         end
     end
@@ -6381,6 +6388,10 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     local coopAction = PersistentConfig.R.ConsumePendingGameKeyMatch({ "J" })
     local helpAction = PersistentConfig.R.ConsumePendingGameKeyMatch({ "V" })
     local giveAction = PersistentConfig.R.ConsumePendingGameKeyMatch({ "Z" })
+    local orderAction = nil
+    for key, kind in pairs(CoopOrderKeys) do
+        if PersistentConfig.R.ConsumePendingGameKeyMatch({ key }) then orderAction = kind end
+    end
     -- Enter does the selected PDA row; in network games it no longer opens chat
     -- (_UpdateEnterChat). Backspace stays the stock satellite view.
     local enterPressed = PersistentConfig.R.ConsumePendingGameKeyMatch({ "ENTER", "RETURN", "NUMPADENTER", "KPENTER", "KP_ENTER" })
@@ -6397,17 +6408,28 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     end
     -- Co-op keys work with the PDA open or closed: J pings, V calls for help
     -- (host: sends the selected vehicle), Z gives selected units to the aimed teammate.
+    -- Each sounds like a PDA row: confirm when done, error when refused,
+    -- nothing when the key was not a co-op action (F4-F7 unit groups).
+    local function coopKeyResult(ok, reason)
+        local Pda = require("CRCoopPda")
+        if ok == true then
+            PlayPdaSound(Pda.SOUND_OK)
+        elseif ok == false then
+            PlayPdaSound(Pda.SOUND_ERROR)
+            if reason then DisplayMessage("[CO-OP] " .. reason) end
+        end
+    end
     if coopAction and IsValid(currentPlayerHandle) then
-        local ok, reason = PersistentConfig.CoopPda.PingAim()
-        if ok == false and reason then DisplayMessage("[CO-OP] " .. reason) end
+        coopKeyResult(PersistentConfig.CoopPda.PingAim())
     end
     if helpAction and IsValid(currentPlayerHandle) then
-        local ok, reason = PersistentConfig.CoopPda.HelpKey()
-        if ok == false and reason then DisplayMessage("[CO-OP] " .. reason) end
+        coopKeyResult(PersistentConfig.CoopPda.HelpKey())
     end
     if giveAction and IsValid(currentPlayerHandle) then
-        local ok, reason = PersistentConfig.CoopPda.GiveKey()
-        if ok == false and reason then DisplayMessage("[CO-OP] " .. reason) end
+        coopKeyResult(PersistentConfig.CoopPda.GiveKey())
+    end
+    if orderAction and IsValid(currentPlayerHandle) then
+        coopKeyResult(PersistentConfig.CoopPda.OrderKey(orderAction))
     end
 
     local ctrl_down = exu.GetGameKey("CTRL")
@@ -6416,7 +6438,10 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     local toggle_key = exu.GetGameKey("X")
 
     if toggle_key and not ctrl_down and not InputState.last_toggle_state then
-        PersistentConfig._SettingsActions.SetWeaponStatsHudEnabled(not PersistentConfig.Settings.WeaponStatsHud)
+        local opening = not PersistentConfig.Settings.WeaponStatsHud
+        if PersistentConfig._SettingsActions.SetWeaponStatsHudEnabled(opening) then
+            PlayPdaSound(opening and "mnu_next.wav" or "mnu_back.wav")
+        end
     end
     InputState.last_toggle_state = toggle_key
 
@@ -6457,7 +6482,7 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     elseif InputState.pdaPage == PdaPages.COOP then
         PersistentConfig.CoopPda.HandleInput(pda_up_key, pda_down_key, pda_left_key, pda_right_key,
             doAction and IsValid(currentPlayerHandle))
-        if pda_up_key or pda_down_key or pda_left_key or pda_right_key or doAction or coopAction or helpAction or giveAction then RefreshPdaOverlay() end
+        if pda_up_key or pda_down_key or pda_left_key or pda_right_key or doAction or coopAction or helpAction or giveAction or orderAction then RefreshPdaOverlay() end
     elseif InputState.pdaPage == PdaPages.CRAFT then
         local installedSlots = {}
         if IsValid(currentPlayerHandle) then
@@ -6511,6 +6536,8 @@ function PersistentConfig.UpdateInputs(cinematicActive)
 
         if settingChanged then
             PlayPdaSound("mnu_enab.wav")
+        elseif entry and (pda_left_key or pda_right_key or enterPressed) then
+            PlayPdaSound(require("CRCoopPda").SOUND_ERROR)
         end
     elseif InputState.pdaPage == PdaPages.PRESETS then
         local context = GetPresetPageContext()
@@ -6549,6 +6576,8 @@ function PersistentConfig.UpdateInputs(cinematicActive)
                 PersistentConfig.SaveConfig()
             end
             RefreshPdaOverlay()
+        elseif delta ~= 0 then
+            PlayPdaSound(require("CRCoopPda").SOUND_ERROR)
         end
     elseif InputState.pdaPage == PdaPages.BASE then
         local context = GetQueuePageContext()
@@ -6583,10 +6612,14 @@ function PersistentConfig.UpdateInputs(cinematicActive)
             if ToggleQueueLock(context) then
                 PlayPdaSound("mnu_enab.wav")
                 RefreshPdaOverlay()
+            else
+                PlayPdaSound(require("CRCoopPda").SOUND_ERROR)
             end
         elseif changedQueue then
             PlayPdaSound("mnu_enab.wav")
             RefreshPdaOverlay()
+        elseif delta ~= 0 then
+            PlayPdaSound(require("CRCoopPda").SOUND_ERROR)
         end
     end
 

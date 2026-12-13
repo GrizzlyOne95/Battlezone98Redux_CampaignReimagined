@@ -10,7 +10,30 @@ local unpackArgs = unpack or table.unpack
 local VERSION, CHANNEL = 2, "J"
 local PING, REQUEST, CANCEL, RESPONSE, RECEIPT = 1, 2, 3, 4, 5
 local STATUS, DISPATCH, RECALL, GIVE, TAKEN, TARGET = 6, 7, 8, 9, 10, 11
+-- ORDER: a guest orders one of the host's units (run by the unit's owner).
+-- HOSTINFO: the host's policy flags, scrap and pilots, periodic like STATUS.
+-- Older peers drop both ops (op > their last), so VERSION stays 2.
+local ORDER, HOSTINFO = 12, 13
+local LAST_OP = HOSTINFO
 M.RESCUE, M.SUPPLY = 1, 2
+M.FOLLOW, M.RETURN, M.PICKUP, M.SPECIAL = 1, 2, 3, 4
+M.ALLOW_ORDERS, M.ALLOW_PRODUCTION = 1, 2
+M.ORDER_COOLDOWN = 3
+-- Service pods an armory fires at a guest (stock ODFs).
+local POD_REPAIR, POD_AMMO = "aprepa", "apammo"
+-- Unit-specific F7 order by class label. Production (armory) is separate.
+local SPECIAL = {
+    scavenger = { command = "SCAVENGE", verb = "scavenge" },
+    wingman = { command = "HUNT", verb = "hunt" },
+    walker = { command = "HUNT", verb = "hunt" },
+    turrettank = { command = "DROPOFF", verb = "deploy" },
+    minelayer = { command = "LAY_MINES", verb = "lay mines" },
+    apc = { command = "ATTACK", verb = "attack the nearest enemy", nearest = true },
+    howitzer = { command = "ATTACK", verb = "attack the nearest enemy", nearest = true },
+}
+local NEAREST_RANGE = 300
+-- Alerts for what teammates did (BZP's mnu_notify/UnitCmds, CR names).
+M.SOUND_NOTIFY, M.SOUND_UNIT = "crnotify.wav", "crunitrx.wav"
 M.HELP_COOLDOWN, M.NO_ANSWER_AFTER, M.SUPPLY_TIMEOUT = 20, 15, 45
 local STATUS_PERIOD, MARKER_PERIOD = 2, 1
 local ARRIVE_RANGE, GIVE_TIMEOUT = 35, 8
@@ -55,6 +78,13 @@ function M.Create(d)
     local enabled, markers = false, false
     -- Guests can keep just the host's craft marked (PDA HOST MARKER row).
     local hostMarker = false
+    -- Host policy (host PDA rows), off by default: guests ordering the host's
+    -- units (F4-F7), and guests using the host's production (shared scrap and
+    -- pilots, selecting the host's producers, armory service pods).
+    local allowOrders, allowProduction = false, false
+    -- Guests: the host's last HOSTINFO { seq, flags, scrap, maxScrap, pilots, maxPilots }.
+    local hostInfo = nil
+    local nextHostInfo, nextOrder = 0, 0
     -- Always-on team status strip (PDA TEAM STRIP row); on by default, display only.
     local teamStrip = true
     -- Hull/ammo bars over teammates (PDA PARTNER BARS row); on by default, display only.
@@ -77,6 +107,7 @@ function M.Create(d)
     end
     local function say(text) if d.message then d.message("[CO-OP] " .. text) end end
     local function notify(text) say(text); changed() end
+    local function alert(name) if d.sound then pcall(d.sound, name) end end
     local function position(h)
         if valid(h) then return d.position(h) end
     end
@@ -143,6 +174,90 @@ function M.Create(d)
         call("setAmmo", copy, ammo / 100)
         service.Publish(packet(TAKEN, from, nil, h, nil, 0))
     end
+    local function reach(a, b)
+        if not coordinates(a) or not coordinates(b) then return math.huge end
+        local dx, dz = a.x - b.x, a.z - b.z
+        return math.sqrt(dx * dx + dz * dz)
+    end
+    local function isPlayerHandle(h)
+        for _, p in pairs(d.players()) do if p.handle == h then return true end end
+        return false
+    end
+    -- The host's policy: its own toggles on the host, its last HOSTINFO here.
+    local function hostFlags()
+        if d.authority and d.authority() then
+            return (allowOrders and M.ALLOW_ORDERS or 0) + (allowProduction and M.ALLOW_PRODUCTION or 0)
+        end
+        return hostInfo and hostInfo.flags or 0
+    end
+    local function allows(flag) return math.floor(hostFlags() / flag) % 2 == 1 end
+    -- Order hints renamed on this machine: handle -> { original, text }.
+    local hinted, hintCheckAt = {}, 0
+    local function firstLine(s) return (tostring(s or ""):match("^[^\n]*")) end
+    local function unitName(h)
+        local hint = hinted[h]
+        local text = hint and hint.original or call("objectiveName", h)
+        text = firstLine(text)
+        return text ~= "" and clean(text) or "unit"
+    end
+    -- What a guest's order does to a host unit, or nil and why not. Run by
+    -- the guest (to explain) and again by the owner (authoritative).
+    local function orderPlan(h, kind, from)
+        local label = tostring(call("classLabel", h) or "")
+        if label == "armory" then
+            if kind ~= M.SPECIAL then return nil, "Production units only take orders from the host." end
+            if not allows(M.ALLOW_PRODUCTION) then return nil, "The host has guest production off." end
+            return { pod = true, verb = "send you a service pod", hostVerb = "send them a service pod" }
+        end
+        if PRODUCTION[label] then return nil, "Production units only take orders from the host." end
+        if call("isCraft", h) ~= true then return nil end
+        if not allows(M.ALLOW_ORDERS) then return nil, "The host has guest orders off." end
+        if kind == M.FOLLOW then
+            return { command = "FOLLOW", verb = "follow you", hostVerb = "follow them" }
+        elseif kind == M.RETURN then
+            return { command = label == "wingman" and "FORMATION" or "FOLLOW", toHost = true,
+                verb = "return to the host", hostVerb = "return to you" }
+        elseif kind == M.PICKUP then
+            if not onFoot(from) then return nil, "Pick-up works only on foot." end
+            return { pickup = true, verb = "pick you up", hostVerb = "pick them up" }
+        elseif kind == M.SPECIAL then
+            local s = SPECIAL[label]
+            if not s then return nil, "That unit has no special order (F7)." end
+            return { command = s.command, nearest = s.nearest, verb = s.verb, hostVerb = s.verb }
+        end
+    end
+    -- The host's unit a guest can order: on the leader team, not a player.
+    local function orderable(h)
+        return valid(h) and call("team", h) == d.leaderTeam() and not isPlayerHandle(h)
+    end
+    -- Host: carry out a guest's order on one of its own units.
+    local function runOrder(from, h, kind)
+        local who = player(from)
+        if not who or not valid(who.handle) then return end
+        if call("isLocal", h) ~= true or call("team", h) ~= d.leaderTeam() or isPlayerHandle(h) then return end
+        local plan = orderPlan(h, kind, from)
+        if not plan then return end
+        local name = unitName(h)
+        if plan.pod then
+            local st = statuses[from]
+            local pod = st and st.ammo < st.hp and POD_AMMO or POD_REPAIR
+            call("command", h, "BUILD", who.handle, position(who.handle), pod)
+        elseif plan.pickup then
+            if service.Dispatch(h, from) ~= true then return end
+        elseif plan.nearest then
+            local enemy = call("nearestEnemy", h)
+            if not valid(enemy) or reach(position(h), position(enemy)) > NEAREST_RANGE then
+                notify(clean(who.name) .. " ordered your " .. name .. " to attack, but no enemy is near it.")
+                return
+            end
+            call("command", h, plan.command, enemy)
+        else
+            call("command", h, plan.command, plan.toHost and d.localHandle() or
+                kind == M.FOLLOW and who.handle or nil)
+        end
+        alert(M.SOUND_NOTIFY)
+        notify(clean(who.name) .. " ordered your " .. name .. " to " .. plan.hostVerb .. ".")
+    end
     -- Shared-target highlight (#18): switch the objective marker on for a
     -- teammate's current target on this machine, without renaming it or
     -- touching a marker the mission/a ping already owns. Ours is switched
@@ -180,6 +295,7 @@ function M.Create(d)
             pings[from] = { sender = from, seq = number, handle = value == 1 and h or nil,
                 position = { x = p[8], y = p[9], z = p[10] }, expires = now() + 10,
                 name = clean(who.name), kind = value == 1 and "object" or "terrain" }
+            if from ~= me then alert(M.SOUND_NOTIFY) end
             notify(clean(who.name) .. (value ~= 1 and " marked a spot." or
                 from ~= me and h == d.localHandle() and " marked you." or " marked a target."))
         elseif op == REQUEST then
@@ -188,6 +304,7 @@ function M.Create(d)
             local kind = value == M.SUPPLY and M.SUPPLY or M.RESCUE
             requests[from] = { sender = from, seq = number, pilot = origin, kind = kind,
                 created = now(), name = clean(who.name), status = "Requested" }
+            if from ~= me then alert(M.SOUND_NOTIFY) end
             notify(clean(who.name) .. (kind == M.RESCUE and " is on foot and needs a ride!" or " needs supplies!") ..
                 (d.authority and d.authority() and " (CO-OP page)" or ""))
         elseif op == CANCEL then
@@ -233,6 +350,7 @@ function M.Create(d)
             local target = player(subject)
             if not target then return end
             if subject == me then
+                alert(M.SOUND_UNIT)
                 notify(clean(who.name) .. " gave you a unit.")
                 takeUnit(from, h, value)
             elseif from ~= me then
@@ -240,12 +358,24 @@ function M.Create(d)
             end
         elseif op == TARGET then
             applyTargetMark(from, value == 1 and h or nil)
+        elseif op == ORDER then
+            -- Only the host (the unit's owner) acts; others ignore it.
+            if from ~= me and d.authority and d.authority() then runOrder(from, h, value) end
+        elseif op == HOSTINFO then
+            local old = hostInfo
+            if old and number <= old.seq then return end
+            local info = { seq = number, flags = subject, scrap = p[8], maxScrap = p[9],
+                pilots = p[10], maxPilots = value }
+            if not old or old.flags ~= info.flags or old.scrap ~= info.scrap or old.maxScrap ~= info.maxScrap or
+                old.pilots ~= info.pilots or old.maxPilots ~= info.maxPilots then changed() end
+            hostInfo = info
         elseif op == TAKEN then
             if subject == me and gives[h] then
                 gives[h] = nil
                 -- 1: adopted in place (our engine already dropped its AI);
                 -- 0: rebuilt on the receiver, so remove our original.
                 if value ~= 1 then call("remove", h) end
+                alert(M.SOUND_UNIT)
                 changed()
             end
         end
@@ -257,7 +387,7 @@ function M.Create(d)
         for to in pairs(d.players()) do
             if to ~= id and player(to) then
                 send(to, p)
-                if p[2] ~= STATUS then
+                if p[2] ~= STATUS and p[2] ~= HOSTINFO then
                     outbox[tostring(p[3]) .. ":" .. tostring(to)] = {
                         to = to, packet = p, created = now(), next = now() + 0.6, deadline = now() + 5 }
                 end
@@ -266,7 +396,31 @@ function M.Create(d)
         return true
     end
     local publish = service.Publish
+    -- Put back every name an order hint replaced (if it still shows the hint).
+    local function pinged(h)
+        for _, ping in pairs(pings) do if ping.handle == h then return true end end
+        return false
+    end
+    local function clearHints(keep)
+        for h, hint in pairs(hinted) do
+            if h ~= keep then
+                if not valid(h) then
+                    hinted[h] = nil
+                elseif call("objectiveName", h) == hint.text then
+                    call("objective", h, hint.original)
+                    hinted[h] = nil
+                elseif not pinged(h) then
+                    -- Renamed since by someone else, not a ping that will put
+                    -- our hint back when it ends: the name is theirs now.
+                    hinted[h] = nil
+                end
+            end
+        end
+    end
     function service.Reset(active)
+        clearHints(nil)
+        hinted = {}
+        hostInfo, nextHostInfo, nextOrder = nil, 0, 0
         for _, mark in pairs(marked) do
             if mark.spawned and valid(mark.marker) then call("markerRemove", mark.marker) end
         end
@@ -321,6 +475,38 @@ function M.Create(d)
     function service.SetTeamStrip(on) teamStrip = on == true; changed() end
     function service.PartnerBarsOn() return partnerBars end
     function service.SetPartnerBars(on) partnerBars = on == true; changed() end
+    -- Host policy rows. A guest sees the host's choice (from HOSTINFO).
+    function service.GuestOrdersOn() return allows(M.ALLOW_ORDERS) end
+    function service.GuestProductionOn() return allows(M.ALLOW_PRODUCTION) end
+    local function setPolicy(apply)
+        if not (d.authority and d.authority()) then return false, "Only the host can change that." end
+        apply(); nextHostInfo = 0; changed()
+        return true
+    end
+    function service.SetGuestOrders(on) return setPolicy(function() allowOrders = on == true end) end
+    function service.SetGuestProduction(on) return setPolicy(function() allowProduction = on == true end) end
+    -- Guests: the host's last scrap/pilot report, or nil.
+    function service.GetHostInfo() return hostInfo end
+    -- Guest: F4 follow me, F5 return to the host, F6 pick me up, F7 the
+    -- unit's own job (armory: a service pod), on the targeted host unit.
+    -- nil means "not an order": the key keeps only its stock meaning.
+    function service.Order(kind)
+        if not service.IsActive() or (d.authority and d.authority()) then return nil end
+        if kind ~= M.FOLLOW and kind ~= M.RETURN and kind ~= M.PICKUP and kind ~= M.SPECIAL then return nil end
+        local h = call("userTarget")
+        if not orderable(h) then return nil end
+        if not d.ready() then return false, "Still connecting. Try again in a moment." end
+        local plan, why = orderPlan(h, kind, d.localId())
+        if not plan then
+            if why then return false, why end
+            return nil
+        end
+        if now() < nextOrder then return false, "Wait a moment before ordering again." end
+        nextOrder = now() + M.ORDER_COOLDOWN
+        local ok, reason = publish(packet(ORDER, nil, nil, h, nil, kind))
+        if ok then say("Ordered " .. unitName(h) .. " to " .. plan.verb .. ".") end
+        return ok, reason
+    end
     function service.HostMarkerOn() return hostMarker end
     function service.SetHostMarker(on) hostMarker = on == true; nextMarkers = 0; changed() end
     -- Short status word for the PDA team list and the HUD markers.
@@ -443,8 +629,19 @@ function M.Create(d)
             if finite(p[11]) and p[11] >= 0 and p[11] < 1000000 then apply(from, p) end
             return true
         end
-        if not integer(op) or op > TARGET then return true end
         local leader = who.team == d.leaderTeam()
+        if op == HOSTINFO then
+            -- Periodic and unacknowledged, like STATUS; only the leader sends it.
+            local flags = p[5]
+            if leader and finite(flags) and flags >= 0 and flags <= 3 and flags == math.floor(flags) then
+                for i = 8, 11 do
+                    if not finite(p[i]) or p[i] < 0 then return true end
+                end
+                apply(from, p)
+            end
+            return true
+        end
+        if not integer(op) or op > LAST_OP then return true end
         if op == PING then
             if (p[11] ~= 1 and p[11] ~= 2) or not finite(p[8]) or not finite(p[9]) or not finite(p[10]) then return true end
             if p[11] == 1 and not valid(p[7]) then return true end
@@ -474,6 +671,8 @@ function M.Create(d)
             if not integer(p[5]) or p[7] == false or (p[11] ~= 0 and p[11] ~= 1) then return true end
         elseif op == TARGET then
             if (p[11] ~= 0 and p[11] ~= 1) or (p[11] == 1 and not valid(p[7])) then return true end
+        elseif op == ORDER then
+            if not integer(p[11]) or p[11] > M.SPECIAL or not valid(p[7]) then return true end
         end
         local receipt = { VERSION, RECEIPT, p[3], d.localHandle(), 0, 0, false, 0, 0, 0, op }
         send(from, receipt)
@@ -616,6 +815,43 @@ function M.Create(d)
                     if to ~= me and player(to) then send(to, p) end
                 end
             end
+        end
+        -- Host: policy flags plus scrap and pilots for the guests' PDA.
+        if d.authority and d.authority() and time >= nextHostInfo and player(me) then
+            nextHostInfo = time + STATUS_PERIOD
+            local r = call("resources", d.leaderTeam()) or {}
+            local function count(n) return finite(n) and n >= 0 and math.floor(n) or 0 end
+            local p = packet(HOSTINFO, hostFlags(), nil, nil,
+                { x = count(r.scrap), y = count(r.maxScrap), z = count(r.pilots) }, count(r.maxPilots))
+            publish(p)
+        end
+        -- Guests: list the orders on the targeted host unit in its name, as
+        -- the target box shows it (local rename, put back afterwards).
+        if not (d.authority and d.authority()) and time >= hintCheckAt then
+            hintCheckAt = time + 0.25
+            local t = call("userTarget")
+            if t == 0 then t = nil end
+            local text
+            if orderable(t) and not pinged(t) then
+                local rows = {}
+                local function row(kind, key)
+                    local plan = orderPlan(t, kind, me)
+                    if plan then rows[#rows + 1] = key .. ": " .. plan.verb end
+                end
+                row(M.FOLLOW, "F4"); row(M.RETURN, "F5"); row(M.PICKUP, "F6"); row(M.SPECIAL, "F7")
+                if rows[1] then
+                    local hint = hinted[t]
+                    local original = hint and hint.original or firstLine(call("objectiveName", t))
+                    text = original .. "\n\n\n" .. table.concat(rows, "\n")
+                    if not hint or call("objectiveName", t) ~= text then
+                        if not hint or call("objectiveName", t) == hint.text then
+                            call("objective", t, text)
+                            hinted[t] = { original = original, text = text }
+                        end
+                    end
+                end
+            end
+            clearHints(text and t or nil)
         end
         for subject, job in pairs(dispatches) do
             local target = player(subject)
