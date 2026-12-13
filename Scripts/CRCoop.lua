@@ -253,6 +253,8 @@ function CRCoop.Initialize(options)
                 (type(IsAlive) ~= "function" or IsAlive(h)) end,
             position = function(h) return GetPosition(h) end,
             target = function(h) SetUserTarget(h) end,
+            -- Current user target handle (shared-target broadcast, #18).
+            userTarget = function() return GetUserTarget() end,
             network = IsNetworkGame,
             ready = function() return CRCoop.IsSessionReady() end,
             authority = function() return CRCoop.IsAuthority() end,
@@ -328,6 +330,11 @@ function CRCoop.Initialize(options)
             end,
             markerMove = function(h, pos) SetPosition(h, SetVector(pos.x, pos.y, pos.z)) end,
             markerRemove = function(h) RemoveObject(h) end,
+            -- Shared-target highlight switch (#18): marker on/off only,
+            -- never a rename (comms decides ownership before calling).
+            targetMark = function(h, on)
+                if on then SetObjectiveOn(h) else SetObjectiveOff(h) end
+            end,
         })
     end
     comms.Reset(IsNetworkGame())

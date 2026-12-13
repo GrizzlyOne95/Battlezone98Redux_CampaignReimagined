@@ -9,7 +9,7 @@ local M = {}
 local unpackArgs = unpack or table.unpack
 local VERSION, CHANNEL = 2, "J"
 local PING, REQUEST, CANCEL, RESPONSE, RECEIPT = 1, 2, 3, 4, 5
-local STATUS, DISPATCH, RECALL, GIVE, TAKEN = 6, 7, 8, 9, 10
+local STATUS, DISPATCH, RECALL, GIVE, TAKEN, TARGET = 6, 7, 8, 9, 10, 11
 M.RESCUE, M.SUPPLY = 1, 2
 M.HELP_COOLDOWN, M.NO_ANSWER_AFTER, M.SUPPLY_TIMEOUT = 20, 15, 45
 local STATUS_PERIOD, MARKER_PERIOD = 2, 1
@@ -38,6 +38,11 @@ function M.Create(d)
     local service = {}
     local pings, requests, seen, outbox = {}, {}, {}, {}
     local statuses, dispatches, gives, taken, marked = {}, {}, {}, {}, {}
+    -- Shared targets (#18): player id -> { handle, ours } for the marker
+    -- this machine switched on for that player's current target.
+    local targetMarks = {}
+    local polledTarget, pendingTarget, sentTarget = nil, nil, nil
+    local targetSentInit, nextTargetSend = false, 0
     local seq, nextPing, nextRequest, revision = 0, 0, 0, 0
     local nextStatus, nextMarkers, lastStatus = 0, 0, nil
     local delivery = {}
@@ -138,6 +143,32 @@ function M.Create(d)
         call("setAmmo", copy, ammo / 100)
         service.Publish(packet(TAKEN, from, nil, h, nil, 0))
     end
+    -- Shared-target highlight (#18): switch the objective marker on for a
+    -- teammate's current target on this machine, without renaming it or
+    -- touching a marker the mission/a ping already owns. Ours is switched
+    -- back off when the target changes or clears.
+    local function clearTargetMark(from)
+        local mark = targetMarks[from]
+        targetMarks[from] = nil
+        if mark and mark.ours and valid(mark.handle) then
+            call("targetMark", mark.handle, false)
+        end
+    end
+    local function applyTargetMark(from, h)
+        if from == d.localId() then return end
+        local prev = targetMarks[from]
+        if prev and prev.handle ~= h then clearTargetMark(from) end
+        if not h then return end
+        if targetMarks[from] then return end
+        local wasOn = call("objectiveOn", h)
+        if wasOn == false then
+            call("targetMark", h, true)
+            targetMarks[from] = { handle = h, ours = true }
+        elseif wasOn == true then
+            targetMarks[from] = { handle = h, ours = false }
+        end
+    end
+
     local function apply(from, p)
         local op, number, origin, subject, subjectRevision = p[2], p[3], p[4], p[5], p[6]
         local h, value = p[7], p[11]
@@ -207,6 +238,8 @@ function M.Create(d)
             elseif from ~= me then
                 notify(clean(who.name) .. " gave a unit to " .. clean(target.name) .. ".")
             end
+        elseif op == TARGET then
+            applyTargetMark(from, value == 1 and h or nil)
         elseif op == TAKEN then
             if subject == me and gives[h] then
                 gives[h] = nil
@@ -237,6 +270,9 @@ function M.Create(d)
         for _, mark in pairs(marked) do
             if mark.spawned and valid(mark.marker) then call("markerRemove", mark.marker) end
         end
+        for id in pairs(targetMarks) do clearTargetMark(id) end
+        polledTarget, pendingTarget, sentTarget = nil, nil, nil
+        targetSentInit, nextTargetSend = false, 0
         pings, requests, seen, outbox = {}, {}, {}, {}
         statuses, dispatches, gives, taken, marked = {}, {}, {}, {}, {}
         seq, nextPing, nextRequest = 0, 0, 0
@@ -407,7 +443,7 @@ function M.Create(d)
             if finite(p[11]) and p[11] >= 0 and p[11] < 1000000 then apply(from, p) end
             return true
         end
-        if not integer(op) or op > TAKEN then return true end
+        if not integer(op) or op > TARGET then return true end
         local leader = who.team == d.leaderTeam()
         if op == PING then
             if (p[11] ~= 1 and p[11] ~= 2) or not finite(p[8]) or not finite(p[9]) or not finite(p[10]) then return true end
@@ -436,6 +472,8 @@ function M.Create(d)
             if not integer(p[5]) or not valid(p[7]) or not finite(p[11]) or p[11] < 0 then return true end
         elseif op == TAKEN then
             if not integer(p[5]) or p[7] == false or (p[11] ~= 0 and p[11] ~= 1) then return true end
+        elseif op == TARGET then
+            if (p[11] ~= 0 and p[11] ~= 1) or (p[11] == 1 and not valid(p[7])) then return true end
         end
         local receipt = { VERSION, RECEIPT, p[3], d.localHandle(), 0, 0, false, 0, 0, 0, op }
         send(from, receipt)
@@ -617,6 +655,33 @@ function M.Create(d)
         for id in pairs(delivery) do if not player(id) then delivery[id] = nil end end
         updateMarkers(time)
         followMarkers()
+        -- Shared target (#18): broadcast only on change, coalesced to at
+        -- most one packet per 0.25 s so aim flicker cannot spam the wire.
+        -- Gated on the markers toggle, like teammate status markers.
+        if markers or hostMarker then
+            local t = call("userTarget")
+            if t == 0 then t = nil end
+            if t ~= polledTarget then
+                polledTarget = t
+                pendingTarget = t
+            end
+            if (not targetSentInit or pendingTarget ~= sentTarget) and time >= nextTargetSend then
+                local ok = publish(packet(TARGET, nil, nil, pendingTarget or false, nil,
+                                          pendingTarget and 1 or 0)) ~= false
+                if ok then
+                    sentTarget = pendingTarget
+                    targetSentInit = true
+                    nextTargetSend = time + 0.25
+                end
+            end
+        end
+        for id, mark in pairs(targetMarks) do
+            if not player(id) then
+                clearTargetMark(id)
+            elseif mark.handle and not valid(mark.handle) then
+                targetMarks[id] = nil
+            end
+        end
     end
     return service
 end
