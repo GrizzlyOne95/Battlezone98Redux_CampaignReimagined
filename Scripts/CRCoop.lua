@@ -12,6 +12,16 @@
 -- and has a small payload budget.
 local CRCoop = {}
 local comms, respawn
+-- Big on-screen notices (CRCoopBanner, owned by PersistentConfig's HUD).
+local noticeHandler = nil
+function CRCoop.SetNoticeHandler(fn) noticeHandler = type(fn) == "function" and fn or nil end
+-- The guest's F4-F7 order hint line (text, or nil to clear); drawn by the HUD.
+local hintHandler = nil
+function CRCoop.SetHintHandler(fn) hintHandler = type(fn) == "function" and fn or nil end
+local function Notice(title, sub, kind, seconds)
+    if noticeHandler then pcall(noticeHandler, title, sub, kind, seconds) end
+end
+
 local teamSkins = require("CRTeamSkins")
 -- OpenShim MRU class co-op opt-in and deploy relay (message "M").
 local mru = require("CRCoopMru").Create({
@@ -61,7 +71,7 @@ local rallyPointsApplied = false
 local convergenceOptInApplied = false
 local aiStrandedCreditApplied = false
 local techBuildingNetApplied = false
-local coopProductionSharingOptInAccepted = false
+local coopProductionSharingApplied = nil  -- last state OpenShim accepted
 local nextCoopProductionSharingAttempt = 0.0
 local COOP_PRODUCTION_SHARING_RETRY_INTERVAL = 1.0
 local onOutOfLives = nil
@@ -186,7 +196,7 @@ function CRCoop.Initialize(options)
     convergenceOptInApplied = false
     aiStrandedCreditApplied = false
     techBuildingNetApplied = false
-    coopProductionSharingOptInAccepted = false
+    coopProductionSharingApplied = nil
     nextCoopProductionSharingAttempt = 0.0
     options = options or {}
 
@@ -337,6 +347,20 @@ function CRCoop.Initialize(options)
             targetMark = function(h, on)
                 if on then SetObjectiveOn(h) else SetObjectiveOff(h) end
             end,
+            -- Guest orders on host units (run on the host, the owner).
+            -- Priority 0 keeps the unit commandable by the host.
+            command = function(h, name, who, where, param)
+                SetCommand(h, AiCommand[name], 0, who, where, nil, param)
+            end,
+            nearestEnemy = function(h) return GetNearestEnemy(h) end,
+            sound = function(name) if type(StartSound) == "function" then StartSound(name, nil, 80, false, 100) end end,
+            notice = function(...) Notice(...) end,
+            hint = function(text) if hintHandler then pcall(hintHandler, text) end end,
+            objectiveName = function(h) return GetObjectiveName(h) end,
+            resources = function(team)
+                return { scrap = GetScrap(team), maxScrap = GetMaxScrap(team),
+                    pilots = GetPilot(team), maxPilots = GetMaxPilot(team) }
+            end,
         })
     end
     comms.Reset(IsNetworkGame())
@@ -371,6 +395,7 @@ function CRCoop.Initialize(options)
             lives = function() return CRCoop.COOP_LIVES end,
             nativeLives = function() local x = package.loaded.exu; return x and x.GetLives and x.GetLives() or nil end,
             outOfLives = function() CRCoop.ReportOutOfLives() end,
+            notice = function(...) Notice(...) end,
             message = function(text) if type(DisplayMessage) == "function" then DisplayMessage(text) end end,
         })
     end
@@ -395,6 +420,7 @@ end
 function CRCoop.ReportOutOfLives()
     if outOfLivesLocal then return end
     outOfLivesLocal = true
+    Notice("OUT OF LIVES", "Mission failed.", "danger", 6)
     local me = GetLocalPlayerRecord()
     local name = me and me.name or nil
     if CRCoop.IsCampaignLeader() then
@@ -606,11 +632,16 @@ function CRCoop.Update()
             if not convergenceOptInApplied and type(x.SetShotConvergence) == "function" then
                 convergenceOptInApplied = pcall(x.SetShotConvergence, true)
             end
-            if not coopProductionSharingOptInAccepted and type(x.AllowCoopProductionSharing) == "function" then
+            -- Shared production (scrap/pilots pooled from team 1, guests may
+            -- select the host's producers) follows the host's GUEST PRODUCTION
+            -- row, off by default; guests learn it from the host's HOSTINFO.
+            -- Retried after a refusal (hooks or identities not ready yet).
+            local wantSharing = comms ~= nil and comms.GuestProductionOn() == true
+            if coopProductionSharingApplied ~= wantSharing and type(x.AllowCoopProductionSharing) == "function" then
                 local now = type(GetTime) == "function" and GetTime() or 0.0
                 if now >= nextCoopProductionSharingAttempt then
-                    local ok, accepted = pcall(x.AllowCoopProductionSharing, true)
-                    coopProductionSharingOptInAccepted = ok and accepted == true
+                    local ok, accepted = pcall(x.AllowCoopProductionSharing, wantSharing)
+                    if ok and accepted == true then coopProductionSharingApplied = wantSharing end
                     nextCoopProductionSharingAttempt = now + COOP_PRODUCTION_SHARING_RETRY_INTERVAL
                 end
             end

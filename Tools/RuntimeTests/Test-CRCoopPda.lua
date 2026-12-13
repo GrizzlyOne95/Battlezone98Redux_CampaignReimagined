@@ -35,9 +35,11 @@ local coop = { GetComms = function() return comms end, IsAuthority = function() 
     GetLocalPlayerId = function() return me end, GetPlayers = function() return players end,
     IsHumanTeam = function(team) return team >= 1 and team <= 4 end,
     IsSessionReady = function() return true end }
+local sounds = {}
 local ui = Pda.Create({ coop = coop, pages = Data.PdaPages, feedback = function(t) msgs[#msgs + 1] = t end,
     exu = { GetReticleHit = function() return aimed[1], aimed[2], aimed[3] end },
-    time = function() return now end, selected = function() return selection end })
+    time = function() return now end, selected = function() return selection end,
+    sound = function(name) sounds[#sounds + 1] = name end })
 local state = { pdaPage = 1 }
 check(#msgs == 0, "no hint outside co-op")
 check(#ui.PageOrder() == 5, "five solo pages")
@@ -73,11 +75,17 @@ check(text:find("GIVE (Z) - select own units", 1, true), "give row lists why it 
 ui.selected = "give"; calls[#calls + 1] = "-"; msgs = {}
 ui.HandleInput(false, false, false, false, true)
 check(calls[#calls] == "-" and msgs[1] == "Select your own units first.", "Enter on unusable give does nothing")
+check(sounds[#sounds] == Pda.SOUND_ERROR, "refused action sounds the error")
 ui.selected = "help"
 check(text:find("Ann*  on foot", 1, true) and text:find("Ian^  H90 A80", 1, true), "team list")
 check(text:find("V help", 1, true) and text:find("Enter do", 1, true) and text:find("J ping", 1, true), "guest footer")
 ui.HandleInput(false, false, false, false, true)
 check(calls[#calls] == "help", "J calls for help")
+check(sounds[#sounds] == Pda.SOUND_OK, "done action confirms")
+local soundCount = #sounds
+ui.HandleInput(false, true, false, false, false)
+check(#sounds == soundCount + 1 and sounds[#sounds] == Pda.SOUND_MOVE, "moving a row clicks")
+ui.HandleInput(true, false, false, false, false)
 ui.HandleInput(false, true, false, false, true)
 check(calls[#calls] == "target 20", "J targets the teammate's mark")
 ui.HandleInput(false, true, false, false, false) -- skip the unusable GIVE row

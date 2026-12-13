@@ -15,6 +15,14 @@ CR counts lives itself. Native lives are set to 999 because at zero native
 MultST calls `do_escape()` and drops that player out of the match, with no way
 back in.
 
+Each respawn also shows a centred overlay banner (`CRCoopBanner`, an Ogre
+overlay built with EXU, not a sprite): `RESPAWNED / Lives left: n` (amber at two),
+`LAST LIFE` in red when one is left, and `OUT OF LIVES` when the mission fails.
+Hand-offs (`UNIT RECEIVED`, `UNIT SENT`) and the host's ride (`RIDE INBOUND`,
+`RIDE HERE`) use the same banner. A higher-priority notice is not replaced
+by a lower one while it shows; each fades over its last 0.6 s and hides
+with the pause menu or a cinematic.
+
 ## Where a respawn lands
 
 Native MultST respawns the player as a pilot near the team start location

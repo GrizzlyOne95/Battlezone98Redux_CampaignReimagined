@@ -14,6 +14,7 @@ game; this page uses the existing keyboard navigation.
 | J | Ping the object or terrain under the reticle (PDA open or closed) |
 | V | Guests: call for help (on foot: a ride; in a vehicle: supplies), 20-second cooldown. Host: send the selected vehicle to pick up whoever asked first (or the first guest on foot) |
 | Z | Give your selected units to the teammate under the reticle |
+| F4 / F5 / F6 / F7 | Guests, with one of the host's units targeted: follow me / return to the host / pick me up / the unit's own job (see "Guest orders") |
 
 J, V and Z work without opening the PDA, so urgent actions never need menu
 scrolling. Stock `input.map`/`gamekey.map` bind every other letter (H is hop
@@ -115,10 +116,54 @@ Ownership rule: a world change runs only on the machine that owns the object.
 - **Recall**: the host broadcasts its position, and each guest moves its own craft
   to a 25 m ring around it.
 
+## Guest orders and host production
+
+Adapted from BZP's ally commands (Workshop item 3406347034, `SBPGlobals.lua`).
+The host decides on the CO-OP page; both rows are **off by default** and not
+saved between missions:
+
+- **GUEST ORDERS (F4-F7)**: guests may order the host's units (not players'
+  craft, not production units).
+- **GUEST PRODUCTION**: shared production. OpenShim pools scrap and pilots
+  from team 1 and lets guests select the host's producers
+  (`exu.AllowCoopProductionSharing`, OpenShim #1054); guests may also have the
+  host's armory fire a service pod at them (F7). Off returns each team to its
+  own scrap. Every peer applies the host's choice when the next HOSTINFO arrives.
+
+| Key | Order (run on the host, priority 0 so the host can override) |
+| --- | --- |
+| F4 | `FOLLOW` the guest |
+| F5 | Back to the host: wingmen `FORMATION`, others `FOLLOW` |
+| F6 | Guest on foot only: the stock rescue (same path as SEND RIDE) |
+| F7 | Scavenger `SCAVENGE` (as BZP; it lands as the scavenger's idle auto-scavenge, so it mainly releases it from another order); wingman/walker `HUNT`; turret `DROPOFF` (deploy); minelayer `LAY_MINES`; APC/howitzer `ATTACK` the nearest enemy within 300 m; armory (needs GUEST PRODUCTION) `BUILD` a repair pod, or an ammo pod when the guest's ammo is lower than its hull |
+
+Targeting an orderable host unit shows the usable orders as one small overlay
+line under the target readout ("F4 follow you    F5 return to the host ..."), on
+that guest's machine only. The unit is never renamed: BZP's rename also printed
+the hint over the stock command panel. F-keys are read raw, so the stock
+F4-F7 unit-group selection still happens; a key does nothing extra and says
+nothing unless a host unit is targeted. Orders have a 3-second cooldown. The
+host hears and reads each order ("Ann ordered your Tank to follow them.").
+
+Guests' CO-OP page shows `HOST SCRAP s/max  PILOTS p/max` and what the host
+allows, from HOSTINFO (sent by the host every 2 s).
+
+## PDA sounds
+
+Every PDA page uses one scheme: moving or cycling a row clicks (`mnu_clik`),
+a changed setting `mnu_enab`, a done action confirms (`crpdaok`), a refused one
+errors (`crpdaerr`), X plays `mnu_next`/`mnu_back`. J/V/Z/F4-F7 confirm or error
+the same way (F-keys only when they were an order). Teammates' pings, help
+calls and orders on your units play `crnotify`; a unit handed to you or taken
+from you plays `crunitrx`. The four `cr*.wav` files are BZP's `commON`,
+`wpnerr`, `mnu_notify` and `UnitCmds` (BZP's author treats BZP, except its
+map authors' maps, as CC0 for our mods, 2026-12-13), renamed so
+they cannot shadow stock or BZP files.
+
 ## Runtime and protocol
 
 `CRCoop` supplies the admitted player registry and authority checks.
-`CRCoopComms` owns pings, help calls, status, dispatch, recall and hand-off on channel `J` (protocol version 2; ops 1-10). Packets contain only
+`CRCoopComms` owns pings, help calls, status, dispatch, recall and hand-off on channel `J` (protocol version 2; ops 1-13: 12 ORDER guest to host, 13 HOSTINFO host to all, periodic and unacknowledged like STATUS; peers without them drop both). Packets contain only
 numeric codes, handles and coordinate numbers, with no wire strings or tables.
 Known senders must match their registered current player handle. Host responses
 require the campaign leader's team, not a migrated network host.
@@ -136,13 +181,25 @@ made. Unsupported builds return nil.
 
 ## Verification
 
-Run `Tools/RuntimeTests/Test-CRCoopComms.lua`, `Tools/RuntimeTests/Test-CRCoopAssist.lua`, `Tools/RuntimeTests/Test-CRCoopPda.lua` and the existing
+Run `Tools/RuntimeTests/Test-CRCoopComms.lua`, `Tools/RuntimeTests/Test-CRCoopOrders.lua`, `Tools/RuntimeTests/Test-CRCoopAssist.lua`, `Tools/RuntimeTests/Test-CRCoopPda.lua` and the existing
 `Test-CRCoop` / three complete co-op mission tests with Lua 5.1.
 `Tools/RuntimeTests/Test-CoopCommsLive.ps1` is a scenario for OpenShim's
 `Run-BZRCoopMission.ps1`, using two disposable clients and its loopback server.
 Provide the changed Lua modules and a freshly built `exu.dll` through
 `-ContentOverride`. Neither this scenario nor this checkpoint deploys files to
 a player's installed game or publishes Workshop content.
+
+**Guest orders, live-verified** (two loopback clients, misn03cr,
+`Tools/RuntimeTests/Test-CoopOrdersLive.ps1`): orders-off refusal, the hint
+line (guest only), F4 follow, F5 formation, F7 scavenge reaching the host, F7
+turret deploy, F6 rescue dispatch for a guest on foot, HOSTINFO scrap on the
+guest PDA, the guest's native sharing opt-in, and the banner.
+
+**Not yet live-verified:** the armory `BUILD` pod aimed at a guest; a
+scavenger's AI after F7 (it keeps reporting command 0); and a guest's build
+order on a host producer. In the live run the guest's own view of the host
+team's scrap stayed 0 after OpenShim's native sharing opt-in, so guest
+production through OpenShim #1054 likely does not work on remote clients yet.
 
 **Not yet live-verified:** whether the native rescue targets a remote guest's
 pilot and the guest can board the bailed craft, whether `BuildSyncObject`

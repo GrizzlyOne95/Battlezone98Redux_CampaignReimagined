@@ -30,6 +30,9 @@ local function counter(records, selected)
     for i, id in ipairs(ids) do if id == selected then return string.format(" <%d/%d>", i, #ids) end end
     return ""
 end
+-- PDA feedback sounds: stock click; confirm/error are BZP's commON/wpnerr
+-- (BZP content is free to reuse), shipped under CR names in Assets/Sounds.
+M.SOUND_MOVE, M.SOUND_OK, M.SOUND_ERROR = "mnu_clik.wav", "crpdaok.wav", "crpdaerr.wav"
 function M.Create(d)
     local ui = { row = 1 }
     local function comms() return d.coop.GetComms() end
@@ -143,6 +146,14 @@ function M.Create(d)
         if not to then return false, "Aim at a teammate first." end
         return ui.GiveAll(c, units, to)
     end
+    -- F4-F7 (guests): order the targeted host unit. nil: not an order, so
+    -- the key keeps only its stock meaning (unit groups) and says nothing.
+    function ui.OrderKey(kind)
+        if not ui.IsActive() then return nil end
+        local c = comms()
+        if not c.Order then return nil end
+        return c.Order(kind)
+    end
     function ui.GiveAll(c, units, to)
         local sent, reason = 0, nil
         for _, h in ipairs(units) do
@@ -209,6 +220,12 @@ function M.Create(d)
             add({ key = "give", text = "GIVE (Z) - select own units",
                 run = function() return false, "Select your own units first." end })
         end
+        if host and c.SetGuestOrders then
+            add({ key = "guestorders", text = "GUEST ORDERS (F4-F7) " .. (c.GuestOrdersOn() and "ON" or "OFF"),
+                run = function() return c.SetGuestOrders(not c.GuestOrdersOn()) end })
+            add({ key = "guestprod", text = "GUEST PRODUCTION " .. (c.GuestProductionOn() and "ON" or "OFF"),
+                run = function() return c.SetGuestProduction(not c.GuestProductionOn()) end })
+        end
         if host then
             local armed = ui.recallAt and now() < ui.recallAt
             add({ key = "recall", text = armed and "RECALL ALL? ENTER AGAIN" or "RECALL ALL TO ME",
@@ -244,6 +261,9 @@ function M.Create(d)
         ui.selected = list[ui.row].key
         return ui.row
     end
+    -- One sound per input, the same on every PDA page: move/cycle clicks,
+    -- a done action confirms, a refused one errors.
+    local function sound(name) if d.sound then pcall(d.sound, name) end end
     function ui.HandleInput(up, down, left, right, action)
         if not ui.IsActive() then return end
         local list = ui.Actions()
@@ -251,16 +271,26 @@ function M.Create(d)
         if up or down then
             i = ((i - 1 + (up and -1 or 1)) % #list) + 1
             ui.row, ui.selected = i, list[i].key
+            sound(M.SOUND_MOVE)
         end
         local chosen = list[i]
-        if (left or right) and chosen.cycle then chosen.cycle(left and -1 or 1) end
+        if left or right then
+            if chosen.cycle then chosen.cycle(left and -1 or 1); sound(M.SOUND_MOVE)
+            else sound(M.SOUND_ERROR) end
+        end
         if action then
             local ok, reason = chosen.run()
-            if ok == false and reason then d.feedback(reason) end
+            if ok == false then
+                sound(M.SOUND_ERROR)
+                if reason then d.feedback(reason) end
+            else
+                sound(M.SOUND_OK)
+            end
         end
     end
     function ui.HandleDiagnosticsInput(up, down)
         if not ui.IsActive() then return end
+        if up or down then sound(M.SOUND_MOVE) end
         ui.diagPlayer = choose(d.coop.GetNetworkDiagnostics().players, ui.diagPlayer, up and -1 or down and 1 or 0)
     end
     function ui.BuildDiagnosticsText(header, footer)
@@ -343,6 +373,13 @@ function M.Create(d)
             lines[#lines + 1] = (index == i and "> " or "  ") .. action.text
         end
         lines[#lines + 1] = ""
+        local info = not host and c.GetHostInfo and c.GetHostInfo()
+        if info then
+            lines[#lines + 1] = string.format("  HOST SCRAP %d/%d  PILOTS %d/%d",
+                info.scrap, info.maxScrap, info.pilots, info.maxPilots)
+            lines[#lines + 1] = "  Host allows: orders " .. (c.GuestOrdersOn() and "ON" or "OFF") ..
+                ", production " .. (c.GuestProductionOn() and "ON" or "OFF")
+        end
         local players = d.coop.GetPlayers()
         for _, id in ipairs(ordered(players)) do
             local p = players[id]
@@ -353,7 +390,7 @@ function M.Create(d)
             end
         end
         footer(lines, "Enter do   Arrows pick   J ping",
-            (host and "V send ride" or "V help") .. "   Z give to aimed",
+            host and "V send ride   Z give to aimed" or "V help  Z give  F4-F7 order target",
             "* you  ^ host   [ ] page  X close")
         return table.concat(lines, "\n")
     end

@@ -12,6 +12,7 @@ local localId = 10
 local sent = {}
 local alliances = {}
 local productionSharingCalls = 0
+local productionSharingAllowed = nil
 local localHandle = { id = "local", valid = true, team = 1 }
 local remoteHandle = { id = "remote", valid = true, team = 2 }
 local target = { id = "target", valid = true }
@@ -21,7 +22,7 @@ IsHosting = function() return hosting end
 GetTime = function() return now end
 package.loaded.exu = {
     AllowCoopProductionSharing = function(allowed)
-        assert(allowed == true, "co-op production sharing should be opted in")
+        productionSharingAllowed = allowed
         productionSharingCalls = productionSharingCalls + 1
         return productionSharingCalls > 1
     end,
@@ -92,6 +93,17 @@ Coop.Update()
 assert(productionSharingCalls == 2, "production-sharing opt-in should retry after refusal")
 Coop.Update()
 assert(productionSharingCalls == 2, "accepted production-sharing opt-in should be applied only once")
+assert(productionSharingAllowed == false, "production sharing must stay off until the host allows it")
+assert(Coop.GetComms().SetGuestProduction(true), "host could not allow guest production")
+now = 2.0
+Coop.Update()
+assert(productionSharingCalls == 3 and productionSharingAllowed == true, "host toggle must opt production sharing in")
+Coop.Update()
+assert(productionSharingCalls == 3, "unchanged production toggle must not be re-sent")
+assert(Coop.GetComms().SetGuestProduction(false), "host could not turn guest production off")
+now = 3.0
+Coop.Update()
+assert(productionSharingCalls == 4 and productionSharingAllowed == false, "host toggle must opt production sharing out")
 
 assert(Coop.Receive(20, "H", remoteHandle), "handle message was not consumed")
 assert(Coop.HasAllPlayerHandles(), "complete player registry was not recognized")
