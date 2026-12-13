@@ -716,11 +716,16 @@ post_file() {
     if command -v curl >/dev/null 2>&1; then
         log "upload: curl, $(basename "$file") ($sz bytes)"
         # --fail so a 4xx is an error rather than a silently discarded body.
-        clean_env curl --fail --silent --show-error --max-time 300 \
+        local code
+        code="$(clean_env curl --fail --silent --show-error --max-time 300 \
+             -o /dev/null -w '%{http_code}' \
              -F "payload_json=$payload" \
              -F "file1=@$file" \
-             "$OPENSHIM_WEBHOOK" >/dev/null
+             "$OPENSHIM_WEBHOOK")"
         rc=$?
+        # The server answered and refused this bundle (4xx): retrying the
+        # same bytes will not help. flush_outbox counts these.
+        if [[ $rc -eq 22 && "$code" == 4* ]]; then UPLOAD_REJECTED=1; fi
         log "upload: curl finished rc=$rc after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s"
         return $rc
     fi
@@ -728,7 +733,7 @@ post_file() {
         log "upload: python3 stdlib, $(basename "$file") ($sz bytes)"
         BZW_URL="$OPENSHIM_WEBHOOK" BZW_FILE="$file" BZW_PAYLOAD="$payload" \
         clean_env python3 - <<'PYEOF'
-import os, sys, uuid, urllib.request
+import os, sys, uuid, urllib.error, urllib.request
 
 url = os.environ['BZW_URL']
 path = os.environ['BZW_FILE']
@@ -752,11 +757,15 @@ req = urllib.request.Request(
     headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
 try:
     urllib.request.urlopen(req, timeout=300).read()
+except urllib.error.HTTPError as e:
+    print('[openshim_wrap] python3 upload failed: HTTP %s' % e.code, file=sys.stderr)
+    sys.exit(22 if 400 <= e.code < 500 else 1)
 except Exception as e:
     print('[openshim_wrap] python3 upload failed: %s' % e, file=sys.stderr)
     sys.exit(1)
 PYEOF
         rc=$?
+        if [[ $rc -eq 22 ]]; then UPLOAD_REJECTED=1; fi
         log "upload: python3 finished rc=$rc after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s"
         return $rc
     fi
@@ -777,17 +786,32 @@ park() {
     log "upload failed; parked in $OUTBOX (retried on the next wrapped launch)"
 }
 
+# A bundle the server refuses (HTTP 4xx) this many times is deleted, so one
+# bad bundle cannot block the queue forever (2026-12: one parked since
+# 2026-11-22 was retried, and refused, on every launch).
+OUTBOX_MAX_REJECTIONS=3
+
 flush_outbox() {
     [[ -d "$OUTBOX" ]] || return 0
-    local f msg
+    local f msg tries
     for f in "$OUTBOX"/*.tar.xz "$OUTBOX"/*.tar.gz "$OUTBOX"/*.tar.xz.part* "$OUTBOX"/*.tar.gz.part*; do
         [[ -e "$f" ]] || continue
-        [[ "$f" == *.msg ]] && continue
+        [[ "$f" == *.msg || "$f" == *.tries ]] && continue
         msg="(retry) $(basename "$f")"
         [[ -f "$f.msg" ]] && msg="$(cat "$f.msg")"
+        UPLOAD_REJECTED=0
         if post_file "$f" "$msg"; then
             log "uploaded parked bundle $(basename "$f")"
-            rm -f "$f" "$f.msg"
+            rm -f "$f" "$f.msg" "$f.tries"
+        elif [[ $UPLOAD_REJECTED -eq 1 ]]; then
+            tries=$(( $(cat "$f.tries" 2>/dev/null || echo 0) + 1 ))
+            if (( tries >= OUTBOX_MAX_REJECTIONS )); then
+                log "parked bundle $(basename "$f") refused $tries times; deleting it"
+                rm -f "$f" "$f.msg" "$f.tries"
+            else
+                echo "$tries" >"$f.tries"
+                log "parked bundle $(basename "$f") refused ($tries/$OUTBOX_MAX_REJECTIONS); trying the next one"
+            fi
         else
             log "parked bundle still not uploadable; leaving it"
             return 0
@@ -814,6 +838,45 @@ flush_outbox() {
 #
 # The in-game troubleshooting bundle (src/engine/troubleshooting_bundle.cpp)
 # already collects all of these; this keeps the uploader in step with it.
+# Installed mods, so a bundle shows at once whether a map's dependency is on
+# disk (2026-12-12: a BZP-T player without BZP exited at map load with nothing
+# logged). Keep in step with Write-WorkshopInventory in openshim_wrap.ps1.
+write_workshop_inventory() {
+    local game_dir="$1" out="$2" label root dir count newest
+    {
+        for label in steam mods; do
+            if [[ "$label" == steam ]]; then root="$game_dir/../../workshop/content/301650"; else root="$game_dir/mods"; fi
+            if [[ ! -d "$root" ]]; then echo "[$label] (none)"; continue; fi
+            echo "[$label] $(cd "$root" && pwd)"
+            for dir in "$root"/*/; do
+                [[ -d "$dir" ]] || continue
+                # One walk per folder: file count and newest mtime together.
+                read -r count newest < <(find "$dir" -type f -printf '%T@\n' 2>/dev/null |
+                    awk '{ n++; t = int($1); if (t > m) m = t } END { print n + 0, (m ? m : "") }')
+                if [[ -n "$newest" ]]; then newest="$(date -u -d "@$newest" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo -)"; else newest="-"; fi
+                echo "$(basename "$dir") files=$count newest=$newest"
+            done
+        done
+    } >"$out" 2>/dev/null || log "workshop inventory failed"
+}
+
+# Short causes for the Discord line from OpenShim's markers ([DEPS], [ALERT],
+# [EXIT]). Keep in step with Get-DiagnosisHints in openshim_wrap.ps1.
+diagnosis_hints() {
+    local shim_log="$1" hints="" deps alert code
+    [[ -f "$shim_log" ]] || return 0
+    deps="$(grep -o 'starts without required Workshop item [0-9]*' "$shim_log" 2>/dev/null | awk '{print $NF}' | sort -u | paste -sd, - | sed 's/,/, /g')"
+    [[ -n "$deps" ]] && hints+=" **MISSING MOD** $deps"
+    alert="$(grep -o '\[ALERT\] engine error alert (game state -\{0,1\}[0-9]*): .*' "$shim_log" 2>/dev/null | tail -1 | sed 's/^[^:]*): //')"
+    if [[ -n "$alert" ]]; then
+        alert="$(printf '%s' "$alert" | sed -E 's#[A-Za-z]:[\\/](Users|home)[\\/][^\\/]+#%USERPROFILE%#Ig; s#/home/[^/]+#%HOME%#g; s/[`*_~|]/ /g' | cut -c1-140)"
+        hints+=" **ALERT** \`$alert\`"
+    fi
+    code="$(grep -o '\[EXIT\] exit(-\{0,1\}[0-9]*)' "$shim_log" 2>/dev/null | tail -1 | grep -o -- '-\{0,1\}[0-9]*' | tail -1)"
+    [[ -n "$code" && "$code" != "0" ]] && hints+=" exit($code)"
+    printf '%s' "$hints"
+}
+
 SESSION_LOG_FILES=(
     bz_buffer_log.bin bz_buffer_log.meta.txt capture_verify.txt
     BZOgreLogfile.log crc32host.log crc32mission.log
@@ -970,6 +1033,7 @@ collect_and_upload() {
             status_flag=" **ABRUPT EXIT** (no clean-exit marker or crash evidence)" ;;
     esac
     map="$(session_summary "$bundle/BZLogger.txt")"
+    write_workshop_inventory "$game_dir" "$bundle/workshop_inventory.txt"
     duration="$(( $(date -u +%s) - $(date -u -d "$start_utc" +%s 2>/dev/null || date -u +%s) ))"
 
     # Menu-only sessions (no network game launched, no crash) teach nothing
@@ -983,6 +1047,8 @@ collect_and_upload() {
         return 0
     fi
 
+    # Hints only after the menu-only gate, so they never turn a skipped session into an upload.
+    status_flag+="$(diagnosis_hints "$bundle/openshim.log")"
     local message
     message="$(printf '%s' "\
 **$player** on \`$host\` — map \`$map\`, $((duration / 60)) min, exit $exit_code$status_flag")"
