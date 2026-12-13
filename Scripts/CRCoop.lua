@@ -58,6 +58,7 @@ local missionPhase = 0
 local initialized = false
 local scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
 local rallyPointsApplied = false
+local convergenceOptInApplied = false
 local aiStrandedCreditApplied = false
 local techBuildingNetApplied = false
 local coopProductionSharingOptInAccepted = false
@@ -182,6 +183,7 @@ function CRCoop.Initialize(options)
     teamSkins.Reset()
     scoreboardDefaultApplied, killNoticeDefaultApplied, laserSightApplied = false, false, false
     rallyPointsApplied = false
+    convergenceOptInApplied = false
     aiStrandedCreditApplied = false
     techBuildingNetApplied = false
     coopProductionSharingOptInAccepted = false
@@ -575,6 +577,13 @@ function CRCoop.Update()
             -- acts on this machine's own factories (in practice, the host's).
             if not rallyPointsApplied and type(x.AllowRallyPoints) == "function" then
                 rallyPointsApplied = pcall(x.AllowRallyPoints, true)
+            end
+            -- OpenShim keeps weapon convergence and the smart reticle range
+            -- single-player only; in a network game this call opts the mission
+            -- in (each player's ini still decides) until the mission ends.
+            -- EXU ran convergence online the same way before CR #553.
+            if not convergenceOptInApplied and type(x.SetShotConvergence) == "function" then
+                convergenceOptInApplied = pcall(x.SetShotConvergence, true)
             end
             if not coopProductionSharingOptInAccepted and type(x.AllowCoopProductionSharing) == "function" then
                 local now = type(GetTime) == "function" and GetTime() or 0.0

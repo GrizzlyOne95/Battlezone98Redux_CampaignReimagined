@@ -234,4 +234,21 @@ Coop.Initialize({ getLocalPlayerId = function() return localId end })
 Coop.Update()
 assert(rally.allowed==true and rally.writes==2,"new mission did not re-allow rally points")
 package.loaded.exu=nil
+
+-- Weapon convergence: co-op opt-in once per mission, never in solo.
+local conv = { on = false, writes = 0 }
+local cx = { SetShotConvergence = function(a) conv.on=a; conv.writes=conv.writes+1; return true end }
+netGame = false
+Coop.Initialize({ getLocalPlayerId = function() return localId end })
+package.loaded.exu = cx
+Coop.Update()
+assert(conv.writes==0,"solo called SetShotConvergence")
+netGame = true
+Coop.Initialize({ getLocalPlayerId = function() return localId end })
+Coop.Update(); Coop.Update()
+assert(conv.on==true and conv.writes==1,"co-op did not opt in to convergence once")
+Coop.Initialize({ getLocalPlayerId = function() return localId end })
+Coop.Update()
+assert(conv.writes==2,"new mission did not re-send the convergence opt-in")
+package.loaded.exu=nil
 print("CRCoop presentation defaults: solo, late-load, toggle and restart checks passed")
