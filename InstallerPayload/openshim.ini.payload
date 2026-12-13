@@ -525,7 +525,7 @@ TerrainHdEnabled = 1
 ; OPENSHIM_TERRAIN_PAINT_LIVE, when set, overrides this key.
 TerrainPaintLive = 0
 ; Ice Depth: parallax on HD terrain ice layers only (packs mark them with iceLayers),
-; with the ground seen through clear ice. DX11 Enhanced; visual only; single player only.
+; with the ground seen through clear ice. DX11 Enhanced; visual only (also online).
 ; On by default. Restart required. OPENSHIM_TERRAIN_ICE_PARALLAX, when set, overrides this key.
 TerrainIceParallax = 1
 ; Terrain Self-Shadow: sun shadows from the HD paint's fine height within about 30 m.
@@ -917,6 +917,19 @@ TraceDamageReveal = 0
 TracePlayerKills = 0
 TraceKillCredit = 0
 
+[Discord]
+; Discord Rich Presence (opt-in): shows detailed status on your Discord
+; profile - the mission or map, planet, vehicle and faction, the Workshop
+; mod a map came from, and elapsed mission time. Needs Discord Desktop
+; running and an application id from the Discord Developer Portal (the
+; community app's art must be uploaded there too). Default: OFF.
+Enabled = 0
+ApplicationId =
+ShowVehicle = 1
+ShowMission = 1
+ShowTime = 1
+ShowParty = 1
+
 [Network]
 ; In-process LAN host and local identities; no Steam/Galaxy sign-in or helper.
 ; Requires an explicit LAN selection and numeric private IPv4. Development opt-in.
@@ -1286,8 +1299,8 @@ PlayerReticleConvergence = 0
 ; OpenShim's own range is single-player only. EXU SetReticleRange (BZP's
 ; longer reticle) is honored in network games and is not forced back to 200.
 SmartReticleRange = 500
-; Paint your own ship in single player (high Enhanced render quality on DX11;
-; other units and network games keep stock paint).
+; Paint your own ship (high Enhanced render quality on DX11; other units keep
+; stock paint). Only you see it, so it also runs online (not in co-op).
 ; Accepted: stock, t2 (red), t3 (blue), t4 (gold). Default: stock.
 PlayerPaint = stock
 SmartScavengerPathing = 0
@@ -1395,7 +1408,8 @@ MruGameplay = 0
 ; units in range each tick instead of one at a time. Single player only (or MP
 ; mission opt-in / LiftGatesWhenAllOpenShim); off by default.
 DepotMultiUnitService = 0
-; Proven satellite fog-of-war regression; hard-disabled in network games.
+; Satellite fog of war as in BZ 1.5. Client-side rendering only, so it also runs
+; in network games, where it only works against you.
 SatelliteVisibilityFix = 1
 
 [Testing]
