@@ -4837,6 +4837,15 @@ PersistentConfig.CoopTeamStrip = require("CRCoopTeamStrip").Create({
     comms = function() return require("CRCoop").GetComms() end,
     time = function() return GetTime() end,
 })
+-- Co-op notices (LAST LIFE, unit received, ride inbound) as a centred overlay banner.
+PersistentConfig.CoopBanner = require("CRCoopBanner").Create({
+    exu = exu, time = function() return GetTime() end,
+})
+require("CRCoop").SetNoticeHandler(function(title, sub, kind, seconds)
+    if PersistentConfig.CoopBanner.Show(title, sub, kind, seconds) and kind == "danger" then
+        PlayPdaSound(require("CRCoopComms").SOUND_NOTIFY)
+    end
+end)
 PersistentConfig.CoopPartnerBars = require("CRCoopPartnerBars").Create({
     exu = exu, coop = require("CRCoop"),
     comms = function() return require("CRCoop").GetComms() end,
@@ -6249,6 +6258,7 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     PersistentConfig.CoopPda.UpdatePage(InputState)
     PersistentConfig.CoopPingHud.Update()
     PersistentConfig.CoopTeamStrip.Update(uiInteractionSuppressed)
+    pcall(PersistentConfig.CoopBanner.Update, uiInteractionSuppressed)
     -- CRHudLayout polls at most once a second; CRLockBadge re-places itself when its generation changes.
     pcall(HudLayout.Refresh, GetTime(), exu)
     local okBadge, LockBadge = pcall(require, "CRLockBadge")
@@ -7012,6 +7022,7 @@ function PersistentConfig.Initialize()
     PersistentConfig.Intel.Reset()
     PersistentConfig.CoopPingHud.Destroy()
     PersistentConfig.CoopTeamStrip.Destroy()
+    PersistentConfig.CoopBanner.Destroy()
     pcall(HudLayout.Reset, exu)
     PersistentConfig.CoopPartnerBars.Destroy()
     InputState.missionEnded = false
@@ -7087,6 +7098,7 @@ function PersistentConfig.Initialize()
         InputState.missionEndCleanupDone = true
         PersistentConfig.CoopPingHud.Destroy()
         PersistentConfig.CoopTeamStrip.Destroy()
+        PersistentConfig.CoopBanner.Destroy()
         pcall(HudLayout.Reset, exu)
         PersistentConfig.CoopPartnerBars.Destroy()
         InputState.pdaOverlayRefreshPending = false

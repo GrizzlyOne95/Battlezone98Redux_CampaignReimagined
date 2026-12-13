@@ -216,4 +216,31 @@ peers[20].names[O.tank] = "Renamed"
 peers[20].target = nil; advance(0.3)
 check(peers[20].names[O.tank] == "Renamed", "foreign rename kept")
 
+-- The host rate-limits orders itself: forged rapid orders run once.
+advance(Comms.ORDER_COOLDOWN)
+before = #commands
+for i = 1, 5 do
+    H.Receive(20, "J", 2, 12, 9000 + i, O.guest, 0, 0, O.tank, 0, 0, 0, Comms.FOLLOW)
+end
+flush()
+check(#commands == before + 1, "host runs one order per cooldown per guest")
+-- An engine-truncated hint is still recognised and restored.
+advance(Comms.ORDER_COOLDOWN)
+peers[20].names[O.tank] = nil
+peers[20].target = O.tank; advance(0.3)
+peers[20].names[O.tank] = peers[20].names[O.tank]:sub(1, 20)
+peers[20].target = nil; advance(0.3)
+check(peers[20].names[O.tank] == "Tank 1", "truncated hint restored")
+-- A multi-line mission name comes back whole.
+peers[20].names[O.tank] = "Tank 1\nEscort"
+peers[20].target = O.tank; advance(0.3)
+check(peers[20].names[O.tank]:find("^Tank 1\n\n\nF4"), "hint shows the first line")
+peers[20].target = nil; advance(0.3)
+check(peers[20].names[O.tank] == "Tank 1\nEscort", "multi-line name restored whole")
+-- A new host handle restarts HOSTINFO sequencing.
+local newHost = obj({ team = 1, owner = 10, class = "wingman", craft = true, name = "Host" })
+registry[10].handle = newHost
+G.Receive(10, "J", 2, 13, 1, newHost, 1, 0, false, 77, 80, 5, 10); flush()
+check(G.GetHostInfo().scrap == 77, "new host handle accepted with a low sequence")
+
 print("CRCoopOrders: " .. checks .. " checks passed")

@@ -85,6 +85,8 @@ function M.Create(d)
     -- Guests: the host's last HOSTINFO { seq, flags, scrap, maxScrap, pilots, maxPilots }.
     local hostInfo = nil
     local nextHostInfo, nextOrder = 0, 0
+    -- Host: when each guest's last order ran (rate limit on the owner's side).
+    local orderRanAt = {}
     -- Always-on team status strip (PDA TEAM STRIP row); on by default, display only.
     local teamStrip = true
     -- Hull/ammo bars over teammates (PDA PARTNER BARS row); on by default, display only.
@@ -108,6 +110,8 @@ function M.Create(d)
     local function say(text) if d.message then d.message("[CO-OP] " .. text) end end
     local function notify(text) say(text); changed() end
     local function alert(name) if d.sound then pcall(d.sound, name) end end
+    -- Big on-screen notice (CRCoopBanner), for events not to miss.
+    local function notice(title, sub, kind) if d.notice then pcall(d.notice, title, sub, kind) end end
     local function position(h)
         if valid(h) then return d.position(h) end
     end
@@ -234,10 +238,14 @@ function M.Create(d)
     local function runOrder(from, h, kind)
         local who = player(from)
         if not who or not valid(who.handle) then return end
+        -- The guest's cooldown is advisory; the owner enforces it too, so a
+        -- flood of orders cannot spam commands, chat or armory pods.
+        if orderRanAt[from] and now() < orderRanAt[from] + M.ORDER_COOLDOWN - 0.5 then return end
         if call("isLocal", h) ~= true or call("team", h) ~= d.leaderTeam() or isPlayerHandle(h) then return end
         local plan = orderPlan(h, kind, from)
         if not plan then return end
         local name = unitName(h)
+        orderRanAt[from] = now()
         if plan.pod then
             local st = statuses[from]
             local pod = st and st.ammo < st.hp and POD_AMMO or POD_REPAIR
@@ -336,6 +344,8 @@ function M.Create(d)
             local request = requests[subject]
             if request and value == 1 then request.status = "Help on the way" end
             if subject == me then
+                if value == 1 then notice("RIDE INBOUND", "Stay put.", "info")
+                else notice("RIDE HERE", "Get in!", "good") end
                 notify(value == 1 and "The host is sending you a ride. Stay put."
                     or "Your ride is here. Get in!")
             elseif value == 1 then
@@ -351,6 +361,7 @@ function M.Create(d)
             if not target then return end
             if subject == me then
                 alert(M.SOUND_UNIT)
+                notice("UNIT RECEIVED", clean(who.name) .. " gave you a unit.", "good")
                 notify(clean(who.name) .. " gave you a unit.")
                 takeUnit(from, h, value)
             elseif from ~= me then
@@ -363,8 +374,9 @@ function M.Create(d)
             if from ~= me and d.authority and d.authority() then runOrder(from, h, value) end
         elseif op == HOSTINFO then
             local old = hostInfo
-            if old and number <= old.seq then return end
-            local info = { seq = number, flags = subject, scrap = p[8], maxScrap = p[9],
+            -- A new host handle (respawn, reconnect) restarts its sequence.
+            if old and old.actor == origin and number <= old.seq then return end
+            local info = { seq = number, actor = origin, flags = subject, scrap = p[8], maxScrap = p[9],
                 pilots = p[10], maxPilots = value }
             if not old or old.flags ~= info.flags or old.scrap ~= info.scrap or old.maxScrap ~= info.maxScrap or
                 old.pilots ~= info.pilots or old.maxPilots ~= info.maxPilots then changed() end
@@ -376,6 +388,7 @@ function M.Create(d)
                 -- 0: rebuilt on the receiver, so remove our original.
                 if value ~= 1 then call("remove", h) end
                 alert(M.SOUND_UNIT)
+                notice("UNIT SENT", "", "good")
                 changed()
             end
         end
@@ -401,12 +414,18 @@ function M.Create(d)
         for _, ping in pairs(pings) do if ping.handle == h then return true end end
         return false
     end
+    -- Still our hint: the full text, or the engine's truncated copy of it.
+    local function showsHint(h, hint)
+        local name = call("objectiveName", h)
+        if type(name) ~= "string" then return false end
+        return name == hint.text or (#name > #hint.original and hint.text:sub(1, #name) == name)
+    end
     local function clearHints(keep)
         for h, hint in pairs(hinted) do
             if h ~= keep then
                 if not valid(h) then
                     hinted[h] = nil
-                elseif call("objectiveName", h) == hint.text then
+                elseif showsHint(h, hint) then
                     call("objective", h, hint.original)
                     hinted[h] = nil
                 elseif not pinged(h) then
@@ -421,6 +440,7 @@ function M.Create(d)
         clearHints(nil)
         hinted = {}
         hostInfo, nextHostInfo, nextOrder = nil, 0, 0
+        orderRanAt = {}
         for _, mark in pairs(marked) do
             if mark.spawned and valid(mark.marker) then call("markerRemove", mark.marker) end
         end
@@ -841,10 +861,12 @@ function M.Create(d)
                 row(M.FOLLOW, "F4"); row(M.RETURN, "F5"); row(M.PICKUP, "F6"); row(M.SPECIAL, "F7")
                 if rows[1] then
                     local hint = hinted[t]
-                    local original = hint and hint.original or firstLine(call("objectiveName", t))
-                    text = original .. "\n\n\n" .. table.concat(rows, "\n")
-                    if not hint or call("objectiveName", t) ~= text then
-                        if not hint or call("objectiveName", t) == hint.text then
+                    -- Keep the whole original name (missions may set several
+                    -- lines); the hint shows only its first line.
+                    local original = hint and hint.original or tostring(call("objectiveName", t) or "")
+                    text = firstLine(original) .. "\n\n\n" .. table.concat(rows, "\n")
+                    if not hint or hint.text ~= text then
+                        if not hint or showsHint(t, hint) then
                             call("objective", t, text)
                             hinted[t] = { original = original, text = text }
                         end

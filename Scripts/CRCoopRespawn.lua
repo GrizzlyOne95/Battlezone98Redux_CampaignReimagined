@@ -126,6 +126,13 @@ function M.Create(d)
             or how == "rally" and "at the rally point" or how == "safe" and "at your last safe position"
             or "at the drop zone"
         d.message(string.format("[CO-OP] Respawned %s. Lives left: %d.", where, left))
+        if d.notice then
+            if left == 1 then
+                pcall(d.notice, "LAST LIFE", "The next death fails the mission for everyone.", "danger", 5)
+            else
+                pcall(d.notice, "RESPAWNED", "Lives left: " .. left, left == 2 and "warn" or "info", 3)
+            end
+        end
         return record
     end
 

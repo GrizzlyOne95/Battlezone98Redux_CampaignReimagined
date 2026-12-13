@@ -12,6 +12,13 @@
 -- and has a small payload budget.
 local CRCoop = {}
 local comms, respawn
+-- Big on-screen notices (CRCoopBanner, owned by PersistentConfig's HUD).
+local noticeHandler = nil
+function CRCoop.SetNoticeHandler(fn) noticeHandler = type(fn) == "function" and fn or nil end
+local function Notice(title, sub, kind, seconds)
+    if noticeHandler then pcall(noticeHandler, title, sub, kind, seconds) end
+end
+
 local teamSkins = require("CRTeamSkins")
 -- OpenShim MRU class co-op opt-in and deploy relay (message "M").
 local mru = require("CRCoopMru").Create({
@@ -344,6 +351,7 @@ function CRCoop.Initialize(options)
             end,
             nearestEnemy = function(h) return GetNearestEnemy(h) end,
             sound = function(name) if type(StartSound) == "function" then StartSound(name, nil, 80, false, 100) end end,
+            notice = function(...) Notice(...) end,
             objectiveName = function(h) return GetObjectiveName(h) end,
             resources = function(team)
                 return { scrap = GetScrap(team), maxScrap = GetMaxScrap(team),
@@ -383,6 +391,7 @@ function CRCoop.Initialize(options)
             lives = function() return CRCoop.COOP_LIVES end,
             nativeLives = function() local x = package.loaded.exu; return x and x.GetLives and x.GetLives() or nil end,
             outOfLives = function() CRCoop.ReportOutOfLives() end,
+            notice = function(...) Notice(...) end,
             message = function(text) if type(DisplayMessage) == "function" then DisplayMessage(text) end end,
         })
     end
@@ -407,6 +416,7 @@ end
 function CRCoop.ReportOutOfLives()
     if outOfLivesLocal then return end
     outOfLivesLocal = true
+    Notice("OUT OF LIVES", "Mission failed.", "danger", 6)
     local me = GetLocalPlayerRecord()
     local name = me and me.name or nil
     if CRCoop.IsCampaignLeader() then
