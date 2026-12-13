@@ -156,7 +156,8 @@ errors (`crpdaerr`), X plays `mnu_next`/`mnu_back`. J/V/Z/F4-F7 confirm or error
 the same way (F-keys only when they were an order). Teammates' pings, help
 calls and orders on your units play `crnotify`; a unit handed to you or taken
 from you plays `crunitrx`. The four `cr*.wav` files are BZP's `commON`,
-`wpnerr`, `mnu_notify` and `UnitCmds` (BZP's licence allows reuse), renamed so
+`wpnerr`, `mnu_notify` and `UnitCmds` (BZP's author treats BZP, except its
+map authors' maps, as CC0 for our mods, 2026-12-13), renamed so
 they cannot shadow stock or BZP files.
 
 ## Runtime and protocol
