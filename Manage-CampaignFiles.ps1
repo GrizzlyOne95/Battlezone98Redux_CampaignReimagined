@@ -158,6 +158,7 @@ $SourceExcludedRootFiles = @(
     "LICENSE.md",
     "Manage-CampaignFiles.ps1",
     "NOTICE.md",
+    "Open_Community_Patch_rel.svg",  # README logo, not game content
     # Runtime copies can be left at the repository root by older deploy flows.
     # InstallerPayload/Bin are authoritative; ignoring these avoids collisions
     # when rebuilding the shipping lock from a working tree with legacy files.
