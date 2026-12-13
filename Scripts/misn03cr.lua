@@ -1637,6 +1637,8 @@ function Update()
             M.fourth_wave_time = GetTime() + DiffUtils.ScaleTimer(430.0) + math.random(-20, 40)
 
             M.apc_spawn_time = GetTime() + 530.0
+            -- The evacuation waits for the wave-4 APC (see the apc_spawn_time block), but never past this.
+            M.apc_wait_deadline = GetTime() + 650.0
             M.support_time = GetTime() + 430.0
             M.next_second = GetTime() + 1.0
             M.unit_check = GetTime() + 60.0
@@ -1989,8 +1991,12 @@ if ((!help_spawn) && (support_time < Get_Time()))
             local fighters = CountUnitsNearObject(playerHandle, 500.0, ENEMY_TEAM, "svfigh")
             return tanks == 0 and fighters == 0
         end)
+        -- Stock's Recycler stays deployed, so its APC (spawned at ~430 s, ~2 min drive) still finds it. Here the
+        -- Recycler packs and leaves when the evacuation starts, so hold the evacuation until that APC is dealt
+        -- with, capped so a stuck APC cannot block the mission.
+        local apcPending = M.fourth_wave_done and IsAlive(M.wave4_1) and GetTime() < (M.apc_wait_deadline or 0)
 
-        if combatClear then
+        if combatClear and not apcPending then
             M.audmsg = subtit.Play("misn0305.wav")
             M.second_objective = true
         end
