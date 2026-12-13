@@ -422,7 +422,14 @@ local function DropUpdate(R)
         table.sort(teams)
         local cargo = { { h = recy, goal = pr, slot = "recycler" } }
         if not humans[spot] then cargo[#cargo + 1] = { h = spot, goal = ps } end
-        local begun = pcall(DropIn.Begin, M.dropin, { profile = "svdrop", exclude = exclude, ships = {
+        -- The stock body builds two turrets, two tanks and a fighter on these paths at the landing; turr1/turr2 sit
+        -- 52-73 m north of the anchor, inside the 70-90 m landing ring, so the ship came down on the turrets.
+        local keepClear = {}
+        for _, path in ipairs({ "turr1", "turr2", "tank1", "tank2", "figh1" }) do
+            local ok, pos = pcall(GetPosition, path)
+            if ok and (type(pos) == "userdata" or type(pos) == "table") then keepClear[#keepClear + 1] = { x = pos.x, z = pos.z } end
+        end
+        local begun = pcall(DropIn.Begin, M.dropin, { profile = "svdrop", exclude = exclude, keepClear = keepClear, ships = {
             { anchor = { x = (pr.x + ps.x) / 2, z = (pr.z + ps.z) / 2 }, delay = 0, crew = teams, cargo = cargo },
         } })
         if not begun then
