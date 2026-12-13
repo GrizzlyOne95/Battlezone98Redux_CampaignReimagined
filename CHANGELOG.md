@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13
+
+- Re-pinned OpenShim to 1.0.0.94 (6fb7c4c1f) and EXU 1.3.7 / bzfile to current main.
+- Co-op: guests can order the host's units (F4-F7, as in BZP), see the host's scrap and pilots, and build on the host's factories when the host allows it in the PDA. Shared targets and markers, PDA menu sounds, and an overlay banner (e.g. "Last life") instead of sprite text.
+- Fixed a startup crash (eip=0) where a hook could run before its original function was set (#1396), and a crash reading debris-mesh data near the end of a memory page (#1392).
+- CCA mission 1: the dropship no longer lands on the stock turrets. Eagle's Nest 1: the evacuation waits for the wave-4 APC and the ambush wing goes into the base.
+
 ## 2026-12-12
 
 - Titan missions no longer show two Saturns: the stock Saturn sprite drew behind CR's own hazy Saturn.
