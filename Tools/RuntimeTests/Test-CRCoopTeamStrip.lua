@@ -167,4 +167,26 @@ check(render():find("PARTNER BARS ON", 1, true), "PDA shows PARTNER BARS ON")
 for _, a in ipairs(ui.Actions()) do if a.key == "bars" then a.run() end end
 check(barsOn == false and render():find("PARTNER BARS OFF", 1, true), "PDA row toggles partner bars")
 
+-- The open PDA (CRHudLayout panel "pda") over left_mid moves the strip beside it; closing moves it back.
+do
+    local Layout = require("CRHudLayout")
+    local pos = {}
+    exu.SetOverlayPosition = function(n, x, y) pos[n] = { x, y }; return true end
+    active, stripOn = true, true
+    words[20] = "H80 A50"
+    local s2 = Strip.Create({ exu = exu, coop = coop, comms = function() return comms end, time = function() return clock end })
+    local function tick2() clock = clock + 0.3; s2.Update() end
+    tick2()
+    local root = "CR/TeamStrip/Root"
+    local x0 = pos[root] and pos[root][1]
+    check(x0 and x0 < 100, "strip starts at the left edge")
+    Layout.SetPanel("pda", 0, 0, 700, 1080)
+    tick2()
+    check(pos[root][1] >= 706, "strip moves right of an open PDA")
+    Layout.ClearPanel("pda")
+    tick2()
+    check(pos[root][1] == x0, "strip returns when the PDA closes")
+    s2.Destroy()
+end
+
 print("CRCoopTeamStrip: " .. checks .. " checks passed")

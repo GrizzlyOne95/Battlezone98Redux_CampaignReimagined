@@ -39,6 +39,7 @@ local DOCKS = {
 local X -- last exu passed in
 local rects, rectById = {}, {} -- keep-out rects {id,x,y,w,h}, created once
 local res, byId = {}, {}       -- reservations {id,dock,w,h,prio,x,y}, kept sorted by (prio, id)
+local panels = {}              -- transient panels (the PDA) {x,y,w,h} by id; not part of dock layout
 local generation, lastPoll, built, dirty = 0, nil, false, true
 local debugOn, debugCount = false, 0
 local DBG = "CR/HudLayout/"
@@ -241,6 +242,23 @@ function Layout.Release(id)
     layout()
 end
 
+-- Transient panels: an overlay that opens and closes (the PDA) registers its rect so other overlays can move
+-- beside it. Not used by dock layout (pushing a dock below the PDA would land it on the radar); readers check
+-- GetPanel themselves. Any change bumps the generation, which is what makes readers re-place.
+function Layout.SetPanel(id, x, y, w, h)
+    if type(id) ~= "string" or not (isNum(x) and isNum(y) and isNum(w) and isNum(h)) then return end
+    local p = panels[id]
+    if not p then p = {}; panels[id] = p end
+    if setRect(p, x, y, w, h) then generation = generation + 1 end
+end
+function Layout.ClearPanel(id)
+    if panels[id] then panels[id] = nil; generation = generation + 1 end
+end
+function Layout.GetPanel(id)
+    local p = panels[id]
+    if p then return p.x, p.y, p.w, p.h end
+end
+
 -- Read access (tests, debugging).
 function Layout.GetReservation(id)
     local e = byId[id]
@@ -262,7 +280,7 @@ end
 function Layout.Reset(exu)
     if exu ~= nil then X = exu end
     destroyDebug()
-    res, byId = {}, {}
+    res, byId, panels = {}, {}, {}
     built, lastPoll, dirty = false, nil, true
     generation = generation + 1
 end
