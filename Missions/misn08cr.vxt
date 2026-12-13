@@ -1,5 +1,5 @@
-avtank ,
-avfimp ,
-avltnk ,
-avrckt ,
-avhraz ,
+avtank	avtank.des	x	NSDF Tank
+avfimp	avfimp.des	x	NSDF Scout
+avltnk	avltnk.des	x	NSDF Light Tank
+avrckt	avrckt.des	x	NSDF Rocket Tank
+avhraz	avhraz.des	x	NSDF Bomber
