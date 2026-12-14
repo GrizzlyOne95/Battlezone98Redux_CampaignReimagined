@@ -180,3 +180,7 @@ SolidA1        = mn66sA1.map
 SolidA2        = mn66sA2.map
 SolidA3        = mn66sA3.map
 
+
+[OpenShim]
+; Airless world: no ground-fog wakes (Interactive Fog Wakes opt-out).
+GroundFog = 0

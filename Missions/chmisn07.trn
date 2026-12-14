@@ -176,3 +176,7 @@ Solidc0        = eu44sC0.map
 Solidc1        = eu44sC1.map
 Solidc2        = eu44sC2.map
 Solidc3        = eu44sC3.map
+
+[OpenShim]
+; Airless world: no ground-fog wakes (Interactive Fog Wakes opt-out).
+GroundFog = 0
