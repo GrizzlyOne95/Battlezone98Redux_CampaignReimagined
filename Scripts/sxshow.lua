@@ -21,7 +21,8 @@ local exuOk, exu = pcall(require, "exu")
 if not exuOk or (exu and exu.isStub) then exu = nil end
 
 local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 80
-local SUN_TIME = 730            -- HHMM: a low morning sun so it can sit in a level shot
+local SUN_HOURS = { 7, 6, 5 }   -- tried in order until the sun is low enough for a level shot
+local SUN_MAX_ELEV = 0.35       -- sine of the highest usable sun elevation (about 20 deg)
 local SUN_DIST = { 60, 45, 30 } -- metres from camera to the aim point, tried in order
 local SWEEP = 12                -- metres the camera slides to each side in sun_sweep
 local OCCLUDER_AT = 0.35        -- fraction of the way from camera to aim point
@@ -126,13 +127,20 @@ local function FindSunShot(toSun)
 end
 
 local function Setup()
+    local toSun = SunToward()
     if exu and type(exu.SetTimeOfDay) == "function" then
-        local ok, err = pcall(exu.SetTimeOfDay, SUN_TIME, true)
-        Log("SetTimeOfDay " .. SUN_TIME .. " " .. (ok and "ok" or tostring(err)))
+        -- the native light model takes whole hours; walk toward dawn until the
+        -- sun is low but still up
+        for _, hr in ipairs(SUN_HOURS) do
+            if toSun and toSun.y > 0.05 and toSun.y <= SUN_MAX_ELEV then break end
+            local ok, err = pcall(exu.SetTimeOfDay, hr * 100, true)
+            local t = SunToward()
+            Log("SetTimeOfDay " .. hr * 100 .. " " .. (ok and "ok" or tostring(err)))
+            if t and t.y > 0.05 then toSun = t end
+        end
     else
         Log("exu.SetTimeOfDay unavailable; keeping the TRN time")
     end
-    local toSun = SunToward()
     if toSun then sun = FindSunShot(toSun) else Log("BLOCKED exu.GetSunDirection unavailable") end
     if sun then
         h.sunAim = BuildObject("sxanchor", 0, sun.aim)
@@ -143,12 +151,9 @@ local function Setup()
 
     local yy = Ground(YARD.x, YARD.z)
     h.yardAim = BuildObject("sxanchor", 0, V(YARD.x, yy, YARD.z))
-    -- three tanks stay at 8% health and burn; six slots explode in turn
+    -- six slots explode in turn; three tanks 20 m back stay damaged and burn
     h.burning = {}
-    for i, dx in ipairs({ -10, 0, 10 }) do
-        local o = Park("svtank", 1, V(YARD.x + dx, yy, YARD.z + 6))
-        if o then SetMaxHealth(o, 2000); SetCurHealth(o, 160); h.burning[i] = o end
-    end
+    h.burnAim = BuildObject("sxanchor", 0, V(YARD.x, Ground(YARD.x, YARD.z + 22), YARD.z + 22))
     for i, dx in ipairs({ -15, -9, -3, 3, 9, 15 }) do
         yardSlots[i] = { pos = V(YARD.x + dx, yy, YARD.z - 4), h = nil }
     end
@@ -158,6 +163,13 @@ end
 local function RefillYard()
     for _, slot in ipairs(yardSlots) do
         if not Valid(slot.h) then slot.h = Park("avtank", 1, slot.pos) end
+    end
+    for i, dx in ipairs({ -5, 0, 5 }) do
+        if not Valid(h.burning[i]) then
+            local x, z = YARD.x + dx, YARD.z + 24
+            local o = Park("svtank", 1, V(x, Ground(x, z), z))
+            if o then SetMaxHealth(o, 2000); SetCurHealth(o, 160); h.burning[i] = o end
+        end
     end
 end
 
@@ -204,8 +216,9 @@ local function BurnShot(scene, st)
             if Valid(slot.h) then Damage(slot.h, 100000); Log("blast slot " .. blastIndex) end
             nextBlast = nextBlast + 3
         end
-    else
-        Aim(h.yardAim, p.x + 4, p.y + 1.5, p.z - 9)
+    elseif Valid(h.burnAim) then
+        local q = GetPosition(h.burnAim)
+        Aim(h.burnAim, q.x + 4, q.y + 1.5, q.z - 9)
     end
 end
 
