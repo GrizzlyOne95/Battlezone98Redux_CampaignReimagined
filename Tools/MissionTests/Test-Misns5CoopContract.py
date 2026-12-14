@@ -49,6 +49,17 @@ used |= set(re.findall(r'CameraPath\("(\w+)"', live))
 assert used <= set(paths), "every path the body names exists: " + str(used - set(paths))
 cr_paths = {"cr_sniper", "cr_howitzer", "cr_patrol1", "cr_patrol2", "cr_patrol3"}
 assert cr_paths <= set(paths) and all(name in lua_full for name in ("cr_sniper", "cr_howitzer", "cr_patrol")), "the early ladder paths exist in the map and the script"
+# the Black Dog base site (Tools/MissionBuild/Add-Misns5BlackDogBase.py): a second geyser and three building spots
+assert objects["eggeizr15_geyser"] == ("eggeizr1", 0) and objects["cr_bd_geyser"] == ("eggeizr1", 0)
+base_plan = lua_full.split("BD.plan = {", 1)[1].split("\n}\n", 1)[0]
+assert 'recyclerGeyser = "eggeizr15_geyser"' in base_plan and 'factoryGeyser = "cr_bd_geyser"' in base_plan
+base_paths = set(re.findall(r'\{ "bb\w+", "(\w+)" \}', base_plan))
+assert base_paths == {"cr_bd_power", "cr_bd_tower1", "cr_bd_tower2"} and base_paths <= set(paths), base_paths
+assert re.search(r'entry = "(\w+)"', base_plan)[1] in paths, "the base's entry path exists"
+base_odfs = set(re.findall(r'"(b[vb]\w+)"', base_plan))
+assert base_odfs and all((ROOT / "ODF" / (odf + ".odf")).is_file() for odf in base_odfs), base_odfs
+assert "avrecy" not in base_odfs and "bvcnst" not in base_odfs and "bvfigh" not in base_odfs, \
+    "the Black Dog recycler cannot build bvcnst or bvfigh; the constructor is script-supplied"
 # the player side is Soviet team 1; the single authored enemy craft is on 5
 assert objects["svrecy0_recycler"] == ("svrecy", 1) and objects["svmuf0_factory"] == ("svmuf", 1)
 assert objects["sbhang0_repairdepot"][1] == 1

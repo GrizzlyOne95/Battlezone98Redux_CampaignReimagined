@@ -265,6 +265,29 @@ Grep every ported mission for these before trusting it in MP:
   for every other team; `UpdateCombatOnly` skips all of that). Dynamic mass: `AddSpecialObject` applies it to team-5
   craft, `FinishPostLoad` to all craft after a load. Never call `aiCore.Bootstrap()` for that team. Host only; save aiCore's data as a trailing `Save` value
   (pilot: `Scripts/misns5cr.lua`, `Docs/MISNS5_COOP.md`).
+- **A base brain on a combat-only team** (misns5cr "Black Dog base", `Docs/MISNS5_COOP.md`; not yet seen in game):
+  `UpdateCombatOnly` ticks the whole `Team:Update` of a combat-only team and only the Config flags gate it, so turning
+  `manageBase`/`manageFactories`/`manageConstructor`/`autoManage` back on gives that team a base without
+  `aiCore.Update()`. Lessons from wiring it:
+  - aiCore's Black Dog unit table does not match the ODFs: `bvrecy` builds `avcnst` and `bvraz`, not the `bvcnst` and
+    `bvfigh` the table names, and only `bvcnst` builds `bb*` buildings. Name the ODF in every slot
+    (`team:AddUnitToBuildList(list, odf, priority, category, producerType)`), keep `autoBuild` off (it queues the
+    table's armory, a barracks and other buildings of its own), and have the script supply the constructor.
+  - `SetMaintainList`/`SetStrategy` reset the lists and then link live units into matching slots, so scripted guards
+    would be adopted. Call it with empty lists (locked) and add slots directly; scripted units registered through
+    `AddCombatObject` are special-tracked and `Team:AddObject` ignores them.
+  - Route in `AddObject`: what the base's own producers make goes to `aiCore.AddObject(h)`, everything the script
+    spawns to `AddCombatObject(h)`. A scripted `BuildObject` of a non-scaled ODF fires `AddObject` inside the script's
+    own Update, which is how the mission tells the two apart.
+  - `AddBuilding` refuses a tower, comm tower or shield with no powered spot ("power" is not relocated): plan the
+    power plant first and keep the towers inside its `powerRange`. At build time the constructor waits for the real
+    plant.
+  - `resourceBoost` (scrap and pilots about every two minutes) sits in `Team:Update` before the `autoManage` block;
+    the shared test harness' DiffUtils stand-in has no `ScaleTimer`, so a test that turns it on must supply one or
+    the tick dies there silently (`aiCore.UpdateErrors` holds the message).
+  - One brain per team: with the base brain on, do not also load a native AIP for that team.
+  - A new shipped file needs a re-blessed shipping lock (PowerShell), so cloud work keeps such logic inside an
+    already shipped script; a map edit goes through a small idempotent tool in `Tools/MissionBuild/`.
 - A craft ODF without `aiName`/`aiName2` builds and looks healthy but has **no AI process**: `CanCommand`
   is false forever and hooks inside the process never run.
 - A missing enemy recycler/factory/scrap means an AIP cannot build (misn02b); script-built forces (Lua

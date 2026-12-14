@@ -253,7 +253,13 @@ local IsOdf = campaignRuntime and campaignRuntime.IsOdf or IsOdf
 local IsValid = campaignRuntime and campaignRuntime.IsValid or IsValid
 local IsAlive = campaignRuntime and campaignRuntime.IsAlive or IsAlive
 local GetDistance = campaignRuntime and campaignRuntime.GetDistance or GetDistance
-local SetAIP = campaignRuntime and campaignRuntime.SetAIP or SetAIP
+-- The Black Dog base brain (the "CR Black Dog base" region below fills this table). With the base running, the
+-- final phase's SetAIP goes to it instead of the native planner: one brain per team.
+local BD = {}
+local SetAIP = campaignRuntime and function(name, team)
+    if BD.Final and BD.Final(name) then return end
+    return campaignRuntime.SetAIP(name, team)
+end or SetAIP
 local Goto = campaignRuntime and campaignRuntime.Goto or Goto
 local Attack = campaignRuntime and campaignRuntime.Attack or Attack
 local Defend2 = campaignRuntime and campaignRuntime.Defend2 or Defend2
@@ -290,6 +296,7 @@ local AddScrap = campaignRuntime and function(team, amount)
 end or AddScrap
 -- Combat-only aiCore (Docs/MISNS5_COOP.md): the enemy units get aiCore's combat layer (special combat, sniping, craft
 -- stealing) and nothing else; this script keeps every order, wave and the native AIP. Authority only.
+-- The "CR Black Dog base" region below turns aiCore's base brain on for what the enemy base itself produces.
 local aiCore = campaignRuntime and require("aiCore")
 local COMBAT_TEAM = 5 -- the real enemy team (the body sees it as 2 through the GetTeamNum shadow)
 local combatReady = false
@@ -355,6 +362,150 @@ local function CRLadderStep(step)
     end
 end
 -- CR early ladder <<
+-- CR Black Dog base >>
+-- A small Black Dog base round the enemy recycler, run by aiCore (Docs/MISNS5_COOP.md, "Black Dog base").
+-- The stock mission leaves the recycler (M.killme, built at path spawn7 with the APC strike) parked with two guard
+-- tanks until the final phase. Here aiCore's base brain takes team 5 as soon as that recycler exists: it deploys the
+-- recycler and a factory on the two geysers, runs scavengers and turrets, has a constructor raise one power plant
+-- and two gun towers, and sends what the factory builds out in squads. Everything the script itself spawns (waves,
+-- ladder, guards, patrols) stays combat-only, so the script keeps those orders.
+-- Authority only (BD.Update runs after the body, which guests never reach). The stage is M.cr_base: nil = not set
+-- up, 1 = set up, 2 = starter scrap granted, -1 = released to the native planner. aiCore saves the lists itself.
+-- The Black Dog recycler (bvrecy) builds avcnst, not the bvcnst that raises bb* buildings, so the script supplies
+-- the constructor; and it builds bvraz, not aiCore's BDOG "scout" bvfigh, so slots name their ODF.
+BD.plan = {
+    enabled = true,
+    entry = "spawn7",                  -- where the recycler arrives; the constructor arrives there too
+    recyclerGeyser = "eggeizr15_geyser",
+    factoryGeyser = "cr_bd_geyser",
+    radius = 400,                      -- production this close to the recycler belongs to the base
+    pilots = 30,                       -- the stock "in case we load AIP" amount
+    starterScrap = 30,                 -- once, when the recycler has deployed (its hold is 30)
+    constructors = 3,                  -- the first and two replacements
+    constructorDelay = 180,            -- seconds before a lost constructor is replaced
+    config = {
+        manageBase = true, manageFactories = true, manageConstructor = true, autoManage = true,
+        resourceBoost = true, autoBuild = false, manageTacticalOrders = false, requireConstructorFirst = false,
+        enableParatroopers = false, scavengerCount = 2,
+    },
+    -- { category, odf }, built in this order.
+    recycler = { { "scavenger", "bvscav" }, { "scavenger", "bvscav" }, { "factory", "bvmuf" },
+                 { "turret", "bvturr" }, { "turret", "bvturr" } },
+    factory = { { "tank", "bvtank" }, { "rockettank", "bvrckt" } },
+    -- { odf, path }: power first (bbspow powers 200 m), then the towers.
+    buildings = { { "bbspow", "cr_bd_power" }, { "bbtowe", "cr_bd_tower1" }, { "bbtowe", "cr_bd_tower2" } },
+    -- Final phase, in place of crns5.aip (its two scavengers come from the script itself).
+    finalRecycler = { { "turret", "bvturr" }, { "turret", "bvturr" }, { "turret", "bvturr" },
+                      { "scout", "bvraz" }, { "scout", "bvraz" } },
+    finalFactory = { { "tank", "bvtank" }, { "tank", "bvtank" }, { "rockettank", "bvrckt" } },
+}
+function BD.Team()
+    if not (BD.plan.enabled and aiCore and combatReady) then return nil end
+    return aiCore.ActiveTeams and aiCore.ActiveTeams[COMBAT_TEAM]
+end
+function BD.AddSlots(team, slots, list, producerType)
+    local priority = 0
+    for p in pairs(list) do
+        if type(p) == "number" and p > priority then priority = p end
+    end
+    for _, slot in ipairs(slots) do
+        -- No factory without a second geyser (a save made before the map had one).
+        if slot[1] ~= "factory" or Valid(GetHandle(BD.plan.factoryGeyser)) then
+            priority = priority + 1
+            team:AddUnitToBuildList(list, slot[2], priority, slot[1], producerType)
+        end
+    end
+end
+function BD.Configure(team)
+    local plan = BD.plan
+    team.faction = aiCore.Factions.BDOG
+    for key, value in pairs(plan.config) do team:SetConfig(key, value) end
+    team:SetMaintainList({}, {}, true) -- an empty, locked plan: only the slots below exist
+    BD.AddSlots(team, plan.recycler, team.recyclerBuildList, "recycler")
+    BD.AddSlots(team, plan.factory, team.factoryBuildList, "factory")
+    for i, building in ipairs(plan.buildings) do
+        if campaignRuntime.PathExists(building[2]) then team:AddBuilding(building[1], building[2], i) end
+    end
+end
+-- Back to combat-only: the native planner takes the team (the recycler never deployed under aiCore).
+function BD.Release(team)
+    for _, key in ipairs({ "manageBase", "manageFactories", "manageConstructor", "autoManage", "resourceBoost" }) do
+        team:SetConfig(key, false)
+    end
+    M.cr_base = -1
+end
+function BD.HumanDistance(where)
+    BD.humanDistance = BD.humanDistance or campaignRuntime.WrapDistance(GetDistance)
+    return BD.humanDistance(campaignRuntime.PLAYERS, where)
+end
+-- The constructor arrives at the recycler's own entry, and only with no human near it (no pop-in).
+function BD.Constructor(now)
+    local plan = BD.plan
+    if Valid(M.cr_base_cnst) and IsAlive(M.cr_base_cnst) then return end
+    if M.cr_base_cnst ~= nil then
+        M.cr_base_cnst = nil
+        M.cr_base_cnst_at = now + plan.constructorDelay
+    end
+    if (M.cr_base_cnst_n or 0) >= plan.constructors or now < (M.cr_base_cnst_at or 0) then return end
+    if BD.HumanDistance(plan.entry) < campaignRuntime.SAFE_RADIUS then return end
+    BD.spawning = true
+    local h = BuildObject("bvcnst", 2, plan.entry)
+    BD.spawning = false
+    if Valid(h) then
+        M.cr_base_cnst = h
+        M.cr_base_cnst_n = (M.cr_base_cnst_n or 0) + 1
+    end
+end
+function BD.Update()
+    local team = BD.Team()
+    if not team or M.won or M.lost or M.cr_base == -1 then return end
+    local recycler = M.killme
+    if not (Valid(recycler) and IsAlive(recycler)) then return end
+    local plan = BD.plan
+    if M.cr_base == nil then
+        -- A save from before the base, already in the final phase, keeps the native planner it loaded with.
+        if M.last_phase then M.cr_base = -1; return end
+        M.cr_base = 1
+        BD.Configure(team)
+        if not IsDeployed(recycler) then Command(Goto, recycler, GetHandle(plan.recyclerGeyser)) end
+        SetPilot(2, plan.pilots)
+    end
+    if M.cr_base == 1 and IsDeployed(recycler) then
+        M.cr_base = 2
+        AddScrap(2, plan.starterScrap)
+    end
+    BD.Constructor(GetTime())
+end
+-- From AddObject (authority): true when the base brain took the object. The base owns what its recycler,
+-- factory and constructor make (objects that appear outside the script's Update), its own constructor, and
+-- scavengers near the recycler; every other team-5 object stays combat-only.
+function BD.Claim(h)
+    if (M.cr_base or 0) < 1 or not BD.Team() then return false end
+    if not Valid(h) or GetTeamNum(h) ~= 2 then return false end
+    local recycler = M.killme
+    if not Valid(recycler) or h == recycler then return false end
+    if not (IsCraft(h) or IsBuilding(h)) then return false end
+    if GetDistance(h, recycler) > BD.plan.radius then return false end
+    if BD.inScript and not BD.spawning and not IsOdf(h, "bvscav") then return false end
+    aiCore.AddObject(h)
+    if IsOdf(h, "bvmuf") then Command(Goto, h, GetHandle(BD.plan.factoryGeyser)) end
+    return true
+end
+-- From the SetAIP shadow, at the final phase: true when the base brain took the escalation.
+function BD.Final(name)
+    local team = BD.Team()
+    if not team or (M.cr_base or 0) < 1 or M.cr_base_final then return false end
+    local recycler = M.killme
+    if not (Valid(recycler) and IsAlive(recycler) and IsDeployed(recycler)) then
+        BD.Release(team)
+        return false
+    end
+    M.cr_base_final = true
+    BD.AddSlots(team, BD.plan.finalRecycler, team.recyclerBuildList, "recycler")
+    BD.AddSlots(team, BD.plan.finalFactory, team.factoryBuildList, "factory")
+    return true
+end
+-- CR Black Dog base <<
 
 function Start()
 -- CR co-op callback >>
@@ -371,7 +522,7 @@ function AddObject(h)
         campaignRuntime.AddObject(h)
         -- Only the authority orders units; guests see the replicated objects.
         if not campaignRuntime.Coop.IsAuthority() then return end
-        if combatReady then
+        if combatReady and not BD.Claim(h) then
             aiCore.TrackWorldObject(h) -- keeps the target cache complete for every team
             if GetTeamNum(h) == 2 then aiCore.AddCombatObject(h) end
         end
@@ -406,6 +557,7 @@ end)()
 
 function Update(dt)
 -- CR co-op callback >>
+    BD.inScript = true -- objects made from here to the end of Update are the script's, not the base's production
     if campaignRuntime and not campaignRuntime.Update(dt) then return end
     if campaignRuntime then CombatUpdate() end
 -- CR co-op callback <<
@@ -588,6 +740,10 @@ function Update(dt)
         AudioMessage("misns507.wav")
         FailMission(GetTime() + 10.0, "misns5l1.des")
     end
+-- CR Black Dog base >>
+    BD.Update()
+    BD.inScript = false
+-- CR Black Dog base <<
 -- CR co-op callback >>
     if campaignRuntime then campaignRuntime.AfterUpdate() end
 -- CR co-op callback <<

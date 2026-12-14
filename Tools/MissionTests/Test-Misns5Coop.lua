@@ -207,7 +207,9 @@ check(#builtAt(p[1], "spawn7", 0, "bvscav") == 2, "two enemy scavengers (never s
 check(F.team(builtAt(p[1], "spawn7", 0, "bvscav")[1].h) == 5, "scavengers are team 5")
 do
     local aip = F.callsOf(p[1], "SetAIP")
+    -- The mock recycler never deploys here, so the base brain hands the team back to the native planner.
     check(#aip == 1 and aip[1][2] == "crns5.aip" and aip[1][3] == 5, "misns5.aip is replaced by the Black Dog crns5.aip for team 5, once")
+    check(m.cr_base == -1 and not m.cr_base_final, "an undeployed recycler releases the base to the native plan")
 end
 local podBuilt = F.builds(p[1], 0, "spcamr")
 check(#podBuilt == 1 and podBuilt[1].team == 1 and podBuilt[1].where == "camera1", "the intelligence pod is built for the humans")
@@ -455,7 +457,7 @@ do -- combat-only aiCore: the host registers the enemy team, a guest does nothin
     local enable = F.callsOf(q[1], "EnableCombatOnly")[1]
     check(enable[2] == 5 and enable[3] == 2, "combat-only covers the real enemy team 5 as CCA")
     check(F.count(q[1], "aiCoreUpdateCombatOnly") > 0 and F.count(q[1], "aiCoreUpdate") == 0
-        and F.count(q[1], "aiCoreAddObject") == 0, "the host runs aiCore.UpdateCombatOnly, never Update or AddObject")
+        and F.count(q[1], "aiCoreAddObject") == 0, "the host runs aiCore.UpdateCombatOnly, never Update; no AddObject before the base exists")
     local mark = #q[1].calls
     F.run(300)
     local added = 0
@@ -486,6 +488,152 @@ do -- save compatibility (offline: a co-op reload needs the session to re-form)
     check(F.count(q[1], "aiCoreLoad") == before + 1, "an old save without aiCore data loads without aiCore.Load")
     F.run(10)
     check(F.count(q[1], "EnableCombatOnly") == 2 and F.count(q[1], "BootstrapCombatOnly") == 2, "an old save enables combat-only mode on its first Update")
+end
+
+-- ------------------------------------------------------------------ Black Dog base (aiCore base brain on team 5)
+local BD_RECYCLER_GEYSER, BD_FACTORY_GEYSER = "eggeizr15_geyser", "cr_bd_geyser"
+local function slots(peer, mark)
+    local out = {}
+    for i = (mark or 0) + 1, #peer.calls do
+        local c = peer.calls[i]
+        if c[1] == "TeamSlot" then out[#out + 1] = c[2] .. ":" .. c[3] .. ":" .. c[4] .. ":" .. c[5] end
+    end
+    return table.concat(out, " ")
+end
+local function teamOf(peer) return peer.modules.aiCore.ActiveTeams[5] end
+local function toBase(n, options)
+    local w2, q, m2 = setup(n, options)
+    F.runUntil(function() return type(m2.killme) == "string" end, 200)
+    F.run(1)
+    return w2, q, m2
+end
+do -- set up as soon as the enemy recycler exists
+    local w2, q, m2 = toBase(1, {})
+    local host, team = q[1], teamOf(q[1])
+    check(m2.cr_base == 1, "the base brain takes team 5 when the recycler arrives")
+    check(team.faction == 4, "the team becomes Black Dog for aiCore's unit table")
+    local want = { manageBase = true, manageFactories = true, manageConstructor = true, autoManage = true,
+        resourceBoost = true, autoBuild = false, manageTacticalOrders = false, requireConstructorFirst = false,
+        enableParatroopers = false, scavengerCount = 2 }
+    for key, value in pairs(want) do check(team.Config[key] == value, "base config " .. key) end
+    check(F.count(host, "TeamMaintainList") == 1 and F.last(host, "TeamMaintainList")[2] == true, "the plan is locked")
+    check(slots(host) == "recycler:bvscav:1:scavenger recycler:bvscav:2:scavenger recycler:bvmuf:3:factory "
+        .. "recycler:bvturr:4:turret recycler:bvturr:5:turret factory:bvtank:1:tank factory:bvrckt:2:rockettank",
+        "recycler and factory slots: " .. slots(host))
+    local b = F.callsOf(host, "TeamBuilding")
+    check(#b == 3 and b[1][2] == "bbspow" and b[1][3] == "cr_bd_power" and b[1][4] == 1
+        and b[2][2] == "bbtowe" and b[2][3] == "cr_bd_tower1" and b[2][4] == 2
+        and b[3][2] == "bbtowe" and b[3][3] == "cr_bd_tower2" and b[3][4] == 3, "power first, then two towers")
+    check(F.count(host, "Goto", m2.killme) == 1 and F.last(host, "Goto")[3] == BD_RECYCLER_GEYSER, "the recycler is sent to its geyser")
+    check(F.count(host, "SetPilot", 5) >= 1 and F.count(host, "SetPilot", 2) == 0, "pilots go to team 5")
+    local cnst = F.builds(host, 0, "bvcnst")
+    check(#cnst == 1 and cnst[1].team == 5 and cnst[1].where == "spawn7", "one constructor arrives at the recycler's entry")
+    check(F.count(host, "aiCoreAddObject", cnst[1].h) == 1 and F.count(host, "AddCombatObject", cnst[1].h) == 0, "the constructor belongs to the base brain")
+    check(F.count(host, "AddCombatObject", m2.killme) == 1 and F.count(host, "aiCoreAddObject", m2.killme) == 0, "the recycler itself stays a scripted (combat-only) object")
+    for _, guard in ipairs(builtAt(host, "spawn7", 0, "bvtank")) do
+        check(F.count(host, "aiCoreAddObject", guard.h) == 0 and F.count(host, "AddCombatObject", guard.h) == 1, "the two guard tanks stay scripted")
+    end
+    check(F.count(host, "AddScrap", 5) == 0, "no starter scrap before the recycler deploys")
+    F.deploy(m2.killme); F.run(1)
+    check(m2.cr_base == 2 and F.count(host, "AddScrap", 5) == 1 and F.last(host, "AddScrap")[3] == 30, "30 starter scrap once it has deployed")
+    F.run(30)
+    check(F.count(host, "AddScrap", 5) == 1 and F.count(host, "TeamMaintainList") == 1 and #F.builds(host, 0, "bvcnst") == 1, "set-up happens once")
+
+    -- Ownership: engine production near the recycler goes to the base brain, everything else stays combat-only.
+    local x, z = 3170, 100180
+    local scav, muf, power = F.spawn("bvscav", 5, x, z), F.spawn("bvmuf", 5, x + 10, z), F.spawn("bbspow", 5, 3200, 100205)
+    for _, h in ipairs({ scav, muf, power }) do
+        check(F.count(host, "aiCoreAddObject", h) == 1 and F.count(host, "AddCombatObject", h) == 0, "base production is claimed: " .. w2.objects[h].odf)
+    end
+    local gotoMuf = F.last(host, "Goto")
+    check(gotoMuf[2] == muf and gotoMuf[3] == BD_FACTORY_GEYSER, "the new factory is sent to the second geyser")
+    local far, pilot, ours = F.spawn("bvtank", 5, 2000, 99000), F.spawn("bspilo", 5, x, z), F.spawn("svtank", 1, x, z)
+    check(F.count(host, "aiCoreAddObject", far) == 0 and F.count(host, "AddCombatObject", far) == 1, "a unit far from the base stays combat-only")
+    check(F.count(host, "aiCoreAddObject", pilot) == 0 and F.count(host, "AddCombatObject", pilot) == 1, "a pilot on foot stays combat-only")
+    check(F.count(host, "aiCoreAddObject", ours) == 0 and F.count(host, "AddCombatObject", ours) == 0, "a human-team unit is never claimed")
+    allSafe(q, cnst)
+    noTeam2(host)
+
+    -- A lost constructor is replaced after the delay, twice at most, and never while a human is near the entry.
+    F.kill(cnst[1].h); F.run(1)
+    check(m2.cr_base_cnst == nil and #F.builds(host, 0, "bvcnst") == 1, "no instant replacement")
+    F.place(host.player, 3100, 100150); F.run(200)
+    check(#F.builds(host, 0, "bvcnst") == 1, "no constructor appears while a human is within 460 m of the entry")
+    F.place(host.player, 2780, 99817); F.run(2)
+    local second = F.builds(host, 0, "bvcnst")
+    check(#second == 2 and F.count(host, "aiCoreAddObject", second[2].h) == 1, "the replacement arrives once the entry is clear")
+    F.kill(second[2].h); F.run(200); F.kill(F.builds(host, 0, "bvcnst")[3].h); F.run(400)
+    check(#F.builds(host, 0, "bvcnst") == 3 and m2.cr_base_cnst_n == 3, "three constructors at most")
+
+    -- Save / Load keeps the stage (it lives in the mission state).
+    local state, aiData = host.env.Save()
+    host.env.Load(state, aiData); F.run(5)
+    check(m2.cr_base == 2 and F.count(host, "TeamMaintainList") == 1 and F.count(host, "AddScrap", 5) == 1, "a load does not set the base up again")
+end
+do -- final phase with the base running: the base brain escalates, the native planner is not loaded
+    local w2, q, m2 = toBase(1, {})
+    local host = q[1]
+    F.deploy(m2.killme)
+    local mark = #host.calls
+    toLastPhase(m2); F.run(2)
+    check(F.count(host, "SetAIP") == 0, "no native AIP while aiCore runs the base")
+    check(m2.cr_base_final == true and m2.cr_base == 2, "the final phase is taken by the base brain")
+    check(slots(host, mark) == "recycler:bvturr:6:turret recycler:bvturr:7:turret recycler:bvturr:8:turret "
+        .. "recycler:bvraz:9:scout recycler:bvraz:10:scout factory:bvtank:3:tank factory:bvtank:4:tank factory:bvrckt:5:rockettank",
+        "final-phase slots are added after the first plan: " .. slots(host, mark))
+    local scavs = builtAt(host, "spawn7", 0, "bvscav")
+    check(#scavs == 2, "the script's two final-phase scavengers still arrive")
+    for _, sc in ipairs(scavs) do
+        check(F.count(host, "aiCoreAddObject", sc.h) == 1 and F.count(host, "AddCombatObject", sc.h) == 0, "they join the base's scavengers")
+    end
+    check(F.count(host, "TeamMaintainList") == 1, "the lists are not reset by the escalation")
+    F.kill(m2.killme); F.run(3)
+    check(m2.won and not m2.lost, "destroying the enemy recycler still wins")
+    local before = #host.calls
+    F.run(30)
+    check(#F.builds(host, before, "bvcnst") == 0, "nothing is added for the base after the result")
+end
+do -- co-op: only the host runs the base; a wave unit that enters at spawn7 stays scripted
+    local w2, q, m2 = toBase(2, {})
+    check(m2.cr_base == 1 and #F.builds(q[1], 0, "bvcnst") == 1, "the host sets the base up in co-op")
+    for _, name in ipairs({"TeamConfig", "TeamMaintainList", "TeamSlot", "TeamBuilding", "aiCoreAddObject"}) do
+        check(F.count(q[2], name) == 0, "a guest never runs the base brain: " .. name)
+    end
+    guestsPassive(q)
+    -- Humans near spawn5 and spawn6 push the next scripted arrivals (bvraz chaff, the APC raid) to the spawn7 entry, inside the base radius.
+    F.place(q[1].player, 1760, 100131); F.place(q[2].player, 2700, 100500)
+    local mark = #q[1].calls
+    F.runUntil(function() return #builtAt(q[1], "spawn7", mark, "bvraz") > 0 end, 400)
+    local fighter = builtAt(q[1], "spawn7", mark, "bvraz")[1].h
+    check(F.count(q[1], "aiCoreAddObject", fighter) == 0 and F.count(q[1], "AddCombatObject", fighter) == 1, "a scripted arrival at spawn7 is not claimed by the base")
+end
+do -- a save from before the base: set up on its first Update, unless the final phase already runs
+    local w2, q, m2 = toBase(1, {})
+    local state = q[1].env.Save()
+    state.cr_base, state.cr_base_cnst, state.cr_base_cnst_n = nil, nil, nil
+    local mark = #q[1].calls
+    q[1].env.Load(state); F.run(10)
+    check(state.cr_base == 1 and slots(q[1], mark) ~= "", "an old save gets the base on its first Update")
+    state.cr_base, state.last_phase = nil, true
+    mark = #q[1].calls
+    q[1].env.Load(state); F.run(10)
+    check(state.cr_base == -1 and slots(q[1], mark) == "", "an old save already in the final phase keeps the native planner")
+end
+do -- a map without the base site (a save made on the old map): recycler, scavengers and turrets only
+    local w2, q, m2 = toBase(1, { setup = function(w)
+        w.missing[BD_FACTORY_GEYSER] = true
+        w.missingPaths = { cr_bd_power = true, cr_bd_tower1 = true, cr_bd_tower2 = true }
+    end })
+    check(m2.cr_base == 1 and F.count(q[1], "TeamBuilding") == 0, "no building plans without their paths")
+    check(slots(q[1]) == "recycler:bvscav:1:scavenger recycler:bvscav:2:scavenger recycler:bvturr:3:turret "
+        .. "recycler:bvturr:4:turret factory:bvtank:1:tank factory:bvrckt:2:rockettank", "no factory slot without the second geyser: " .. slots(q[1]))
+end
+do -- without an aiCore team the mission runs as before
+    local w2, q, m2 = toBase(1, { noBaseBrain = true })
+    F.run(30)
+    check(m2.cr_base == nil and #F.builds(q[1], 0, "bvcnst") == 0 and F.count(q[1], "aiCoreAddObject") == 0, "no base without the brain")
+    toLastPhase(m2); F.run(2)
+    check(F.count(q[1], "SetAIP") == 1, "the native plan loads as before")
 end
 
 print("misns5 co-op: " .. checks .. " checks passed")

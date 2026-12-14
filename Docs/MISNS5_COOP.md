@@ -111,10 +111,12 @@ delay.
 
 ## Combat-only aiCore
 
-The enemy units (real team 5) get aiCore's combat layer (special-combat weapon and cloak managers, sniping, craft
-stealing) and nothing else: `aiCore.EnableCombatOnly(5, CCA)` turns off factories, base, tactical orders, autoManage,
-autoBuild and paratroopers, and `aiCore.AddCombatObject` registers units through `AddSpecialObject` only. The script
-keeps every order and wave, and the native AIP (`SetAIP`) still runs. Host/authority only: the first Update after the
+The enemy units the script spawns (real team 5) get aiCore's combat layer (special-combat weapon and cloak managers,
+sniping, craft stealing) and nothing else: `aiCore.EnableCombatOnly(5, CCA)` turns off factories, base, tactical
+orders, autoManage, autoBuild and paratroopers, and `aiCore.AddCombatObject` registers units through
+`AddSpecialObject` only. The script keeps every order and wave. The one exception is the Black Dog base (next
+section): once the enemy recycler exists, aiCore's base brain runs on the same team for the base's own production,
+and the native AIP (`SetAIP`) runs only when that base was released. Host/authority only: the first Update after the
 session is ready calls `EnableCombatOnly` and `BootstrapCombatOnly(5)`, `AddObject` registers later units, and
 `Update` runs `aiCore.UpdateCombatOnly()`. Guests run none of it. Human-occupied and non-local craft are skipped.
 `UpdateCombatOnly` runs only the post-load finish, ordnance hooks, object-cache refresh, ordnance-threat and missile
@@ -126,6 +128,71 @@ see the human team. Pilot specials stay on: team-5 pilot persons can be retasked
 Dynamic mass is applied to team-5 craft by `AddSpecialObject`, and `FinishPostLoad` applies it to all craft after a
 load. `Load` re-enables the mode only on the authority. `Save()` returns aiCore's data as a new trailing value; a save
 without it loads and enables the mode on its first Update.
+
+## Black Dog base
+
+A player's tip: for most of the mission the Black Dogs have no base, only the recycler (`M.killme`, built at
+`spawn7` with the 70 s APC strike) and its two guard tanks, until wave 3 loads `crns5.aip`. The
+`-- CR Black Dog base` region gives them a small one, run by aiCore. All of it is in `Scripts/misns5cr.lua` (no new
+shipped file); the plan is the literal table `BD.plan`.
+
+What the base does, in order:
+
+1. On the first authority Update with a live enemy recycler: team 5 becomes Black Dog for aiCore
+   (`team.faction = BDOG`), the base flags go on (`manageBase`, `manageFactories`, `manageConstructor`, `autoManage`,
+   `resourceBoost`; `autoBuild`, `manageTacticalOrders` and paratroopers stay off), the plan is set and locked, the
+   recycler is sent to the geyser `eggeizr15_geyser`, and the team gets 30 pilots (the stock final-phase amount).
+2. The script supplies one constructor (`bvcnst`) at `spawn7`, only while no human is within the runtime's safe
+   radius (460 m). A lost constructor is replaced after 180 s, at most twice.
+3. When the recycler has deployed, the team gets 30 scrap once. After that its income is its own scavengers plus
+   aiCore's resource boost (about 20 scrap and 5 pilots every two minutes, scaled by difficulty).
+4. Recycler slots, in order: 2 scavengers (`bvscav`), the factory (`bvmuf`), 2 turrets (`bvturr`). The factory is
+   sent to the second geyser `cr_bd_geyser` and keeps 1 tank (`bvtank`) and 1 rocket tank (`bvrckt`).
+5. The constructor raises a power plant (`bbspow`, at `cr_bd_power`) and then two gun towers (`bbtowe`, at
+   `cr_bd_tower1` south and `cr_bd_tower2` west). aiCore refuses a tower without power in range, so the power plant is
+   planned first and the towers sit 139 m and 81 m from it (range 200 m).
+6. Final phase (wave 3): with the base running, `SetAIP("misns5.aip")` goes to the base brain instead of the native
+   planner (one brain per team). It adds 3 turrets and 2 razors (`bvraz`) to the recycler and 2 tanks and 1 rocket
+   tank to the factory. The script's own two final-phase scavengers join the base. The full base is then 2 + 2
+   scavengers, 5 turrets, 2 towers, and a pool of up to 3 tanks, 2 rocket tanks and 2 razors.
+
+aiCore replaces a lost unit or building of a slot (buildings after its rebuild cool-down). Units of the pool are
+aiCore's to order (defend the base, or attack in squads when it judges the pool strong enough).
+
+Ownership (who orders what) is decided in `AddObject` by `BD.Claim`: the base takes team-5 craft and buildings within
+400 m of the recycler that appear outside the script's own Update (what the recycler, factory and constructor make),
+its own constructor, and any `bvscav` near the recycler. Everything else on team 5 (waves, the early ladder, the
+guard tanks, patrols, the recycler itself) stays combat-only, so the script's orders are never overridden.
+
+Why the plan names ODFs and supplies the constructor: `ODF/bvrecy.odf` builds `avcnst` and `bvraz`, not the `bvcnst`
+and `bvfigh` that aiCore's Black Dog unit table names, and only `bvcnst` builds the `bb*` buildings. So the plan is an
+empty locked `SetMaintainList` plus explicit `AddUnitToBuildList` slots (no constructor, armory or scout slot), and
+`autoBuild` is off so aiCore never queues its own.
+
+Unchanged: objectives, win (the recycler dies in the final phase) and loss, waves, the early ladder, scaling, and
+co-op (authority only; guests run none of it). The base adds no objective and no HUD text.
+
+Fallbacks:
+
+- Final phase with the recycler not deployed (it never reached the geyser): the base is released (`M.cr_base = -1`,
+  base flags off) and the native `crns5.aip` loads as before.
+- A save made before this change: the map in the save has no `cr_bd_geyser` and no `cr_bd_*` paths. The base is still
+  set up on the first Update, without a factory slot and without buildings (scavengers and turrets only). A save
+  already in the final phase keeps the native planner.
+- `BD.plan.enabled = false` turns the whole thing off.
+
+State: `M.cr_base` (nil not set up, 1 set up, 2 starter scrap granted, -1 released), `M.cr_base_final`,
+`M.cr_base_cnst`, `M.cr_base_cnst_n`, `M.cr_base_cnst_at`. aiCore saves the lists, config and plans with the team.
+
+Map: `Tools/MissionBuild/Add-Misns5BlackDogBase.py` added `cr_bd_geyser` (a copy of the `eggeizr15_geyser` object,
+about 85 m north-west of it) and the three one-point paths to `Missions/misns5cr.bzn`; `--check` verifies them. The four
+spots are on the flat basin floor (height 5.0, checked against `misns5.hg2` with aiCore's own placement limits,
+not seen in game).
+
+Tests: `Tools/MissionTests/Test-Misns5Coop.lua` (the mission's side, stand-in aiCore) and
+`Tools/RuntimeTests/Test-AiCoreMisns5Base.lua` (the same region against the real aiCore with the repo's ODFs, a
+mock engine building what is ordered). PDA "Enemy AI = Classic" does not apply here: this mission's combat block is
+inline and never read that setting.
 
 ## Weather (Titan)
 
@@ -151,3 +218,20 @@ mission. Beats (authority only, once each, saved in `M.crcca`):
    ends the mission for everyone with `misns5w1.des`; losing the recycler gives `misns5l1.des`.
 6. Titan drizzle/shroud reach guests; a mid-mission save/load keeps the beats (no replay) and the pending strike.
 7. Offline play: opening skippable, all waves and the win/loss unchanged from the faithful mission.
+
+Black Dog base (none of it has been seen in game):
+
+8. After the APC strike, the enemy recycler drives from `spawn7` to its geyser and deploys (about 45 m). If it does
+   not, nothing else below happens and the final phase falls back to `crns5.aip`.
+9. Team 5 can hold scrap and pilots once deployed, and the recycler builds two scavengers, then the factory, then
+   two turrets. The scavengers collect scrap.
+10. The new geyser `cr_bd_geyser` shows in the map and the factory deploys on it.
+11. The constructor arrives at `spawn7`, raises the power plant and then both gun towers on clear ground, and the
+    towers are powered and fire.
+12. The factory keeps one tank and one rocket tank; they defend or attack sensibly, and the two guard tanks and the
+    waves still behave as before.
+13. Final phase: three more turrets, two razors, two tanks and a rocket tank appear over time; killing the recycler
+    still wins. Difficulty feels right on Easy and Hard.
+14. Co-op: guests see the same base, with no doubled units or orders.
+15. Save and load mid-base: production continues, nothing is built twice. An old save from before the base loads
+    and plays.

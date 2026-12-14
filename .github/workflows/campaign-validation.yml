@@ -395,6 +395,7 @@ jobs:
           LUA="$(command -v lua5.1 || command -v lua)"
           "$LUA" Tools/RuntimeTests/Test-AiCoreHumanTeams.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreObjectCache.lua
+          "$LUA" Tools/RuntimeTests/Test-AiCoreMisns5Base.lua
           python Tools/MissionTests/Test-AiCoreMissionContracts.py
           "$LUA" Tools/MissionTests/Test-CRCombatAI.lua
           "$LUA" Tools/UnitsAndBuildings/Test-PlayerPilotMode.lua
@@ -692,6 +693,7 @@ jobs:
           lua5.1 Tools/MissionTests/Test-Misns5Presentation.lua
           python Tools/MissionTests/Test-Misns5CoopSourceParity.py
           python Tools/MissionTests/Test-Misns5CoopContract.py
+          python Tools/MissionBuild/Add-Misns5BlackDogBase.py --check
       - name: Test bdmisn01 co-op layer, presentation and map contract
         run: |
           lua5.1 Tools/CoopCampaignTests/Test-Bdmisn01Coop.lua

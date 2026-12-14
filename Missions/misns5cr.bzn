@@ -4,12 +4,12 @@ binarySave [1] =
 false
 msn_filename = misns5cr.bzn
 seq_count [1] =
-131
+132
 missionSave [1] =
 true
 TerrainName = misns5
 size [1] =
-87
+88
 [GameObject]
 PrjID [1] =
 svtank
@@ -11363,6 +11363,135 @@ curPilot [1] =
 
 perceivedTeam [1] =
 4
+[GameObject]
+PrjID [1] =
+eggeizr1
+seqno [1] =
+131
+pos [1] =
+  x [1] =
+3140
+  y [1] =
+5
+  z [1] =
+100225
+team [1] =
+0
+label = cr_bd_geyser
+isUser [1] =
+0
+obj_addr = 00003005
+transform [1] =
+  right_x [1] =
+0.516776
+  right_y [1] =
+0
+  right_z [1] =
+0.856131
+  up_x [1] =
+0
+  up_y [1] =
+1
+  up_z [1] =
+0
+  front_x [1] =
+-0.856135
+  front_y [1] =
+0
+  front_z [1] =
+0.516778
+  posit_x [1] =
+3140
+  posit_y [1] =
+5
+  posit_z [1] =
+100225
+illumination [1] =
+1
+pos [1] =
+  x [1] =
+3140
+  y [1] =
+5
+  z [1] =
+100225
+euler =
+ mass [1] =
+0
+ mass_inv [1] =
+1e+030
+ v_mag [1] =
+0
+ v_mag_inv [1] =
+1e+030
+ I [1] =
+1
+ k_i [1] =
+0
+ v [1] =
+  x [1] =
+0
+  y [1] =
+0
+  z [1] =
+0
+ omega [1] =
+  x [1] =
+0
+  y [1] =
+0
+  z [1] =
+0
+ Accel [1] =
+  x [1] =
+-4.31602e+008
+  y [1] =
+-4.31602e+008
+  z [1] =
+-4.31602e+008
+seqNo [1] =
+131
+name = 
+isCritical [1] =
+false
+isObjective [1] =
+false
+isSelected [1] =
+false
+isVisible [1] =
+ffffffff
+seen [1] =
+0
+healthRatio [1] =
+0
+curHealth [1] =
+0
+maxHealth [1] =
+0
+ammoRatio [1] =
+0
+curAmmo [1] =
+0
+maxAmmo [1] =
+0
+priority [1] =
+0
+what = 00000000
+who [1] =
+0
+where = 00000000
+param [1] =
+
+aiProcess [1] =
+false
+isCargo [1] =
+false
+independence [1] =
+1
+curPilot [1] =
+
+perceivedTeam [1] =
+0
 name = MultSTMission
 sObject = 00D58C50
 [AiMission]
@@ -11371,7 +11500,7 @@ size [1] =
 0
 [AiPaths]
 count [1] =
-15
+18
 [AiPath]
 old_ptr = 00D58D30
 size [1] =
@@ -11626,4 +11755,43 @@ points [1] =
 2840
   z [1] =
 99660
+pathType = 00000000
+[AiPath]
+old_ptr = 00DFD8D0
+size [1] =
+11
+label = cr_bd_power
+pointCount [1] =
+1
+points [1] =
+  x [1] =
+3200
+  z [1] =
+100205
+pathType = 00000000
+[AiPath]
+old_ptr = 00DFD950
+size [1] =
+12
+label = cr_bd_tower1
+pointCount [1] =
+1
+points [1] =
+  x [1] =
+3150
+  z [1] =
+100075
+pathType = 00000000
+[AiPath]
+old_ptr = 00DFD9D0
+size [1] =
+12
+label = cr_bd_tower2
+pointCount [1] =
+1
+points [1] =
+  x [1] =
+3130
+  z [1] =
+100165
 pathType = 00000000
