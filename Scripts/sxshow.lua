@@ -39,6 +39,9 @@ local cameraUp, currentScene = false, nil
 local sun = nil -- { aim, cam, occ, toSun, perp, dist }
 local h = {}
 local yardSlots, nextBlast, blastIndex = {}, 0, 0
+-- Blasts shove craft and pods around differently each run, which makes two
+-- runs incomparable, so every prop is pinned to its spot each frame.
+local pins = {}
 
 local function Log(msg) print("[FXBENCH] " .. msg) end
 local function Valid(x) return x ~= nil and IsValid(x) end
@@ -54,6 +57,21 @@ end
 local function CameraEnd()
     if cameraUp then CameraFinish() end
     cameraUp = false
+end
+
+local function Pin(o, pos)
+    if o then pins[#pins + 1] = { h = o, pos = pos } end
+    return o
+end
+local function HoldPins()
+    for i = #pins, 1, -1 do
+        local p = pins[i]
+        if Valid(p.h) then
+            SetPosition(p.h, p.pos); SetVelocity(p.h, V(0, 0, 0))
+        else
+            table.remove(pins, i)
+        end
+    end
 end
 
 -- Script-held craft: parked and unarmed.
@@ -105,10 +123,12 @@ local function Setup()
     end
 
     local yy = Ground(YARD.x, YARD.z)
-    h.yardAim = BuildObject("sxanchor", 0, V(YARD.x, yy, YARD.z))
+    h.yardPos = V(YARD.x, yy, YARD.z)
+    h.yardAim = Pin(BuildObject("sxanchor", 0, h.yardPos), h.yardPos)
     -- six slots explode in turn; three tanks 20 m back stay damaged and burn
     h.burning = {}
-    h.burnAim = BuildObject("sxanchor", 0, V(YARD.x, Ground(YARD.x, YARD.z + 22), YARD.z + 22))
+    h.burnPos = V(YARD.x, Ground(YARD.x, YARD.z + 22), YARD.z + 22)
+    h.burnAim = Pin(BuildObject("sxanchor", 0, h.burnPos), h.burnPos)
     for i, dx in ipairs({ -15, -9, -3, 3, 9, 15 }) do
         yardSlots[i] = { pos = V(YARD.x + dx, yy, YARD.z - 4), h = nil }
     end
@@ -117,12 +137,13 @@ end
 
 local function RefillYard()
     for _, slot in ipairs(yardSlots) do
-        if not Valid(slot.h) then slot.h = Park("avtank", 1, slot.pos) end
+        if not Valid(slot.h) then slot.h = Pin(Park("avtank", 1, slot.pos), slot.pos) end
     end
     for i, dx in ipairs({ -5, 0, 5 }) do
         if not Valid(h.burning[i]) then
             local x, z = YARD.x + dx, YARD.z + 24
-            local o = Park("svtank", 1, V(x, Ground(x, z), z))
+            local pos = V(x, Ground(x, z), z)
+            local o = Pin(Park("svtank", 1, pos), pos)
             if o then SetMaxHealth(o, 2000); SetCurHealth(o, 160); h.burning[i] = o end
         end
     end
@@ -138,8 +159,8 @@ end
 
 -- Camera at world point (cx, cy, cz) looking at target. Anchors face +z, so
 -- the native offsets (cm) are east, up, north.
-local function Aim(target, cx, cy, cz)
-    local p = GetPosition(target)
+local function Aim(target, cx, cy, cz, at)
+    local p = at or GetPosition(target)
     CameraObject(target, math.floor((cx - p.x) * 100), math.floor((cy - p.y) * 100),
         math.floor((cz - p.z) * 100), target)
 end
@@ -175,9 +196,9 @@ end
 
 local function BurnShot(scene, st)
     if not Valid(h.yardAim) then return end
-    local p = GetPosition(h.yardAim)
+    local p = h.yardPos
     if scene.id == "burn_wide" then
-        Aim(h.yardAim, p.x - 6, p.y + 3, p.z - 40)
+        Aim(h.yardAim, p.x - 6, p.y + 3, p.z - 40, p)
         if st >= nextBlast then
             blastIndex = blastIndex % #yardSlots + 1
             local slot = yardSlots[blastIndex]
@@ -185,8 +206,8 @@ local function BurnShot(scene, st)
             nextBlast = nextBlast + 3
         end
     elseif Valid(h.burnAim) then
-        local q = GetPosition(h.burnAim)
-        Aim(h.burnAim, q.x + 4, q.y + 1.5, q.z - 9)
+        local q = h.burnPos
+        Aim(h.burnAim, q.x + 4, q.y + 1.5, q.z - 9, q)
     end
 end
 
@@ -204,6 +225,7 @@ function Update()
         ready = true
         return
     end
+    HoldPins()
     if t < LOOP_START then return end
     local scene, st = SceneAt(t)
     if scene ~= currentScene then
