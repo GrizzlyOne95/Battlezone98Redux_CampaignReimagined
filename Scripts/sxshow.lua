@@ -59,15 +59,17 @@ local function CameraEnd()
     cameraUp = false
 end
 
+-- Pinned as a matrix facing +z: CameraObject offsets follow the target's
+-- rotation, so a pod spun by a blast would swing the camera.
 local function Pin(o, pos)
-    if o then pins[#pins + 1] = { h = o, pos = pos } end
+    if o then pins[#pins + 1] = { h = o, m = BuildDirectionalMatrix(pos, V(0, 0, 1)) } end
     return o
 end
 local function HoldPins()
     for i = #pins, 1, -1 do
         local p = pins[i]
         if Valid(p.h) then
-            SetPosition(p.h, p.pos); SetVelocity(p.h, V(0, 0, 0))
+            SetPosition(p.h, p.m); SetVelocity(p.h, V(0, 0, 0))
         else
             table.remove(pins, i)
         end
@@ -144,7 +146,8 @@ local function RefillYard()
             local x, z = YARD.x + dx, YARD.z + 24
             local pos = V(x, Ground(x, z), z)
             local o = Pin(Park("svtank", 1, pos), pos)
-            if o then SetMaxHealth(o, 2000); SetCurHealth(o, 160); h.burning[i] = o end
+            -- low health set directly does not start the fire; taking damage does
+            if o then SetMaxHealth(o, 2000); SetCurHealth(o, 2000); Damage(o, 1840); h.burning[i] = o end
         end
     end
 end
