@@ -2050,8 +2050,10 @@ function Get-WorkshopClientUploadPlan {
         "-File", $helper,
         "-DllPath", $dll,
         "-AppId", $WorkshopAppId,
-        # The item was created as app 301650. Running as the creating app only
-        # matters for preview changes, which this never sends.
+        # The item was created by the BZR Uploader Tool, app 450970 (Steam's
+        # creator_app_id), not 301650. Running as the creating app only matters
+        # for preview changes, which this never sends: a preview pushed with
+        # InitAppId 301650 returns EResult 1 but Steam keeps the old preview.
         "-InitAppId", $WorkshopAppId,
         "-ItemId", $WorkshopPublishedFileId,
         "-UgcVersion", $ugcVersion,
