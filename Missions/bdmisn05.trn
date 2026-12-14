@@ -215,3 +215,7 @@ Solidb3        = Ga44sb3.map
 
 
 
+
+[OpenShim]
+; Airless world: no ground-fog wakes (Interactive Fog Wakes opt-out).
+GroundFog = 0

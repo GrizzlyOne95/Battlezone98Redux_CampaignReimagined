@@ -311,3 +311,7 @@ SolidC0           =io55sC0.map
 SolidC1           =io55sC1.map
 SolidC2           =io55sC2.map
 SolidC3           =io55sC3.map
+
+[OpenShim]
+; Airless world: no ground-fog wakes (Interactive Fog Wakes opt-out).
+GroundFog = 0
