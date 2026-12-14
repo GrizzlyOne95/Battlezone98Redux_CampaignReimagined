@@ -5,7 +5,7 @@
 --
 --   t=2       setup: lower the sun, find a sun-facing site, build props
 --   per loop (80 s, the first starts at t=10):
---     0  sun_sweep  24 s  camera slides sideways; a floating recycler crosses the sun
+--     0  sun_sweep  24 s  fixed camera on the sun; a floating recycler slides across it
 --                          (SunFlareSoftOcclusion, HdrSun, HdrLightShafts, HdrLensFlare)
 --    24  sun_cross  12 s  camera on the sun; a scout flies through it
 --                          (flare strobe vs smoothing)
@@ -170,10 +170,10 @@ end
 
 local function SunShot(scene, st)
     if not sun or not Valid(h.sunAim) then return end
+    -- The camera never moves (a sideways camera sweep lost the sun behind
+    -- the occluder); the occluders slide through the sun line instead.
     local sw = sun.sweep
-    local s = 0 -- sun_cross: straight at the sun
-    if scene.id == "sun_sweep" then s = -sw + 2 * sw * (st / scene.len) end
-    local cx, cz = sun.cam.x + sun.perp.x * s, sun.cam.z + sun.perp.z * s
+    local cx, cz = sun.cam.x, sun.cam.z
     local cy = Ground(cx, cz) + 2
     local d = sun.toSun
     -- hold the pod in the air on the sun line, then aim at it
@@ -182,7 +182,9 @@ local function SunShot(scene, st)
     Aim(h.sunAim, cx, cy, cz)
     if Valid(h.occ) then
         if scene.id == "sun_sweep" then
-            SetPosition(h.occ, sun.occ)
+            -- 25 m to each side over the scene: about 0.1 rad/s across the sun
+            local off = -25 + 50 * (st / scene.len)
+            SetPosition(h.occ, V(sun.occ.x + sun.perp.x * off, sun.occ.y, sun.occ.z + sun.perp.z * off))
         else -- parked out of shot behind the camera
             SetPosition(h.occ, V(sun.cam.x - 40 * sun.toSun.x, sun.cam.y + 20, sun.cam.z - 40 * sun.toSun.z))
         end
