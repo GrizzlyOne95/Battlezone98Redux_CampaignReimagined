@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6588,
+  "count": 6589,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5541,6 +5541,10 @@
     {
       "source": "Assets\\Textures\\avtank01_ACT.dds",
       "runtime": "avtank01_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avtank_D.dds",
+      "runtime": "avtank_D.dds"
     },
     {
       "source": "Assets\\Textures\\avtank_nacjet_D.dds",
