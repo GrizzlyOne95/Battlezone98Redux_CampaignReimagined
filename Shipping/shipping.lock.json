@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6592,
+  "count": 6586,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -22539,32 +22539,8 @@
       "runtime": "ScriptSubtitles.lua"
     },
     {
-      "source": "Scripts\\SXDirector.lua",
-      "runtime": "SXDirector.lua"
-    },
-    {
-      "source": "Scripts\\SXExhibits.lua",
-      "runtime": "SXExhibits.lua"
-    },
-    {
-      "source": "Scripts\\SXMaterials.lua",
-      "runtime": "SXMaterials.lua"
-    },
-    {
-      "source": "Scripts\\SXOverlay.lua",
-      "runtime": "SXOverlay.lua"
-    },
-    {
-      "source": "Scripts\\SXScenes.lua",
-      "runtime": "SXScenes.lua"
-    },
-    {
       "source": "Scripts\\sxshow.lua",
       "runtime": "sxshow.lua"
-    },
-    {
-      "source": "Scripts\\SXState.lua",
-      "runtime": "SXState.lua"
     },
     {
       "source": "Scripts\\TerrainClutter.lua",

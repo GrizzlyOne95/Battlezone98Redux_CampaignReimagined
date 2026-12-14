@@ -1,420 +1,236 @@
--- Operation Livewire: full single-player cinematic and repeatable native exhibit bays.
+-- FX bench (replaces the Livewire showcase): fixed, timed camera shots for A/B
+-- captures of the DX11 sun and sprite effects. Every launch plays the same
+-- 80 s loop, so two runs that differ only in openshim.ini can be captured at
+-- the same mission times and compared.
+--
+--   t=2       setup: lower the sun, find a sun-facing site, build props
+--   per loop (80 s, the first starts at t=10):
+--     0  sun_sweep  24 s  camera slides sideways; a comm tower crosses the sun
+--                          (SunFlareSoftOcclusion, HdrSun, HdrLightShafts, HdrLensFlare)
+--    24  sun_cross  12 s  sun clear of the tower; a scout flies through the sun
+--                          (flare strobe vs smoothing)
+--    36  burn_wide  24 s  low shot across a yard; one tank explodes every 3 s,
+--                          three damaged tanks keep burning (HdrHeatHaze, bloom)
+--    60  burn_close 20 s  close, low shot where smoke and fire meet the ground
+--                          and the hulls (SoftParticles)
+--
+-- Log lines start with [FXBENCH]; "scene <id> enter t=<start>" marks each cut.
 local RequireFix = require("crreqfix")
 RequireFix.Initialize({ "campaignReimagined", "3686673790" })
 local exuOk, exu = pcall(require, "exu")
-if not exuOk then exu = nil end
-local Director = require("SXDirector")
-local Materials = require("SXMaterials")
-local Overlay = require("SXOverlay")
-local Scenes = require("SXScenes")
-local Exhibits = require("SXExhibits")
+if not exuOk or (exu and exu.isStub) then exu = nil end
 
-local VERSION = 2
-local handles, results, observations = {}, {}, {}
-local initialized, network, autoStart = false, false, true
-local clock, prepareAt, prepareDeadline, pulseAt, hudAt = 0, 0, 0, 0, 0
-local restoreAfterPrepare, saveJob, uiWasOpen, uiOptions = false, nil, false, nil
-local loadNativeOK = true
-local title = "OPERATION LIVEWIRE"
-local materials, overlay, exhibits, director
-local cameraActive, activeShot = false, nil
--- Trailer-facing line under the title; `sx debug` swaps in raw exhibit telemetry.
-local caption, debugOverlay = "", false
+local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 80
+local SUN_TIME = 730            -- HHMM: a low morning sun so it can sit in a level shot
+local SUN_DIST = { 60, 45, 30 } -- metres from camera to the aim point, tried in order
+local SWEEP = 12                -- metres the camera slides to each side in sun_sweep
+local OCCLUDER_AT = 0.35        -- fraction of the way from camera to aim point
+local YARD = { x = 4500, z = 98700 } -- the level 131 m plateau surveyed for Livewire
 
-local function Valid(h) return h ~= nil and type(IsValid) == "function" and IsValid(h) end
-local function Alive(h) return Valid(h) and (type(IsAlive) ~= "function" or IsAlive(h)) end
-local function Record(key, status, detail)
-    detail = tostring(detail or "")
-    if results[key] and results[key].status == status and results[key].detail == detail then return end
-    results[key] = { status = status, detail = detail }
-    print("[SXSHOW] " .. key .. " " .. status .. " " .. detail)
-end
-local function Resolution()
-    if exu and not exu.isStub and type(exu.GetGameResolution) == "function" then
-        local ok, w, h = pcall(exu.GetGameResolution)
-        if ok and type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then return w, h end
-    end
-    return 1280, 720
+local SCENES = {
+    { id = "sun_sweep", at = 0, len = 24 },
+    { id = "sun_cross", at = 24, len = 12 },
+    { id = "burn_wide", at = 36, len = 24 },
+    { id = "burn_close", at = 60, len = 20 },
+}
+
+local ready, failed = false, false
+local cameraUp, currentScene = false, nil
+local sun = nil -- { aim, cam, occ, toSun, perp, dist }
+local h = {}
+local yardSlots, nextBlast, blastIndex = {}, 0, 0
+
+local function Log(msg) print("[FXBENCH] " .. msg) end
+local function Valid(x) return x ~= nil and IsValid(x) end
+local function V(x, y, z) return SetVector(x, y, z) end
+local function Ground(x, z) return GetTerrainHeightAndNormal(V(x, 0, z)) or 0 end
+local function F(v) return string.format("(%.1f,%.1f,%.1f)", v.x, v.y, v.z) end
+
+-- Keep the camera stack balanced: only pop a camera we pushed.
+local function CameraBegin()
+    if cameraUp then CameraFinish() end
+    CameraReady(); cameraUp = true
 end
 local function CameraEnd()
-    -- Native CameraFinish pops the engine camera stack; popping with no camera
-    -- up unbalances it ("Fsm error: Camera Stack 0verfow"), as in misn03/misn04.
-    if cameraActive and type(CameraFinish) == "function" then pcall(CameraFinish) end
-    cameraActive = false
-end
-local function Objectives()
-    ClearObjectives()
-    AddObjective("sxshow_controls", "white", 3600,
-        "sx tour plays the film. sx <chapter>: materials, lighting, environment, ai, chunks, pilots, filters, control, cockpit, handover. sx skip stops.")
-    AddObjective("sxshow_observe", "yellow", 3600,
-        "sx confirm <feature> pass/fail logs what you saw. sx report prints results. sx save writes a checkpoint.")
+    if cameraUp then CameraFinish() end
+    cameraUp = false
 end
 
--- Script-commanded craft: parked, and unarmed unless the fixture brings ammo.
-local armed = { avfigh = true, avtank = true, svfigh = true, svtank = true }
-local function Ensure(key)
-    if Valid(handles[key]) then return handles[key] end
-    local spec = Scenes.Fixtures[key]
-    if not spec then return nil end
-    local h = GetHandle("sx_" .. key)
-    if not Valid(h) then h = BuildObject(spec.odf, spec.team or 1, spec.path) end
-    if not Valid(h) then Record("fixture/" .. key, "BLOCKED", spec.odf .. " at " .. spec.path); return nil end
-    handles[key] = h
-    SetLabel(h, "sx_" .. key)
-    if spec.health or spec.odf == "sxanchor" then
-        SetMaxHealth(h, spec.health or 100000); SetCurHealth(h, spec.health or 100000)
-    end
-    if armed[spec.odf] then
-        if h ~= GetPlayerHandle() then SetIndependence(h, 0); Stop(h, 1) end
-        SetCurAmmo(h, spec.ammo or 0)
-        if spec.ammo then SetWeaponMask(h, 1) end
-    end
-    if spec.holdPosition and h ~= GetPlayerHandle() then
-        -- Only craft have UnitProcess independence. The destruction camera's
-        -- sxanchor uses PowerUpProcess; SetIndependence writes beyond that
-        -- smaller allocation and corrupts the native heap, even inside pcall.
-        SetIndependence(h, 0); Stop(h, 1)
-    end
-    if spec.name then SetObjectiveName(h, spec.name); SetObjectiveOn(h) end
-    return h
-end
-local function RemoveOwned(key)
-    local h = handles[key]
-    if Valid(h) and h == GetPlayerHandle() then return true end
-    if Valid(h) then
-        local ok, result = pcall(RemoveObject, h)
-        if not ok or result == false then return false end
-    end
-    handles[key] = nil
-    return true
-end
-local function RemoveGroup(group)
-    local all = true
-    for key, spec in pairs(Scenes.Fixtures) do
-        if spec.group == group then local removed = RemoveOwned(key); all = removed and all end
-    end
-    return all
-end
-local function Restore()
-    CameraEnd()
-    local a, b = true, true
-    if materials then a = materials:Restore() end
-    if exhibits then b = exhibits:Restore() end
-    if not a or not b then Record("restore", "FAIL", "one or more temporary baselines could not be restored")
-    else Record("restore", "PASS", "temporary materials, native settings and bay actors cleaned up") end
-    return a and b
-end
-local function Finish(reason)
-    local restored = Restore()
-    title = "OPERATION LIVEWIRE: FREE PLAY"
-    local failed = not restored or tostring(reason):match("error$") ~= nil
-    Record("tour", failed and "FAIL" or (reason == "complete" and "PASS" or "PENDING"), reason)
-    Objectives()
-end
-local function CurrentScene()
-    return director and director.mode == "tour" and Scenes.List[director.index] or nil
-end
--- The latest `shots` entry whose time has come, or the scene itself.
-local function CurrentShot(scene)
-    local shot = scene
-    for _, s in ipairs(scene.shots or {}) do
-        if s.at <= (director and director.elapsed or 0) then shot = s end
-    end
-    return shot
-end
--- Object-relative camera offsets; a shot's optional `to` offsets ease in over the
--- shot (until the next shot or the scene end) for a slow push or drift, or over
--- its first `move` seconds for a fast one.
-local function ShotOffsets(scene, shot)
-    local right, up, forward = shot.right or scene.right, shot.up or scene.up, shot.forward or scene.forward
-    if type(shot.to) ~= "table" then return right, up, forward end
-    local start, finish = shot.at or 0, scene.duration
-    for _, s in ipairs(scene.shots or {}) do if s.at > start and s.at < finish then finish = s.at end end
-    if shot.move then finish = math.min(finish, start + shot.move) end
-    local t = math.max(0, math.min(1, ((director and director.elapsed or 0) - start) / math.max(0.1, finish - start)))
-    t = t * t * (3 - 2 * t)
-    local function lerp(a, b) return b and a and a + (b - a) * t or a end
-    return lerp(right, shot.to.right), lerp(up, shot.to.up), lerp(forward, shot.to.forward)
-end
-local function SceneTarget(scene)
-    local h = handles[CurrentShot(scene).target or scene.target]
-    return Alive(h) and h or (Alive(handles.changed) and handles.changed or GetPlayerHandle())
+-- Script-held craft: parked and unarmed.
+local function Park(odf, team, pos)
+    local o = BuildObject(odf, team, pos)
+    if not Valid(o) then Log("BLOCKED build " .. odf .. " at " .. F(pos)); return nil end
+    SetIndependence(o, 0); Stop(o, 1); SetCurAmmo(o, 0)
+    return o
 end
 
-local function Initialize()
-    if initialized then return end
-    initialized = true
-    network = type(IsNetGame) == "function" and IsNetGame()
-    overlay, materials = Overlay.New(exu), Materials.New(exu, Valid)
-    if network then
-        autoStart = false
-        overlay:Create()
-        Record("mission", "SKIP", "network: local overlay only; no cameras, save, tuning or world mutations")
-        AddObjective("sxshow_sp", "yellow", 3600, "Livewire is single player. Network games show the overlay only.")
-        return
-    end
-    for key, spec in pairs(Scenes.Fixtures) do if spec.keep then Ensure(key) end end
-    if Alive(handles.convoy) then Goto(handles.convoy, Scenes.Routes.convoy, 1) end
-    overlay:Create()
-    Record("overlay", overlay.ready and "PENDING" or "BLOCKED", "titles, telemetry, instrument labels and notification; observe in game")
-    exhibits = Exhibits.New(exu, { valid = Valid, alive = Alive, ensure = Ensure, handles = handles,
-        record = Record, removeGroup = RemoveGroup, resolution = Resolution, overlay = overlay, clock = function() return clock end })
-    director = Director.New(Scenes.List, {
-        enter = function(scene)
-            title, caption, activeShot = scene.title, scene.caption or "", nil
-            print("[SXSHOW] scene " .. scene.id .. " enter") -- Edit marker for recordings.
-            exhibits:Begin(scene)
-            if scene.camera == "gameplay" then CameraEnd(); return true end
-            if type(CameraReady) ~= "function" or type(CameraPath) ~= "function"
-                or type(CameraObject) ~= "function" or type(CameraCancelled) ~= "function" then
-                Record("camera", "BLOCKED", "native cinematic API unavailable"); return false
+-- Direction toward the sun in simulation space. The terrain master light
+-- shines away from the sun, and Redux mirrors Z between sim and Ogre space.
+local function SunToward()
+    if not exu or type(exu.GetSunDirection) ~= "function" then return nil end
+    local ok, d = pcall(exu.GetSunDirection)
+    if not ok or d == nil then return nil end
+    local t = V(-d.x, -d.y, d.z)
+    if t.y < 0 then t = V(d.x, d.y, -d.z) end
+    Log("sun light dir ogre=" .. F(d) .. " toward-sun sim=" .. F(t))
+    return t
+end
+
+-- Find an aim point with the sun straight behind it, a camera position just
+-- above the terrain, a clear sight line for the whole sweep, and ground under
+-- the sight line where a comm tower can reach it.
+local function FindSunShot(toSun)
+    local horiz = math.sqrt(toSun.x * toSun.x + toSun.z * toSun.z)
+    if horiz < 0.05 then Log("BLOCKED sun is overhead; no level shot"); return nil end
+    local perp = V(-toSun.z / horiz, 0, toSun.x / horiz)
+    for _, dist in ipairs(SUN_DIST) do
+        local best, bestScore = nil, -1e9
+        for x = 3700, 4900, 20 do
+            for z = 97900, 99500, 20 do
+                local ay = Ground(x, z) + 1
+                local cx, cy, cz = x - toSun.x * dist, ay - toSun.y * dist, z - toSun.z * dist
+                local clear = cy - Ground(cx, cz)
+                if clear > 2.5 and clear < 12 then
+                    local minClear = 1e9
+                    for _, s in ipairs({ -SWEEP, 0, SWEEP }) do
+                        for k = 0, 10 do
+                            local f = k / 10
+                            local px = cx + perp.x * s * (1 - f) + (x - cx) * f
+                            local pz = cz + perp.z * s * (1 - f) + (z - cz) * f
+                            local c = cy + (ay - cy) * f - Ground(px, pz)
+                            if c < minClear then minClear = c end
+                        end
+                    end
+                    local ox, oz = cx + (x - cx) * OCCLUDER_AT, cz + (z - cz) * OCCLUDER_AT
+                    local lineAt = cy + (ay - cy) * OCCLUDER_AT - Ground(ox, oz)
+                    if minClear > 1.0 and lineAt > 1.5 and lineAt < 12 then
+                        local score = minClear - math.abs(clear - 5)
+                        if score > bestScore then
+                            bestScore = score
+                            best = { aim = V(x, ay - 1, z), cam = V(cx, cy, cz), occ = V(ox, Ground(ox, oz), oz),
+                                lineAt = lineAt }
+                        end
+                    end
+                end
             end
-            if not Valid(SceneTarget(scene)) then Record("camera", "BLOCKED", "camera target unavailable"); return false end
-            CameraEnd(); CameraReady(); cameraActive = true
-            activeShot = CurrentShot(scene)
-        end,
-        leave = function(scene) CameraEnd(); return exhibits:Leave(scene) end,
-        finish = Finish,
-        tick = function(scene)
-            if scene.camera == "gameplay" then return true end
-            local target = SceneTarget(scene)
-            if not Valid(target) then return false end
-            local shot = CurrentShot(scene)
-            if shot ~= activeShot then
-                -- Hard cut: a fresh camera restarts the next path from its first point.
-                CameraEnd(); CameraReady(); cameraActive = true
-                activeShot = shot
-            end
-            if scene.camera == "path" then
-                CameraPath(shot.path or scene.path, shot.height or scene.height, shot.speed or scene.speed, target)
-            else
-                local right, up, forward = ShotOffsets(scene, shot)
-                CameraObject(target, right, up, forward, target)
-            end
-        end,
-        cue = function(scene, cue)
-            if cue.caption then caption = cue.caption end
-            if cue.id == "flash" then
-                if materials.ready then materials:Flash(cue.color); Record("materials", materials.status, materials.detail)
-                else Record("materials", "BLOCKED", materials.detail) end
-                exhibits.message = "Livery: " .. tostring(cue.color)
-            elseif cue.id == "glow" then
-                local ok = materials:SetGlow(true)
-                Record("animation", ok and "PENDING" or "BLOCKED", "script-driven emissive pulse on the live livery; observe")
-                exhibits.message = "Glow pulse"
-            elseif cue.id == "baseline" then
-                local ok = materials:Restore()
-                Record("restore/materials", materials.ready and (ok and "PASS" or "FAIL") or "BLOCKED", "original subentity names")
-                exhibits.message = "Materials restored"
-            else exhibits:Cue(scene, cue) end
-        end,
-    })
-    prepareDeadline, prepareAt = clock + 5, clock
-    Objectives()
+        end
+        if best then
+            best.toSun, best.perp, best.dist = toSun, perp, dist
+            Log(string.format("sun shot dist=%d aim=%s cam=%s occluder=%s lineAt=%.1f", dist, F(best.aim),
+                F(best.cam), F(best.occ), best.lineAt))
+            return best
+        end
+    end
+    Log("BLOCKED no sun-facing site on this map")
+    return nil
 end
 
-local function StartTour(id)
-    if saveJob then Record("save/native", "PENDING", "finish the queued checkpoint before replaying"); return false end
-    if id and not Scenes.Find(id) then return false end
-    director:Finish("replay")
-    if not Restore() then Record("tour", "BLOCKED", "restore the prior overrides before replaying"); return false end
-    observations = {}
-    for key in pairs(results) do if key:match("^visual/") then results[key] = nil end end
-    if not id then results = {}; Record("overlay", overlay.ready and "PENDING" or "BLOCKED", "new full tour") end
-    ClearObjectives() -- Free-play help text would sit across the film; Finish restores it.
-    local ok = director:Start(id)
-    if not ok then Record("tour", "BLOCKED", director.error or "camera unavailable") end
-    return ok
-end
-local function OptionsSnapshot()
-    local width, height = Resolution()
-    return { width = width, height = height,
-        scale = exhibits:Read("GetUIScaling"), music = exhibits:Read("GetMusicVolume") }
-end
-
-function Start() end -- Wait for the first live frame and render entities.
-function Update(dt)
-    Initialize()
-    if network then
-        overlay:Update("OPERATION LIVEWIRE", "Overlay only in network games",
-            "No synchronized world changes", clock, "Multiplayer qualification remains separate")
-        return
-    end
-    local uiOpen = false
-    for _, name in ipairs({ "IsGameUiOpen", "IsPauseMenuOpen" }) do
-        if exu and not exu.isStub and type(exu[name]) == "function" then
-            local ok, open = pcall(exu[name]); uiOpen = uiOpen or (ok and open == true)
-        end
-    end
-    if uiOpen then
-        if not uiWasOpen then uiOptions = OptionsSnapshot(); Record("options/ui", "PASS", "native UI detected; custom overlay and film clock paused") end
-        uiWasOpen = true
-        overlay:Update(title, "Paused", "Close the menu to continue", clock, "")
-        return
-    elseif uiWasOpen then
-        local current = OptionsSnapshot()
-        if uiOptions and (current.width ~= uiOptions.width or current.height ~= uiOptions.height
-            or current.scale ~= uiOptions.scale or current.music ~= uiOptions.music) then
-            Record("options/readback", "PASS", "native option/resolution change observed; overlay reflows")
-        end
-        uiWasOpen, uiOptions = false, nil
-    end
-    dt = tonumber(dt) or 0
-    if dt ~= dt or dt < 0 or dt == math.huge then dt = 0 end
-    clock = clock + dt
-    if not materials.ready and materials.status == "PENDING" and clock >= prepareAt then
-        prepareAt = clock + 0.25
-        if materials:Prepare(handles.control, handles.changed) then
-            Record("materials", "PENDING", "captured original assignments")
-            if restoreAfterPrepare then
-                local restored = materials:Restore()
-                Record("load", restored and loadNativeOK and "PASS" or "FAIL", "delayed render-entity restoration")
-                restoreAfterPrepare = false
-            end
-        elseif clock >= prepareDeadline then
-            materials.status = "BLOCKED"; Record("materials", "BLOCKED", materials.detail)
-            if restoreAfterPrepare then Record("load", "BLOCKED", "render entities did not become ready"); restoreAfterPrepare = false end
-        end
-    end
-    if autoStart and (materials.ready or materials.status == "BLOCKED" or clock >= prepareDeadline) then
-        autoStart = false; StartTour()
-    end
-    if cameraActive and type(CameraCancelled) == "function" and CameraCancelled() then director:Finish("cancelled") end
-    director:Update(dt)
-    exhibits:Update(dt, CurrentScene())
-    if clock >= pulseAt then
-        local prior = materials.status
-        materials:Pulse(clock); pulseAt = clock + 0.05
-        if prior ~= materials.status then Record("materials", materials.status, materials.detail) end
-    end
-    if saveJob and clock >= saveJob.at then
-        saveJob = nil -- A snapshot must never serialize/replay a pending save request.
-        local ok, accepted, detail = exhibits:Call("SaveGame", "Save\\sxshow.sav", 0, "Operation Livewire checkpoint")
-        Record("save/native", ok and accepted == true and "PASS" or "BLOCKED", detail or "native save unavailable")
-        overlay:Notify(ok and accepted == true and "Showcase checkpoint saved" or "Checkpoint save unavailable", 4, clock, false)
-    end
-    if clock >= hudAt then
-        hudAt = clock + 0.10
-        local scene = CurrentScene()
-        local progress = scene and string.format("%s %.0f/%.0fs", scene.id, director.elapsed, scene.duration) or "Free play"
-        if debugOverlay then
-            overlay:Update(title, exhibits.message, "sx skip | sx list | sx report", clock,
-                exhibits.telemetry ~= "" and exhibits.telemetry or progress)
-        elseif scene then
-            -- A few chapters read best with their live numbers on screen.
-            overlay:Update(title, caption, "", clock, scene.liveTelemetry and exhibits.telemetry or "")
-        else
-            overlay:Update(title, exhibits.message, "sx tour to replay | sx list for chapters", clock, "")
-        end
-    end
-end
-
-function Command(command, arguments)
-    if string.lower(tostring(command)) ~= "sx" then return false end
-    Initialize()
-    if network then return true end
-    local action = string.lower(tostring(arguments or "")):match("^%s*(.-)%s*$")
-    local chapter = Scenes.Find(action)
-    if action == "skip" then autoStart = false; director:Finish("operator-skip"); Restore()
-    elseif action == "tour" or chapter then autoStart = false; StartTour(chapter and chapter.id or nil)
-    elseif action == "service" then
-        autoStart = false; director:Finish("operator-service")
-        if not Restore() then return true end
-        materials:Apply(); Record("materials", materials.status, materials.detail)
-        title, exhibits.message = "MATERIAL LAB", "Service livery on. sx baseline restores it."
-    elseif action == "baseline" then
-        autoStart = false; director:Finish("operator-baseline"); Restore()
-    elseif action == "debug" then
-        debugOverlay = not debugOverlay
-        DisplayMessage("Livewire: " .. (debugOverlay and "raw exhibit telemetry shown" or "presentation captions shown"))
-    elseif action == "autosave" then
-        overlay:Notify("Autosaving...", 4, clock, true)
-        Record("autosave", overlay.ready and "PENDING" or "BLOCKED", "notification preview only")
-    elseif action == "save" then
-        autoStart = false; director:Finish("operator-save")
-        if Restore() and not saveJob then
-            saveJob = { at = clock + 0.25 }; overlay:Notify("Autosaving...", 4, clock, false)
-        end
-    elseif action == "options" then
-        autoStart = false; director:Finish("operator-options"); Restore(); exhibits:Options()
-        DisplayMessage("Livewire: press Esc for Options and OpenShim Settings.")
-    elseif action == "reset" then
-        saveJob, autoStart = nil, false
-        director:Finish("operator-reset")
-        if not Restore() then Record("reset", "FAIL", "restore failed; fixtures retained"); return true end
-        local safe = true
-        for key in pairs(Scenes.Fixtures) do local removed = RemoveOwned(key); safe = removed and safe end
-        if not safe then Record("reset", "FAIL", "owned fixture removal failed"); return true end
-        overlay:Destroy()
-        handles, results, observations = {}, {}, {}
-        initialized, autoStart, restoreAfterPrepare = false, true, false
-    elseif action == "report" then
-        local keys = {}; for key in pairs(results) do keys[#keys + 1] = key end; table.sort(keys)
-        for _, key in ipairs(keys) do local r = results[key]; print("[SXSHOW] " .. key .. " " .. r.status .. " " .. r.detail) end
-        for _, feature in ipairs(Scenes.Features) do print("[SXSHOW] visual/" .. feature .. " " .. (observations[feature] or "PENDING")) end
-    elseif action == "caps" then
-        for _, effect in ipairs({ "ssao", "depth_haze", "soft_particles" }) do
-            local ok, requested, supported, effective, reason = exhibits:Call("GetRenderEffectStatus", effect)
-            print("[SXSHOW] effect " .. effect .. " requested=" .. tostring(requested) .. " supported=" .. tostring(supported)
-                .. " effective=" .. tostring(effective) .. " reason=" .. tostring(ok and reason or "unavailable"))
-        end
-    elseif action:match("^confirm ") or action:match("^visual ") then
-        local feature, value = action:match("^confirm (%S+) (%S+)$")
-        if not feature then
-            value = action:match("^visual (%S+)$")
-            feature = CurrentScene() and CurrentScene().id or "materials"
-            if feature == "arrival" then feature = "overlay" elseif feature == "control" then feature = "command" elseif feature == "cockpit" then feature = "hud" elseif feature == "pilots" then feature = "gibs" end
-        end
-        local known = false; for _, f in ipairs(Scenes.Features) do if f == feature then known = true end end
-        if known and (value == "pass" or value == "fail") and results[feature] and results[feature].status ~= "BLOCKED" then
-            observations[feature] = string.upper(value); Record("visual/" .. feature, observations[feature], "operator observation")
-        else DisplayMessage("Livewire: run the chapter, then sx confirm <feature> pass/fail.") end
+local function Setup()
+    if exu and type(exu.SetTimeOfDay) == "function" then
+        local ok, err = pcall(exu.SetTimeOfDay, SUN_TIME, true)
+        Log("SetTimeOfDay " .. SUN_TIME .. " " .. (ok and "ok" or tostring(err)))
     else
-        DisplayMessage("Livewire: sx tour/materials/lighting/environment/ai/chunks/pilots/filters/control/cockpit/handover | skip/service/baseline/reset/report/caps/debug/autosave/save/options")
+        Log("exu.SetTimeOfDay unavailable; keeping the TRN time")
     end
-    hudAt = clock -- Flush command notifications on the next live frame.
-    return true
+    local toSun = SunToward()
+    if toSun then sun = FindSunShot(toSun) else Log("BLOCKED exu.GetSunDirection unavailable") end
+    if sun then
+        h.sunAim = BuildObject("sxanchor", 0, sun.aim)
+        h.tower = BuildObject("abcomm", 0, sun.occ)
+        if Valid(h.tower) then SetMaxHealth(h.tower, 100000); SetCurHealth(h.tower, 100000) end
+        h.flier = Park("avfigh", 1, V(sun.cam.x + 30, Ground(sun.cam.x + 30, sun.cam.z) + 2, sun.cam.z))
+    end
+
+    local yy = Ground(YARD.x, YARD.z)
+    h.yardAim = BuildObject("sxanchor", 0, V(YARD.x, yy, YARD.z))
+    -- three tanks stay at 8% health and burn; six slots explode in turn
+    h.burning = {}
+    for i, dx in ipairs({ -10, 0, 10 }) do
+        local o = Park("svtank", 1, V(YARD.x + dx, yy, YARD.z + 6))
+        if o then SetMaxHealth(o, 2000); SetCurHealth(o, 160); h.burning[i] = o end
+    end
+    for i, dx in ipairs({ -15, -9, -3, 3, 9, 15 }) do
+        yardSlots[i] = { pos = V(YARD.x + dx, yy, YARD.z - 4), h = nil }
+    end
+    Log("setup done yard=" .. F(V(YARD.x, yy, YARD.z)) .. " sun=" .. tostring(sun ~= nil))
 end
 
-function DeleteObject(h)
-    if h == handles.changed or h == handles.control then
-        if materials then materials.ready, materials.active, materials.status = false, false, "BLOCKED"; materials.detail = "material fixture removed; sx reset" end
-        if director then director:Finish("material-fixture-deleted") end
-        Record("materials", "BLOCKED", "material fixture removed; sx reset")
+local function RefillYard()
+    for _, slot in ipairs(yardSlots) do
+        if not Valid(slot.h) then slot.h = Park("avtank", 1, slot.pos) end
     end
-    -- Other fixture deaths are expected in destruction/filter bays. Keep their
-    -- invalid handles until the bay's cleanup; never respawn them from this callback.
 end
 
-function Save()
-    return VERSION, { results = results, observations = observations, handles = handles,
-        controlBase = materials and materials.controlBase, changedBase = materials and materials.changedBase,
-        native = exhibits and exhibits:Snapshot(), scene = director and director:Snapshot() }
+local function SceneAt(t)
+    local lt = (t - LOOP_START) % LOOP_LEN
+    for _, s in ipairs(SCENES) do
+        if lt >= s.at and lt < s.at + s.len then return s, lt - s.at end
+    end
+    return SCENES[1], 0
 end
-function Load(version, saved, oldControl, oldChanged, oldConvoy, controlBase, changedBase, snapshot)
-    if version == 1 then
-        saved = { results = saved, handles = { control = oldControl, changed = oldChanged, convoy = oldConvoy },
-            controlBase = controlBase, changedBase = changedBase, scene = snapshot }
-    elseif version ~= VERSION then return end
-    if type(saved) ~= "table" then return end
-    CameraEnd()
-    if materials then materials:Restore() end
-    if exhibits then exhibits:Restore() end
-    if overlay then overlay:Destroy() end
-    handles = type(saved.handles) == "table" and saved.handles or {}
-    results, observations = saved.results or {}, {}
-    for key in pairs(results) do if key:match("^visual/") then results[key] = nil end end
-    initialized, autoStart, saveJob, uiWasOpen = false, false, nil, false
-    Initialize()
-    if network then return end
-    exhibits:Load(saved.native)
-    local nativeRestored = exhibits:Restore()
-    loadNativeOK = nativeRestored
-    director.mode, title = "freeplay", "OPERATION LIVEWIRE: FREE PLAY"
-    materials.controlBase, materials.changedBase = saved.controlBase, saved.changedBase
-    local ready = materials:Prepare(handles.control, handles.changed, saved.controlBase, saved.changedBase)
-    local materialRestored = ready and materials:Restore()
-    restoreAfterPrepare = not materials.ready and materials.status == "PENDING"
-    Record("load", not nativeRestored and "FAIL" or (materialRestored and "PASS" or (restoreAfterPrepare and "PENDING" or materials.status)),
-        "safe handover; camera/destruction/save cues never resumed")
+
+-- Camera at world point (cx, cy, cz) looking at target. Anchors face +z, so
+-- the native offsets (cm) are east, up, north.
+local function Aim(target, cx, cy, cz)
+    local p = GetPosition(target)
+    CameraObject(target, math.floor((cx - p.x) * 100), math.floor((cy - p.y) * 100),
+        math.floor((cz - p.z) * 100), target)
+end
+
+local function SunShot(scene, st)
+    if not sun or not Valid(h.sunAim) then return end
+    local s = SWEEP * 0.6 -- sun_cross: tower clear of the sun
+    if scene.id == "sun_sweep" then s = -SWEEP + 2 * SWEEP * (st / scene.len) end
+    local cx, cz = sun.cam.x + sun.perp.x * s, sun.cam.z + sun.perp.z * s
+    Aim(h.sunAim, cx, sun.cam.y, cz)
+    if scene.id == "sun_cross" and Valid(h.flier) then
+        -- the scout crosses the sun line halfway out, one pass every 4 s
+        local lx, lz = cx + (sun.aim.x - cx) * 0.5, cz + (sun.aim.z - cz) * 0.5
+        local ly = sun.cam.y + (sun.aim.y - sun.cam.y) * 0.5 - 1
+        local off = -12 + 24 * ((st % 4) / 4)
+        SetPosition(h.flier, V(lx + sun.perp.x * off, ly, lz + sun.perp.z * off))
+        SetVelocity(h.flier, V(0, 0, 0))
+    end
+end
+
+local function BurnShot(scene, st)
+    if not Valid(h.yardAim) then return end
+    local p = GetPosition(h.yardAim)
+    if scene.id == "burn_wide" then
+        Aim(h.yardAim, p.x - 6, p.y + 3, p.z - 40)
+        if st >= nextBlast then
+            blastIndex = blastIndex % #yardSlots + 1
+            local slot = yardSlots[blastIndex]
+            if Valid(slot.h) then Damage(slot.h, 100000); Log("blast slot " .. blastIndex) end
+            nextBlast = nextBlast + 3
+        end
+    else
+        Aim(h.yardAim, p.x + 4, p.y + 1.5, p.z - 9)
+    end
+end
+
+function Start()
+    Log("FX bench start")
+end
+
+function Update()
+    if failed then return end
+    local t = GetTime()
+    if not ready then
+        if t < SETUP_AT then return end
+        local ok, err = pcall(Setup)
+        if not ok then failed = true; Log("BLOCKED setup error " .. tostring(err)); return end
+        ready = true
+        return
+    end
+    if t < LOOP_START then return end
+    local scene, st = SceneAt(t)
+    if scene ~= currentScene then
+        CameraBegin()
+        currentScene = scene
+        Log(string.format("scene %s enter t=%.1f", scene.id, t - st))
+        if scene.id == "burn_wide" then nextBlast = 1 end
+        if scene.id == "sun_sweep" or scene.id == "burn_wide" then RefillYard() end
+    end
+    if scene.id == "sun_sweep" or scene.id == "sun_cross" then SunShot(scene, st) else BurnShot(scene, st) end
 end
