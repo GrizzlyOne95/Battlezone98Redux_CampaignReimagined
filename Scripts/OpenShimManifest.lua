@@ -3,11 +3,11 @@
 return {
     formatVersion = 3,
     version = "1.0.0.95",
-    sha256 = "2a494961618891605a6d511816f78f59acbf041e26ab8682035016038574e5e3",
-    size = 320000,
+    sha256 = "557ec721d357c4b5357f39a8acf48c709bea8718657939aceca7d4bfeead3f9c",
+    size = 321536,
     architecture = "x86",
     payloads = {
-        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "2a494961618891605a6d511816f78f59acbf041e26ab8682035016038574e5e3", size = 320000, version = "1.0.0.95", architecture = "x86" },
+        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "557ec721d357c4b5357f39a8acf48c709bea8718657939aceca7d4bfeead3f9c", size = 321536, version = "1.0.0.95", architecture = "x86" },
         loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "d3aec8d74de35e5b24e48e0bdeb42999a7984238b1bc5fa7b3fbe680255def88", size = 162816, version = "1.0.0.95", architecture = "x86" },
         plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "637b069c4425abe6a64c94431bd387e32d2350a7fd0e70ac7d40dd98638fb6af", size = 10573824, version = "1.0.0.95", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
