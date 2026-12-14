@@ -5,9 +5,9 @@
 --
 --   t=2       setup: lower the sun, find a sun-facing site, build props
 --   per loop (80 s, the first starts at t=10):
---     0  sun_sweep  24 s  camera slides sideways; a comm tower crosses the sun
+--     0  sun_sweep  24 s  camera slides sideways; a floating recycler crosses the sun
 --                          (SunFlareSoftOcclusion, HdrSun, HdrLightShafts, HdrLensFlare)
---    24  sun_cross  12 s  sun clear of the tower; a scout flies through the sun
+--    24  sun_cross  12 s  camera on the sun; a scout flies through it
 --                          (flare strobe vs smoothing)
 --    36  burn_wide  24 s  low shot across a yard; one tank explodes every 3 s,
 --                          three damaged tanks keep burning (HdrHeatHaze, bloom)
@@ -21,11 +21,10 @@ local exuOk, exu = pcall(require, "exu")
 if not exuOk or (exu and exu.isStub) then exu = nil end
 
 local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 80
-local SUN_HOURS = { 7, 6, 5 }   -- tried in order until the sun is low enough for a level shot
-local SUN_MAX_ELEV = 0.35       -- sine of the highest usable sun elevation (about 20 deg)
-local SUN_DIST = { 40, 25, 15 } -- metres from camera to the aim point, tried in order
-local SWEEP_FRAC = 0.2          -- the camera slides this fraction of the distance to each side
-local OCCLUDER_AT = 0.35        -- fraction of the way from camera to aim point
+local SUN_CAM = { x = 4400, z = 98500 } -- south-west corner of the plateau
+local SUN_DIST = 60             -- metres from the camera to the floating aim point
+local SWEEP_FRAC = 0.2          -- the camera slides this fraction of SUN_DIST to each side
+local OCC_DIST = 35             -- metres along the sun line to the floating occluder
 local YARD = { x = 4500, z = 98700 } -- the level 131 m plateau surveyed for Livewire
 
 local SCENES = {
@@ -77,81 +76,31 @@ local function SunToward()
     return t
 end
 
--- Find an aim point with the sun straight behind it, a camera position just
--- above the terrain, a clear sight line for the whole sweep, and ground under
--- the sight line where a comm tower can reach it.
-local function FindSunShot(toSun)
+-- The sun shot: a camera 2 m above the plateau looks straight at the sun.
+-- The native camera aims at an object, so a camera pod is held in the air
+-- SUN_DIST along the sun direction. A recycler is held in the air OCC_DIST
+-- along the unswept sun line (a building there would block the camera's
+-- path), so the camera's sideways sweep carries its hull across the disc.
+local function PlanSunShot(toSun)
     local horiz = math.sqrt(toSun.x * toSun.x + toSun.z * toSun.z)
-    if horiz < 0.05 then Log("BLOCKED sun is overhead; no level shot"); return nil end
-    local perp = V(-toSun.z / horiz, 0, toSun.x / horiz)
-    local stats = {}
-    for _, dist in ipairs(SUN_DIST) do
-        local SWEEP = dist * SWEEP_FRAC
-        local best, bestScore = nil, -1e9
-        local nCam, nSweep = 0, 0
-        for x = 3700, 4900, 20 do
-            for z = 97900, 99500, 20 do
-                local ay = Ground(x, z) + 1
-                local cx, cy, cz = x - toSun.x * dist, ay - toSun.y * dist, z - toSun.z * dist
-                local clear = cy - Ground(cx, cz)
-                if clear > 1.5 and clear < 20 then
-                    nCam = nCam + 1
-                    local minClear = 1e9
-                    for _, s in ipairs({ -SWEEP, 0, SWEEP }) do
-                        for k = 0, 10 do
-                            local f = k / 10
-                            local px = cx + perp.x * s * (1 - f) + (x - cx) * f
-                            local pz = cz + perp.z * s * (1 - f) + (z - cz) * f
-                            local c = cy + (ay - cy) * f - Ground(px, pz)
-                            if c < minClear then minClear = c end
-                        end
-                    end
-                    local ox, oz = cx + (x - cx) * OCCLUDER_AT, cz + (z - cz) * OCCLUDER_AT
-                    local lineAt = cy + (ay - cy) * OCCLUDER_AT - Ground(ox, oz)
-                    if minClear > 0.5 then nSweep = nSweep + 1 end
-                    if minClear > 0.5 and lineAt > 1 and lineAt < 15 then
-                        local score = minClear - math.abs(clear - 5)
-                        if score > bestScore then
-                            bestScore = score
-                            best = { aim = V(x, ay - 1, z), cam = V(cx, cy, cz), occ = V(ox, Ground(ox, oz), oz),
-                                lineAt = lineAt }
-                        end
-                    end
-                end
-            end
-        end
-        stats[#stats + 1] = string.format("d%d cam=%d sweep=%d", dist, nCam, nSweep)
-        if best then
-            best.toSun, best.perp, best.dist, best.sweep = toSun, perp, dist, SWEEP
-            Log(string.format("sun shot dist=%d aim=%s cam=%s occluder=%s lineAt=%.1f", dist, F(best.aim),
-                F(best.cam), F(best.occ), best.lineAt))
-            return best
-        end
-    end
-    Log("BLOCKED no sun-facing site on this map: " .. table.concat(stats, "; "))
-    return nil
+    if horiz < 0.05 then Log("BLOCKED sun is overhead"); return nil end
+    local az = V(toSun.x / horiz, 0, toSun.z / horiz)
+    local plan = { toSun = toSun, perp = V(-az.z, 0, az.x), sweep = SUN_DIST * SWEEP_FRAC }
+    plan.cam = V(SUN_CAM.x, Ground(SUN_CAM.x, SUN_CAM.z) + 2, SUN_CAM.z)
+    plan.occ = V(plan.cam.x + toSun.x * OCC_DIST, plan.cam.y + toSun.y * OCC_DIST, plan.cam.z + toSun.z * OCC_DIST)
+    Log(string.format("sun shot cam=%s occluder=%s elev=%.0fdeg", F(plan.cam), F(plan.occ),
+        math.deg(math.asin(math.min(1, toSun.y)))))
+    return plan
 end
 
 local function Setup()
+    -- exu.SetTimeOfDay re-aims the light but not the sun disc, so the
+    -- map's own sun is used as it is.
     local toSun = SunToward()
-    if exu and type(exu.SetTimeOfDay) == "function" then
-        -- the native light model takes whole hours; walk toward dawn until the
-        -- sun is low but still up
-        for _, hr in ipairs(SUN_HOURS) do
-            if toSun and toSun.y > 0.05 and toSun.y <= SUN_MAX_ELEV then break end
-            local ok, err = pcall(exu.SetTimeOfDay, hr * 100, true)
-            local t = SunToward()
-            Log("SetTimeOfDay " .. hr * 100 .. " " .. (ok and "ok" or tostring(err)))
-            if t and t.y > 0.05 then toSun = t end
-        end
-    else
-        Log("exu.SetTimeOfDay unavailable; keeping the TRN time")
-    end
-    if toSun then sun = FindSunShot(toSun) else Log("BLOCKED exu.GetSunDirection unavailable") end
+    if toSun then sun = PlanSunShot(toSun) else Log("BLOCKED exu.GetSunDirection unavailable") end
     if sun then
-        h.sunAim = BuildObject("sxanchor", 0, sun.aim)
-        h.tower = BuildObject("abcomm", 0, sun.occ)
-        if Valid(h.tower) then SetMaxHealth(h.tower, 100000); SetCurHealth(h.tower, 100000) end
+        h.sunAim = BuildObject("sxanchor", 0, sun.cam)
+        h.occ = Park("avrecy", 1, V(sun.cam.x - 40, Ground(sun.cam.x - 40, sun.cam.z) + 2, sun.cam.z))
         h.flier = Park("avfigh", 1, V(sun.cam.x + 30, Ground(sun.cam.x + 30, sun.cam.z) + 2, sun.cam.z))
     end
 
@@ -198,14 +147,26 @@ end
 local function SunShot(scene, st)
     if not sun or not Valid(h.sunAim) then return end
     local sw = sun.sweep
-    local s = sw * 0.6 -- sun_cross: tower clear of the sun
+    local s = 0 -- sun_cross: straight at the sun
     if scene.id == "sun_sweep" then s = -sw + 2 * sw * (st / scene.len) end
     local cx, cz = sun.cam.x + sun.perp.x * s, sun.cam.z + sun.perp.z * s
-    Aim(h.sunAim, cx, sun.cam.y, cz)
+    local cy = Ground(cx, cz) + 2
+    local d = sun.toSun
+    -- hold the pod in the air on the sun line, then aim at it
+    SetPosition(h.sunAim, V(cx + d.x * SUN_DIST, cy + d.y * SUN_DIST, cz + d.z * SUN_DIST))
+    SetVelocity(h.sunAim, V(0, 0, 0))
+    Aim(h.sunAim, cx, cy, cz)
+    if Valid(h.occ) then
+        if scene.id == "sun_sweep" then
+            SetPosition(h.occ, sun.occ)
+        else -- parked out of shot behind the camera
+            SetPosition(h.occ, V(sun.cam.x - 40 * sun.toSun.x, sun.cam.y + 20, sun.cam.z - 40 * sun.toSun.z))
+        end
+        SetVelocity(h.occ, V(0, 0, 0))
+    end
     if scene.id == "sun_cross" and Valid(h.flier) then
-        -- the scout crosses the sun line halfway out, one pass every 4 s
-        local lx, lz = cx + (sun.aim.x - cx) * 0.5, cz + (sun.aim.z - cz) * 0.5
-        local ly = sun.cam.y + (sun.aim.y - sun.cam.y) * 0.5 - 1
+        -- the scout crosses the sun line 30 m out, one pass every 4 s
+        local lx, ly, lz = cx + d.x * 30, cy + d.y * 30, cz + d.z * 30
         local off = -sw + 2 * sw * ((st % 4) / 4)
         SetPosition(h.flier, V(lx + sun.perp.x * off, ly, lz + sun.perp.z * off))
         SetVelocity(h.flier, V(0, 0, 0))
