@@ -23,8 +23,8 @@ if not exuOk or (exu and exu.isStub) then exu = nil end
 local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 80
 local SUN_HOURS = { 7, 6, 5 }   -- tried in order until the sun is low enough for a level shot
 local SUN_MAX_ELEV = 0.35       -- sine of the highest usable sun elevation (about 20 deg)
-local SUN_DIST = { 60, 45, 30 } -- metres from camera to the aim point, tried in order
-local SWEEP = 12                -- metres the camera slides to each side in sun_sweep
+local SUN_DIST = { 40, 25, 15 } -- metres from camera to the aim point, tried in order
+local SWEEP_FRAC = 0.2          -- the camera slides this fraction of the distance to each side
 local OCCLUDER_AT = 0.35        -- fraction of the way from camera to aim point
 local YARD = { x = 4500, z = 98700 } -- the level 131 m plateau surveyed for Livewire
 
@@ -84,14 +84,18 @@ local function FindSunShot(toSun)
     local horiz = math.sqrt(toSun.x * toSun.x + toSun.z * toSun.z)
     if horiz < 0.05 then Log("BLOCKED sun is overhead; no level shot"); return nil end
     local perp = V(-toSun.z / horiz, 0, toSun.x / horiz)
+    local stats = {}
     for _, dist in ipairs(SUN_DIST) do
+        local SWEEP = dist * SWEEP_FRAC
         local best, bestScore = nil, -1e9
+        local nCam, nSweep = 0, 0
         for x = 3700, 4900, 20 do
             for z = 97900, 99500, 20 do
                 local ay = Ground(x, z) + 1
                 local cx, cy, cz = x - toSun.x * dist, ay - toSun.y * dist, z - toSun.z * dist
                 local clear = cy - Ground(cx, cz)
-                if clear > 2.5 and clear < 12 then
+                if clear > 1.5 and clear < 20 then
+                    nCam = nCam + 1
                     local minClear = 1e9
                     for _, s in ipairs({ -SWEEP, 0, SWEEP }) do
                         for k = 0, 10 do
@@ -104,7 +108,8 @@ local function FindSunShot(toSun)
                     end
                     local ox, oz = cx + (x - cx) * OCCLUDER_AT, cz + (z - cz) * OCCLUDER_AT
                     local lineAt = cy + (ay - cy) * OCCLUDER_AT - Ground(ox, oz)
-                    if minClear > 1.0 and lineAt > 1.5 and lineAt < 12 then
+                    if minClear > 0.5 then nSweep = nSweep + 1 end
+                    if minClear > 0.5 and lineAt > 1 and lineAt < 15 then
                         local score = minClear - math.abs(clear - 5)
                         if score > bestScore then
                             bestScore = score
@@ -115,14 +120,15 @@ local function FindSunShot(toSun)
                 end
             end
         end
+        stats[#stats + 1] = string.format("d%d cam=%d sweep=%d", dist, nCam, nSweep)
         if best then
-            best.toSun, best.perp, best.dist = toSun, perp, dist
+            best.toSun, best.perp, best.dist, best.sweep = toSun, perp, dist, SWEEP
             Log(string.format("sun shot dist=%d aim=%s cam=%s occluder=%s lineAt=%.1f", dist, F(best.aim),
                 F(best.cam), F(best.occ), best.lineAt))
             return best
         end
     end
-    Log("BLOCKED no sun-facing site on this map")
+    Log("BLOCKED no sun-facing site on this map: " .. table.concat(stats, "; "))
     return nil
 end
 
@@ -191,15 +197,16 @@ end
 
 local function SunShot(scene, st)
     if not sun or not Valid(h.sunAim) then return end
-    local s = SWEEP * 0.6 -- sun_cross: tower clear of the sun
-    if scene.id == "sun_sweep" then s = -SWEEP + 2 * SWEEP * (st / scene.len) end
+    local sw = sun.sweep
+    local s = sw * 0.6 -- sun_cross: tower clear of the sun
+    if scene.id == "sun_sweep" then s = -sw + 2 * sw * (st / scene.len) end
     local cx, cz = sun.cam.x + sun.perp.x * s, sun.cam.z + sun.perp.z * s
     Aim(h.sunAim, cx, sun.cam.y, cz)
     if scene.id == "sun_cross" and Valid(h.flier) then
         -- the scout crosses the sun line halfway out, one pass every 4 s
         local lx, lz = cx + (sun.aim.x - cx) * 0.5, cz + (sun.aim.z - cz) * 0.5
         local ly = sun.cam.y + (sun.aim.y - sun.cam.y) * 0.5 - 1
-        local off = -12 + 24 * ((st % 4) / 4)
+        local off = -sw + 2 * sw * ((st % 4) / 4)
         SetPosition(h.flier, V(lx + sun.perp.x * off, ly, lz + sun.perp.z * off))
         SetVelocity(h.flier, V(0, 0, 0))
     end
