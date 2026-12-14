@@ -5,14 +5,17 @@
 --
 --   t=2       setup: lower the sun, find a sun-facing site, build props
 --   per loop (80 s, the first starts at t=10):
---     0  sun_sweep  24 s  fixed camera on the sun; a floating recycler slides across it
+--     0  sun_sweep  24 s  fixed camera on the sun; a floating tank slides across it
 --                          (SunFlareSoftOcclusion, HdrSun, HdrLightShafts, HdrLensFlare)
 --    24  sun_cross  12 s  camera on the sun; a scout flies through it
 --                          (flare strobe vs smoothing)
 --    36  burn_wide  24 s  low shot across a yard; one tank explodes every 3 s,
 --                          three damaged tanks keep burning (HdrHeatHaze, bloom)
---    60  burn_close 20 s  close, low shot where smoke and fire meet the ground
---                          and the hulls (SoftParticles)
+--    60  burn_close 20 s  close, low shot of burning hulls (SoftParticles,
+--                          HdrHeatHaze in motion)
+--    80  blast_close 12 s  camera 1.2 m off the ground, 14 m from two tanks
+--                          that explode at +1 s and +6 s: blast sprites cut
+--                          into the ground and hulls (SoftParticles)
 --
 -- Log lines start with [FXBENCH]; "scene <id> enter t=<start>" marks each cut.
 local RequireFix = require("crreqfix")
@@ -20,11 +23,11 @@ RequireFix.Initialize({ "campaignReimagined", "3686673790" })
 local exuOk, exu = pcall(require, "exu")
 if not exuOk or (exu and exu.isStub) then exu = nil end
 
-local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 80
+local SETUP_AT, LOOP_START, LOOP_LEN = 2, 10, 92
 local SUN_CAM = { x = 4400, z = 98500 } -- south-west corner of the plateau
 local SUN_DIST = 60             -- metres from the camera to the floating aim point
 local SWEEP_FRAC = 0.2          -- the camera slides this fraction of SUN_DIST to each side
-local OCC_DIST = 35             -- metres along the sun line to the floating occluder
+local OCC_DIST = 25             -- metres along the sun line to the floating occluder
 local YARD = { x = 4500, z = 98700 } -- the level 131 m plateau surveyed for Livewire
 
 local SCENES = {
@@ -32,6 +35,7 @@ local SCENES = {
     { id = "sun_cross", at = 24, len = 12 },
     { id = "burn_wide", at = 36, len = 24 },
     { id = "burn_close", at = 60, len = 20 },
+    { id = "blast_close", at = 80, len = 12 },
 }
 
 local ready, failed = false, false
@@ -39,6 +43,7 @@ local cameraUp, currentScene = false, nil
 local sun = nil -- { aim, cam, occ, toSun, perp, dist }
 local h = {}
 local yardSlots, nextBlast, blastIndex = {}, 0, 0
+local closeBlasts = {}
 -- Blasts shove craft and pods around differently each run, which makes two
 -- runs incomparable, so every prop is pinned to its spot each frame.
 local pins = {}
@@ -98,9 +103,9 @@ end
 
 -- The sun shot: a camera 2 m above the plateau looks straight at the sun.
 -- The native camera aims at an object, so a camera pod is held in the air
--- SUN_DIST along the sun direction. A recycler is held in the air OCC_DIST
+-- SUN_DIST along the sun direction. A tank is held in the air OCC_DIST
 -- along the unswept sun line (a building there would block the camera's
--- path), so the camera's sideways sweep carries its hull across the disc.
+-- path); it slides sideways through the sun line, crossing the disc mid-scene.
 local function PlanSunShot(toSun)
     local horiz = math.sqrt(toSun.x * toSun.x + toSun.z * toSun.z)
     if horiz < 0.05 then Log("BLOCKED sun is overhead"); return nil end
@@ -120,7 +125,7 @@ local function Setup()
     if toSun then sun = PlanSunShot(toSun) else Log("BLOCKED exu.GetSunDirection unavailable") end
     if sun then
         h.sunAim = BuildObject("sxanchor", 0, sun.cam)
-        h.occ = Park("avrecy", 1, V(sun.cam.x - 40, Ground(sun.cam.x - 40, sun.cam.z) + 2, sun.cam.z))
+        h.occ = Park("avtank", 1, V(sun.cam.x - 40, Ground(sun.cam.x - 40, sun.cam.z) + 2, sun.cam.z))
         h.flier = Park("avfigh", 1, V(sun.cam.x + 30, Ground(sun.cam.x + 30, sun.cam.z) + 2, sun.cam.z))
     end
 
@@ -182,8 +187,9 @@ local function SunShot(scene, st)
     Aim(h.sunAim, cx, cy, cz)
     if Valid(h.occ) then
         if scene.id == "sun_sweep" then
-            -- 25 m to each side over the scene: about 0.1 rad/s across the sun
-            local off = -25 + 50 * (st / scene.len)
+            -- 20 m to each side over the scene; the sun is clear except
+            -- for a couple of seconds around the middle
+            local off = -20 + 40 * (st / scene.len)
             SetPosition(h.occ, V(sun.occ.x + sun.perp.x * off, sun.occ.y, sun.occ.z + sun.perp.z * off))
         else -- parked out of shot behind the camera
             SetPosition(h.occ, V(sun.cam.x - 40 * sun.toSun.x, sun.cam.y + 20, sun.cam.z - 40 * sun.toSun.z))
@@ -209,6 +215,15 @@ local function BurnShot(scene, st)
             local slot = yardSlots[blastIndex]
             if Valid(slot.h) then Damage(slot.h, 100000); Log("blast slot " .. blastIndex) end
             nextBlast = nextBlast + 3
+        end
+    elseif scene.id == "blast_close" then
+        Aim(h.yardAim, p.x, p.y + 1.2, p.z - 18, p)
+        for _, b in ipairs(closeBlasts) do
+            if st >= b.at and not b.done then
+                local slot = yardSlots[b.slot]
+                if Valid(slot.h) then Damage(slot.h, 100000); Log("close blast slot " .. b.slot) end
+                b.done = true
+            end
         end
     elseif Valid(h.burnAim) then
         local q = h.burnPos
@@ -238,6 +253,10 @@ function Update()
         currentScene = scene
         Log(string.format("scene %s enter t=%.1f", scene.id, t - st))
         if scene.id == "burn_wide" then nextBlast = 1 end
+        if scene.id == "blast_close" then
+            RefillYard()
+            closeBlasts = { { at = 1, slot = 3 }, { at = 6, slot = 4 } }
+        end
         if scene.id == "sun_sweep" or scene.id == "burn_wide" then RefillYard() end
     end
     if scene.id == "sun_sweep" or scene.id == "sun_cross" then SunShot(scene, st) else BurnShot(scene, st) end
