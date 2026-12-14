@@ -222,3 +222,7 @@ SolidA2        = Ga05sa2.map
 SolidA3        = Ga05sa3.map
 
 
+
+[OpenShim]
+; Airless world: no ground-fog wakes (Interactive Fog Wakes opt-out).
+GroundFog = 0
