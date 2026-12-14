@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 (second update)
+
+- Re-pinned OpenShim to 1.0.0.95 (406abc86c); EXU and bzfile unchanged.
+- About fifteen rare crash and race fixes in OpenShim: hook install order, D3D11 context lifetime, Native UI widget heap, lobby Ban buttons, adapter enumeration, null audio messages, network log shutdown.
+- Co-op: the host's gameplay fixes now run on guests even when a guest has them off, and turbo no longer sticks after replaying a map.
+- Options: Sun Glare works when an old DisableSunFlashbang key is set, Radar Size returns to Stock, and rows show the right default. The Steam tunnel is cleared when switching to LAN or another server.
+
 ## 2026-12-13
 
 - Re-pinned OpenShim to 1.0.0.94 (6fb7c4c1f) and EXU 1.3.7 / bzfile to current main.
