@@ -45,7 +45,9 @@ material CR17/Water
 			diffuse 1 1 1
 			specular $specular $shininess
 			scene_blend alpha_blend
-			depth_write off
+			// Screen-space reflections trace from depth: without this they see
+			// the bed under the water, not its surface.
+			depth_write on
 			cull_hardware none
 			cull_software none
 			texture_unit diffuseMap
