@@ -89,7 +89,7 @@ SetTeamNum = function(h, team) h.team = team end
 IsSelected = function() return false end
 -- Team resources: the starter scrap and aiCore's own resource boost are the only income here (no scavenging), and
 -- every Build order pays its ODF cost, so the test also shows the queue waits for scrap instead of overdrawing.
-local scrap, pilots, lowestScrap = {}, {}, 0
+local scrap, pilots, overdraft = {}, {}, 0
 GetScrap = function(team) return scrap[team] or 0 end
 GetMaxScrap = function() return 40 end
 GetPilot = function(team) return pilots[team] or 0 end
@@ -184,6 +184,8 @@ local madeBy = {}        -- "recycler:bvscav" -> count
 local order = {}         -- "bvscav", "bvmuf", ... in build order
 local seenBuilds, seenBuildAts = 0, 0
 local function produce()
+    -- What aiCore saw when it placed this tick's orders: two producers may each order something affordable at once.
+    local available = scrap[ENEMY] or 0
     while seenBuilds < #H.builds do
         seenBuilds = seenBuilds + 1
         local job = H.builds[seenBuilds]
@@ -194,7 +196,7 @@ local function produce()
         order[#order + 1] = job.odf
         local cost = GetODFInt({ odf = job.odf }, "GameObjectClass", "scrapCost", 0)
         scrap[ENEMY] = (scrap[ENEMY] or 0) - cost
-        lowestScrap = math.min(lowestScrap, scrap[ENEMY])
+        overdraft = math.max(overdraft, cost - available)
         local at = harnessPosition(builder)
         local h = spawn(job.odf, builder.team, { x = at.x + 20 + made[job.odf] * 6, y = at.y, z = at.z + 20 })
         if h.class == "factory" then H.core.factory[ENEMY] = h end
@@ -207,8 +209,9 @@ local function produce()
         madeBy[key] = (madeBy[key] or 0) + 1
         made[job.odf] = (made[job.odf] or 0) + 1
         order[#order + 1] = job.odf
-        scrap[ENEMY] = (scrap[ENEMY] or 0) - GetODFInt({ odf = job.odf }, "GameObjectClass", "scrapCost", 0)
-        lowestScrap = math.min(lowestScrap, scrap[ENEMY])
+        local cost = GetODFInt({ odf = job.odf }, "GameObjectClass", "scrapCost", 0)
+        scrap[ENEMY] = (scrap[ENEMY] or 0) - cost
+        overdraft = math.max(overdraft, cost - available)
         local at = harnessPosition(job.where)
         route(spawn(job.odf, job.builder.team, at))
     end
@@ -363,7 +366,7 @@ H.try("the base builds itself", function()
     end
     check("the recycler works through its slots in order",
         table.concat(recyclerOrder, " ") == "bvscav bvscav bvmuf bvturr bvturr")
-    check("the queue waits for scrap instead of overdrawing it", lowestScrap >= 0)
+    check("the queue waits for scrap instead of overdrawing it", overdraft <= 0)
     local factory = H.core.factory[ENEMY]
     check("the factory was sent to the second geyser and deployed there",
         factory ~= nil and factory.deployed == true and harnessDistance(factory, labels.cr_bd_geyser) < 1)
@@ -406,6 +409,32 @@ H.try("the base builds itself", function()
     local before = #H.builds + #H.buildAts
     run(300)
     check("a full base orders nothing more", #H.builds + #H.buildAts == before)
+end)
+
+-- Seen live: for a moment after a load the deployed recycler and factory read as undeployed. An order to a geyser then
+-- packs them up and sends them to another one, away from the base.
+H.try("a load does not move the producers", function()
+    local factory = H.core.factory[ENEMY]
+    local function producerOrders()
+        local n = 0
+        for _, command in ipairs(H.commands) do
+            if command.handle == recycler or command.handle == factory then n = n + 1 end
+        end
+        return n
+    end
+    local before = producerOrders()
+    recycler.deployed, factory.deployed = false, false
+    aiCore._postLoadPending = true -- what Load leaves for the first update (Save would copy this harness's handles)
+    run(5)
+    check("no order while the engine still reports them undeployed", producerOrders() == before)
+    recycler.deployed, factory.deployed = true, true
+    run(60)
+    check("and none once they read as deployed again", producerOrders() == before)
+    recycler.deployed = false
+    run(40)
+    check("a recycler that stays undeployed is still sent to a geyser", producerOrders() > before)
+    recycler.deployed, recycler.command = true, AiCommand.NONE
+    check("no aiCore error after the load (" .. errors() .. ")", errors() == "")
 end)
 
 H.try("losses are replaced", function()

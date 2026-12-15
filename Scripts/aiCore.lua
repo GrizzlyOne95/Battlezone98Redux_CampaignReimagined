@@ -3867,6 +3867,15 @@ function aiCore.FinishPostLoad()
     end
     aiCore.RefreshObjectCache(true)
 
+    -- A deployed producer reads as undeployed just after a load. Ordering it to a geyser then
+    -- packs it up and drives it to another one (its own counts as taken), so wait first.
+    for _, team in pairs(aiCore.ActiveTeams or aiCore.EmptyList) do
+        for _, getHandle in ipairs({ GetRecyclerHandle, GetFactoryHandle, GetArmoryHandle }) do
+            local producerHandle = getHandle(team.teamNum)
+            if IsValid(producerHandle) then team:MarkProducerDeployGrace(producerHandle) end
+        end
+    end
+
     -- RE-APPLY DYNAMIC MASS (Persistence Workaround)
     -- This ensures that mass is restored after a save-load cycle.
     for h in AllCraft() do
