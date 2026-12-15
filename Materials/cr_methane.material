@@ -51,7 +51,9 @@ material CR/Titan/Methane
 			diffuse $control
 			specular $sun 64
 			scene_blend one one_minus_src_alpha
-			depth_write off
+			// Screen-space reflections trace from depth: without this they see
+			// the bed under the water, not its surface.
+			depth_write on
 			cull_hardware none
 			cull_software none
 			texture_unit rippleMap
