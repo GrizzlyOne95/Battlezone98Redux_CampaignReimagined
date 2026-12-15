@@ -559,6 +559,9 @@ void accumulate_lights(float3 viewPos, float3 N, float3 V, float shadow,
 void surface_fragment(
 	in SurfaceV2F i,
 	out float4 oColor : COLOUR_OUT
+#if defined(MSAA_COVERAGE)
+	, out uint oCoverage : SV_Coverage
+#endif
 )
 {
 	float fog = fog_amount(i.viewPos.w);
@@ -800,7 +803,18 @@ void surface_fragment(
 	float2 dx = ddx(texel);
 	float2 dy = ddy(texel);
 	float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-	clip(diffuseTex.a * (1.0 + mip * 0.25) - cutoutParams.x);
+	float cutAlpha = diffuseTex.a * (1.0 + mip * 0.25) - cutoutParams.x;
+#if defined(MSAA_COVERAGE)
+	// Under MSAA the edge covers a share of the pixel's samples, ramped over one
+	// screen pixel of alpha. Without MSAA this is the plain hard cut below.
+	uint samples = GetRenderTargetSampleCount();
+	float edge = cutAlpha / max(fwidth(cutAlpha), 1e-4) + 0.5;
+	uint covered = samples > 1 ? uint(saturate(edge) * samples + 0.5) : (cutAlpha >= 0.0 ? 1 : 0);
+	clip(covered > 0 ? 1.0 : -1.0);
+	oCoverage = (1u << covered) - 1u;
+#else
+	clip(cutAlpha);
+#endif
 
 #if defined(GLOW)
 	oColor = float4(SAMPLE(emissiveMap, i.uv).rgb * glowColour.rgb * (1.0 - fog), 1.0);
