@@ -105,6 +105,14 @@ fragment_program CR17_Cutout_PSSM_fragment_HLSL hlsl
 	preprocessor_defines CUTOUT=1,SHADOWRECEIVER=1,PSSM_ENABLED=1,PCF_SIZE=2
 }
 
+fragment_program CR17_Cutout_PSSM_fragment_HLSL41 hlsl
+{
+	source cr17_surface.hlsl
+	target ps_4_1
+	entry_point surface_fragment
+	preprocessor_defines SM4=1,MSAA_COVERAGE=1,CUTOUT=1,SHADOWRECEIVER=1,PSSM_ENABLED=1,PCF_SIZE=2
+}
+
 fragment_program CR17_Cutout_PSSM_fragment_HLSL4 hlsl
 {
 	source cr17_surface.hlsl
@@ -116,6 +124,7 @@ fragment_program CR17_Cutout_PSSM_fragment_HLSL4 hlsl
 fragment_program CR17_Cutout_PSSM_fragment unified
 {
 	delegate CR17_Cutout_PSSM_fragment_GLSL
+	delegate CR17_Cutout_PSSM_fragment_HLSL41
 	delegate CR17_Cutout_PSSM_fragment_HLSL4
 	delegate CR17_Cutout_PSSM_fragment_HLSL
 	default_params
@@ -161,6 +170,14 @@ fragment_program CR17_Cutout_Shadow_fragment_HLSL hlsl
 	preprocessor_defines CUTOUT=1,SHADOWRECEIVER=1,PCF_SIZE=2
 }
 
+fragment_program CR17_Cutout_Shadow_fragment_HLSL41 hlsl
+{
+	source cr17_surface.hlsl
+	target ps_4_1
+	entry_point surface_fragment
+	preprocessor_defines SM4=1,MSAA_COVERAGE=1,CUTOUT=1,SHADOWRECEIVER=1,PCF_SIZE=2
+}
+
 fragment_program CR17_Cutout_Shadow_fragment_HLSL4 hlsl
 {
 	source cr17_surface.hlsl
@@ -172,6 +189,7 @@ fragment_program CR17_Cutout_Shadow_fragment_HLSL4 hlsl
 fragment_program CR17_Cutout_Shadow_fragment unified
 {
 	delegate CR17_Cutout_Shadow_fragment_GLSL
+	delegate CR17_Cutout_Shadow_fragment_HLSL41
 	delegate CR17_Cutout_Shadow_fragment_HLSL4
 	delegate CR17_Cutout_Shadow_fragment_HLSL
 	default_params
@@ -215,6 +233,14 @@ fragment_program CR17_Cutout_fragment_HLSL hlsl
 	preprocessor_defines CUTOUT=1
 }
 
+fragment_program CR17_Cutout_fragment_HLSL41 hlsl
+{
+	source cr17_surface.hlsl
+	target ps_4_1
+	entry_point surface_fragment
+	preprocessor_defines SM4=1,MSAA_COVERAGE=1,CUTOUT=1
+}
+
 fragment_program CR17_Cutout_fragment_HLSL4 hlsl
 {
 	source cr17_surface.hlsl
@@ -226,6 +252,7 @@ fragment_program CR17_Cutout_fragment_HLSL4 hlsl
 fragment_program CR17_Cutout_fragment unified
 {
 	delegate CR17_Cutout_fragment_GLSL
+	delegate CR17_Cutout_fragment_HLSL41
 	delegate CR17_Cutout_fragment_HLSL4
 	delegate CR17_Cutout_fragment_HLSL
 	default_params
