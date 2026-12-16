@@ -8,7 +8,8 @@ For every av*/bv*/sv*/cv* vehicle material that inherits CR_BZBase this writes:
 
   Assets/Textures/crteam_<diffuse>.dds   RGBA DXT5, 512^2, full mips.
                                          A   = paint weight: the faction's
-                                               hull paint, picked by hue, with
+                                               hull paint, picked by hue (or
+                                               the HULL table), with
                                                lamps (emissive map) cut out.
                                          RGB = digital camo pattern (sRGB).
   Materials/CR_TeamSkins.material        "<unit>_tm : CR_BZBase", a copy of the
@@ -77,8 +78,25 @@ def hull_band(h, s, v):
     return (lo + hi + 1) * 5.0, (hi - lo + 1) * 5.0  # centre, half width (degrees)
 
 
-def paint_weight(a):
+# Units whose commonest hue is their markings or the texture's background, not
+# the hull: (hue centre, half width) for a tinted hull, WHITE or GREY for one
+# without a hue of its own. GREY leaves the white insignia alone.
+WHITE, GREY = "white", "grey"
+HULL = {
+    "avturr": (190, 35), "bvturr": (190, 35), "avmuf": (130, 60),
+    "bvmuf": GREY, "bvmine": GREY, "bvslf": GREY, "bvcnst": GREY,
+    "svwalk": WHITE, "svapc": WHITE, "svartl": WHITE, "svmuf": WHITE,
+}
+
+
+def paint_weight(a, hull=None):
     h, s, v = hsv(a)
+    if hull == WHITE:
+        return (1 - ss(0.22, 0.35, s)) * ss(0.28, 0.40, v)
+    if hull == GREY:
+        return (1 - ss(0.28, 0.42, s)) * ss(0.10, 0.18, v) * (1 - ss(0.55, 0.70, v))
+    if hull:
+        return (1 - ss(hull[1], hull[1] + 12, hue_dist(h, hull[0]))) * ss(0.06, 0.14, s) * ss(0.10, 0.18, v)
     centre, half = hull_band(h, s, v)
     return (1 - ss(half, half + 12, hue_dist(h, centre))) * ss(0.06, 0.14, s) * ss(0.10, 0.18, v)
 
@@ -88,7 +106,8 @@ def make_mask(diffuse_path, prefix, emissive_path):
     # Hulls are low-saturation (s ~0.1): DXT noise and weathering make per-pixel hue
     # random, so classify a blurred copy (panel-sized decisions, not texel-sized).
     a = np.asarray(src.filter(ImageFilter.GaussianBlur(3)), dtype=np.float32) / 255.0
-    m = paint_weight(a)
+    unit = os.path.basename(diffuse_path).lower().split("_")[0]
+    m = paint_weight(a, HULL.get(unit))
     mask = Image.fromarray((m * 255.0 + 0.5).astype(np.uint8), "L").filter(ImageFilter.MedianFilter(3))
     mask = mask.resize((MASK_SIZE, MASK_SIZE), Image.Resampling.LANCZOS)
     if emissive_path:
