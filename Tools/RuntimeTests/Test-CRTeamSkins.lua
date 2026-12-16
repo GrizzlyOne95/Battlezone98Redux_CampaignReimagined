@@ -126,6 +126,20 @@ late.valid = false
 sweep()
 assert(T.TrackedCount() == before - 1, "invalid handle pruned")
 
+-- OpenShim GPU skinning: names read back behind its own prefix
+local skinned = unit(2)
+skinned.subs = { "OpenShim/GpuSkin/1/w1/avtank00" }
+sweep()
+assert(skinned.subs[1] == "avtank00@crteam_t2", "GPU-skinned craft painted: " .. skinned.subs[1])
+skinned.subs[1] = "OpenShim/GpuSkin/1/w1/avtank00@crteam_t2"
+local sets, set = 0, exu.SetSubEntityMaterial
+exu.SetSubEntityMaterial = function(...) sets = sets + 1; return set(...) end
+sweep()
+assert(sets == 0, "painted GPU-skinned craft is not assigned again")
+skinned.team = 1
+sweep()
+assert(skinned.subs[1] == "avtank00", "GPU-skinned craft restored: " .. skinned.subs[1])
+
 -- no EXU: silent no-op
 T.Reset()
 T.exu = nil

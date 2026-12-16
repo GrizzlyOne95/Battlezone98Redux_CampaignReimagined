@@ -54,6 +54,12 @@ local function lib()
     return e
 end
 
+-- OpenShim GPU skinning swaps in its own copy of whatever is assigned, which
+-- reads back as "OpenShim/GpuSkin/<generation>/<tag>/<name>": give the <name>.
+local function plain(name)
+    return type(name) == "string" and string.match(name, "^OpenShim/GpuSkin/.*/([^/]+)$") or name
+end
+
 -- "avtank00@crteam_t2" -> "avtank00"
 local function source(name) return (string.gsub(name, "@crteam_.*$", "")) end
 
@@ -88,7 +94,7 @@ local function apply(exu, h, skin)
     if type(n) ~= "number" then return nil end
     local first, firstWant
     for i = 0, n - 1 do
-        local cur = call(exu.GetSubEntityMaterial, h, i)
+        local cur = plain(call(exu.GetSubEntityMaterial, h, i))
         if type(cur) == "string" then
             local src = source(cur)
             if baseOf(exu, src) then
@@ -140,7 +146,7 @@ function T.Update(coop)
         elseif rec.index == nil then
             redo = false  -- nothing paintable on this object (pilot, building)
         else
-            local cur = call(exu.GetSubEntityMaterial, h, rec.index)
+            local cur = plain(call(exu.GetSubEntityMaterial, h, rec.index))
             -- reapply only over our own names; another module's clone is left alone
             redo = cur ~= rec.want and type(cur) == "string" and baseOf(exu, source(cur)) ~= nil
         end
