@@ -535,6 +535,11 @@ abstract material apdecoy_cr_dome_base
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -590,6 +595,11 @@ abstract material apdecoy_cr_dome_base
 			{
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
+			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -679,6 +689,11 @@ abstract material apdecoy_cr_dome_base
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -766,6 +781,11 @@ abstract material apdecoy_cr_dome_base
 			{
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
+			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
 			}
 		}
 	}
