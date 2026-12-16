@@ -50,7 +50,8 @@ material CR/Titan/Methane
 			ambient 1 1 1
 			diffuse $control
 			specular $sun 64
-			scene_blend one one_minus_src_alpha
+			// Alpha drops by the water's opacity: OpenShim's reflections read that as water.
+			separate_scene_blend one one_minus_src_alpha zero one_minus_src_alpha
 			// Screen-space reflections trace from depth: without this they see
 			// the bed under the water, not its surface.
 			depth_write on

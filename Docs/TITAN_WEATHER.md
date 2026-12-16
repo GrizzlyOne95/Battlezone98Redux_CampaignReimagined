@@ -211,6 +211,11 @@ stays as a faint layer over it (x0.30), with the mist, drizzle ripples and splas
 Cost: one draw of a 512-triangle sheet; fragments outside the mask are clipped, and the pixel shader is
 about 380 SM3 instruction slots (8 lights).
 
+The pass uses `separate_scene_blend` so the sheet lowers the scene's alpha by its own opacity while opaque
+surfaces leave it at 1. OpenShim's optional screen-space reflections (`[DX11Enhanced] ScreenSpaceReflections`) read
+that as "this is water". The misn17, misn18 and benchmark water does the same; keep it on any new water material, or
+its ripples can be taken for rough ground and lose the reflection.
+
 ### What remains native (OpenShim)
 
 | Gap | Why it is not in CR |

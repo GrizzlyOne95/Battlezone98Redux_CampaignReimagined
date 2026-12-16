@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6590,
+  "count": 6596,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4223,6 +4223,18 @@
       "runtime": "ndr11bdy.geo"
     },
     {
+      "source": "Assets\\Models\\obcmmi.mesh",
+      "runtime": "obcmmi.mesh"
+    },
+    {
+      "source": "Assets\\Models\\obcmmi.sdf",
+      "runtime": "obcmmi.sdf"
+    },
+    {
+      "source": "Assets\\Models\\obcmmi.skeleton",
+      "runtime": "obcmmi.skeleton"
+    },
+    {
       "source": "Assets\\Models\\obheph.mesh",
       "runtime": "obheph.mesh"
     },
@@ -4317,6 +4329,10 @@
     {
       "source": "Assets\\Models\\obstp3.skeleton",
       "runtime": "obstp3.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\ocm11bda.geo",
+      "runtime": "ocm11bda.geo"
     },
     {
       "source": "Assets\\Models\\ohp11bda.geo",
@@ -7013,6 +7029,10 @@
     {
       "source": "Assets\\Textures\\crcca_svhood_s.dds",
       "runtime": "crcca_svhood_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crcomet_D.dds",
+      "runtime": "crcomet_D.dds"
     },
     {
       "source": "Assets\\Textures\\crdvhull_D.dds",
@@ -13453,6 +13473,10 @@
     {
       "source": "Materials\\crart_venus.material",
       "runtime": "crart_venus.material"
+    },
+    {
+      "source": "Materials\\crcomet.material",
+      "runtime": "crcomet.material"
     },
     {
       "source": "Materials\\crfmine.material",
