@@ -6859,6 +6859,22 @@
       "runtime": "cr_rainsplash.dds"
     },
     {
+      "source": "Assets\\Textures\\cr_scrap_metal_d.dds",
+      "runtime": "cr_scrap_metal_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_scrap_metal_e.dds",
+      "runtime": "cr_scrap_metal_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_scrap_metal_n.dds",
+      "runtime": "cr_scrap_metal_n.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr_scrap_metal_s.dds",
+      "runtime": "cr_scrap_metal_s.dds"
+    },
+    {
       "source": "Assets\\Textures\\cr_shieldfield_band.dds",
       "runtime": "cr_shieldfield_band.dds"
     },
@@ -10457,22 +10473,6 @@
     {
       "source": "Assets\\Textures\\sbwpow_N.dds",
       "runtime": "sbwpow_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\scarpmat2_ACT.dds",
-      "runtime": "scarpmat2_ACT.dds"
-    },
-    {
-      "source": "Assets\\Textures\\scrapmat3_ACT.dds",
-      "runtime": "scrapmat3_ACT.dds"
-    },
-    {
-      "source": "Assets\\Textures\\scrapmat4_ACT.dds",
-      "runtime": "scrapmat4_ACT.dds"
-    },
-    {
-      "source": "Assets\\Textures\\scrapmat_ACT.dds",
-      "runtime": "scrapmat_ACT.dds"
     },
     {
       "source": "Assets\\Textures\\shock.png",
