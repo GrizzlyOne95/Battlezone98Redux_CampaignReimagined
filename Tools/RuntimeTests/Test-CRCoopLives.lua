@@ -1,4 +1,4 @@
--- The host's lobby "Inf" (99 native lives) reaches every guest; otherwise the shared five lives apply.
+-- The host's lobby "Player Lives" reaches every guest; "Inf" (99 native lives) is unlimited.
 local source = arg[1] or "Scripts/CRCoop.lua"
 package.path = "Scripts/?.lua;" .. package.path
 local now, hosting, id, native = 0, true, 1, 5
@@ -51,15 +51,15 @@ end
 
 -- Host on Inf; the guest's own game says otherwise (no OpenShim step on that machine).
 local leader = peer(99, true)
-assert(leader.HasInfiniteLives(), "host missed the lobby choice")
-local version, phase, infinite = ack(leader)
-assert(infinite == true, "host did not tell the guest")
+assert(not leader.GetLivesPerPlayer(), "host missed the lobby choice")
+local version, phase, lives = ack(leader)
+assert(lives == 0, "host did not tell the guest")
 die(leader, 8)
 assert(not leader.IsOutOfLives(), "host ran out of unlimited lives")
 local client = peer(6, false)
-assert(not client.HasInfiniteLives())
-client.Receive(1, "K", version, phase, infinite)
-assert(client.HasInfiniteLives(), "guest ignored the host")
+assert(client.GetLivesPerPlayer() == 6)
+client.Receive(1, "K", version, phase, lives)
+assert(not client.GetLivesPerPlayer(), "guest ignored the host")
 shown = {}
 die(client, 8)
 assert(not client.IsOutOfLives(), "guest ran out of unlimited lives")
@@ -67,20 +67,31 @@ assert(#shown == 8 and not shown[1]:find("Lives left"), "guest respawn message")
 -- A restart that still holds the raised counter keeps the choice; a new lobby count replaces it.
 hosting, id, handle, native = true, 1, host, 991
 leader.Initialize({ getLocalPlayerId = function() return id end })
-assert(leader.HasInfiniteLives(), "restart lost the choice")
+assert(not leader.GetLivesPerPlayer(), "restart lost the choice")
 native = 3
 leader.Initialize({ getLocalPlayerId = function() return id end })
-assert(not leader.HasInfiniteLives(), "a later normal game kept unlimited lives")
+assert(leader.GetLivesPerPlayer() == 3, "a later normal game kept unlimited lives")
 
--- Normal lives: five each, and the host's answer overrides a guest that thinks otherwise.
-leader = peer(5, true)
-version, phase, infinite = ack(leader)
-assert(infinite == false)
+-- Normal lives: the lobby number, and the host's answer overrides a guest that thinks otherwise.
+leader = peer(2, true)
+version, phase, lives = ack(leader)
+assert(lives == 2)
 client = peer(99, false)
-client.Receive(1, "K", version, phase, infinite)
-assert(not client.HasInfiniteLives(), "guest kept its own count")
-die(client, 4)
+client.Receive(1, "K", version, phase, lives)
+assert(client.GetLivesPerPlayer() == 2, "guest kept its own count")
+die(client, 1)
 assert(not client.IsOutOfLives(), "out of lives too early")
 die(client, 1)
-assert(client.IsOutOfLives(), "the fifth death should be the last")
+assert(client.IsOutOfLives(), "the second death should be the last")
+-- Without a lives reading (no EXU) the old five apply, on the guest too.
+package.loaded.exu = nil
+hosting, id, handle = true, 1, host
+leader = assert(loadfile(source))()
+leader.CreatePlayer(1, "Host", 1)
+leader.CreatePlayer(2, "Guest", 2)
+leader.Initialize({ getLocalPlayerId = function() return id end })
+assert(leader.GetLivesPerPlayer() == 5)
+version, phase, lives = ack(leader)
+client.Receive(1, "K", version, phase, lives)
+assert(client.GetLivesPerPlayer() == 5)
 io.write("CRCoop lives checks passed\n")

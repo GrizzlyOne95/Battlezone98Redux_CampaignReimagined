@@ -5,7 +5,10 @@ Single player is unchanged: death ends the mission.
 
 ## Lives
 
-Each player has `CRCoop.COOP_LIVES` (5) lives, counting the current one. Each
+Each player has as many lives as the host's lobby **Player Lives** says, counting
+the current one; `Inf` is unlimited. The host sends the number with its sync
+reply, so guests always use the host's. Without EXU the number cannot be read
+and `CRCoop.COOP_LIVES` (5) applies. Each
 death costs one; a death with none left **fails the mission for everyone**. The
 player who ran out tells the host (`Send` "L", repeated until the mission ends);
 the host runs the mission's `onOutOfLives` option, which calls the mission's
