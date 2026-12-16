@@ -44,7 +44,8 @@ material CR17/Water
 			ambient 1 1 1
 			diffuse 1 1 1
 			specular $specular $shininess
-			scene_blend alpha_blend
+			// Alpha drops by the water's opacity: OpenShim's reflections read that as water.
+			separate_scene_blend src_alpha one_minus_src_alpha zero one_minus_src_alpha
 			// Screen-space reflections trace from depth: without this they see
 			// the bed under the water, not its surface.
 			depth_write on

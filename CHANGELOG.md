@@ -4,6 +4,7 @@
 
 - Running water on Achilles (CR missions 17 and 18) and in the benchmark: streams now follow the valley floors with banks cut by the terrain, flow downhill with clear shallow edges, and break into white water on steep runs. Most of mission 18's old streams were buried under the ground.
 - Waterfalls on CR missions 17 and 18: water drops 100 to 160 m down a cliff over rock ledges, with spray at the foot. Streams now begin as a trickle among boulders instead of at full width out of a hillside.
+- With OpenShim's optional screen-space reflections on, dark grass no longer shines as if wet. Water and Titan methane still reflect (needs the matching OpenShim).
 
 ## 2026-12-14
 
