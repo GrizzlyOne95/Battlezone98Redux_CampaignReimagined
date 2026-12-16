@@ -433,6 +433,13 @@ H.try("a load does not move the producers", function()
     recycler.deployed = false
     run(40)
     check("a recycler that stays undeployed is still sent to a geyser", producerOrders() > before)
+    -- Arrived by the script's Goto, still unfolding: the order is done but it does not read as deployed yet.
+    recycler.command, recycler.target = AiCommand.GO, nil
+    run(30) -- past the grace and the throttle of the order above
+    recycler.command = AiCommand.NONE
+    before = producerOrders()
+    run(8)
+    check("no second order while a recycler unfolds after the script's Goto", producerOrders() == before)
     recycler.deployed, recycler.command = true, AiCommand.NONE
     check("no aiCore error after the load (" .. errors() .. ")", errors() == "")
 end)

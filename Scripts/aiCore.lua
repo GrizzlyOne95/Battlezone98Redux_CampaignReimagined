@@ -8382,7 +8382,9 @@ function aiCore.Team:ShouldDeferProducerDeploy(h, now)
 
     local currentTime = now or GetTime()
     local cmd = GetCurrentCommand(h)
-    if cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
+    -- GO too: a script's Goto(producer, geyser) deploys it on arrival, and a second order while it
+    -- unfolds sends it off to another geyser.
+    if cmd == AiCommand.GO or cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
         state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + self:GetProducerDeployGrace())
         state.command = cmd
     end
