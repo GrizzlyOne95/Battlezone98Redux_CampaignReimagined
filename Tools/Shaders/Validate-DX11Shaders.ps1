@@ -463,7 +463,8 @@ foreach ($shader in $stageAShaders) {
         }
 
         $between = $source.Substring($sampleEnd, $decodeIndex - $sampleEnd)
-        if ($between -match "\b$variable\b") {
+        # Alpha is coverage, never decoded, so an alpha test may read it first.
+        if ($between -match "\b$variable\b(?!\.a\b)") {
             Add-SourceFailure "$name reads '$variable' between the sample and the sRGB decode. The decode must happen at the sample."
         }
     }
