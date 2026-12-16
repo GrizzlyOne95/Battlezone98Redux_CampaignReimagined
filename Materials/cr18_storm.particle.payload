@@ -1121,8 +1121,8 @@ particle_system CR18/CrackPuff
 particle_system CR18/CascadeMist
 {
     material CRWX_FX/Mist
-    particle_width 6
-    particle_height 5
+    particle_width 9
+    particle_height 8
     quota 260
     cull_each true
     sorted false
@@ -1140,8 +1140,8 @@ particle_system CR18/CascadeMist
         time_to_live_min 1.8
         time_to_live_max 3.6
         velocity_min 1
-        velocity_max 3.5
-        colour 0.62 0.60 0.58 0.16
+        velocity_max 5
+        colour 0.30 0.29 0.28 0.12
     }
 
     affector ColourFader

@@ -53,6 +53,9 @@ head at branch creation `476390ed`. Canonical main stays untouched.
   packets, and thunder is delayed locally. The level resyncs every 15 s and
   survives save/load. Also included: splash and wet glass, the flowing river,
   cascade mist and local rain/water audio.
+- Waterfall (`cr17_fall.mesh`, `FALL_LIP` in `Build-Misn17Jungle.py`): about 100 m down the cliff
+  at (2970, 98610), with one ledge, spray and sound, ending in a wash on the flat ground at its foot.
+  No terrain change. See `MISN18_STORM.md`, Waterfall.
 - Water: `Build-Misn17Jungle.py` priority-floods the heightmap. Streams are
   routed by D8 over a Gaussian-blurred (σ 3 cells) flooded surface, which
   gives branching valley channels rather than grid diagonals. Thresholds are

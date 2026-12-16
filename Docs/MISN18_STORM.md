@@ -165,8 +165,8 @@ Chosen water (stock map, x 0..2560, z 97280..102400):
 | Pool B | (787, 101631), 101.0 m, 136 cells | north-west of the transport basin, outside the discovery circle |
 | Pool C | (747, 98213), 100.9 m, 115 cells | south-west flank (about 1.1 km from the start) |
 | Pool D | (1839, 101341), 106.4 m, 73 cells | 0.5 km north-east of the transport, on the cascade's stream |
-| Streams | 8 inflows, 26-165 m long, typically 6-10 m wide | at most two per pool, >= 60 drained cells, >= 20 m; no outflows, since the basins are closed |
-| Cascade | foot (1944, 131.0, 101384), 12.6 m drop over 22 m of stream | the steepest 22 m of any kept stream (the fall is cut out of the stream mesh and drawn as its own, faster sheet; mist sits at its foot) |
+| Streams | 8 inflows, each from a trickle under 1 m wide | at most two per pool; a stream needs >= 60 drained cells at the pool and starts where 10 drain; >= 20 m; no outflows, since the basins are closed |
+| Waterfall | `FALL_LIP` (1710, 98420): lands at (1681, 64, 98370), about 160 m down, with its own feed stream and a small plunge pool | hand-picked cliff; `FALL_LEDGES` sets the three rock ledges |
 
 Selection: closed basins deeper than 0.6 m (fill minus ground), at least 60 cells wet at
 the surface (lowest cell + 2 m, 1500 cells at most) and 1.3 m deep, between 330 and
@@ -182,6 +182,13 @@ of `CRDrop18`) plus 30 m, the polylines of the spawn, return, dontgo and transfo
 (the Fury arrivals) plus 45 m, every stock object plus 28 m, and a 5-cell edge margin.
 `Test-CRStorm18.lua` re-checks every mask cell, pool and the cascade against `Sites.zones`.
 
+**Waterfall** (`stream_ribbon.plunge`/`leap`, also misn17's). The water follows a ballistic line
+off the lip, slides where it meets the rock and is thrown clear again at each ledge. Three sheets
+are laid along that line, 0.5 m off the rock. uv1.y runs 1 to 5 down the fall; the `FLOW` shader
+reads values above 1 as a fall and parts the water into strands. `stream_ribbon.Rocks` bakes
+boulders (springs, banks, ledges, plunge pool) into the water meshes. They have no collision, so
+the ones vehicles can reach stay about a metre high.
+
 **Running water** (`Tools/MissionBuild/stream_ribbon.py`, shared with misn17 and crbench). Streams
 are walked upstream from the shore along steepest descent on the lightly smoothed ground. Routing
 on a flooded surface, as before, climbs over ridges: 84% of the old stream vertices lay under the
@@ -192,8 +199,8 @@ micro-relief lifts the drawn ground by up to 0.6 m; at 0.2 m it cut them in two.
 equalised foam map come from `Tools/TexturesAndSky/Build-FlowWaterTextures.py`. TEXCOORD1 carries water depth and fall. The build
 fails if more than 5% of a stream's centre is under the ground.
 
-Generated outputs: `Assets/Models/cr18_pools.mesh` (98 KB), `cr18_streams.mesh` (128 KB),
-`cr18_cascade.mesh` (5 KB), and in `CRStorm18Sites.lua` the `watermask` (same run-length
+Generated outputs: `Assets/Models/cr18_pools.mesh` (98 KB), `cr18_streams.mesh`,
+`cr18_cascade.mesh` (the waterfall), and in `CRStorm18Sites.lua` the `watermask` (same run-length
 format as `CRJungle17Sites`; 1,100 cells), `water` (mesh, position and material per sheet,
 `pools_info`) and `cascade` (`x, y, z` at the foot, `drop`, `top`). Deterministic;
 `python -I Tools/MissionBuild/Build-Misn18Water.py --check` is the CI check, `--report [--preview png]`

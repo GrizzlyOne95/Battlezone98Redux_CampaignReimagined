@@ -111,7 +111,12 @@ def pool_mesh(ogre,material,verts,indices):
                               use32bit=len(verts)>65535,operation=4,geometry=geo)]))
 
 
-def running_water(line,courses,bed):
+FALL_LIP=(2970.,98610.)    # (x, z) on the cliff face, 65 m over the flat
+FALL_LEDGES=(22.,)         # m down the fall where a rock ledge throws the water clear
+FALL_ACC,FALL_FEED,FALL_MIN_DROP=12,160,55.
+
+
+def running_water(line,courses,bed,ogre):
     """River and stream sheets on the finished heightmap `bed` (metres), with the points
     for the wake mask. `courses`: [(points head first, level of the pool it ends in or None)]."""
     import importlib.util
@@ -119,13 +124,25 @@ def running_water(line,courses,bed):
     ribbon=importlib.util.module_from_spec(spec);spec.loader.exec_module(ribbon)
     height=ribbon.ground(bed,97280);origin=(1500.,0.,99600.)
     river=([],[]);streams=([],[]);points=[];buried=[]
+    rocks=ribbon.Rocks(ogre,Path(__file__).resolve().parents[2]/'Assets/Models',height,origin,17017)
     q=ribbon.sections([(x,z) for x,_,z in line],height,RIVER_DEPTH,RIVER_CAP,taper=10.)
     ribbon.emit(q,origin,*river);buried.append(ribbon.buried(q,height))
     for pts,level in courses:
         for q in ribbon.courses(pts,height,STREAM_DEPTH,STREAM_CAP,level):
             if ribbon.buried(q,height)>.1:continue  # a scrap across a side slope
             ribbon.emit(q,origin,*streams);points+=ribbon.points(q);buried.append(ribbon.buried(q,height))
-    return ribbon,river,streams,points,buried
+            rocks.along(q,22.)
+    # The waterfall: down the corner of the cliff into a wash on the flat below.
+    fall=([],[]);lip=(round((FALL_LIP[1]-97280)/5),round(FALL_LIP[0]/5));dry=np.zeros(bed.shape,bool)
+    head=ribbon.brink(bed,lip,dry,97280,height,STREAM_DEPTH,FALL_ACC,FALL_FEED,10.)
+    foot,drop,ledges=ribbon.leap(head[-4],height,origin,*fall,ledges=FALL_LEDGES)
+    if drop<FALL_MIN_DROP:raise SystemExit('the waterfall drops only %.1f m'%drop)
+    ribbon.emit(head,origin,*streams);points+=ribbon.points(head);rocks.along(head,14.)
+    points+=ribbon.wash(foot,head[-1]['t'],height,origin,*fall)
+    cliff=ribbon.Rocks(ogre,Path(__file__).resolve().parents[2]/'Assets/Models',height,origin,17018)
+    for ledge in ledges:cliff.ledge(*ledge)
+    cliff.basin(foot[0],foot[2])
+    return ribbon,river,streams,points,buried,rocks,(*fall,cliff),{'mesh':'cr17_fall.mesh','position':[1500,0,99600],'foot':[round(v,2) for v in foot]}
 
 
 def build(src,toolbox):
@@ -436,11 +453,12 @@ dropScrap = 0
         for x,_,z in line:img[round((z-97280)/5)-r0,round(x/5)-c0]=(255,255,0)
         Image.fromarray(img[::-1]).resize((C*2,R*2),Image.NEAREST).save(os.environ['CR17_WATER_PREVIEW'])
     write_hg2(ROOT/'Missions/misn17.hg2',np.rint(bed*10).astype(np.uint16),header.zones_x,header.zones_z)
-    ribbon,river,streams,drawn_points,buried=running_water(line,courses,np.rint(bed*10)/10)
+    ribbon,river,streams,drawn_points,buried,rocks,fall_mesh,fall=running_water(line,courses,np.rint(bed*10)/10,ogre)
     assert streams[0] and pverts,'terrain produced no streams or pools'
     assert max(buried)<=.1,'running water under the ground'
     emit('Assets/Models','cr17_river.mesh',ribbon.mesh_bytes(ogre,'CR17/River',*river))
-    emit('Assets/Models','cr17_streams.mesh',ribbon.mesh_bytes(ogre,'CR17/Streams',*streams))
+    emit('Assets/Models','cr17_streams.mesh',ribbon.mesh_bytes(ogre,'CR17/Streams',*streams,rocks))
+    emit('Assets/Models','cr17_fall.mesh',ribbon.mesh_bytes(ogre,'CR17/Streams',*fall_mesh))
     emit('Assets/Models','cr17_pools.mesh',pool_mesh(ogre,'CR17/Pools',pverts,pindices))
     rng=np.random.default_rng(17017);layers=[];trees=[]
     for name,spacing,scale in [('miretre1',34,(.65,1.15)),('miretre2',39,(.8,1.3)),
@@ -497,7 +515,7 @@ dropScrap = 0
                            round(float(np.mean([Z[r] for r,_ in comp])),2)]},
           'trees':[{'odf':odf,'position':p[:3],'label':f'cr17_tree{i+1}','preplaced':int(i in chosen)} for i,(odf,p) in enumerate(trees)],
           'watermask':water_mask(pool_cells,drawn_points,r0,c0,ground.shape),
-          'cascade':list(line[len(line)//3]),'river':route,'height_samples_changed':int(np.count_nonzero(h!=np.rint(bed*10)))}
+          'cascade':list(line[len(line)//3]),'fall':fall,'river':route,'height_samples_changed':int(np.count_nonzero(h!=np.rint(bed*10)))}
     # JSON's arrays are rendered as Lua tables; no parser dependency in game.
     def lua(v):
         if isinstance(v,dict):return '{'+','.join(k+'='+lua(x) for k,x in v.items())+'}'

@@ -26,7 +26,7 @@ Water.MASK_LIFT = 0.5      -- m a wake rises over the mask (streams sit 0.15 m u
 Water.SHEETS = {           -- name, sites key, render distance, mud colour
     { name = "CR18/Pools", key = "pools", distance = 360, mud = { 0.20, 0.14, 0.08 } },
     { name = "CR18/Streams", key = "streams", distance = 300, mud = { 0.34, 0.23, 0.13 } },
-    { name = "CR18/Cascade", key = "cascade", distance = 300, mud = { 0.34, 0.23, 0.13 } },
+    { name = "CR18/Cascade", key = "cascade", distance = 900, mud = { 0.34, 0.23, 0.13 } },
 }
 Water.MIST = "CR18/CascadeMist"
 
