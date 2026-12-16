@@ -1432,6 +1432,11 @@ material CR_BZBase
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -1483,6 +1488,11 @@ material CR_BZBase
 			{
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
+			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -1560,6 +1570,11 @@ material CR_BZBase
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -1635,6 +1650,11 @@ material CR_BZBase
 			{
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
+			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -2545,6 +2565,11 @@ material CR_BZBaseCockpit
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 
 		pass : CRPassCockpitCharred
@@ -2598,6 +2623,11 @@ material CR_BZBaseCockpit
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
 			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
+			}
 		}
 
 		pass : CRPassCockpitCharred
@@ -2650,6 +2680,11 @@ material CR_BZBaseCockpit
 			{
 				texture_alias TeamMask
 				texture cr_team_off.dds 2d
+			}
+			texture_unit teamPatternMap
+			{
+				texture openshim_team_off.dds
+				tex_address_mode wrap
 			}
 		}
 
