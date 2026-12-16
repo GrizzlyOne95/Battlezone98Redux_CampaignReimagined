@@ -3867,6 +3867,15 @@ function aiCore.FinishPostLoad()
     end
     aiCore.RefreshObjectCache(true)
 
+    -- A deployed producer reads as undeployed just after a load. Ordering it to a geyser then
+    -- packs it up and drives it to another one (its own counts as taken), so wait first.
+    for _, team in pairs(aiCore.ActiveTeams or aiCore.EmptyList) do
+        for _, getHandle in ipairs({ GetRecyclerHandle, GetFactoryHandle, GetArmoryHandle }) do
+            local producerHandle = getHandle(team.teamNum)
+            if IsValid(producerHandle) then team:MarkProducerDeployGrace(producerHandle) end
+        end
+    end
+
     -- RE-APPLY DYNAMIC MASS (Persistence Workaround)
     -- This ensures that mass is restored after a save-load cycle.
     for h in AllCraft() do
@@ -8373,7 +8382,9 @@ function aiCore.Team:ShouldDeferProducerDeploy(h, now)
 
     local currentTime = now or GetTime()
     local cmd = GetCurrentCommand(h)
-    if cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
+    -- GO too: a script's Goto(producer, geyser) deploys it on arrival, and a second order while it
+    -- unfolds sends it off to another geyser.
+    if cmd == AiCommand.GO or cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
         state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + self:GetProducerDeployGrace())
         state.command = cmd
     end

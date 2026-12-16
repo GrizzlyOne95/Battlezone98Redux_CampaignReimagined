@@ -18,6 +18,8 @@ F.LABELS = {
     ["sblpow4_powerplant"] = {odf="sblpow",team=1,pos={2620.97,33,99852.2},craft=false},
     ["eggeizr11_geyser"] = {odf="eggeizr1",team=0,pos={2673.36,33,99823.9},craft=false},
     ["eggeizr12_geyser"] = {odf="eggeizr1",team=0,pos={2558.23,33,99820.4},craft=false},
+    ["eggeizr15_geyser"] = {odf="eggeizr1",team=0,pos={3190.26,5,100157},craft=false},
+    ["cr_bd_geyser"] = {odf="eggeizr1",team=0,pos={3140,5,100225},craft=false},
     ["avturr0_turrettank"] = {odf="avturr",team=5,pos={2493.22,52.8,99572.9},craft=true},
     ["svtank2_wingman"] = {odf="svtank",team=1,pos={2780,33.5,99817},craft=true},
     ["coop_spawn1"] = {odf="pspwn_1",team=1,pos={2780,33.5,99817},craft=false},
@@ -32,9 +34,10 @@ F.PATHS = {
     ["edge_path"] = {1664,33,100427},
     ["cr_patrol1"] = {1900,33,98850}, ["cr_patrol2"] = {2150,33,99150}, ["cr_patrol3"] = {1780,33,99200},
     ["cr_sniper"] = {3290,33,98830}, ["cr_howitzer"] = {2840,33,99660},
+    ["cr_bd_power"] = {3200,5,100205}, ["cr_bd_tower1"] = {3150,5,100075}, ["cr_bd_tower2"] = {3130,5,100165},
 }
 F.FAR = 50000
-local CRAFT = {bvraz=true,bvscav=true,bvturr=true,bvwalk=true,bvartl=true,bvapc=true,bvrecy=true,avtank=true,avfigh=true,avscav=true,avturr=true,avwalk=true,avartl=true,avapc=true,avrecy=true,bvtank=true,bvltnk=true,bvhraz=true,svtank=true,svfigh=true,svscav=true,svturr=true,svwalk=true}
+local CRAFT = {bvcnst=true,bvmuf=true,bvrckt=true,bvraz=true,bvscav=true,bvturr=true,bvwalk=true,bvartl=true,bvapc=true,bvrecy=true,avtank=true,avfigh=true,avscav=true,avturr=true,avwalk=true,avartl=true,avapc=true,avrecy=true,bvtank=true,bvltnk=true,bvhraz=true,svtank=true,svfigh=true,svscav=true,svturr=true,svwalk=true}
 local function vec(t) return {x = t[1], y = t[2], z = t[3]} end
 local function newObject(handle, odf, team, pos, craft)
     W.objects[handle] = {alive = true, odf = odf, team = team, health = 1, pos = vec(pos or {F.FAR, 6, F.FAR}),
@@ -69,6 +72,7 @@ function F.nearTo(h, target, dx, dz)
     W.objects[h].pos = {x = t.x + (dx or 0), y = t.y, z = t.z + (dz or 0)}
 end
 function F.kill(h) W.objects[h].alive = false end
+function F.deploy(h) W.objects[h].deployed = true end
 function F.alive(h) return W.objects[h] ~= nil and W.objects[h].alive end
 function F.team(h) return W.objects[h] and W.objects[h].team end
 function F.spawn(odf, team, x, z)
@@ -194,6 +198,8 @@ function F.makePeer(id, team, network, options)
         record("SetTransform", h, m.x, m.y, m.z)
     end
     e.IsCraft = function(h) return W.objects[h] ~= nil and W.objects[h].craft == true end
+    e.IsBuilding = function(h) return W.objects[h] ~= nil and string.sub(W.objects[h].odf, 1, 2) == "bb" end
+    e.IsDeployed = function(h) return W.objects[h] ~= nil and W.objects[h].deployed == true end
     e.GetFront = function(h) return {x = 0, y = 0, z = 1} end
     e.GetMaxHealth = function(h) return 1 end
     e.SetCurHealth = function(h, v) record("SetCurHealth", h, v) end
@@ -363,9 +369,38 @@ function F.makePeer(id, team, network, options)
         if options.weather.module then modules.CRTitanWeather = options.weather.module(p, record) end
         if options.weather.sites then modules.CRTitanSitesS5 = options.weather.sites end
     end
-    -- aiCore stand-in: records the combat-only calls (the real module has its own tests, Test-AiCoreHumanTeams.lua).
-    modules.aiCore = {Factions = {NSDF = 1, CCA = 2, CRA = 3, BDOG = 4},
-        EnableCombatOnly = function(team, faction) record("EnableCombatOnly", team, faction) end,
+    -- aiCore stand-in: records the combat-only calls (the real module has its own tests, Test-AiCoreHumanTeams.lua)
+    -- and, for the Black Dog base, what the mission asks of the team object (the real aiCore runs that recipe in
+    -- Tools/RuntimeTests/Test-AiCoreMisns5Base.lua). options.noBaseBrain leaves ActiveTeams empty.
+    local function standInTeam(team, faction)
+        local t = {teamNum = team, faction = faction, Config = {}, recyclerBuildList = {}, factoryBuildList = {},
+            buildings = {}}
+        function t:SetConfig(key, value) self.Config[key] = value; record("TeamConfig", key, value) end
+        function t:SetMaintainList(recycler, factory, locked)
+            assert(next(recycler) == nil and next(factory) == nil, "the base plan starts from empty lists")
+            self.recyclerBuildList, self.factoryBuildList = {}, {}
+            record("TeamMaintainList", locked)
+        end
+        function t:AddUnitToBuildList(list, odf, priority, category, producerType)
+            assert(list == (producerType == "recycler" and self.recyclerBuildList or self.factoryBuildList), "slot list")
+            assert(list[priority] == nil, "slot priority reused")
+            list[priority] = {odf = odf, category = category}
+            record("TeamSlot", producerType, odf, priority, category)
+        end
+        function t:AddBuilding(odf, path, priority)
+            self.buildings[priority] = {odf = odf, path = path}
+            record("TeamBuilding", odf, path, priority)
+            return true
+        end
+        return t
+    end
+    modules.aiCore = {Factions = {NSDF = 1, CCA = 2, CRA = 3, BDOG = 4}, ActiveTeams = {},
+        EnableCombatOnly = function(team, faction)
+            record("EnableCombatOnly", team, faction)
+            if not options.noBaseBrain then
+                modules.aiCore.ActiveTeams[team] = modules.aiCore.ActiveTeams[team] or standInTeam(team, faction)
+            end
+        end,
         BootstrapCombatOnly = function(team) record("BootstrapCombatOnly", team) end,
         AddCombatObject = function(h) record("AddCombatObject", h) end,
         AddObject = function(h) record("aiCoreAddObject", h) end,
@@ -373,7 +408,11 @@ function F.makePeer(id, team, network, options)
         Update = function() record("aiCoreUpdate") end,
         UpdateCombatOnly = function() record("aiCoreUpdateCombatOnly") end,
         Save = function() return {marker = "aiCoreData"} end,
-        Load = function(data) record("aiCoreLoad", data) end}
+        Load = function(data)
+            record("aiCoreLoad", data)
+            -- The real Load restores the saved teams; a save always holds the combat team.
+            if not options.noBaseBrain then modules.aiCore.ActiveTeams[5] = standInTeam(5, 2) end
+        end}
     modules.CRCoopComms = assert(loadfile("Scripts/CRCoopComms.lua"))()
     local realRespawn = assert(loadfile("Scripts/CRCoopRespawn.lua"))()
     modules.CRCoopRespawn = {Create = function(d)
