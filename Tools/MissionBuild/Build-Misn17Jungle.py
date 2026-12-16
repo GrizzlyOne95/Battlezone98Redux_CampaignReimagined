@@ -96,6 +96,37 @@ def water_mask(pool_cells,stream_points,r0,c0,shape):
     return {'cell':5,'originX':0,'originZ':97280,'firstRow':first,'rows':rows,'cells':int(wm.sum())}
 
 
+RIVER_DEPTH,RIVER_CAP=.95,9.
+STREAM_DEPTH,STREAM_CAP=.45,5.
+
+
+def pool_mesh(ogre,material,verts,indices):
+    # POSITION/NORMAL/TEXCOORD0 only, matching the surface shader inputs.
+    import struct
+    geo=ogre.Geometry(vertex_count=len(verts),elements=[ogre.VertexElement(0,2,1,0,0),
+        ogre.VertexElement(0,2,4,12,0),ogre.VertexElement(0,1,7,24,0)],
+        buffers={0:ogre.VertexBuffer(0,32,b''.join(struct.pack('<8f',*v) for v in verts),0)})
+    return ogre.write_mesh(ogre.OgreMesh(version='[MeshSerializer_v1.100]',endian='<',
+        submeshes=[ogre.SubMesh(material=material,uses_shared_vertices=False,indices=indices,
+                              use32bit=len(verts)>65535,operation=4,geometry=geo)]))
+
+
+def running_water(line,courses,bed):
+    """River and stream sheets on the finished heightmap `bed` (metres), with the points
+    for the wake mask. `courses`: [(points head first, level of the pool it ends in or None)]."""
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('stream_ribbon',Path(__file__).resolve().parent/'stream_ribbon.py')
+    ribbon=importlib.util.module_from_spec(spec);spec.loader.exec_module(ribbon)
+    height=ribbon.ground(bed,97280);origin=(1500.,0.,99600.)
+    river=([],[]);streams=([],[]);points=[];buried=[]
+    q=ribbon.sections([(x,z) for x,_,z in line],height,RIVER_DEPTH,RIVER_CAP,taper=10.)
+    ribbon.emit(q,origin,*river);buried.append(ribbon.buried(q,height))
+    for pts,level in courses:
+        for q in ribbon.courses(pts,height,STREAM_DEPTH,STREAM_CAP,level):
+            ribbon.emit(q,origin,*streams);points+=ribbon.points(q);buried.append(ribbon.buried(q,height))
+    return ribbon,river,streams,points,buried
+
+
 def build(src,toolbox):
     sys.path.insert(0,str(toolbox))
     from battlezone.meshes import ogre
@@ -242,24 +273,15 @@ dropScrap = 0
     route=[(1440,99480),(1450,99520),(1470,99570),(1490,99620),(1500,99660),(1525,99720),(1550,99780)]
     # Dense samples along an existing descending ravine; the water surface
     # follows its gradient and the bed is cut one metre below it.
-    line=[];length=0
+    line=[]
     for i,(a,b) in enumerate(zip(route,route[1:])):
         n=math.ceil(math.dist(a,b)/5)
         for j in range(n):
             t=j/n;x=a[0]+(b[0]-a[0])*t;z=a[1]+(b[1]-a[1])*t
             line.append((x,height(x,z)+.15,z))
     line.append((route[-1][0],height(*route[-1])+.15,route[-1][1]))
-    bed=ground.copy();verts=[];indices=[]
+    bed=ground.copy()
     for i,(x,y,z) in enumerate(line):
-        a=line[max(0,i-1)];b=line[min(len(line)-1,i+1)]
-        dx,dz=b[0]-a[0],b[2]-a[2];l=math.hypot(dx,dz);nx,nz=-dz/l,dx/l
-        if i:length+=math.dist(line[i-1],line[i])
-        normal=np.cross((dx,b[1]-a[1],-dz),(nx,0,-nz))
-        if normal[1]<0:normal=-normal
-        normal=normal/np.linalg.norm(normal)
-        for sign,u in [(-1,0),(1,1)]:
-            verts.append((x+nx*7*sign-1500,y,-(z+nz*7*sign-99600),*normal,u,length/18))
-        if i:indices.extend([2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1])
         for iz in range(round((z-97280)/5)-5,round((z-97280)/5)+6):
             for ix in range(round(x/5)-5,round(x/5)+6):
                 xx,zz=ix*5,iz*5+97280;d=math.hypot(xx-x,zz-z)
@@ -297,7 +319,7 @@ dropScrap = 0
     soft=np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),0,soft)
     soft=np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),1,soft)
     flow=flood(soft)
-    pool_cells=np.zeros(sub.shape,bool);pool_list=[];pool_label=np.full(sub.shape,-1)
+    pool_cells=np.zeros(sub.shape,bool);pool_list=[];pool_label=np.full(sub.shape,-1);pool_draw={}
     pool_view=([],0)  # largest pool, a camera target for native captures
     deep=(fill-sub>.6)&~near_river
     for r,c in zip(*np.nonzero(deep)):
@@ -314,7 +336,9 @@ dropScrap = 0
         level=min(float(fill[cells].max()),float(sub[cells].min())+2.)
         # Broad flat basins become a pond of at most ~1500 cells, not a lake.
         if len(comp)>1500:level=min(level,float(np.sort(sub[cells])[1499]))
-        pool_list.append(level)
+        # The fill adds 1e-3 per cell, so a brim-full pool stands just over its spill point and
+        # would run out across the whole map: draw it 2 cm under the spill (heights are 0.1 m).
+        pool_list.append(level);pool_draw[len(pool_list)-1]=min(level,math.floor(float(fill[cells].min())*10+.01)/10-.02)
         if len(comp)>len(pool_view[0]):pool_view=(comp,level)
     def quad(vs,ix,a,b,c,d):
         # Faces up (+Y) whatever the corner order.
@@ -323,8 +347,7 @@ dropScrap = 0
         ix.extend([a,b,c,a,c,d])
     pverts=[];pindices=[]
     surface=np.full(sub.shape,-np.inf)
-    for i,level in enumerate(pool_list):
-        if level is None:continue
+    for i,level in pool_draw.items():
         tiles=pool_tiles(sub,zip(*np.nonzero(pool_label==i)),level,near_river|guard)
         surface[tiles]=np.maximum(surface[tiles],level)
     for r in range(1,R-1):
@@ -335,6 +358,13 @@ dropScrap = 0
             for ox,oz in [(-2.5,-2.5),(2.5,-2.5),(2.5,2.5),(-2.5,2.5)]:
                 pverts.append((x+ox-1500,level,-(z+oz-99600),0,1,0,(x+ox)/18,(z+oz)/18))
             quad(pverts,pindices,base,base+1,base+2,base+3)
+    # Routing keeps the footprint the shipped channel beds were cut with: a cell under the
+    # level next to the pool's own cells. The drawn tiles (pool_cells) reach further.
+    route_cells=np.zeros(sub.shape,bool)
+    for r in range(1,R-1):
+        for c in range(1,C-1):
+            levels=[pool_list[l] for l in pool_label[r-1:r+2,c-1:c+2].ravel() if l>=0 and pool_list[l] is not None]
+            route_cells[r,c]=bool(levels) and sub[r,c]<=max(levels)+.2
     # D8 receivers and accumulation on the filled, blurred surface.
     recv=np.full(sub.shape+(2,),-1);drop=np.zeros(sub.shape)
     for dr,dc in N8:
@@ -356,7 +386,7 @@ dropScrap = 0
         path=[]
         while True:
             if stop(r,c) or guard[r,c]:break
-            if pool_cells[r,c]:
+            if route_cells[r,c]:
                 # Pass under a pool and resume from its outlet.
                 if len(path)>1:paths.append(path)
                 path=[]
@@ -368,27 +398,21 @@ dropScrap = 0
             if drop[r,c]<.0004:break
             dr,dc=recv[r,c];r,c=r+dr,c+dc
         if len(path)>1:paths.append(path)
-    sverts=[];sindices=[];stream_points=[];stream_view=(0,None)
+    courses=[];stream_points=[];stream_view=(0,None)
     for path in paths:
         pts=np.array([(X[c],Z[r]) for r,c,_ in path])
         if np.sum(np.hypot(*np.diff(pts,axis=0).T))<120:continue
         if len(path)>stream_view[0]:
             r,c,_=path[len(path)//2];stream_view=(len(path),(float(X[c]),float(sub[r,c]),float(Z[r])))
         if len(pts)>2:pts[1:-1]=(pts[:-2]+pts[1:-1]*2+pts[2:])/4
+        # A run that stops at a pool meets its surface.
+        r,c,_=path[-1];near=[float(surface[a,b]) for a in range(max(0,r-1),min(R,r+2)) for b in range(max(0,c-1),min(C,c+2)) if pool_cells[a,b]]
+        level=min(near) if near else None
+        courses.append((pts,level if level is not None and level<float(sub[r,c])+1 else None))
         y=[];prev=math.inf
         for (x,z),(r,c,_) in zip(pts,path):prev=min(prev,float(sub[r,c])+.15);y.append(prev)
         half=[min(3.2,1.4+.9*math.sqrt(a/T)) for *_,a in path]
-        base=len(sverts);length=0
-        for i,((x,z),yy,w) in enumerate(zip(pts,y,half)):
-            a=pts[max(0,i-1)];b=pts[min(len(pts)-1,i+1)]
-            dx,dz=b-a;l=math.hypot(dx,dz) or 1;nx,nz=-dz/l,dx/l
-            if i:length+=math.hypot(*(pts[i]-pts[i-1]))
-            n=np.cross((dx,y[min(len(y)-1,i+1)]-y[max(0,i-1)],-dz),(nx,0,-nz))
-            n=n/(np.linalg.norm(n) or 1)
-            if n[1]<0:n=-n
-            for sign,u in [(-1,0),(1,1)]:
-                sverts.append((x+nx*w*sign-1500,yy,-(z+nz*w*sign-99600),*n,u,length/10))
-            if i:quad(sverts,sindices,base+2*i-2,base+2*i-1,base+2*i+1,base+2*i)
+        for (x,z),yy,w in zip(pts,y,half):
             stream_points.append((x,yy,z,w))
             ext=w+3
             for iz in range(round((z-97280)/5)-2,round((z-97280)/5)+3):
@@ -411,20 +435,12 @@ dropScrap = 0
         for x,_,z in line:img[round((z-97280)/5)-r0,round(x/5)-c0]=(255,255,0)
         Image.fromarray(img[::-1]).resize((C*2,R*2),Image.NEAREST).save(os.environ['CR17_WATER_PREVIEW'])
     write_hg2(ROOT/'Missions/misn17.hg2',np.rint(bed*10).astype(np.uint16),header.zones_x,header.zones_z)
-    # POSITION/NORMAL/TEXCOORD0 only, matching the surface shader inputs.
-    import struct
-    def water_mesh(file,material,verts,indices):
-        geo=ogre.Geometry(vertex_count=len(verts),elements=[ogre.VertexElement(0,2,1,0,0),
-            ogre.VertexElement(0,2,4,12,0),ogre.VertexElement(0,1,7,24,0)],
-            buffers={0:ogre.VertexBuffer(0,32,b''.join(struct.pack('<8f',*v) for v in verts),0)})
-        mesh=ogre.OgreMesh(version='[MeshSerializer_v1.100]',endian='<',
-            submeshes=[ogre.SubMesh(material=material,uses_shared_vertices=False,indices=indices,
-                                  use32bit=len(verts)>65535,operation=4,geometry=geo)])
-        emit('Assets/Models',file,ogre.write_mesh(mesh))
-    water_mesh('cr17_river.mesh','CR17/River',verts,indices)
-    assert sverts and pverts,'terrain produced no streams or pools'
-    water_mesh('cr17_streams.mesh','CR17/Streams',sverts,sindices)
-    water_mesh('cr17_pools.mesh','CR17/Pools',pverts,pindices)
+    ribbon,river,streams,drawn_points,buried=running_water(line,courses,np.rint(bed*10)/10)
+    assert streams[0] and pverts,'terrain produced no streams or pools'
+    assert max(buried)<=.15,'running water under the ground'
+    emit('Assets/Models','cr17_river.mesh',ribbon.mesh_bytes(ogre,'CR17/River',*river))
+    emit('Assets/Models','cr17_streams.mesh',ribbon.mesh_bytes(ogre,'CR17/Streams',*streams))
+    emit('Assets/Models','cr17_pools.mesh',pool_mesh(ogre,'CR17/Pools',pverts,pindices))
     rng=np.random.default_rng(17017);layers=[];trees=[]
     for name,spacing,scale in [('miretre1',34,(.65,1.15)),('miretre2',39,(.8,1.3)),
                                ('mire_ferna',13,(.7,1.4)),('mire_fernb',15,(.8,1.4)),('mire_frond',14,(.9,1.8))]:
@@ -479,7 +495,7 @@ dropScrap = 0
                    'view':[round(float(np.mean([X[c] for _,c in comp])),2),round(level,2),
                            round(float(np.mean([Z[r] for r,_ in comp])),2)]},
           'trees':[{'odf':odf,'position':p[:3],'label':f'cr17_tree{i+1}','preplaced':int(i in chosen)} for i,(odf,p) in enumerate(trees)],
-          'watermask':water_mask(pool_cells,stream_points,r0,c0,ground.shape),
+          'watermask':water_mask(pool_cells,drawn_points,r0,c0,ground.shape),
           'cascade':list(line[len(line)//3]),'river':route,'height_samples_changed':int(np.count_nonzero(h!=np.rint(bed*10)))}
     # JSON's arrays are rendered as Lua tables; no parser dependency in game.
     def lua(v):
@@ -491,7 +507,7 @@ dropScrap = 0
         'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=src,text=True).strip(),
         'sha256':consumed,'layers':len(layers),'plants':sum(len(l['instances']) for l in layers),'solid_trees':len(trees),'preplaced_trees':len(chosen),
         'height_samples_changed':data['height_samples_changed'],'stream_paths':len(paths),
-        'stream_points':len(stream_points),'pool_cells':int(pool_cells.sum())},indent=2)+'\n')
+        'stream_points':len(drawn_points),'pool_cells':int(pool_cells.sum())},indent=2)+'\n')
     # The reviewed HD water master replaces the copied water256 (Tools/TexturesAndSky/Prep-Misn17GenTextures.py).
     import importlib.util
     art_spec=importlib.util.spec_from_file_location('cr_texture_art',ROOT/'Tools/TexturesAndSky/Build-TextureRevamp.py')

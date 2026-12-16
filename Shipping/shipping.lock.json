@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6586,
+  "count": 6589,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -6505,6 +6505,14 @@
     {
       "source": "Assets\\Textures\\cr17_flat.dds",
       "runtime": "cr17_flat.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr17_flow_foam.dds",
+      "runtime": "cr17_flow_foam.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cr17_flow_n.dds",
+      "runtime": "cr17_flow_n.dds"
     },
     {
       "source": "Assets\\Textures\\cr17_flowers.dds",
@@ -22589,6 +22597,10 @@
     {
       "source": "Shaders\\cr17_cloud.program",
       "runtime": "cr17_cloud.program"
+    },
+    {
+      "source": "Shaders\\cr17_flow.program",
+      "runtime": "cr17_flow.program"
     },
     {
       "source": "Shaders\\cr17_ice.hlsl",

@@ -60,7 +60,12 @@ head at branch creation `476390ed`. Canonical main stays untouched.
   4,297 points. Beds are carved shallowly outside object footprints. Closed
   depressions fill as standing pools: 58 pools, 19,945 cells, capped at
   1,500 cells each. These are emitted as `cr17_streams` and `cr17_pools`
-  static meshes. The builder also orders each shader family's delegates before
+  static meshes. The drawn river and streams are cross-sections of the carved
+  ground from `Tools/MissionBuild/stream_ribbon.py` (see `MISN18_STORM.md`,
+  Running water); where the routing crosses a rise the stream stops at its foot
+  and restarts at the crest. `Export-Misn17WaterMask.py` rebuilds the three water
+  meshes and the mask without ISDFC and leaves terrain, trees and plants alone.
+  The builder also orders each shader family's delegates before
   its unified program, so a rebuild cannot reintroduce the invisible-material
   bug.
 - `CRCrystals17` prototype: five raw artifact cargoes, processed cargo, refinery,

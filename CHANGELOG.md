@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15
+
+- Running water on Achilles (CR missions 17 and 18) and in the benchmark: streams now follow the valley floors with banks cut by the terrain, flow downhill with clear shallow edges, and break into white water on steep runs. Most of mission 18's old streams were buried under the ground.
+
 ## 2026-12-14
 
 - CCA mission 5 (Controlling the High Ground): the Black Dogs now build a small base around their recycler instead of leaving it alone with two tanks. They deploy on the geyser, run scavengers, put up a factory, turrets, a power plant and two gun towers, and keep a few tanks of their own; the final phase adds more. Run by aiCore. Not tested in game yet: covered by automated tests only, so placement, pathing and difficulty still need a live run.

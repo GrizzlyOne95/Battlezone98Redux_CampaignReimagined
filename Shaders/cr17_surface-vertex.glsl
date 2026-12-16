@@ -36,6 +36,10 @@ varying vec2 vCasterDepth;
 varying vec4 vViewPos;      // xyz view-space position, w fog depth
 varying vec3 vViewNormal;
 varying vec3 vObjPos;
+#if defined(FLOW)
+attribute vec4 uv1;
+varying vec2 vFlow;         // x water depth (m), y fall (m per m)
+#endif
 #if defined(PARTICLE_COLOUR)
 varying vec4 vParticleColour;
 #endif
@@ -102,6 +106,9 @@ void main()
 	vViewNormal = (worldViewMat * vec4(normal, 0.0)).xyz;
 #endif
 	vObjPos = position.xyz;
+#if defined(FLOW)
+	vFlow = uv1.xy;
+#endif
 #if defined(SHADOWRECEIVER)
 	vLightSpacePos1 = texWorldViewProj1 * position;
 #if defined(PSSM_ENABLED)

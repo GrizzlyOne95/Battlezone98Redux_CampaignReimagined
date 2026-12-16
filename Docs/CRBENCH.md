@@ -33,7 +33,7 @@ The CR entry is committed here so OpenShim only needs the same recipe change to 
   built once in `Start` and added to the KillStuff keep set (native KillStuff would otherwise remove them after cycle 1).
 - 27.6k undergrowth plants in 338 StaticGeometry batches (misn17's `cr17_mire_*` ferns, `cr17_fl_*` flowers and grass, `cr17_frock*`
   rocks), built once. Ground cover and water are created in `Start`, and retried for the first frames only if EXU was not ready.
-- Water: 4 pools and 5 streams with one cascade, from `Build-Misn18Water.model` (priority-flood pools, D8 streams) with demo01's
+- Water: 4 pools and 6 streams with one cascade, from `Build-Misn18Water.model` (priority-flood pools, downhill inflows) with demo01's
   constants. Nothing is carved, so the stock `demo01.hg2` and the HD-paint fingerprint stay valid. demo01 is a flat crater floor
   (the 190 m arena where the battle runs) ringed by ridges, so natural water sits on the drainage east and south of it
   (roughly x 2400-3300, z 98600-99400 and north-east at z ~100200), 150-400 m from the scripted lanes: it is visible from the

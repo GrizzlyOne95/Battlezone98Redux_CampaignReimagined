@@ -20,20 +20,96 @@ material CR17/Bark : BZBase
     set $specular "0.12 0.12 0.12"
     set $shininess "16"
 }
-material CR17/River : CR17/Water
+// Running water (cr17_flow.program): only for meshes from Tools/MissionBuild/stream_ribbon.py.
+material CR17/Flow
 {
-    set_texture_alias DiffuseMap cr17_water.dds
-    set $waterScroll "0 -0.13 0.014 -0.08"
+	set $specular "1 1 1"
+	set $shininess "96"
+	set $skyColour "0.5 0.6 0.75 1"
+	set $waterScroll "0.012 0.008 0.011 -0.009"
+	set $waterScale "1 2.7 1 0"
+	set $waterColour "0.6 0.8 0.85 0"
+	set $waterSurface "0.55 0.95 0.03 0"
+	set $flowShape "0.12 0.1 0.8 1.5"
+
+	technique
+	{
+		pass
+		{
+			vertex_program_ref CR17_Flow_vertex
+			{
+			}
+			fragment_program_ref CR17_Flow_fragment
+			{
+				param_named skyColour float4 $skyColour
+				param_named waterScroll float4 $waterScroll
+				param_named waterScale float4 $waterScale
+				param_named waterColour float4 $waterColour
+				param_named waterSurface float4 $waterSurface
+				param_named flowShape float4 $flowShape
+			}
+			ambient 1 1 1
+			diffuse 1 1 1
+			specular $specular $shininess
+			scene_blend alpha_blend
+			// Screen-space reflections trace from depth: without this they see
+			// the bed under the water, not its surface.
+			depth_write on
+			cull_hardware none
+			cull_software none
+			texture_unit diffuseMap
+			{
+				texture_alias DiffuseMap
+				texture cr17_flow_n.dds
+			}
+			texture_unit foamMap
+			{
+				texture cr17_flow_foam.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass
+		{
+			vertex_program_ref CR17_Surface_vertex
+			{
+			}
+			fragment_program_ref CR17_Water_Glow_fragment
+			{
+				param_named waterScroll float4 $waterScroll
+				param_named waterScale float4 $waterScale
+				param_named waterColour float4 $waterColour
+			}
+			scene_blend add
+			depth_write off
+			cull_hardware none
+			cull_software none
+			texture_unit diffuseMap
+			{
+				texture_alias DiffuseMap
+				texture white.png
+			}
+		}
+	}
+
+}
+material CR17/River : CR17/Flow
+{
+    set_texture_alias DiffuseMap cr17_flow_n.dds
+    set $waterScroll "0 -0.13 0 0"
     set $waterColour "0.24 0.42 0.36 0"
-    set $waterSurface "0.65 0.96 0.04 0.3"
+    set $waterSurface "0.6 0.95 0.04 0.03"
     set $skyColour "0.38 0.48 0.56 0.6"
 }
-material CR17/Streams : CR17/Water
+material CR17/Streams : CR17/Flow
 {
-    set_texture_alias DiffuseMap cr17_water.dds
-    set $waterScroll "0 -0.22 0.02 -0.14"
+    set_texture_alias DiffuseMap cr17_flow_n.dds
+    set $waterScroll "0 -0.22 0 0"
     set $waterColour "0.26 0.42 0.34 0"
-    set $waterSurface "0.6 0.95 0.04 0.4"
+    set $waterSurface "0.6 0.95 0.04 0.03"
     set $skyColour "0.38 0.48 0.56 0.6"
 }
 material CR17/Pools : CR17/Water

@@ -72,24 +72,100 @@ material CR18/Water
 	}
 }
 
+// Running water (cr17_flow.program): only for meshes from Tools/MissionBuild/stream_ribbon.py.
+material CR18/Flow
+{
+	set $shininess "96"
+	set $skyColour "0.38 0.48 0.56 0.6"
+	set $waterScroll "0.004 0.003 -0.003 0.002"
+	set $waterScale "1 2.7 1 0"
+	set $waterColour "0.12 0.22 0.18 0"
+	set $waterSurface "0.6 0.97 0.03 0"
+	set $flowShape "0.12 0.1 0.8 1.5"
+
+	technique
+	{
+		pass
+		{
+			vertex_program_ref CR17_Flow_vertex
+			{
+			}
+			fragment_program_ref CR18_Flow_v1_fragment
+			{
+				param_named skyColour float4 $skyColour
+				param_named waterScroll float4 $waterScroll
+				param_named waterScale float4 $waterScale
+				param_named waterColour float4 $waterColour
+				param_named waterSurface float4 $waterSurface
+				param_named flowShape float4 $flowShape
+			}
+			ambient 1 1 1
+			diffuse 0.30 0.21 0.12 0
+			specular 0 0 0 $shininess
+			scene_blend alpha_blend
+			// Screen-space reflections trace from depth: without this they see
+			// the bed under the water, not its surface.
+			depth_write on
+			cull_hardware none
+			cull_software none
+			texture_unit diffuseMap
+			{
+				texture_alias DiffuseMap
+				texture cr17_flow_n.dds
+			}
+			texture_unit foamMap
+			{
+				texture cr17_flow_foam.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass
+		{
+			vertex_program_ref CR17_Surface_vertex
+			{
+			}
+			fragment_program_ref CR17_Water_Glow_fragment
+			{
+				param_named waterScroll float4 $waterScroll
+				param_named waterScale float4 $waterScale
+				param_named waterColour float4 $waterColour
+			}
+			scene_blend add
+			depth_write off
+			cull_hardware none
+			cull_software none
+			texture_unit diffuseMap
+			{
+				texture_alias DiffuseMap
+				texture white.png
+			}
+		}
+	}
+}
+
 material CR18/Pools : CR18/Water
 {
 	set_texture_alias DiffuseMap cr17_water.dds
 }
 
-material CR18/Streams : CR18/Water
+material CR18/Streams : CR18/Flow
 {
-	set_texture_alias DiffuseMap cr17_water.dds
-	set $waterScroll "0 -0.22 0.02 -0.14"
+	set_texture_alias DiffuseMap cr17_flow_n.dds
+	set $waterScroll "0 -0.22 0 0"
 	set $waterColour "0.26 0.42 0.34 0"
-	set $waterSurface "0.6 0.95 0.04 0.4"
+	set $waterSurface "0.6 0.95 0.04 0.03"
 }
 
-// The fall: faster, whiter (foam), more opaque.
-material CR18/Cascade : CR18/Water
+// The fall: the same water, so no seam shows where it joins the stream. Its slope makes it
+// fast and white; CRStorm18Water drives it apart from the streams.
+material CR18/Cascade : CR18/Flow
 {
-	set_texture_alias DiffuseMap cr17_water.dds
-	set $waterScroll "0 -0.9 0.05 -0.6"
-	set $waterColour "0.55 0.7 0.68 0"
-	set $waterSurface "0.8 0.97 0.04 0.9"
+	set_texture_alias DiffuseMap cr17_flow_n.dds
+	set $waterScroll "0 -0.22 0 0"
+	set $waterColour "0.26 0.42 0.34 0"
+	set $waterSurface "0.6 0.95 0.04 0.03"
 }

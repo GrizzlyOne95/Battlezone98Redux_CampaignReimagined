@@ -474,6 +474,7 @@ jobs:
           python Tools/MissionBuild/Build-Misn18Trees.py --check
           python -I Tools/MissionBuild/Build-Misn18Storm.py --check
           python -I Tools/MissionBuild/Build-Misn18Water.py --check
+          python Tools/MissionTests/Test-StreamRibbon.py
           # The wind foliage material is generated from cr17_surface.material.
           python -I Tools/TexturesAndSky/Build-FoliageWindMaterial.py --check
           # The methane surface mesh, ripple map and wet masks match their generator.
