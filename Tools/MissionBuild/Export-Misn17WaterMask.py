@@ -1,16 +1,15 @@
-"""Export the Achilles (misn17) water mask into Scripts/CRJungle17Sites.lua.
+"""Export the Achilles (misn17) water: the river, stream and pool meshes and the wake mask.
 
 Build-Misn17Jungle.py needs the ISDF Chronicles checkout to regenerate everything.
 This exporter does not: it executes only the water model slice of that builder (the text
 between its WATER-MODEL BEGIN/END markers, so there is one copy of the pool and stream
-code), on the original heightmap, and writes only `watermask=` into the generated sites
-module. No mesh, heightmap, material or other generated asset is touched.
+code), on the original heightmap, and writes the three water meshes, `watermask=` in the generated
+sites module and the water counts in source-assets.json. The heightmap, trees and plants stay as
+they are: the modelled channel beds must equal the shipped Missions/misn17.hg2 or it refuses.
 
     python Tools/MissionBuild/Export-Misn17WaterMask.py            # write
-    python Tools/MissionBuild/Export-Misn17WaterMask.py --check    # fail if the file is stale
+    python Tools/MissionBuild/Export-Misn17WaterMask.py --check    # fail if an output is stale
 
-The slice is checked against References/Misn17Jungle/source-assets.json (pool cells,
-stream paths and points) so a drifted model is refused rather than exported.
 """
 from pathlib import Path
 import argparse
@@ -69,13 +68,23 @@ def main():
     a = ap.parse_args()
 
     ns = compute(a.toolbox)
-    reference = json.loads((ROOT / 'References/Misn17Jungle/source-assets.json').read_text(encoding='utf-8'))
+    from battlezone.meshes import ogre
+    from battlezone.terrain.hg2 import read_hg2
+    _, shipped = read_hg2(ROOT / 'Missions' / 'misn17.hg2')
+    if not np.array_equal(np.rint(ns['bed'] * 10), shipped):
+        sys.exit('water model drifted: its channel beds differ from Missions/misn17.hg2')
+    ribbon, river, streams, points, buried = ns['running_water'](ns['line'], ns['courses'], shipped * .1)
+    if max(buried) > .1:
+        sys.exit('running water lies under the ground')
+    models = ROOT / 'Assets' / 'Models'
+    outputs = {models / 'cr17_river.mesh': ribbon.mesh_bytes(ogre, 'CR17/River', *river),
+               models / 'cr17_streams.mesh': ribbon.mesh_bytes(ogre, 'CR17/Streams', *streams),
+               models / 'cr17_pools.mesh': ns['pool_mesh'](ogre, 'CR17/Pools', ns['pverts'], ns['pindices'])}
+    record = ROOT / 'References/Misn17Jungle/source-assets.json'
+    reference = json.loads(record.read_text(encoding='utf-8'))
     got = {'pool_cells': int(ns['pool_cells'].sum()), 'stream_paths': len(ns['paths']),
-           'stream_points': len(ns['stream_points'])}
-    for key, value in got.items():
-        if reference[key] != value:
-            sys.exit(f'water model drifted from the baked meshes: {key} {value} != {reference[key]}')
-    mask = ns['water_mask'](ns['pool_cells'], ns['stream_points'], ns['r0'], ns['c0'], ns['ground'].shape)
+           'stream_points': len(points)}
+    mask = ns['water_mask'](ns['pool_cells'], points, ns['r0'], ns['c0'], ns['ground'].shape)
     block = 'watermask=' + lua(mask)
 
     text = SITES.read_text(encoding='utf-8')
@@ -85,11 +94,20 @@ def main():
         assert text.count(',cascade=') == 1
         new = text.replace(',cascade=', ',' + block + ',cascade=', 1)
     if a.check:
+        stale = [p.name for p, data in outputs.items() if p.read_bytes() != data]
         if new != text:
-            sys.exit('Scripts/CRJungle17Sites.lua watermask is stale; run Tools/MissionBuild/Export-Misn17WaterMask.py')
-        print('watermask up to date')
+            stale.append('CRJungle17Sites.lua')
+        if any(reference[k] != v for k, v in got.items()):
+            stale.append(record.name)
+        if stale:
+            sys.exit('stale: ' + ', '.join(stale) + '; run Tools/MissionBuild/Export-Misn17WaterMask.py')
+        print('misn17 water up to date')
         return
     SITES.write_text(new, encoding='utf-8', newline='')
+    for path, data in outputs.items():
+        path.write_bytes(data)
+    reference.update(got)
+    record.write_text(json.dumps(reference, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(f'watermask: {mask["cells"]} cells, {len(mask["rows"])} rows, {len(block)} bytes ({got})')
 
 

@@ -124,7 +124,7 @@ def build(stock, toolbox, want_preview=None, write=True):
     w.MODELS = ROOT / "Assets" / "Models"
     w.OBJECT_PAD, w.PATH_PAD, w.ZONE_PAD = 30, 40, 0
     w.POOL_RANGE, w.POOL_MIN_CELLS, w.POOL_MIN_DEPTH, w.POOL_SPACING = (60, 1200), 40, 1.0, 180
-    w.ACC_T, w.MIN_STREAM, w.CASCADE_MIN_DROP = 350, 70, 0.0
+    w.INFLOW_ACC, w.MIN_STREAM, w.CASCADE_MIN_DROP = 60, 30, 0.0
     start = paths["spawn_point"][0]
     zones = [(start[0], start[1], 50, "base"), (*paths["build1"][0], 150, "transport")]
     excl = w.exclusion(g.shape, zones, fury, objects) | outside

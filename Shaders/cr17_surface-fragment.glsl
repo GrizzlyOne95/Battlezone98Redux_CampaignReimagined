@@ -110,6 +110,12 @@ uniform vec4 waterScroll;
 uniform vec4 waterScale;
 uniform vec4 waterColour;
 uniform vec4 waterSurface;
+#if defined(FLOW)
+#define FLOW_PERIOD 2.5
+uniform vec4 flowShape;
+uniform sampler2D foamMap;
+varying vec2 vFlow;
+#endif
 #if defined(STORMWATER)
 uniform vec4 stormMud;
 uniform vec4 stormFlow;
@@ -441,6 +447,35 @@ void main()
 	oColor = vec4(mix(colour, fogColour.rgb, fog), 1.0);
 
 #elif defined(WATER)
+#if defined(FLOW)
+	// Running water. Two copies of the maps ride downstream for FLOW_PERIOD seconds
+	// each and cross-fade, so every vertex can have its own speed without the pattern
+	// shearing apart. vFlow: x water depth (m), y fall (m per m).
+	float run = time / FLOW_PERIOD;
+#if defined(STORMWATER)
+	run += stormFlow.x / FLOW_PERIOD;
+#endif
+	float phaseA = fract(run);
+	float phaseB = fract(run + 0.5);
+	float mixB = abs(phaseA * 2.0 - 1.0);
+	float steep = smoothstep(0.1, 0.7, vFlow.y);
+	float depth = max(vFlow.x, 0.0);
+	// Steep water is drawn out into streaks along the fall.
+	vec2 uvFlow = uv * vec2(1.0, mix(1.0, 0.45, steep));
+	vec2 drift = waterScroll.xy * FLOW_PERIOD * (1.0 + flowShape.w * steep);
+	vec2 uvA = uvFlow + drift * (phaseA - 0.5);
+	vec2 uvB = uvFlow + drift * (phaseB - 0.5) + vec2(0.37, 0.61);
+	float crest = mix(texture2D(foamMap, uvA * 1.5).g, texture2D(foamMap, uvB * 1.5).g, mixB);
+	vec3 albedo = 0.5 * waterColour.rgb * mix(1.6, 1.0, smoothstep(0.0, flowShape.x * 2.0, depth));
+	// White water: the foam map is equalised, so churn is the share of the surface it
+	// covers. Thick on rapids, a thin lace along the banks.
+	float lace = smoothstep(0.0, flowShape.y * 0.35, depth) * (1.0 - smoothstep(flowShape.y * 0.35, flowShape.y, depth));
+	float churn = clamp(waterSurface.w + steep * flowShape.z + lace * 0.35, 0.0, 1.0);
+	float foam = smoothstep(1.0 - churn, 1.3 - churn, crest);
+#if defined(STORMWATER)
+	albedo = mix(albedo, stormMud.rgb * (0.65 + 0.7 * crest), clamp(stormMud.a, 0.0, 1.0));
+#endif
+#else
 #if defined(STORMWATER)
 	vec2 uvA = uv * waterScale.x + fract(waterScroll.xy * time) + fract(waterScroll.xy * stormFlow.x);
 	vec2 uvB = uv.yx * waterScale.y + fract(waterScroll.zw * time) + fract(waterScroll.zw * stormFlow.x);
@@ -457,9 +492,16 @@ void main()
 #if defined(STORMWATER)
 	albedo = mix(albedo, stormMud.rgb * (0.65 + 0.7 * (hA + hB) * 0.5), clamp(stormMud.a, 0.0, 1.0));
 #endif
+#endif
 
 #if defined(GLOW)
 	oColor = vec4(albedo * waterColour.a * (1.0 - fog), 1.0);
+#else
+#if defined(FLOW)
+	// Ripple normals, DXT5nm (x in alpha, y in green): a broad and a fine layer.
+	vec2 rA = texture2D(diffuseMap, uvA * waterScale.x).ag + texture2D(diffuseMap, uvA.xy * waterScale.y).ag * 0.6 - 0.8;
+	vec2 rB = texture2D(diffuseMap, uvB * waterScale.x).ag + texture2D(diffuseMap, uvB.xy * waterScale.y).ag * 0.6 - 0.8;
+	vec3 bumpTS = safe_normalize(vec3(mix(rA, rB, mixB) * waterScale.z * (1.0 + steep), 1.0));
 #else
 	float o = waterScale.w;
 	vec2 gA = vec2(luminance(texture2D(diffuseMap, uvA + vec2(o, 0.0)).rgb) - hA,
@@ -467,6 +509,7 @@ void main()
 	vec2 gB = vec2(luminance(texture2D(diffuseMap, uvB + vec2(o, 0.0)).rgb) - hB,
 	               luminance(texture2D(diffuseMap, uvB + vec2(0.0, o)).rgb) - hB);
 	vec3 bumpTS = safe_normalize(vec3(-(gA + gB.yx) * waterScale.z, 1.0));
+#endif
 
 	vec3 Ng = facing_normal(vViewNormal, V);
 	mat3 tbn = cotangent_frame(Ng, vViewPos.xyz, uv);
@@ -484,6 +527,9 @@ void main()
 	float alpha = mix(waterSurface.x, waterSurface.y, F) + luminance(specular) + foam;
 #if defined(STORMWATER)
 	alpha = mix(alpha, max(alpha, 0.92), clamp(stormMud.a, 0.0, 1.0) * 0.85);
+#endif
+#if defined(FLOW)
+	alpha *= smoothstep(0.0, flowShape.x, depth);
 #endif
 	oColor = vec4(mix(colour, fogColour.rgb, fog), clamp(alpha, 0.0, 1.0));
 #endif

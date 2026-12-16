@@ -866,8 +866,15 @@ do
         check(W[key].mesh == mesh and readFile("Assets/Models/" .. mesh):len() > 100, key .. " mesh ships")
     end
     local wm = readFile("Materials/cr18_water.material")
-    for _, m in ipairs({ "CR18/Pools", "CR18/Streams", "CR18/Cascade" }) do
-        check(wm:find("material " .. m .. " : CR18/Water", 1, true), m .. " material defined")
+    for m, base in pairs({ ["CR18/Pools"] = "CR18/Water", ["CR18/Streams"] = "CR18/Flow", ["CR18/Cascade"] = "CR18/Flow" }) do
+        check(wm:find("material " .. m .. " : " .. base, 1, true), m .. " material defined")
+    end
+    -- The flow vertex program reads TEXCOORD1: those meshes must carry it, or D3D11 rejects the draw.
+    local flow = readFile("Shaders/cr17_flow.program")
+    check(wm:find("CR18_Flow_v1_fragment", 1, true) and flow:find("fragment_program CR18_Flow_v1_fragment unified", 1, true)
+        and flow:find("vertex_program CR17_Flow_vertex unified", 1, true), "flow material uses its unified programs")
+    for _, mesh in ipairs({ "cr18_streams", "cr18_cascade", "cr17_streams", "cr17_river", "crbench_streams", "crbench_cascade" }) do
+        check(readFile("Assets/Models/" .. mesh .. ".mesh"):find("\0\0\1\0\7\0\32\0\1\0", 1, true), mesh .. " carries depth and fall (TEXCOORD1)")
     end
     local prog = readFile("Shaders/cr18_water.program")
     check(wm:find("CR18_Water_v1_fragment", 1, true) and prog:find("fragment_program CR18_Water_v1_fragment unified", 1, true), "water material uses its unified program")

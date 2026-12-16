@@ -23,6 +23,9 @@
 //   WATER   two scrolling layers of the diffuse map, a normal derived from
 //           their luminance, Fresnel reflection of the sky, sun glints,
 //           Fresnel-driven opacity, optional foam and self-illumination.
+//           FLOW makes it running water: the pattern rides downstream, and
+//           TEXCOORD1 (depth, fall; Tools/MissionBuild/stream_ribbon.py) gives
+//           clear shallow edges, bank foam and rapids. Programs: cr17_flow.program.
 //   ICE     lit ice: normal and specular maps, a parallax-offset inner layer
 //           for depth, wrapped diffuse and back-light transmission for
 //           scattering, a Fresnel sky rim. TRANSLUCENT makes it alpha-blended.
@@ -131,6 +134,9 @@ struct SurfaceV2F
 	float4 viewPos : TEXCOORD1;    // xyz view-space position, w fog depth
 	float3 viewNormal : TEXCOORD2;
 	float3 objPos : TEXCOORD3;     // object-space position (scanlines, bands)
+#if defined(FLOW)
+	float2 flow : TEXCOORD4;       // x water depth (m), y fall (m per m)
+#endif
 #if defined(PARTICLE_COLOUR)
 	float4 particleColour : COLOR0;
 #endif
@@ -153,6 +159,8 @@ void surface_vertex(
 	in float2 iTexCoord : TEXCOORD0,
 #if defined(WIND)
 	in float2 iSway : TEXCOORD1,
+#elif defined(FLOW)
+	in float2 iFlow : TEXCOORD1,
 #endif
 
 	out SurfaceV2F o,
@@ -179,6 +187,9 @@ void surface_vertex(
 	o.viewNormal = mul(worldViewMat, float4(iNormal, 0.0)).xyz;
 #endif
 	o.objPos = iPosition.xyz;
+#if defined(FLOW)
+	o.flow = iFlow;
+#endif
 #if defined(SHADOWRECEIVER)
 	o.lightSpacePos1 = mul(texWorldViewProj1, iPosition);
 #if defined(PSSM_ENABLED)
@@ -221,7 +232,9 @@ void surface_caster_vertex(
 // 1 normal, 2 specular, 3 emissive, 4-6 shadow maps); hologram and the
 // cutout glow pass read an emissive map from unit 1; the rest read unit 0.
 DECLARE_MAP(diffuseMap, 0)
-#if defined(NORMAL_MAPPED) && !defined(GLOW)
+#if defined(FLOW)
+DECLARE_MAP(foamMap, 1)
+#elif defined(NORMAL_MAPPED) && !defined(GLOW)
 DECLARE_MAP(normalMap, 1)
 DECLARE_MAP(specularMap, 2)
 DECLARE_MAP(emissiveMap, 3)
@@ -310,6 +323,10 @@ float4 waterScroll;     // xy: layer A scroll (UV/s), zw: layer B scroll
 float4 waterScale;      // x: layer A tiling, y: layer B tiling, z: bump strength, w: bump sample offset (UV)
 float4 waterColour;     // rgb: tint on the texture, a: self-illumination
 float4 waterSurface;    // x: alpha facing the camera, y: alpha at grazing angles, z: Fresnel F0, w: foam
+#if defined(FLOW)
+#define FLOW_PERIOD 2.5 // s; must divide CRStorm18Water.PHASE_WRAP
+float4 flowShape;       // x: depth (m) where the water is full-bodied, y: width of the bank foam (m of depth), z: white water on steep runs, w: extra speed on steep runs
+#endif
 #if defined(STORMWATER)
 // CR18 storm water: Lua drives these through the pass colours (surface_diffuse_colour /
 // surface_specular_colour; the light autos of this program are the power-scaled ones,
@@ -662,6 +679,35 @@ void surface_fragment(
 	oColor = float4(lerp(colour, fogColour.rgb, fog), 1.0);
 
 #elif defined(WATER)
+#if defined(FLOW)
+	// Running water. Two copies of the maps ride downstream for FLOW_PERIOD seconds
+	// each and cross-fade, so every vertex can have its own speed without the pattern
+	// shearing apart. i.flow: x water depth (m), y fall (m per m).
+	float run = time / FLOW_PERIOD;
+#if defined(STORMWATER)
+	run += stormFlow.x / FLOW_PERIOD;
+#endif
+	float phaseA = frac(run);
+	float phaseB = frac(run + 0.5);
+	float mixB = abs(phaseA * 2.0 - 1.0);
+	float steep = smoothstep(0.1, 0.7, i.flow.y);
+	float depth = max(i.flow.x, 0.0);
+	// Steep water is drawn out into streaks along the fall.
+	float2 uvFlow = i.uv * float2(1.0, lerp(1.0, 0.45, steep));
+	float2 drift = waterScroll.xy * FLOW_PERIOD * (1.0 + flowShape.w * steep);
+	float2 uvA = uvFlow + drift * (phaseA - 0.5);
+	float2 uvB = uvFlow + drift * (phaseB - 0.5) + float2(0.37, 0.61);
+	float crest = lerp(SAMPLE(foamMap, uvA * 1.5).g, SAMPLE(foamMap, uvB * 1.5).g, mixB);
+	float3 albedo = 0.5 * waterColour.rgb * lerp(1.6, 1.0, smoothstep(0.0, flowShape.x * 2.0, depth));
+	// White water: the foam map is equalised, so churn is the share of the surface it
+	// covers. Thick on rapids, a thin lace along the banks.
+	float lace = smoothstep(0.0, flowShape.y * 0.35, depth) * (1.0 - smoothstep(flowShape.y * 0.35, flowShape.y, depth));
+	float churn = saturate(waterSurface.w + steep * flowShape.z + lace * 0.35);
+	float foam = smoothstep(1.0 - churn, 1.3 - churn, crest);
+#if defined(STORMWATER)
+	albedo = lerp(albedo, stormMud.rgb * (0.65 + 0.7 * crest), saturate(stormMud.a));
+#endif
+#else
 #if defined(STORMWATER)
 	float2 uvA = i.uv * waterScale.x + frac(waterScroll.xy * time) + frac(waterScroll.xy * stormFlow.x);
 	float2 uvB = i.uv.yx * waterScale.y + frac(waterScroll.zw * time) + frac(waterScroll.zw * stormFlow.x);
@@ -678,9 +724,16 @@ void surface_fragment(
 #if defined(STORMWATER)
 	albedo = lerp(albedo, stormMud.rgb * (0.65 + 0.7 * (hA + hB) * 0.5), saturate(stormMud.a));
 #endif
+#endif
 
 #if defined(GLOW)
 	oColor = float4(albedo * waterColour.a * (1.0 - fog), 1.0);
+#else
+#if defined(FLOW)
+	// Ripple normals, DXT5nm (x in alpha, y in green): a broad and a fine layer.
+	float2 rA = SAMPLE(diffuseMap, uvA * waterScale.x).ag + SAMPLE(diffuseMap, uvA.xy * waterScale.y).ag * 0.6 - 0.8;
+	float2 rB = SAMPLE(diffuseMap, uvB * waterScale.x).ag + SAMPLE(diffuseMap, uvB.xy * waterScale.y).ag * 0.6 - 0.8;
+	float3 bumpTS = safe_normalize(float3(lerp(rA, rB, mixB) * waterScale.z * (1.0 + steep), 1.0));
 #else
 	// Height from luminance: brighter water texels read as crests.
 	float o = waterScale.w;
@@ -689,6 +742,7 @@ void surface_fragment(
 	float2 gB = float2(luminance(SAMPLE(diffuseMap, uvB + float2(o, 0.0)).rgb) - hB,
 	                   luminance(SAMPLE(diffuseMap, uvB + float2(0.0, o)).rgb) - hB);
 	float3 bumpTS = safe_normalize(float3(-(gA + gB.yx) * waterScale.z, 1.0));
+#endif
 
 	float3 Ng = facing_normal(i.viewNormal, V);
 	float3x3 tbn = cotangent_frame(Ng, i.viewPos.xyz, i.uv);
@@ -707,6 +761,10 @@ void surface_fragment(
 	float alpha = lerp(waterSurface.x, waterSurface.y, F) + luminance(specular) + foam;
 #if defined(STORMWATER)
 	alpha = lerp(alpha, max(alpha, 0.92), saturate(stormMud.a) * 0.85);
+#endif
+#if defined(FLOW)
+	// Clear at the edge, so the bank shows through and the sheet has no outline.
+	alpha *= smoothstep(0.0, flowShape.x, depth);
 #endif
 	oColor = float4(lerp(colour, fogColour.rgb, fog), saturate(alpha));
 #endif

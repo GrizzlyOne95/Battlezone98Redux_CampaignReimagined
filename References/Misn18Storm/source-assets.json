@@ -7,13 +7,13 @@
   },
   "cr17_foliage.dds": "dd3a5fdf0da11348d93803f8ddd6dd481afb49c35ffc5c698f9558188bd33126",
   "outputs": {
-    "CRStorm18Sites.lua": "38a69b6a2c4ed8bf55c1593a0728a240f575fb791bae727c78ef5e1dc4f0902a",
+    "CRStorm18Sites.lua": "c3d254ae63ead182c9965fc0016f2d6b2b585bbaeddb4b0407193bcb0998d6b9",
     "cr18_foliage.dds": "516e6f881f8a80e5dd516a8946b0ab3a0655795a3597ae720fc618fa7bb83adf",
     "cr18_crack_a.png": "3bc8aa6364e1d938a8f63a1dd3dbfae2b357e93f573bdfe6fc3a19cd428da405",
     "cr18_crack_b.png": "7b3318443a9ba135aae11e0c7444f6e6f1f21ae16a5844f5e3573ca6e8ab0f10",
     "cr18_pools.mesh": "c944c9605115c323ebcbd5a9b1eccfb5a0e3b07e29cc22d0f98a9087c895953a",
-    "cr18_streams.mesh": "dd7c42958213f4b73ff2ac33dbfa3d9d00b2328cb63957724df965e5b380b62d",
-    "cr18_cascade.mesh": "bcff8b9fc5d4cb2eb3a059aee2bf5d314f2c4b9169aaab31dbe3037eb8abe6f6"
+    "cr18_streams.mesh": "8f1076fa008589511a910aea4297885f6ef02aef4707b1d70e51dfdeb2d71049",
+    "cr18_cascade.mesh": "5127d0a9369ef60c4e5bc163e5e3ff31ebaf08688fa9a6363799a08bcae2f57a"
   },
   "layers": 392,
   "plants": 31355,
@@ -30,9 +30,9 @@
     "carved": false,
     "pools": 4,
     "poolCells": 702,
-    "streams": 6,
-    "streamPoints": 300,
-    "maskCells": 1450,
-    "cascadeDrop": 21.9
+    "streams": 8,
+    "streamPoints": 292,
+    "maskCells": 1100,
+    "cascadeDrop": 12.57
   }
 }

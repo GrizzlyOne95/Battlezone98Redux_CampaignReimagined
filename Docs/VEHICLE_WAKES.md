@@ -101,12 +101,12 @@ stream/pool mask (`CRJungle17Sites.watermask`), lifted 0.8 m; everything else is
 ground-cover instances (`layers`) in the 3x3 12 m cells around the craft (0.4 on bare ground).
 
 The mask is the 5 m heightmap grid (x = col * 5, z = row * 5 + 97280) as run-length rows
-(`rows[i]` = grid row `firstRow + i - 1`, `{startCol, length, ...}`), 30,339 cells in about 24.8 KB. Pool
+(`rows[i]` = grid row `firstRow + i - 1`, `{startCol, length, ...}`), 33,999 cells in about 22 KB. Pool
 cells are as baked into `cr17_pools.mesh`; stream cells are those whose centre lies within the drawn half-width
 plus half a cell of a stream point, so the mask covers the strip that is drawn. `Tools/MissionBuild/Build-Misn17Jungle.py`
-emits it with the rest of the sites; `Tools/MissionBuild/Export-Misn17WaterMask.py` regenerates only the mask (no ISDFC
-checkout needed) by executing the builder's WATER-MODEL slice on the original heightmap, and refuses to write
-unless it reproduces the pool cell, stream path and stream point counts of `source-assets.json`.
+emits it with the rest of the sites; `Tools/MissionBuild/Export-Misn17WaterMask.py` regenerates the mask and the three
+water meshes (no ISDFC checkout needed) by executing the builder's WATER-MODEL slice on the original heightmap, and
+refuses to write unless the modelled channel beds equal `Missions/misn17.hg2`.
 `--check` verifies the file is current. The lift for mask water is a compromise (stream surface is 0.6 m above
 the carved bed; pools sit up to 2 m above it).
 

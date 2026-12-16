@@ -150,13 +150,12 @@ everything is local. Set `ENABLED = false` for a purely visual storm.
 ## Water and landscaping
 
 Pools, streams and one cascade on the Achilles terrain, modelled on misn17's water
-(`Tools/MissionBuild/Build-Misn17Jungle.py`: priority-flood pools, D8 stream routing on a blurred
-surface, the same ribbon and pool-quad bakes; its `water_mask` is imported, not copied)
+(`Tools/MissionBuild/Build-Misn17Jungle.py`: priority-flood pools, the same pool-quad bake; its
+`water_mask` is imported, not copied)
 by `Tools/MissionBuild/Build-Misn18Water.py`, which `Build-Misn18Storm.py` runs last. It reads
 `Missions/misn18.hg2` (5 m grid) and **never writes it: nothing is carved**. Misn17 cuts
-its channel beds; here every pool fills an existing closed basin and every stream follows
-the existing gradient, so a stream's ribbon floats 0.15 m over the ground and its banks
-tuck it in. The manifest pins the heightmap hash, and `--check` fails if it changes.
+its channel beds; here every pool fills an existing closed basin and every stream runs down the
+real ground into one (Running water, below). The manifest pins the heightmap hash, and `--check` fails if it changes.
 
 Chosen water (stock map, x 0..2560, z 97280..102400):
 
@@ -166,8 +165,8 @@ Chosen water (stock map, x 0..2560, z 97280..102400):
 | Pool B | (787, 101631), 101.0 m, 136 cells | north-west of the transport basin, outside the discovery circle |
 | Pool C | (747, 98213), 100.9 m, 115 cells | south-west flank (about 1.1 km from the start) |
 | Pool D | (1839, 101341), 106.4 m, 73 cells | 0.5 km north-east of the transport, on the cascade's stream |
-| Streams | 6 ribbons (303 points), half-width 1.3-3 m | inflows (at most two per pool) and one outflow per pool, from the D8 channels (>= 600 drained cells, >= 90 m) |
-| Cascade | foot (1715, 84.1, 101180), 21.9 m drop over 22 m of stream | the steepest 22 m of any kept stream (the fall is cut out of the stream mesh and drawn as its own, faster sheet; mist sits at its foot) |
+| Streams | 8 inflows, 26-165 m long, typically 6-10 m wide | at most two per pool, >= 60 drained cells, >= 20 m; no outflows, since the basins are closed |
+| Cascade | foot (1944, 131.0, 101384), 12.6 m drop over 22 m of stream | the steepest 22 m of any kept stream (the fall is cut out of the stream mesh and drawn as its own, faster sheet; mist sits at its foot) |
 
 Selection: closed basins deeper than 0.6 m (fill minus ground), at least 60 cells wet at
 the surface (lowest cell + 2 m, 1500 cells at most) and 1.3 m deep, between 330 and
@@ -183,9 +182,19 @@ of `CRDrop18`) plus 30 m, the polylines of the spawn, return, dontgo and transfo
 (the Fury arrivals) plus 45 m, every stock object plus 28 m, and a 5-cell edge margin.
 `Test-CRStorm18.lua` re-checks every mask cell, pool and the cascade against `Sites.zones`.
 
-Generated outputs: `Assets/Models/cr18_pools.mesh` (70 KB), `cr18_streams.mesh` (23 KB),
-`cr18_cascade.mesh` (0.6 KB), and in `CRStorm18Sites.lua` the `watermask` (same run-length
-format as `CRJungle17Sites`; 1,242 cells), `water` (mesh, position and material per sheet,
+**Running water** (`Tools/MissionBuild/stream_ribbon.py`, shared with misn17 and crbench). Streams
+are walked upstream from the shore along steepest descent on the lightly smoothed ground. Routing
+on a flooded surface, as before, climbs over ridges: 84% of the old stream vertices lay under the
+terrain. Each cross-section (every 2.5 m, 8 quads wide) has one level that only falls downstream and
+reaches sideways until the ground rises through it, so the terrain draws the banks; on flat ground a
+wandering cap ends it with its depth faded to zero. Streams are 0.45 m deep because OpenShim's terrain
+micro-relief lifts the drawn ground by up to 0.6 m; at 0.2 m it cut them in two. Ripple normals and the
+equalised foam map come from `Tools/TexturesAndSky/Build-FlowWaterTextures.py`. TEXCOORD1 carries water depth and fall. The build
+fails if more than 5% of a stream's centre is under the ground.
+
+Generated outputs: `Assets/Models/cr18_pools.mesh` (98 KB), `cr18_streams.mesh` (128 KB),
+`cr18_cascade.mesh` (5 KB), and in `CRStorm18Sites.lua` the `watermask` (same run-length
+format as `CRJungle17Sites`; 1,100 cells), `water` (mesh, position and material per sheet,
 `pools_info`) and `cascade` (`x, y, z` at the foot, `drop`, `top`). Deterministic;
 `python -I Tools/MissionBuild/Build-Misn18Water.py --check` is the CI check, `--report [--preview png]`
 prints the selection and writes a review image.
@@ -194,7 +203,9 @@ prints the selection and writes a review image.
 
 `Materials/cr18_water.material`: `CR18/Water` and children `CR18/Pools`, `CR18/Streams`,
 `CR18/Cascade` (CR17's textures and scroll/colour presets; the cascade is faster, whiter and
-more opaque). They use `CR18_Water_v1_fragment` (`Shaders/cr18_water.program`), the CR17 water
+more opaque). Streams and the cascade inherit `CR18/Flow` instead (`Shaders/cr17_flow.program`, the
+same kind plus `FLOW`): the pattern rides downstream at a speed set by the fall, edges go clear with
+depth, and steep runs and banks foam. Pools use `CR18_Water_v1_fragment` (`Shaders/cr18_water.program`), the CR17 water
 kind built with `STORMWATER`, a variant added to `cr17_surface.hlsl` / `-fragment.glsl` (nothing
 changes without the define, so misn17 is untouched). It reads two pass colours:
 

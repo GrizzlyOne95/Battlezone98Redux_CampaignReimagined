@@ -62,8 +62,12 @@ POOL_MIN_CELLS, POOL_MAX_CELLS = 60, 1500
 POOL_MIN_DEPTH = 1.3     # m of fill over the lowest cell
 POOL_SPACING = 260       # m between chosen pools
 POOL_RANGE = (330, 1400) # m from the base/transport: near enough to be seen, outside the zones
-ACC_T = 600              # drainage cells (5 m) that make a channel
-MIN_STREAM = 90          # m
+INFLOWS = 2              # streams into each pool
+INFLOW_ACC = 60          # drainage cells (5 m) where a stream starts
+MIN_STREAM = 20          # m
+STREAM_DEPTH = .45       # m over the lowest ground of a section: OpenShim terrain micro-relief adds up to 0.6 m
+STREAM_CAP = 7.0         # m: widest half-width, for ground too flat to have banks
+MAX_BURIED = .05         # share of a stream's centre that may lie under the ground
 CASCADE_RUN = 22         # m of stream length for the steepest-drop search
 CASCADE_MIN_DROP = 6.0   # m
 STREAM_MARGIN = 10       # m: a stream ends this much sooner, so its drawn width and mask stay clear too
@@ -79,6 +83,7 @@ def load(name, file):
 
 
 j17 = load("build_misn17_jungle", "Build-Misn17Jungle.py")
+ribbon = load("stream_ribbon", "stream_ribbon.py")
 
 
 def sha(path):
@@ -111,14 +116,6 @@ def flood(h):
                 fill[rr, cc] = max(h[rr, cc], v + 1e-3)
                 heapq.heappush(pq, (fill[rr, cc], rr, cc))
     return fill
-
-
-def blur(h):
-    k = np.exp(-.5 * (np.arange(-9, 10) / 3.) ** 2)
-    k /= k.sum()
-    s = np.pad(h, 9, mode="edge")
-    s = np.apply_along_axis(lambda v: np.convolve(v, k, "valid"), 0, s)
-    return np.apply_along_axis(lambda v: np.convolve(v, k, "valid"), 1, s)
 
 
 def stock_inputs(stock, toolbox):
@@ -163,13 +160,18 @@ def exclusion(shape, zones, fury, points, extra=0):
     return out
 
 
+def edge_band(shape):
+    out = np.ones(shape, bool)
+    out[MARGIN:-MARGIN, MARGIN:-MARGIN] = False
+    return out
+
+
 def model(g, excl, zones, excl_stream):
     """Pools, streams and the cascade on the heightmap `g` (metres, 5 m grid). Pure."""
     R, C = g.shape
     X = np.arange(C) * 5.
     Z = np.arange(R) * 5. + MIN_Z
     fill = flood(g)
-    flow = flood(blur(g))
     # --- pools ---------------------------------------------------------------------
     deep = (fill - g) > .6
     label = np.full(g.shape, -1)
@@ -229,172 +231,52 @@ def model(g, excl, zones, excl_stream):
             break
     pool_level = {c["id"]: c["level"] for c in chosen}
     pool_cells = np.zeros(g.shape, bool)
-    pool_of = np.full(g.shape, -1)
     pverts, pindices = [], []
     for c in chosen:
         for r, cc in zip(*np.nonzero(c["tiles"])):
             pool_cells[r, cc] = True
-            pool_of[r, cc] = c["id"]
             x, z = X[cc], Z[r]
             base = len(pverts)
             for ox, oz in [(-2.5, -2.5), (2.5, -2.5), (2.5, 2.5), (-2.5, 2.5)]:
                 pverts.append(vertex(x + ox, c["level"], z + oz, (0, 1, 0), (x + ox) / 18, (z + oz) / 18))
             pindices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
-    # --- streams -------------------------------------------------------------------
-    recv = np.full(g.shape + (2,), -1)
-    drop = np.zeros(g.shape)
-    for dr, dc in N8:
-        sh = np.full(g.shape, np.inf)
-        sh[max(0, -dr):R - max(0, dr), max(0, -dc):C - max(0, dc)] = flow[max(0, dr):R + min(0, dr), max(0, dc):C + min(0, dc)]
-        gr = (flow - sh) / math.hypot(dr, dc)
-        better = gr > drop
-        drop[better] = gr[better]
-        recv[better] = (dr, dc)
-    acc = np.ones(g.shape)
-    for i in np.argsort(-flow, axis=None):
-        r, c = divmod(int(i), C)
-        if drop[r, c] > 0:
-            acc[r + recv[r, c, 0], c + recv[r, c, 1]] += acc[r, c]
-    channel = acc >= ACC_T
-    heads = [(r, c) for r, c in zip(*np.nonzero(channel)) if not any(
-        0 <= r - dr < R and 0 <= c - dc < C and channel[r - dr, c - dc] and tuple(recv[r - dr, c - dc]) == (dr, dc)
-        and drop[r - dr, c - dc] > 0 for dr, dc in N8)]
-    heads.sort(key=lambda p: (-flow[p], p))
-
-    def trace(r, c):
-        """Cells downstream of (r, c) until the edge, the exclusion, a chosen pool
-        (kind 'pool') or a cell already walked."""
-        path = []
-        seen = set()
-        while True:
-            if r < MARGIN or c < MARGIN or r > R - 1 - MARGIN or c > C - 1 - MARGIN or excl_stream[r, c]:
-                return path, ("end", None)
-            if pool_cells[r, c]:
-                return path, ("pool", int(pool_of[r, c]))
-            if (r, c) in seen:
-                return path, ("loop", None)
-            seen.add((r, c))
-            path.append((r, c))
-            if drop[r, c] < .0004:
-                return path, ("flat", None)
-            dr, dc = recv[r, c]
-            r, c = r + dr, c + dc
-            if (r, c) in claimed:
-                return path + [(r, c)], ("merge", (r, c))
-
-    claimed = set()
-    streams = []
-    taken = {c["id"]: 0 for c in chosen}
-    for r, c in heads:
-        path, (kind, ref) = trace(r, c)
-        if kind != "pool" or len(path) < 2 or taken[ref] >= 2:
-            continue
-        if sum(math.hypot(5 * (b[0] - a[0]), 5 * (b[1] - a[1])) for a, b in zip(path, path[1:])) < MIN_STREAM:
-            continue
-        taken[ref] += 1
-        claimed.update(path)
-        streams.append({"cells": path, "pool": ref})
-    # Outflow: from each pool's lowest cell downhill to the edge of the dry area.
-    for c in chosen:
-        cells = [(r, cc) for r, cc in zip(*np.nonzero(pool_of == c["id"]))]
-        r, cc = min(cells, key=lambda p: (flow[p], p))
-        out = []
-        seen = set()
-        while True:
-            if r < MARGIN or cc < MARGIN or r > R - 1 - MARGIN or cc > C - 1 - MARGIN or excl_stream[r, cc] or (r, cc) in seen:
-                break
-            seen.add((r, cc))
-            if not pool_cells[r, cc]:
-                out.append((r, cc))
-            elif out:
-                break
-            if drop[r, cc] < .0004:
-                break
-            dr, dcc = recv[r, cc]
-            r, cc = r + dr, cc + dcc
-            if (r, cc) in claimed:
-                break
-        if len(out) > 1 and sum(math.hypot(5 * (b[0] - a[0]), 5 * (b[1] - a[1])) for a, b in zip(out, out[1:])) >= MIN_STREAM:
-            claimed.update(out)
-            streams.append({"cells": out, "pool": None})
-    # --- geometry --------------------------------------------------------------------
-    def height(x, z):
-        fr, fc = (z - MIN_Z) / 5., x / 5.
-        r0, c0 = int(min(R - 2, max(0, fr))), int(min(C - 2, max(0, fc)))
-        a, b = fr - r0, fc - c0
-        return float(g[r0, c0] * (1 - a) * (1 - b) + g[r0, c0 + 1] * (1 - a) * b
-                     + g[r0 + 1, c0] * a * (1 - b) + g[r0 + 1, c0 + 1] * a * b)
-
+    # --- streams: real downhill runs into each pool (the basins are closed: no outflow) ---
+    runs = ribbon.inflows(g, pool_cells, excl_stream | edge_band(g.shape), INFLOWS, INFLOW_ACC, MIN_STREAM,
+                          [c["tiles"] for c in chosen])
+    height = ribbon.ground(g, MIN_Z)
     ribbons = []
-    for s in streams:
-        pts = np.array([(X[c], Z[r]) for r, c in s["cells"]])
-        for _ in range(2):
-            if len(pts) > 2:
-                pts[1:-1] = (pts[:-2] + pts[1:-1] * 2 + pts[2:]) / 4
-        ys, prev = [], math.inf
-        for x, z in pts:
-            prev = min(prev, height(x, z) + .15)
-            ys.append(prev)
-        if s["pool"] is not None:
-            ys = [max(y, pool_level[s["pool"]] + .02) if i >= len(ys) - 3 else y for i, y in enumerate(ys)]
-        half = [min(3.0, 1.3 + .8 * math.sqrt(float(acc[r, c]) / ACC_T)) for r, c in s["cells"]]
-        ribbons.append({"pts": pts, "y": ys, "half": half})
-    # The cascade: the steepest CASCADE_RUN of any ribbon.
+    for k, cells, acc in runs:
+        pts = [(X[c], Z[r]) for r, c in cells]
+        ribbons.append(ribbon.sections(pts, height, STREAM_DEPTH, STREAM_CAP, chosen[k]["level"]))
+    # The cascade: the steepest CASCADE_RUN of any stream.
     best = None
-    for ri, rb in enumerate(ribbons):
-        p, y = rb["pts"], rb["y"]
-        for i in range(len(p) - 1):
-            d, j = 0.0, i
-            while j < len(p) - 1 and d < CASCADE_RUN:
-                d += math.hypot(*(p[j + 1] - p[j]))
-                j += 1
-            if d >= CASCADE_RUN * .8 and (best is None or y[i] - y[j] > best[0]):
-                best = (y[i] - y[j], ri, i, j)
+    for ri, q in enumerate(ribbons):
+        for i in range(len(q)):
+            j = next((j for j in range(i, len(q)) if q[j]["s"] - q[i]["s"] >= CASCADE_RUN), None)
+            if j is not None and (best is None or q[i]["level"] - q[j]["level"] > best[0]):
+                best = (q[i]["level"] - q[j]["level"], ri, i, j)
     if best is None or best[0] < CASCADE_MIN_DROP:
-        raise SystemExit("no stream drop of %.1f m in %d m: the cascade has nowhere to go" % (CASCADE_MIN_DROP, CASCADE_RUN))
+        raise SystemExit("no stream drop of %.1f m in %d m: the cascade has nowhere to go (best %s)" % (CASCADE_MIN_DROP, CASCADE_RUN, best))
     drop_m, cri, ci, cj = best
     meshes = {"pools": (pverts, pindices), "streams": ([], []), "cascade": ([], [])}
     stream_points = []
-    for ri, rb in enumerate(ribbons):
-        p, y, half = rb["pts"], rb["y"], rb["half"]
-        n = len(p)
-        spans = [(0, n - 1, "streams")]
+    for ri, q in enumerate(ribbons):
+        spans = [(0, len(q) - 1, "streams")]
         if ri == cri:
-            spans = [(0, ci, "streams"), (ci, cj, "cascade"), (cj, n - 1, "streams")]
-        length = 0.0
-        lengths = [0.0]
-        for i in range(1, n):
-            lengths.append(lengths[-1] + math.hypot(*(p[i] - p[i - 1])))
+            spans = [(0, ci, "streams"), (ci, cj, "cascade"), (cj, len(q) - 1, "streams")]
         for a, b, which in spans:
-            if b - a < 1:
-                continue
-            verts, indices = meshes[which]
-            base = len(verts)
-            for i in range(a, b + 1):
-                u, w = p[max(0, i - 1)], p[min(n - 1, i + 1)]
-                dx, dz = w - u
-                ln = math.hypot(dx, dz) or 1
-                nx, nz = -dz / ln, dx / ln
-                dy = (y[min(n - 1, i + 1)] - y[max(0, i - 1)])
-                normal = np.cross((dx, dy, -dz), (nx, 0, -nz))
-                normal = normal / (np.linalg.norm(normal) or 1)
-                if normal[1] < 0:
-                    normal = -normal
-                hw = half[i] * (1.25 if which == "cascade" else 1.0)
-                for sign, uu in [(-1, 0), (1, 1)]:
-                    verts.append(vertex(p[i][0] + nx * hw * sign, y[i], p[i][1] + nz * hw * sign, normal, uu,
-                                        lengths[i] / (6 if which == "cascade" else 10)))
-                if i > a:
-                    k = base + 2 * (i - a)
-                    quad(verts, indices, k - 2, k - 1, k + 1, k)
-                stream_points.append((float(p[i][0]), float(y[i]), float(p[i][1]), float(hw)))
+            if b > a:
+                ribbon.emit(q[a:b + 1], ORIGIN, *meshes[which])
+        stream_points += ribbon.points(q)
+    worst = max(ribbon.buried(q, height) for q in ribbons)
+    if worst > MAX_BURIED:
+        raise SystemExit("a stream has %d%% of its centre under the ground" % (100 * worst))
     # mist at the foot of the fall, a little off the sheet
-    foot = ribbons[cri]["pts"][cj]
-    cascade = {"x": round(float(foot[0]), 2), "y": round(float(ribbons[cri]["y"][cj]), 2), "z": round(float(foot[1]), 2),
-               "drop": round(drop_m, 2),
-               "top": [round(float(ribbons[cri]["pts"][ci][0]), 2), round(float(ribbons[cri]["y"][ci]), 2), round(float(ribbons[cri]["pts"][ci][1]), 2)]}
+    top, foot = ribbons[cri][ci], ribbons[cri][cj]
+    cascade = {"x": round(foot["x"], 2), "y": round(float(foot["level"]), 2), "z": round(foot["z"], 2),
+               "drop": round(float(drop_m), 2), "top": [round(top["x"], 2), round(float(top["level"]), 2), round(top["z"], 2)]}
     return {"pools": chosen, "pool_cells": pool_cells, "meshes": meshes, "stream_points": stream_points,
-            "streams": len(ribbons), "cascade": cascade, "pool_level": pool_level}
+            "streams": len(ribbons), "cascade": cascade, "pool_level": pool_level, "ribbons": ribbons}
 
 
 def vertex(x, y, z, normal, u, v):
@@ -415,6 +297,9 @@ def write_meshes(m, toolbox):
     MODELS.mkdir(parents=True, exist_ok=True)
     for key, (verts, indices) in m["meshes"].items():
         assert verts and indices, "no %s geometry" % key
+        if key != "pools":
+            (MODELS / MESHES[key]).write_bytes(ribbon.mesh_bytes(ogre, MATERIALS[key], verts, indices))
+            continue
         geo = ogre.Geometry(vertex_count=len(verts), elements=[ogre.VertexElement(0, 2, 1, 0, 0),
                             ogre.VertexElement(0, 2, 4, 12, 0), ogre.VertexElement(0, 1, 7, 24, 0)],
                             buffers={0: ogre.VertexBuffer(0, 32, b"".join(struct.pack("<8f", *v) for v in verts), 0)})
