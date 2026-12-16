@@ -35,8 +35,11 @@ local mru = require("CRCoopMru").Create({
 -- the mission fails for everyone (options.onOutOfLives on the host). Native
 -- lives stay high: at zero MultST drops the player out of the match, and a
 -- dropped player cannot rejoin it.
+-- The host's lobby choice "Inf" (OpenShim) gives everyone unlimited lives: it
+-- reaches the mission as 99 native lives, and the host's sync reply tells the guests.
 CRCoop.COOP_LIVES = 5
 local NATIVE_LIVES = 999
+local LOBBY_INFINITE_LIVES = 99
 
 local PROTOCOL_VERSION = 1
 local HANDLE_MESSAGE = "H"
@@ -75,6 +78,7 @@ local coopProductionSharingApplied = nil  -- last state OpenShim accepted
 local nextCoopProductionSharingAttempt = 0.0
 local COOP_PRODUCTION_SHARING_RETRY_INTERVAL = 1.0
 local onOutOfLives = nil
+local infiniteLives = false       -- the host's lobby choice, for every player
 local outOfLivesLocal = false     -- this player has no lives left
 local outOfLivesHandled = false   -- host: the mission failure was requested
 local nextOutOfLivesSend = 0.0
@@ -392,7 +396,7 @@ function CRCoop.Initialize(options)
                 SetPosition(h, pos)
                 if type(SetVelocity) == "function" then SetVelocity(h, SetVector(0, 0, 0)) end
             end,
-            lives = function() return CRCoop.COOP_LIVES end,
+            lives = function() return not infiniteLives and CRCoop.COOP_LIVES or nil end,
             nativeLives = function() local x = package.loaded.exu; return x and x.GetLives and x.GetLives() or nil end,
             outOfLives = function() CRCoop.ReportOutOfLives() end,
             notice = function(...) Notice(...) end,
@@ -402,6 +406,9 @@ function CRCoop.Initialize(options)
     respawn.Reset()
     respawn.SetRallyPoints(options.rallyPoints)
     local x = package.loaded.exu
+    -- A restart can still hold the high count set below: keep the earlier choice.
+    local lobbyLives = IsNetworkGame() and x and x.GetLives and x.GetLives() or nil
+    if lobbyLives ~= NATIVE_LIVES then infiniteLives = lobbyLives == LOBBY_INFINITE_LIVES end
     if IsNetworkGame() and x and x.SetLives then x.SetLives(NATIVE_LIVES) end
     initialized = true
 end
@@ -431,6 +438,7 @@ function CRCoop.ReportOutOfLives()
 end
 
 function CRCoop.IsOutOfLives() return outOfLivesLocal end
+function CRCoop.HasInfiniteLives() return infiniteLives end
 
 function CRCoop.GetComms() return comms end
 function CRCoop.GetRespawn() return respawn end
@@ -754,19 +762,20 @@ function CRCoop.Receive(from, kind, ...)
             if type(Send) == "function" then
                 -- Include the current phase so a client can recover even if the
                 -- most recent phase broadcast was lost before its handshake.
-                SendControl(from, SYNC_ACK_MESSAGE, PROTOCOL_VERSION, missionPhase)
+                SendControl(from, SYNC_ACK_MESSAGE, PROTOCOL_VERSION, missionPhase, infiniteLives)
             end
         end
         return true
     end
 
     if kind == SYNC_ACK_MESSAGE then
-        local version, phase = ...
+        local version, phase, hostInfiniteLives = ...
         local leaderId = FindLeaderId()
         local leader = players[from]
         if version == PROTOCOL_VERSION and
             ((leaderId ~= nil and from == leaderId) or (leader and leader.team == leaderTeam)) then
             syncAcknowledged = true
+            infiniteLives = hostInfiniteLives == true
             diagnostics.Received(from)
             if type(phase) == "number" and phase > missionPhase then
                 missionPhase = math.floor(phase)
