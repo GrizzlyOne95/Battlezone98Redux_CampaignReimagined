@@ -7,7 +7,7 @@ local M = {}
 local P = "CR/PlayerArrows/"
 local MAX_ARROWS, LIFT, REFRESH = 4, 6, 0.5
 M.TURN = 2.4 -- seconds per full turn
-M.THIN = 0.12 -- width left when the arrow is edge-on
+M.THIN = 0.25 -- width left when the arrow is edge-on
 local PIXELS = 1 -- exu.OVERLAY_METRICS.PIXELS
 
 -- Share of the full width shown at time t.
@@ -41,7 +41,7 @@ function M.Create(d)
             local ok, rw, rh = pcall(exu.GetGameResolution)
             if ok and type(rw) == "number" and type(rh) == "number" and rw > 0 and rh > 0 then w, h = rw, rh end
         end
-        size = math.max(16, math.floor(h * 0.032))
+        size = math.max(20, math.floor(h * 0.05))
         gap = math.max(3, math.floor(h * 0.006)) * 2 + 8 -- clears the partner bars below
         local px = (exu.OVERLAY_METRICS and exu.OVERLAY_METRICS.PIXELS) or PIXELS
         local ok = call("CreateOverlay", P .. "Overlay")
@@ -119,6 +119,10 @@ function M.Create(d)
             if now < retryAt then return end
             if not build() then retryAt = now + 2; return end
         end
+        -- Stock markers (PDA MARKERS / HOST MARKER) draw a name label there: go above it.
+        local c = d.comms()
+        local labels = c and (c.MarkersOn and c.MarkersOn() or c.HostMarkerOn and c.HostMarkerOn())
+        local lift = gap + (labels and math.floor(h * 0.055) or 0)
         local players = d.coop.GetPlayers()
         local width = math.max(2, math.floor(size * M.Width(now) + 0.5))
         for i = 1, MAX_ARROWS do
@@ -127,7 +131,7 @@ function M.Create(d)
             if p and p.handle and d.valid(p.handle) then x, y = project(p.handle) end
             if x then
                 call("SetOverlayDimensions", P .. i, width, size)
-                call("SetOverlayPosition", P .. i, math.floor(x - width / 2 + 0.5), math.floor(y - gap - size + 0.5))
+                call("SetOverlayPosition", P .. i, math.floor(x - width / 2 + 0.5), math.floor(y - lift - size + 0.5))
             end
             show(i, x ~= nil)
         end

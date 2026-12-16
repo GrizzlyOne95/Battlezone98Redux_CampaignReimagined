@@ -50,21 +50,24 @@ local arrows = Arrows.Create({ exu = exu, coop = coop, comms = function() return
     valid = function(h) return objects[h] ~= nil end, position = position })
 local function tick(dt) clock = clock + (dt or 0.6); arrows.Update(false) end
 local P = "CR/PlayerArrows/"
--- 1000x1000: arrow 32 px, 20 px above the point.
+-- 1000x1000: arrow 50 px, 20 px above the point.
 objects = { [201] = { sx = 500, sy = 400, depth = 50 }, [401] = { sx = 200, sy = 300, depth = 2000 } }
 tick(Arrows.TURN)
 check(liveCount() == 2 + 4, "overlay, root and 4 arrows created once")
 local shown, wide = 0, nil
 for i = 1, 4 do if shownEl[P .. i] then shown = shown + 1; wide = size[P .. i] end end
 check(shown == 2, "both teammates get an arrow, the far one too; late joiner and other team do not")
-check(wide[1] == 32 and wide[2] == 32, "facing the viewer: full width")
-local a = pos[P .. 1][1] + 16 == 500 and 1 or 2
-check(pos[P .. a][2] + 32 + 20 == 400, "sits above the bars")
+check(wide[1] == 50 and wide[2] == 50, "facing the viewer: full width")
+local a = pos[P .. 1][1] + 25 == 500 and 1 or 2
+check(pos[P .. a][2] + 50 + 20 == 400, "sits above the bars")
+comms.MarkersOn = function() return true end; tick(Arrows.TURN)
+check(pos[P .. a][2] + 50 + 20 + 55 == 400, "above the stock marker's name label")
+comms.MarkersOn = nil; tick(Arrows.TURN)
 tick(Arrows.TURN / 8)
-check(size[P .. a][1] == 23 and size[P .. a][2] == 32, "turning: narrower, same height")
-check(math.abs(pos[P .. a][1] + 11.5 - 500) <= 1, "stays centred while turning")
+check(size[P .. a][1] == 35 and size[P .. a][2] == 50, "turning: narrower, same height")
+check(math.abs(pos[P .. a][1] + 17.5 - 500) <= 1, "stays centred while turning")
 tick(Arrows.TURN / 8)
-check(size[P .. a][1] == math.floor(32 * Arrows.THIN + 0.5), "edge-on: never vanishes")
+check(size[P .. a][1] == math.floor(50 * Arrows.THIN + 0.5), "edge-on: never vanishes")
 for k = 0, 40 do local w = Arrows.Width(k * 0.1); check(w >= Arrows.THIN and w <= 1, "width stays in range") end
 objects[201].depth = -5; tick()
 check(shownEl[P .. a] == false, "behind the camera hides")
