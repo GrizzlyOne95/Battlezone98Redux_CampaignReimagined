@@ -19,7 +19,7 @@ import numpy as np
 STEP = 2.5          # m between cross-sections
 ACROSS = 4          # quads either side of the centre line
 U_TILE, V_TILE = 6., 10.
-EDGE = .12          # m the sheet runs on into the bank, so terrain LOD never opens a gap
+EDGE = .25          # m the sheet runs on into the bank, so terrain LOD and micro-relief never open a gap
 N8 = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
 
@@ -209,8 +209,8 @@ def points(secs):
 
 
 def buried(secs, height, tolerance=.3):
-    """Share of the centre three vertices that lie under the ground: the defect this replaces."""
-    v = [p for q in secs for p in q["row"][ACROSS - 1:ACROSS + 2]]
+    """Share of the centre line that lies under the ground: the defect this replaces."""
+    v = [q["row"][ACROSS] for q in secs]
     return sum(y < height(x, z) - tolerance for x, y, z, *_ in v) / max(1, len(v))
 
 

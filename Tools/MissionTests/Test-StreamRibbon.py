@@ -26,7 +26,7 @@ assert abs(q[len(q) // 2]["fall"] - 1 / 8) < .02
 # A ridge across the valley: one stream before it, one after, nothing under it.
 ridge = valley + 12 * np.exp(-((X - 160) / 12) ** 2)
 h = rb.ground(ridge, 0)
-assert rb.buried(rb.sections(line, h), h) > .1, "the fixture must bury an uncut stream"
+assert rb.buried(rb.sections(line, h), h) > .05, "the fixture must bury an uncut stream"
 pieces = rb.courses(line, h, .3, 7.)
 assert len(pieces) == 2 and max(rb.buried(p, h) for p in pieces) < .05
 

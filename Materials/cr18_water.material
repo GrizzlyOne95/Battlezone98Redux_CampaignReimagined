@@ -78,10 +78,10 @@ material CR18/Flow
 	set $shininess "96"
 	set $skyColour "0.38 0.48 0.56 0.6"
 	set $waterScroll "0.004 0.003 -0.003 0.002"
-	set $waterScale "1 2.7 1 0"
+	set $waterScale "1 2.7 2.2 0"
 	set $waterColour "0.12 0.22 0.18 0"
 	set $waterSurface "0.6 0.97 0.03 0"
-	set $flowShape "0.12 0.1 0.8 1.5"
+	set $flowShape "0.25 0.16 0.8 1.5"
 
 	technique
 	{

@@ -74,7 +74,7 @@ def main():
     if not np.array_equal(np.rint(ns['bed'] * 10), shipped):
         sys.exit('water model drifted: its channel beds differ from Missions/misn17.hg2')
     ribbon, river, streams, points, buried = ns['running_water'](ns['line'], ns['courses'], shipped * .1)
-    if max(buried) > .15:   # a narrow gully may bury a vertex beside the centre line
+    if max(buried) > .1:
         sys.exit('running water lies under the ground')
     models = ROOT / 'Assets' / 'Models'
     outputs = {models / 'cr17_river.mesh': ribbon.mesh_bytes(ogre, 'CR17/River', *river),

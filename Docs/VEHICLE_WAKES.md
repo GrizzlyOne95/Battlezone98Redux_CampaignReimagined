@@ -101,7 +101,7 @@ stream/pool mask (`CRJungle17Sites.watermask`), lifted 0.8 m; everything else is
 ground-cover instances (`layers`) in the 3x3 12 m cells around the craft (0.4 on bare ground).
 
 The mask is the 5 m heightmap grid (x = col * 5, z = row * 5 + 97280) as run-length rows
-(`rows[i]` = grid row `firstRow + i - 1`, `{startCol, length, ...}`), 33,686 cells in about 22 KB. Pool
+(`rows[i]` = grid row `firstRow + i - 1`, `{startCol, length, ...}`), 33,999 cells in about 22 KB. Pool
 cells are as baked into `cr17_pools.mesh`; stream cells are those whose centre lies within the drawn half-width
 plus half a cell of a stream point, so the mask covers the strip that is drawn. `Tools/MissionBuild/Build-Misn17Jungle.py`
 emits it with the rest of the sites; `Tools/MissionBuild/Export-Misn17WaterMask.py` regenerates the mask and the three

@@ -166,7 +166,7 @@ Chosen water (stock map, x 0..2560, z 97280..102400):
 | Pool C | (747, 98213), 100.9 m, 115 cells | south-west flank (about 1.1 km from the start) |
 | Pool D | (1839, 101341), 106.4 m, 73 cells | 0.5 km north-east of the transport, on the cascade's stream |
 | Streams | 8 inflows, 26-165 m long, typically 6-10 m wide | at most two per pool, >= 60 drained cells, >= 20 m; no outflows, since the basins are closed |
-| Cascade | foot (1944, 130.9, 101384), 12.7 m drop over 22 m of stream | the steepest 22 m of any kept stream (the fall is cut out of the stream mesh and drawn as its own, faster sheet; mist sits at its foot) |
+| Cascade | foot (1944, 131.0, 101384), 12.6 m drop over 22 m of stream | the steepest 22 m of any kept stream (the fall is cut out of the stream mesh and drawn as its own, faster sheet; mist sits at its foot) |
 
 Selection: closed basins deeper than 0.6 m (fill minus ground), at least 60 cells wet at
 the surface (lowest cell + 2 m, 1500 cells at most) and 1.3 m deep, between 330 and
@@ -187,12 +187,14 @@ are walked upstream from the shore along steepest descent on the lightly smoothe
 on a flooded surface, as before, climbs over ridges: 84% of the old stream vertices lay under the
 terrain. Each cross-section (every 2.5 m, 8 quads wide) has one level that only falls downstream and
 reaches sideways until the ground rises through it, so the terrain draws the banks; on flat ground a
-wandering cap ends it with its depth faded to zero. TEXCOORD1 carries water depth and fall. The build
+wandering cap ends it with its depth faded to zero. Streams are 0.45 m deep because OpenShim's terrain
+micro-relief lifts the drawn ground by up to 0.6 m; at 0.2 m it cut them in two. Ripple normals and the
+equalised foam map come from `Tools/TexturesAndSky/Build-FlowWaterTextures.py`. TEXCOORD1 carries water depth and fall. The build
 fails if more than 5% of a stream's centre is under the ground.
 
 Generated outputs: `Assets/Models/cr18_pools.mesh` (98 KB), `cr18_streams.mesh` (128 KB),
 `cr18_cascade.mesh` (5 KB), and in `CRStorm18Sites.lua` the `watermask` (same run-length
-format as `CRJungle17Sites`; 1,061 cells), `water` (mesh, position and material per sheet,
+format as `CRJungle17Sites`; 1,100 cells), `water` (mesh, position and material per sheet,
 `pools_info`) and `cascade` (`x, y, z` at the foot, `drop`, `top`). Deterministic;
 `python -I Tools/MissionBuild/Build-Misn18Water.py --check` is the CI check, `--report [--preview png]`
 prints the selection and writes a review image.

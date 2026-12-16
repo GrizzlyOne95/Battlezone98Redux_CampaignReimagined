@@ -27,10 +27,10 @@ material CR17/Flow
 	set $shininess "96"
 	set $skyColour "0.5 0.6 0.75 1"
 	set $waterScroll "0.012 0.008 0.011 -0.009"
-	set $waterScale "1 2.7 1 0"
+	set $waterScale "1 2.7 2.2 0"
 	set $waterColour "0.6 0.8 0.85 0"
 	set $waterSurface "0.55 0.95 0.03 0"
-	set $flowShape "0.12 0.1 0.8 1.5"
+	set $flowShape "0.25 0.16 0.8 1.5"
 
 	technique
 	{

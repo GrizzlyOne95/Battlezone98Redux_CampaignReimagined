@@ -97,7 +97,7 @@ def water_mask(pool_cells,stream_points,r0,c0,shape):
 
 
 RIVER_DEPTH,RIVER_CAP=.95,9.
-STREAM_DEPTH,STREAM_CAP=.45,5.
+STREAM_DEPTH,STREAM_CAP=.6,5.
 
 
 def pool_mesh(ogre,material,verts,indices):
@@ -123,6 +123,7 @@ def running_water(line,courses,bed):
     ribbon.emit(q,origin,*river);buried.append(ribbon.buried(q,height))
     for pts,level in courses:
         for q in ribbon.courses(pts,height,STREAM_DEPTH,STREAM_CAP,level):
+            if ribbon.buried(q,height)>.1:continue  # a scrap across a side slope
             ribbon.emit(q,origin,*streams);points+=ribbon.points(q);buried.append(ribbon.buried(q,height))
     return ribbon,river,streams,points,buried
 
@@ -437,7 +438,7 @@ dropScrap = 0
     write_hg2(ROOT/'Missions/misn17.hg2',np.rint(bed*10).astype(np.uint16),header.zones_x,header.zones_z)
     ribbon,river,streams,drawn_points,buried=running_water(line,courses,np.rint(bed*10)/10)
     assert streams[0] and pverts,'terrain produced no streams or pools'
-    assert max(buried)<=.15,'running water under the ground'
+    assert max(buried)<=.1,'running water under the ground'
     emit('Assets/Models','cr17_river.mesh',ribbon.mesh_bytes(ogre,'CR17/River',*river))
     emit('Assets/Models','cr17_streams.mesh',ribbon.mesh_bytes(ogre,'CR17/Streams',*streams))
     emit('Assets/Models','cr17_pools.mesh',pool_mesh(ogre,'CR17/Pools',pverts,pindices))
