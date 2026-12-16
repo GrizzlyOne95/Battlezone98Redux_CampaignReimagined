@@ -30,6 +30,7 @@ from mathutils import Euler, Matrix, Vector
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "Tools"))
 from bzmodellibs import ogremesh as om, ogremesh_serializer as oms  # noqa: E402
+import ogrelayout  # noqa: E402
 
 MODEL_DIR = ROOT / "Assets" / "ModelFixes"
 TEX_DIR = ROOT / "Assets" / "Textures"
@@ -566,15 +567,7 @@ def build_ogre_mesh_bytes(
     sub.set_index_buffer(np.array(indices, dtype="<u4" if sub.indices_32_bit else "<u2").tobytes())
 
     vd = sub.create_vertex_data(len(data))
-    layout = (
-        (om.VET.FLOAT3, om.VES.POSITION, 0),
-        (om.VET.FLOAT3, om.VES.NORMAL, 12),
-        (om.VET.FLOAT2, om.VES.TEXTURE_COORDINATES, 24),
-        (om.VET.FLOAT3, om.VES.TANGENT, 32),
-    )
-    for kind, semantic, offset in layout:
-        vd.vertex_declaration.create_vertex_element(0, kind, semantic, offset, 0)
-    vd.create_vertex_buffer(data.tobytes(), 0, 11 * 4)
+    ogrelayout.fill_vertex_data(vd, data)
 
     for vi in range(len(data)):
         sub.create_bone_assignment(vi, 0, 1.0)
