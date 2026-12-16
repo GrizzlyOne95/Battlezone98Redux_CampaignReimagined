@@ -18,7 +18,7 @@ return {
         helper = { source = "bzfile_replace_helper.exe", sha256 = "8d4bfabb5a43b4ea651e26d7df04ed9ce143265821ffd058847370109ec64603", size = 271360 },
     },
     assetSets = {
-        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "95bd30eb3c3332c05ed4f4509aa19306adabbcf3489e9440d04458c2774fcf91", files = 118 },
+        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "15a551a3322eaa2a786acc36fb353216bdd778459e4e282efc5e881cf5482dc0", files = 118 },
         customWidgets = { source = "OpenShimPayload\\ui", destination = "openshim\\ui", sha256 = "2f547f550d2ec9273c97e14d3488a0b1ff46c9def0df344957ffdf29724c0405", files = 29 },
     },
     assetFiles = {
@@ -27,7 +27,7 @@ return {
         { set = "renderer", path = "openshim_dxbc_seed.pack", sha256 = "2336e99fba9c4bde0fc075336611dd1854731c30fa19ddfe66c00df1d8f37247", size = 18056172 },
         { set = "renderer", path = "openshim_enhanced_base-fragment.glsl", sha256 = "4e4eef41b822f6112e072b0ae227dead881c71f2fd3acf61e2a45bb75d8aea39", size = 16035 },
         { set = "renderer", path = "openshim_enhanced_base-sm3.hlsl", sha256 = "92c1096c9413b46bcaa4fb47766c192747a02463393d932275060ef350581e03", size = 19567 },
-        { set = "renderer", path = "openshim_enhanced_base-sm4.hlsl", sha256 = "9dcbf55c93f07581f0ccfbfb5ca8ed8149f7e9389378f8740c7bb5c25c702562", size = 99635 },
+        { set = "renderer", path = "openshim_enhanced_base-sm4.hlsl", sha256 = "2097b2bed172ec9c4c0d784d8ed860374dc2660cc16d49684b1e0d0844b2f922", size = 104221 },
         { set = "renderer", path = "openshim_enhanced_base-vertex.glsl", sha256 = "20d4f4e7b753f43c35e28e6fc599a05d04972c8880c66ec0f2843e661debe71a", size = 3141 },
         { set = "renderer", path = "openshim_enhanced_base.program", sha256 = "a4d61d5e37e689264bf16068d254801150c8fcf5633f54c00dfff04a97b49e0d", size = 115579 },
         { set = "renderer", path = "openshim_enhanced_terrain-fragment.glsl", sha256 = "bd41dcdd959b41ed333d9d3e9643f2e573bfa3d0319ee74706023778ce3abde4", size = 16373 },
