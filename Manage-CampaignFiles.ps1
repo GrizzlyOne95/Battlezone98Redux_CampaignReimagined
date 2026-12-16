@@ -2051,9 +2051,8 @@ function Get-WorkshopClientUploadPlan {
         "-DllPath", $dll,
         "-AppId", $WorkshopAppId,
         # The item was created by the BZR Uploader Tool, app 450970 (Steam's
-        # creator_app_id), not 301650. Running as the creating app only matters
-        # for preview changes, which this never sends: a preview pushed with
-        # InitAppId 301650 returns EResult 1 but Steam keeps the old preview.
+        # creator_app_id), not 301650. That only matters for the preview, which
+        # Send-WorkshopPreview sends separately.
         "-InitAppId", $WorkshopAppId,
         "-ItemId", $WorkshopPublishedFileId,
         "-UgcVersion", $ugcVersion,
@@ -2098,6 +2097,81 @@ function Write-WorkshopPublishScopeNote {
         Write-Host ("Sending: content folder and change note only. Title, description, tags, preview and " +
             "visibility are left exactly as they are on Steam.") -ForegroundColor DarkGray
     }
+    $preview = Get-WorkshopPreviewToSend -Config $Config
+    if ($preview) { Write-Host "The preview image is then replaced with $($preview.File)." -ForegroundColor Yellow }
+}
+
+# Opt-in: PreviewFile in workshop.config.json replaces the item's preview image
+# after the content upload. It is its own submit because Steam applies a preview
+# only from the app that created the item (450970, the BZR Uploader Tool); sent
+# as 301650 it returns EResult 1 but Steam keeps the old picture. A failure only
+# warns: the content is already published. An unchanged file is not sent again.
+$WorkshopCreatorAppId = "450970"
+$WorkshopPreviewMaxBytes = 1MB
+
+function Get-WorkshopPreviewToSend {
+    param($Config)
+
+    $file = [string]$Config.PreviewFile
+    if (-not $file) { return $null }
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "PreviewFile not found: $file" }
+    if ([System.IO.Path]::GetExtension($file).ToLowerInvariant() -notin @(".gif", ".jpg", ".jpeg", ".png")) {
+        throw "PreviewFile must be a GIF, JPG or PNG: $file"
+    }
+    if ((Get-Item -LiteralPath $file).Length -ge $WorkshopPreviewMaxBytes) {
+        throw "PreviewFile must be under 1 MB for Steam: $file"
+    }
+    $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    $receipt = Join-Path $WorkshopLocalRoot "last_preview.json"
+    if ((Test-Path -LiteralPath $receipt) -and (Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json).Sha256 -eq $hash) {
+        return $null
+    }
+    return [pscustomobject]@{ File = [System.IO.Path]::GetFullPath($file); Sha256 = $hash; Receipt = $receipt }
+}
+
+function Get-WorkshopPreviewArguments {
+    param($Plan, $Preview)
+
+    # The shared flags up to -ContentB64, so no content, note or description goes along.
+    $arguments = @($Plan.Arguments[0..([array]::IndexOf($Plan.Arguments, "-ContentB64") - 1)])
+    $arguments[[array]::IndexOf($arguments, "-InitAppId") + 1] = $WorkshopCreatorAppId
+    return $arguments + @("-PreviewB64", [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Preview.File)))
+}
+
+function Send-WorkshopPreview {
+    param($Plan, $Preview)
+
+    try {
+        Write-Host "Updating the Workshop preview image: $($Preview.File)" -ForegroundColor Cyan
+        $lines = @(& $Plan.PowerShell32 @(Get-WorkshopPreviewArguments -Plan $Plan -Preview $Preview) 2>&1 | ForEach-Object { ([string]$_).Trim() })
+        $lines | Set-Content -LiteralPath (Join-Path $WorkshopLocalRoot "last_preview_upload.log") -Encoding UTF8
+        $result = $lines | Where-Object { $_.StartsWith('{"ok"') } | Select-Object -Last 1
+        if (-not $result) { throw "the helper gave no result" }
+        $payload = $result | ConvertFrom-Json
+        if (-not $payload.ok) { throw (Get-WorkshopFailureText -ToolboxRoot $Plan.ToolboxRoot -Payload $payload) }
+        [ordered]@{ File = $Preview.File; Sha256 = $Preview.Sha256; SentAt = (Get-Date).ToString("o") } | ConvertTo-Json |
+            Set-Content -LiteralPath $Preview.Receipt -Encoding UTF8
+        Write-Host "Preview image sent. Check it on the item page: Steam can report success and keep the old one." -ForegroundColor Green
+        return $true
+    }
+    catch {
+        Write-Host ("Warning: the preview image was not updated (a content upload before it stays published): $($_.Exception.Message) " +
+            "See '$(Join-Path $WorkshopLocalRoot "last_preview_upload.log")'.") -ForegroundColor Yellow
+        return $false
+    }
+}
+
+# -workshop-preview: only the preview image, no content, note or gate.
+function Invoke-WorkshopPreviewOnly {
+    $cfg = Get-PublishConfig
+    if (-not $cfg) { return $false }
+    if (-not $cfg.PreviewFile) { throw "Set PreviewFile in workshop.config.json first." }
+    $preview = Get-WorkshopPreviewToSend -Config $cfg
+    if (-not $preview) { Write-Host "This preview image was already sent; nothing to do." -ForegroundColor Green; return $true }
+    $problem = Get-SteamClientProblem
+    if ($problem) { throw $problem }
+    [System.IO.Directory]::CreateDirectory($WorkshopLocalRoot) | Out-Null
+    return (Send-WorkshopPreview -Plan (Get-WorkshopClientUploadPlan -Config $cfg) -Preview $preview)
 }
 
 function Invoke-WorkshopClientUpload {
@@ -2117,6 +2191,7 @@ function Invoke-WorkshopClientUpload {
     if ($problem) { throw $problem }
 
     $plan = Get-WorkshopClientUploadPlan -Config $cfg -ChangeNote $ChangeNote
+    $preview = Get-WorkshopPreviewToSend -Config $cfg
     Write-WorkshopPublishScopeNote -Config $cfg
 
     [System.IO.Directory]::CreateDirectory($WorkshopLocalRoot) | Out-Null
@@ -2182,6 +2257,7 @@ function Invoke-WorkshopClientUpload {
     $receipt | ConvertTo-Json -Depth 4 |
         Set-Content -LiteralPath (Join-Path $WorkshopLocalRoot "last_upload.json") -Encoding UTF8
     Write-Host "Workshop upload succeeded for item $WorkshopPublishedFileId (EResult 1)." -ForegroundColor Green
+    if ($preview) { Send-WorkshopPreview -Plan $plan -Preview $preview | Out-Null }
 }
 
 function Invoke-WorkshopUpload {
@@ -2753,6 +2829,7 @@ $KnownActions = @(
     "-workshop-build",
     "-workshop-auth",
     "-workshop-init",
+    "-workshop-preview",
     "-workshop-upload",
     "-publish"
 )
@@ -2828,6 +2905,9 @@ elseif ($args[0] -eq '-release-init') {
 elseif ($args[0] -eq '-prepare-update') {
     $prepareArguments = if ($args.Count -gt 1) { @($args[1..($args.Count-1)]) } else { @() }
     Invoke-PrepareUpdateAction -ActionArguments $prepareArguments
+}
+elseif ($args[0] -eq "-workshop-preview") {
+    if (-not (Invoke-WorkshopPreviewOnly)) { exit 1 }
 }
 elseif ($args[0] -eq "-workshop-auth") {
     Initialize-WorkshopAuth

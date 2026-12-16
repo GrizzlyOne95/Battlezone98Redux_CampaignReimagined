@@ -66,12 +66,18 @@ second login, password or Steam Guard prompt. Requirements:
   (`BZR_GAME_DIR`), the official uploader tool, or `BZ_STEAM_API_DIR`.
 
 Only the content folder and the change note are sent. Title, description,
-tags, preview and visibility are never passed, so Steam keeps its copies, and
+tags and visibility are never passed, so Steam keeps its copies, and
 the hand-edited description cannot be overwritten by a content push. The run
 prints upload progress; a failed submit prints the decoded EResult (from the
 toolbox's `steam_errors.py`) and exits 1. Logs go to
 `Local\Workshop\steamclient_upload_*.log`, and a success writes
 `Local\Workshop\last_upload.json`.
+
+The preview image is the one opt-in: set `PreviewFile` in `workshop.config.json`
+(GIF, JPG or PNG under 1 MB) and an upload replaces the live preview after the
+content succeeds, once per changed file. `-workshop-preview` sends only the
+image. Both run as app 450970, the app that created the item; sent as 301650,
+Steam reports success and keeps the old picture. Check the item page after.
 
 **Do not use SteamCMD on the maintainer's PC.** SteamCMD logs in as a second
 session of the same account, and Steam signs the desktop client out ("Session
