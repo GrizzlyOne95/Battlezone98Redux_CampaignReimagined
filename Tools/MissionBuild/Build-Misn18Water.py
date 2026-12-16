@@ -67,6 +67,13 @@ INFLOW_ACC = 60          # drainage cells (5 m) where a stream starts
 MIN_STREAM = 20          # m
 STREAM_DEPTH = .45       # m over the lowest ground of a section: OpenShim terrain micro-relief adds up to 0.6 m
 STREAM_CAP = 7.0         # m: widest half-width, for ground too flat to have banks
+FALL_LIP = (1710., 98420.)   # (x, z) on the cliff the waterfall runs down; None: CASCADE_RUN below
+FALL_EDGE = 12.          # m lost within 10 m of stream: where the water leaves the stream bed
+FALL_MIN_DROP = 60.      # m
+FALL_LEDGES = (28., 74., 112.)  # m down the fall where a rock ledge throws the water clear
+FALL_ACC, FALL_FEED = 12, 160   # drainage cells and m of the stream above it
+FALL_POOL = 1.2          # m of water over the lowest ground of the basin below
+ROCK_SPACING = 7.        # m between boulder clumps on a bank, on average
 MAX_BURIED = .05         # share of a stream's centre that may lie under the ground
 CASCADE_RUN = 22         # m of stream length for the steepest-drop search
 CASCADE_MIN_DROP = 6.0   # m
@@ -160,6 +167,52 @@ def exclusion(shape, zones, fury, points, extra=0):
     return out
 
 
+def pool_tile(mesh, x, z, level):
+    verts, indices = mesh
+    base = len(verts)
+    for ox, oz in [(-2.5, -2.5), (2.5, -2.5), (2.5, 2.5), (-2.5, 2.5)]:
+        verts.append(vertex(x + ox, level, z + oz, (0, 1, 0), (x + ox) / 18, (z + oz) / 18))
+    indices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+
+
+def waterfall(g, blocked, height, meshes, stream_points, pool_cells, ribbons):
+    """The fall at FALL_LIP: a stream down to the lip, the leap, rapids to the basin below
+    and a pool there. The existing streams are all drawn whole."""
+    for q in ribbons:
+        ribbon.emit(q, ORIGIN, *meshes["streams"])
+        stream_points += ribbon.points(q)
+    blocked = blocked | edge_band(g.shape)
+    cell = lambda x, z: (round((z - MIN_Z) / 5), round(x / 5))
+    pts = lambda cells: [(c * 5., r * 5. + MIN_Z) for r, c in cells]
+    lip = cell(*FALL_LIP)
+    head = ribbon.brink(g, lip, blocked, MIN_Z, height, STREAM_DEPTH, FALL_ACC, FALL_FEED, FALL_EDGE)
+    edge = head[-4]          # the sheet starts under the last of the stream, so no gap shows
+    foot, drop, ledges = ribbon.leap(edge, height, ORIGIN, *meshes["cascade"], ledges=FALL_LEDGES)
+    if drop < FALL_MIN_DROP:
+        raise SystemExit("the waterfall drops only %.1f m" % drop)
+    run = ribbon.downhill(g, cell(foot[0], foot[2]), blocked, 200)
+    basin = run[-1]
+    level = float(g[basin]) + FALL_POOL
+    tiles = j17.pool_tiles(g, [basin], level, blocked)
+    if tiles.sum() > POOL_MAX_CELLS:
+        raise SystemExit("the plunge basin does not hold a pool: %d cells" % tiles.sum())
+    for r, c in zip(*np.nonzero(tiles)):
+        if not pool_cells[r, c]:
+            pool_tile(meshes["pools"], c * 5., r * 5. + MIN_Z, level)
+            pool_cells[r, c] = True
+    shore = next((i for i, p in enumerate(run) if g[p] < level - .3), len(run) - 1)
+    tail = ribbon.sections([(foot[0], foot[2])] + pts(run[1:shore + 1]), height, STREAM_DEPTH, 5., level, taper=1.)
+    for q in tail:
+        # White water where the fall lands, easing off over 15 m.
+        q["fall"] = max(q["fall"], 1 - q["s"] / 15)
+    for q in (head, tail):
+        ribbon.emit(q, ORIGIN, *meshes["streams"])
+        stream_points += ribbon.points(q)
+        ribbons.append(q)
+    return {"x": round(foot[0], 2), "y": round(foot[1], 2), "z": round(foot[2], 2), "drop": round(float(drop), 2),
+            "top": [round(edge["x"], 2), round(float(edge["level"]), 2), round(edge["z"], 2)], "ledges": ledges}
+
+
 def edge_band(shape):
     out = np.ones(shape, bool)
     out[MARGIN:-MARGIN, MARGIN:-MARGIN] = False
@@ -235,11 +288,7 @@ def model(g, excl, zones, excl_stream):
     for c in chosen:
         for r, cc in zip(*np.nonzero(c["tiles"])):
             pool_cells[r, cc] = True
-            x, z = X[cc], Z[r]
-            base = len(pverts)
-            for ox, oz in [(-2.5, -2.5), (2.5, -2.5), (2.5, 2.5), (-2.5, 2.5)]:
-                pverts.append(vertex(x + ox, c["level"], z + oz, (0, 1, 0), (x + ox) / 18, (z + oz) / 18))
-            pindices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+            pool_tile((pverts, pindices), X[cc], Z[r], c["level"])
     # --- streams: real downhill runs into each pool (the basins are closed: no outflow) ---
     runs = ribbon.inflows(g, pool_cells, excl_stream | edge_band(g.shape), INFLOWS, INFLOW_ACC, MIN_STREAM,
                           [c["tiles"] for c in chosen])
@@ -248,35 +297,38 @@ def model(g, excl, zones, excl_stream):
     for k, cells, acc in runs:
         pts = [(X[c], Z[r]) for r, c in cells]
         ribbons.append(ribbon.sections(pts, height, STREAM_DEPTH, STREAM_CAP, chosen[k]["level"]))
-    # The cascade: the steepest CASCADE_RUN of any stream.
-    best = None
-    for ri, q in enumerate(ribbons):
-        for i in range(len(q)):
-            j = next((j for j in range(i, len(q)) if q[j]["s"] - q[i]["s"] >= CASCADE_RUN), None)
-            if j is not None and (best is None or q[i]["level"] - q[j]["level"] > best[0]):
-                best = (q[i]["level"] - q[j]["level"], ri, i, j)
-    if best is None or best[0] < CASCADE_MIN_DROP:
-        raise SystemExit("no stream drop of %.1f m in %d m: the cascade has nowhere to go (best %s)" % (CASCADE_MIN_DROP, CASCADE_RUN, best))
-    drop_m, cri, ci, cj = best
     meshes = {"pools": (pverts, pindices), "streams": ([], []), "cascade": ([], [])}
     stream_points = []
-    for ri, q in enumerate(ribbons):
-        spans = [(0, len(q) - 1, "streams")]
-        if ri == cri:
-            spans = [(0, ci, "streams"), (ci, cj, "cascade"), (cj, len(q) - 1, "streams")]
-        for a, b, which in spans:
-            if b > a:
-                ribbon.emit(q[a:b + 1], ORIGIN, *meshes[which])
-        stream_points += ribbon.points(q)
-    worst = max(ribbon.buried(q, height) for q in ribbons)
+    if FALL_LIP:
+        cascade = waterfall(g, excl_stream, height, meshes, stream_points, pool_cells, ribbons)
+    else:
+        # The cascade: the steepest CASCADE_RUN of any stream.
+        best = None
+        for ri, q in enumerate(ribbons):
+            for i in range(len(q)):
+                j = next((j for j in range(i, len(q)) if q[j]["s"] - q[i]["s"] >= CASCADE_RUN), None)
+                if j is not None and (best is None or q[i]["level"] - q[j]["level"] > best[0]):
+                    best = (q[i]["level"] - q[j]["level"], ri, i, j)
+        if best is None or best[0] < CASCADE_MIN_DROP:
+            raise SystemExit("no stream drop of %.1f m in %d m: the cascade has nowhere to go (best %s)" % (CASCADE_MIN_DROP, CASCADE_RUN, best))
+        drop_m, cri, ci, cj = best
+        for ri, q in enumerate(ribbons):
+            spans = [(0, len(q) - 1, "streams")]
+            if ri == cri:
+                spans = [(0, ci, "streams"), (ci, cj, "cascade"), (cj, len(q) - 1, "streams")]
+            for a, b, which in spans:
+                if b > a:
+                    ribbon.emit(q[a:b + 1], ORIGIN, *meshes[which])
+            stream_points += ribbon.points(q)
+        top, foot = ribbons[cri][ci], ribbons[cri][cj]
+        cascade = {"x": round(foot["x"], 2), "y": round(float(foot["level"]), 2), "z": round(foot["z"], 2),
+                   "drop": round(float(drop_m), 2), "top": [round(top["x"], 2), round(float(top["level"]), 2), round(top["z"], 2)]}
+    worst = max(ribbon.buried(q, height) for q in (ribbons[:-2] if FALL_LIP else ribbons))   # the fall's feed is a steep gully
     if worst > MAX_BURIED:
         raise SystemExit("a stream has %d%% of its centre under the ground" % (100 * worst))
     # mist at the foot of the fall, a little off the sheet
-    top, foot = ribbons[cri][ci], ribbons[cri][cj]
-    cascade = {"x": round(foot["x"], 2), "y": round(float(foot["level"]), 2), "z": round(foot["z"], 2),
-               "drop": round(float(drop_m), 2), "top": [round(top["x"], 2), round(float(top["level"]), 2), round(top["z"], 2)]}
     return {"pools": chosen, "pool_cells": pool_cells, "meshes": meshes, "stream_points": stream_points,
-            "streams": len(ribbons), "cascade": cascade, "pool_level": pool_level, "ribbons": ribbons}
+            "streams": len(ribbons), "cascade": cascade, "pool_level": pool_level, "ribbons": ribbons, "ground": g}
 
 
 def vertex(x, y, z, normal, u, v):
@@ -295,10 +347,17 @@ def write_meshes(m, toolbox):
     sys.path.insert(0, str(toolbox))
     from battlezone.meshes import ogre
     MODELS.mkdir(parents=True, exist_ok=True)
+    height = ribbon.ground(m["ground"], MIN_Z)
+    rocks = {k: ribbon.Rocks(ogre, ROOT / "Assets" / "Models", height, ORIGIN, 18018, "CR18/StreamRock") for k in ("streams", "cascade")}
+    for q in m["ribbons"]:
+        rocks["streams"].along(q, ROCK_SPACING)
+    for ledge in m["cascade"].pop("ledges", ()):
+        rocks["cascade"].ledge(*ledge)
+    rocks["cascade"].basin(m["cascade"]["x"], m["cascade"]["z"])
     for key, (verts, indices) in m["meshes"].items():
         assert verts and indices, "no %s geometry" % key
         if key != "pools":
-            (MODELS / MESHES[key]).write_bytes(ribbon.mesh_bytes(ogre, MATERIALS[key], verts, indices))
+            (MODELS / MESHES[key]).write_bytes(ribbon.mesh_bytes(ogre, MATERIALS[key], verts, indices, rocks[key]))
             continue
         geo = ogre.Geometry(vertex_count=len(verts), elements=[ogre.VertexElement(0, 2, 1, 0, 0),
                             ogre.VertexElement(0, 2, 4, 12, 0), ogre.VertexElement(0, 1, 7, 24, 0)],
@@ -320,7 +379,7 @@ def sites_data(m, shape):
                   "cascade": {"mesh": MESHES["cascade"], "position": pos, "material": MATERIALS["cascade"]},
                   "pools_info": [{"x": round(c["x"]), "z": round(c["z"]), "level": round(c["level"], 2),
                                   "cells": c["cells"]} for c in m["pools"]]},
-        "cascade": m["cascade"],
+        "cascade": {k: v for k, v in m["cascade"].items() if k != "ledges"},
     }
 
 

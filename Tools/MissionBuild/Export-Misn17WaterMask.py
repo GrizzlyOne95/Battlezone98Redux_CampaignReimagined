@@ -73,12 +73,13 @@ def main():
     _, shipped = read_hg2(ROOT / 'Missions' / 'misn17.hg2')
     if not np.array_equal(np.rint(ns['bed'] * 10), shipped):
         sys.exit('water model drifted: its channel beds differ from Missions/misn17.hg2')
-    ribbon, river, streams, points, buried = ns['running_water'](ns['line'], ns['courses'], shipped * .1)
+    ribbon, river, streams, points, buried, rocks, fall_mesh, fall = ns['running_water'](ns['line'], ns['courses'], shipped * .1, ogre)
     if max(buried) > .1:
         sys.exit('running water lies under the ground')
     models = ROOT / 'Assets' / 'Models'
     outputs = {models / 'cr17_river.mesh': ribbon.mesh_bytes(ogre, 'CR17/River', *river),
-               models / 'cr17_streams.mesh': ribbon.mesh_bytes(ogre, 'CR17/Streams', *streams),
+               models / 'cr17_streams.mesh': ribbon.mesh_bytes(ogre, 'CR17/Streams', *streams, rocks),
+               models / 'cr17_fall.mesh': ribbon.mesh_bytes(ogre, 'CR17/Streams', *fall_mesh),
                models / 'cr17_pools.mesh': ns['pool_mesh'](ogre, 'CR17/Pools', ns['pverts'], ns['pindices'])}
     record = ROOT / 'References/Misn17Jungle/source-assets.json'
     reference = json.loads(record.read_text(encoding='utf-8'))
@@ -93,8 +94,9 @@ def main():
     else:
         assert text.count(',cascade=') == 1
         new = text.replace(',cascade=', ',' + block + ',cascade=', 1)
+    new = re.sub(r'(,cascade=\{[^}]*\})(,fall=\{.*?\}\})?', lambda m: m[1] + ',fall=' + lua(fall), new, count=1)
     if a.check:
-        stale = [p.name for p, data in outputs.items() if p.read_bytes() != data]
+        stale = [p.name for p, data in outputs.items() if not p.exists() or p.read_bytes() != data]
         if new != text:
             stale.append('CRJungle17Sites.lua')
         if any(reference[k] != v for k, v in got.items()):

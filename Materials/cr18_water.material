@@ -4,6 +4,8 @@
 //   diffuse  = (mud rgb, mud amount)    specular.r = extra scroll phase
 // CRStorm18Water writes them per storm level and writes the calm values back on Stop
 // (the values below are the calm ones).
+import * from "cr17_forest.material"
+
 material CR18/Water
 {
 	set $shininess "96"
@@ -145,6 +147,13 @@ material CR18/Flow
 			}
 		}
 	}
+}
+
+// Boulders on banks, at springs and on the ledges of the fall (stream_ribbon.Rocks).
+material CR18/StreamRock : CR17/ForestRock
+{
+	set $diffuse "0.62 0.50 0.36"
+	set $specular "0.22 0.20 0.17"
 }
 
 material CR18/Pools : CR18/Water

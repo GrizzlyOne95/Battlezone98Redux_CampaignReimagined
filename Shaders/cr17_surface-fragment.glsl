@@ -460,18 +460,24 @@ void main()
 	float mixB = abs(phaseA * 2.0 - 1.0);
 	float steep = smoothstep(0.1, 0.7, vFlow.y);
 	float depth = max(vFlow.x, 0.0);
+	// Waterfalls (stream_ribbon.leap) run from 1 at the lip to 5; streams stay under 1.
+	float plunge = clamp((vFlow.y - 1.0) * 0.25, 0.0, 1.0);
 	// Steep water is drawn out into streaks along the fall.
-	vec2 uvFlow = uv * vec2(1.0, mix(1.0, 0.45, steep));
-	vec2 drift = waterScroll.xy * FLOW_PERIOD * (1.0 + flowShape.w * steep);
+	vec2 uvFlow = uv * vec2(1.0, mix(mix(1.0, 0.45, steep), 0.22, plunge));
+	vec2 drift = waterScroll.xy * FLOW_PERIOD * (1.0 + flowShape.w * steep + 2.5 * plunge);
 	vec2 uvA = uvFlow + drift * (phaseA - 0.5);
 	vec2 uvB = uvFlow + drift * (phaseB - 0.5) + vec2(0.37, 0.61);
 	float crest = mix(texture2D(foamMap, uvA * 1.5).g, texture2D(foamMap, uvB * 1.5).g, mixB);
-	vec3 albedo = 0.5 * waterColour.rgb * mix(1.6, 1.0, smoothstep(0.0, flowShape.x * 2.0, depth));
+	// Broad strands: what a falling sheet parts into.
+	float strand = mix(texture2D(foamMap, uvA * vec2(0.7, 0.4)).g, texture2D(foamMap, uvB * vec2(0.7, 0.4)).g, mixB);
+	float fall = clamp(plunge * 8.0, 0.0, 1.0);
+	vec3 albedo = 0.5 * waterColour.rgb * mix(0.45, 1.0, smoothstep(0.0, flowShape.x * 2.0, depth));   // a dark wet margin
 	// White water: the foam map is equalised, so churn is the share of the surface it
 	// covers. Thick on rapids, a thin lace along the banks.
 	float lace = smoothstep(0.0, flowShape.y * 0.35, depth) * (1.0 - smoothstep(flowShape.y * 0.35, flowShape.y, depth));
 	float churn = clamp(waterSurface.w + steep * flowShape.z + lace * 0.35, 0.0, 1.0);
-	float foam = smoothstep(1.0 - churn, 1.3 - churn, crest);
+	churn = mix(churn, 0.72, fall);
+	float foam = smoothstep(1.0 - churn, 1.5 - churn, mix(crest, crest * 0.45 + strand * 0.55, fall)) * 0.85;
 #if defined(STORMWATER)
 	albedo = mix(albedo, stormMud.rgb * (0.65 + 0.7 * crest), clamp(stormMud.a, 0.0, 1.0));
 #endif
@@ -530,6 +536,9 @@ void main()
 #endif
 #if defined(FLOW)
 	alpha *= smoothstep(0.0, flowShape.x, depth);
+	// A falling sheet parts into strands, more so as it drops; its sides fray.
+	float veil = strand * 0.7 + crest * 0.3 + min(depth, 0.4) * 1.1;
+	alpha *= mix(1.0, smoothstep(0.45 + 0.25 * plunge, 0.95 + 0.1 * plunge, veil) * 0.9, fall);
 #endif
 	oColor = vec4(mix(colour, fogColour.rgb, fog), clamp(alpha, 0.0, 1.0));
 #endif

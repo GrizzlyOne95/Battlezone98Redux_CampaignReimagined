@@ -49,7 +49,7 @@ function Jungle.Create(api)
     local WadeStep=require("CRWadeStep")
     local J={Initialized=false,Enabled=true}
     local state,level,intensity,windSpeed,bearing,nextLayer,groups,waters,mist,error
-    local flash,flashAt,flashPower,thunder,thunderAt,rainSound,fallSound,nextRain,nextFalls
+    local flash,flashAt,flashPower,thunder,thunderAt,rainSound,fallSound,cliffSound,nextRain,nextFalls
     local floraNames={}
     local clouds,baseSky,nextSync
     local skyStorm,skyRain,boltDir -- the CR_achillessky dome's eased weather (J.SkyState)
@@ -98,7 +98,7 @@ function Jungle.Create(api)
         if ok then return r end
     end
     local function stopSound(h) if h and type(StopSound)=="function" then StopSound(h) end end
-    local WATERS={{"CR17/River","water"},{"CR17/Streams","streams"},{"CR17/Pools","pools"}}
+    local WATERS={{"CR17/River","water"},{"CR17/Streams","streams"},{"CR17/Pools","pools"},{"CR17/Fall","fall"}}
 
     -- Core vents. Each converter part taps the planet's core; where one falls,
     -- its pit erupts in fire. The leader announces fallen parts as a bit mask
@@ -274,10 +274,11 @@ function Jungle.Create(api)
         for _,name in ipairs(groups or {}) do call("DestroyStaticGeometry",name) end
         for _,w in ipairs(WATERS) do call("DestroyStaticGeometry",w[1]) end
         call("DestroyParticleSystem","CR17/CascadeMist")
+        if Sites.fall then call("DestroyParticleSystem","CR17/FallMist") end
         closeVents()
         if clouds=="on" then setClouds(false) end
-        stopSound(rainSound);stopSound(fallSound)
-        rainSound,fallSound=nil,nil
+        stopSound(rainSound);stopSound(fallSound);stopSound(cliffSound)
+        rainSound,fallSound,cliffSound=nil,nil,nil
         Weather.ClearWindOverride();Weather.Shutdown();Splash.Stop();Glass.Stop()
         groups={};waters={};mist=false;flash=nil;thunder=nil;clouds=nil
     end
@@ -449,7 +450,7 @@ function Jungle.Create(api)
                 local p=site.position
                 local info,reason=x.CreateStaticGeometry(w[1],site.mesh,nil,
                     {{position={x=p[1],y=p[2],z=p[3]},scale=1}},
-                    {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=w[2]=="pools" and 360 or 300,castShadows=false,visible=true})
+                    {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=({pools=360,fall=900})[w[2]] or 300,castShadows=false,visible=true})
                 if info then waters[w[2]]=true else error=tostring(reason);return end
             end
         end
@@ -476,6 +477,8 @@ function Jungle.Create(api)
         if not mist and type(x.CreateParticleSystem)=="function" and Templates.EnsureExtra("cr17_jungle") then
             local p=Sites.cascade
             mist=x.CreateParticleSystem("CR17/CascadeMist","CR17/CascadeMist",SetVector(p[1],p[2]-1,p[3]))==true
+            p=Sites.fall and Sites.fall.foot
+            if p then x.CreateParticleSystem("CR17/FallMist","CR17/CascadeMist",SetVector(p[1],p[2]+1,p[3])) end
         end
     end
     local function watersReady()
@@ -535,6 +538,8 @@ function Jungle.Create(api)
         if type(StartSound)=="function" and GetTime()>=nextFalls then
             local p=Sites.cascade
             stopSound(fallSound);fallSound=StartSound("c17falls.wav",SetVector(p[1],p[2],p[3]))
+            p=Sites.fall and Sites.fall.foot
+            if p then stopSound(cliffSound);cliffSound=StartSound("c17falls.wav",SetVector(p[1],p[2],p[3])) end
             nextFalls=GetTime()+10
         end
     end

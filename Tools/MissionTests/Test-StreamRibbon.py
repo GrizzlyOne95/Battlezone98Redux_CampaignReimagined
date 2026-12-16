@@ -45,4 +45,15 @@ assert max(idx) == len(verts) - 1 and all(len(v) == 10 and all(map(math.isfinite
 for i in range(0, len(idx), 3):
     a, b, c = (np.array(verts[k][:3]) for k in idx[i:i + 3])
     assert np.cross(b - a, c - a)[1] >= -1e-6, "faces point up"
+# A waterfall: off a 60 m cliff, never under the rock, thrown clear at its ledge, down to the flat.
+cliff = np.interp(X, [0, 100, 140, 400], [60., 59., 0., 0.]) + 0 * Z
+h = rb.ground(cliff, 0)
+lip = {"x": 99., "z": 100., "level": h(99., 100.) + .3, "t": (1., 0.), "s": 0.}
+path, ledges = rb.plunge(lip, h, ledges=(25.,))
+assert all(q[1] >= h(q[0], q[2]) for q in path) and path[-1][1] < 2, "the water stays over the rock and lands"
+assert len(ledges) == 1 and max(q[4] for q in path if q[0] > ledges[0][0]) > 2, "the ledge throws it clear"
+verts, idx = [], []
+foot, drop, _ = rb.leap(lip, h, (0., 0., 0.), verts, idx)
+assert drop > 55 and max(idx) == len(verts) - 1 and all(all(map(math.isfinite, v)) for v in verts)
+assert max(v[9] for v in verts) <= 5 and min(v[9] for v in verts) == 1
 print("stream ribbon OK")
