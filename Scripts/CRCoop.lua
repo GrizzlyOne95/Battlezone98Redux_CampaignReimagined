@@ -408,7 +408,9 @@ function CRCoop.Initialize(options)
     local x = package.loaded.exu
     -- A restart can still hold the high count set below: keep the earlier choice.
     local lobbyLives = IsNetworkGame() and x and x.GetLives and x.GetLives() or nil
-    if lobbyLives ~= NATIVE_LIVES then infiniteLives = lobbyLives == LOBBY_INFINITE_LIVES end
+    if not lobbyLives or lobbyLives <= LOBBY_INFINITE_LIVES then
+        infiniteLives = lobbyLives == LOBBY_INFINITE_LIVES
+    end
     if IsNetworkGame() and x and x.SetLives then x.SetLives(NATIVE_LIVES) end
     initialized = true
 end

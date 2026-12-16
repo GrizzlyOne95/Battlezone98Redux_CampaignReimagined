@@ -65,7 +65,7 @@ die(client, 8)
 assert(not client.IsOutOfLives(), "guest ran out of unlimited lives")
 assert(#shown == 8 and not shown[1]:find("Lives left"), "guest respawn message")
 -- A restart that still holds the raised counter keeps the choice; a new lobby count replaces it.
-hosting, id, handle, native = true, 1, host, 999
+hosting, id, handle, native = true, 1, host, 991
 leader.Initialize({ getLocalPlayerId = function() return id end })
 assert(leader.HasInfiniteLives(), "restart lost the choice")
 native = 3
