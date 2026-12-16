@@ -49,6 +49,25 @@ def noncollidable_canopy(sdf):
     return bytes(data)
 
 
+def pool_tiles(g,seeds,level,blocked=None):
+    """Grid points that get a 5 m water tile: all ground below `level` connected to
+    `seeds`, plus one point of bank at any height. The ground then rises through the
+    surface inside the last tile; a tile that stops short shows its square edge."""
+    R,C=g.shape;wet=np.zeros(g.shape,bool);stack=[(r,c) for r,c in seeds if g[r,c]<level]
+    for r,c in stack:wet[r,c]=True
+    while stack:
+        r,c=stack.pop()
+        for rr in range(max(0,r-1),min(R,r+2)):
+            for cc in range(max(0,c-1),min(C,c+2)):
+                if not wet[rr,cc] and g[rr,cc]<level and not (blocked is not None and blocked[rr,cc]):
+                    wet[rr,cc]=True;stack.append((rr,cc))
+    tiles=wet.copy()
+    for dr in (-1,0,1):
+        for dc in (-1,0,1):
+            tiles[max(0,dr):R+min(0,dr),max(0,dc):C+min(0,dc)]|=wet[max(0,-dr):R-max(0,dr),max(0,-dc):C-max(0,dc)]
+    return tiles if blocked is None else tiles&~blocked
+
+
 def water_mask(pool_cells,stream_points,r0,c0,shape):
     """Run-length mask of the water the meshes draw, for CRWake (render-only wakes).
 
@@ -303,13 +322,15 @@ dropScrap = 0
         if np.cross(p[1]-p[0],p[2]-p[0])[1]<0:b,d=d,b
         ix.extend([a,b,c,a,c,d])
     pverts=[];pindices=[]
+    surface=np.full(sub.shape,-np.inf)
+    for i,level in enumerate(pool_list):
+        if level is None:continue
+        tiles=pool_tiles(sub,zip(*np.nonzero(pool_label==i)),level,near_river|guard)
+        surface[tiles]=np.maximum(surface[tiles],level)
     for r in range(1,R-1):
         for c in range(1,C-1):
-            lab=pool_label[r-1:r+2,c-1:c+2];levels=[pool_list[l] for l in lab.ravel() if l>=0 and pool_list[l] is not None]
-            if not levels:continue
-            level=max(levels)
-            if sub[r,c]>level+.2:continue
-            # Dilated by one cell so the surface tucks into the banks.
+            level=float(surface[r,c])
+            if level==-np.inf:continue
             pool_cells[r,c]=True;x,z=X[c],Z[r];base=len(pverts)
             for ox,oz in [(-2.5,-2.5),(2.5,-2.5),(2.5,2.5),(-2.5,2.5)]:
                 pverts.append((x+ox-1500,level,-(z+oz-99600),0,1,0,(x+ox)/18,(z+oz)/18))
