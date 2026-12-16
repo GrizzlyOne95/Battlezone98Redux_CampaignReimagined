@@ -83,6 +83,8 @@ Include the mission or game mode, expected versus observed behavior, reproductio
 
 ## Credits and rights
 
+Everyone who helped with OpenShim, Extra Utilities, and Campaign Reimagined is listed in the [full community credits](https://github.com/GrizzlyOne95/Battlezone98Redux_Shim/blob/main/CREDITS.md). Credits specific to this repository:
+
 - **GrizzlyOne95:** Campaign maintenance, integration, and mission work.
 - **VTrider:** Extra Utilities groundwork used throughout the addon stack.
 - **OpenShim, Extra Utilities, bzfile, and Battlezone community contributors:** Supporting work across the integrated runtime.
