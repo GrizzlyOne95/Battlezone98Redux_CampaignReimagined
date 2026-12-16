@@ -82,6 +82,15 @@ until it is not. After 15 seconds without a host reply, the caller alone is told
 the call is still open.
 
 Status markers: every two seconds each player broadcasts its own hull and ammo.
+With PLAYER ARROWS ON (default, per player), a cyan arrow spins above every
+teammate's vehicle or pilot, at any distance, while they are on screen
+(`Scripts/CRCoopPlayerArrows.lua`, an EXU overlay panel whose width follows
+the turn). It marks players only; nav, ping and mission markers keep the stock
+sprite. The stock marker has no per-object animation, and EXU's rotating
+markers (`SetBz2HudPresentationEnabled`) would change every marker and the
+command menu too. For a name label and an off-screen pointer, turn MARKERS on
+as well.
+
 With MARKERS ON (opt-in, off by default, per player), each peer labels the
 other players' craft with `SetObjectiveName` and `SetObjectiveOn` (both
 local-only), switching a marker on once and renaming it only when its status

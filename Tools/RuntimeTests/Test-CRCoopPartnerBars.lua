@@ -26,7 +26,12 @@ local function liveCount() local n = 0 for _ in pairs(live) do n = n + 1 end ret
 
 -- Fake projection: position() tags the vector's x with the handle so the fakes can find the object.
 local objects = {}
-local function position(h) return { x = h, y = 10, z = 0 } end
+-- Like the engine, position() returns userdata with x/y/z, never a table.
+local function position(h)
+    local v = newproxy(true)
+    getmetatable(v).__index = { x = h, y = 10, z = 0 }
+    return v
+end
 function exu.IsPointInView(pt) return objects[pt.x].inView end
 function exu.WorldToScreen(pt) local o = objects[pt.x]; return o.sx, o.sy, o.depth end
 

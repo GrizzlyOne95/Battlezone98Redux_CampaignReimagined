@@ -91,6 +91,8 @@ function M.Create(d)
     local teamStrip = true
     -- Hull/ammo bars over teammates (PDA PARTNER BARS row); on by default, display only.
     local partnerBars = true
+    -- Spinning arrows over teammates (PDA PLAYER ARROWS row); on by default, display only.
+    local playerArrows = true
     local function now() return d.time() end
     local function changed() revision = revision + 1 end
     local function valid(h)
@@ -470,6 +472,8 @@ function M.Create(d)
     function service.SetTeamStrip(on) teamStrip = on == true; changed() end
     function service.PartnerBarsOn() return partnerBars end
     function service.SetPartnerBars(on) partnerBars = on == true; changed() end
+    function service.PlayerArrowsOn() return playerArrows end
+    function service.SetPlayerArrows(on) playerArrows = on == true; changed() end
     -- Host policy rows. A guest sees the host's choice (from HOSTINFO).
     function service.GuestOrdersOn() return allows(M.ALLOW_ORDERS) end
     function service.GuestProductionOn() return allows(M.ALLOW_PRODUCTION) end

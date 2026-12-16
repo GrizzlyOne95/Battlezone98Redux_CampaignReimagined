@@ -251,6 +251,10 @@ function M.Create(d)
             add({ key = "bars", text = "PARTNER BARS " .. (c.PartnerBarsOn() and "ON" or "OFF"),
                 run = function() c.SetPartnerBars(not c.PartnerBarsOn()); return true end })
         end
+        if c.SetPlayerArrows then
+            add({ key = "arrows", text = "PLAYER ARROWS " .. (c.PlayerArrowsOn() and "ON" or "OFF"),
+                run = function() c.SetPlayerArrows(not c.PlayerArrowsOn()); return true end })
+        end
         return list
     end
     local function current(list)

@@ -1,0 +1,55 @@
+// Spinning arrow over co-op teammates (Scripts/CRCoopPlayerArrows.lua). The texture is white with
+// a dark rim; the tint is baked in because D3D11 ignores SetOverlayColor on panels.
+material CRCoopArrow
+{
+    // D3D11 path: explicit SM4 programs because D3D11 has no fixed pipeline.
+    technique
+    {
+        pass
+        {
+            vertex_program_ref CR_OverlayPanel_vertexHLSL4
+            {
+            }
+            fragment_program_ref CR_OverlayTint_fragmentHLSL4
+            {
+                param_named overlayColor float4 0.35 0.95 1.0 0.95
+            }
+
+            lighting off
+            scene_blend alpha_blend
+            depth_check off
+            depth_write off
+            cull_hardware none
+            cull_software none
+
+            texture_unit diffuseMap
+            {
+                texture cr_coop_arrow.png
+                tex_address_mode clamp
+                filtering bilinear
+            }
+        }
+    }
+
+    // DX9/GL compatibility.
+    technique
+    {
+        pass
+        {
+            lighting off
+            scene_blend alpha_blend
+            depth_check off
+            depth_write off
+            cull_hardware none
+            cull_software none
+            texture_unit
+            {
+                texture cr_coop_arrow.png
+                tex_address_mode clamp
+                filtering bilinear
+                colour_op_ex modulate src_manual src_texture 0.35 0.95 1.0
+                alpha_op_ex modulate src_manual src_texture 0.95
+            }
+        }
+    }
+}
