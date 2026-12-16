@@ -78,6 +78,9 @@ def load(name, file):
     return mod
 
 
+j17 = load("build_misn17_jungle", "Build-Misn17Jungle.py")
+
+
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -217,6 +220,10 @@ def model(g, excl, zones, excl_stream):
     chosen = []
     for c in cands:
         if all(math.hypot(c["x"] - o["x"], c["z"] - o["z"]) >= POOL_SPACING for o in chosen):
+            c["tiles"] = j17.pool_tiles(g, comps[c["id"]], c["level"], excl)
+            # Two basins joined by shallow water are one lake; keep the better one.
+            if any((c["tiles"] & o["tiles"]).any() for o in chosen):
+                continue
             chosen.append(c)
         if len(chosen) == POOLS:
             break
@@ -225,22 +232,14 @@ def model(g, excl, zones, excl_stream):
     pool_of = np.full(g.shape, -1)
     pverts, pindices = [], []
     for c in chosen:
-        cells = tuple(np.array(comps[c["id"]]).T)
-        r0, r1, c0, c1 = cells[0].min(), cells[0].max(), cells[1].min(), cells[1].max()
-        for r in range(max(1, r0 - 1), min(R - 1, r1 + 2)):
-            for cc in range(max(1, c0 - 1), min(C - 1, c1 + 2)):
-                if excl[r, cc]:
-                    continue
-                lab = label[r - 1:r + 2, cc - 1:cc + 2]
-                if not (lab == c["id"]).any() or g[r, cc] > c["level"] + .2:
-                    continue
-                pool_cells[r, cc] = True
-                pool_of[r, cc] = c["id"]
-                x, z = X[cc], Z[r]
-                base = len(pverts)
-                for ox, oz in [(-2.5, -2.5), (2.5, -2.5), (2.5, 2.5), (-2.5, 2.5)]:
-                    pverts.append(vertex(x + ox, c["level"], z + oz, (0, 1, 0), (x + ox) / 18, (z + oz) / 18))
-                pindices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+        for r, cc in zip(*np.nonzero(c["tiles"])):
+            pool_cells[r, cc] = True
+            pool_of[r, cc] = c["id"]
+            x, z = X[cc], Z[r]
+            base = len(pverts)
+            for ox, oz in [(-2.5, -2.5), (2.5, -2.5), (2.5, 2.5), (-2.5, 2.5)]:
+                pverts.append(vertex(x + ox, c["level"], z + oz, (0, 1, 0), (x + ox) / 18, (z + oz) / 18))
+            pindices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
     # --- streams -------------------------------------------------------------------
     recv = np.full(g.shape + (2,), -1)
     drop = np.zeros(g.shape)
@@ -427,7 +426,6 @@ def write_meshes(m, toolbox):
 
 def sites_data(m, shape):
     """The keys spliced into CRStorm18Sites.lua (last in the table, from `watermask`)."""
-    j17 = load("build_misn17_jungle", "Build-Misn17Jungle.py")
     mask = j17.water_mask(m["pool_cells"], m["stream_points"], 0, 0, shape)
     pos = [ORIGIN[0], ORIGIN[1], ORIGIN[2]]
     return {
