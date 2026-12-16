@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6596,
+  "count": 6599,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -6659,6 +6659,10 @@
       "runtime": "cr_cockpit_charred.png"
     },
     {
+      "source": "Assets\\Textures\\cr_coop_arrow.png",
+      "runtime": "cr_coop_arrow.png"
+    },
+    {
       "source": "Assets\\Textures\\cr_dust.dds",
       "runtime": "cr_dust.dds"
     },
@@ -13209,6 +13213,10 @@
     {
       "source": "Materials\\CR_cca_mechanical_cockpit.material",
       "runtime": "CR_cca_mechanical_cockpit.material"
+    },
+    {
+      "source": "Materials\\cr_coop_arrow.material",
+      "runtime": "cr_coop_arrow.material"
     },
     {
       "source": "Materials\\CR_cvfigh_cockpit.material",
@@ -21845,6 +21853,10 @@
     {
       "source": "Scripts\\CRCoopPingHud.lua",
       "runtime": "CRCoopPingHud.lua"
+    },
+    {
+      "source": "Scripts\\CRCoopPlayerArrows.lua",
+      "runtime": "CRCoopPlayerArrows.lua"
     },
     {
       "source": "Scripts\\CRCoopRespawn.lua",

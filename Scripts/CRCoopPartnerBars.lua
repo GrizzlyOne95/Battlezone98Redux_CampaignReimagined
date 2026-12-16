@@ -111,7 +111,7 @@ function M.Create(d)
     -- Screen x, y (pixels) just above the teammate, or nil when it should not be drawn.
     local function project(handle)
         local pos = d.position(handle)
-        if type(pos) ~= "table" then return nil end
+        if pos == nil then return nil end -- engine vectors are userdata, not tables
         pt.x, pt.y, pt.z = pos.x, pos.y + LIFT, pos.z
         local exu = d.exu
         local ok, x, y, depth = pcall(exu.WorldToScreen, pt)

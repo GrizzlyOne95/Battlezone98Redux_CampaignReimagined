@@ -4855,6 +4855,13 @@ require("CRCoop").SetHintHandler(function(text)
     if text then PersistentConfig.CoopHint.Show(text, "", "info", 1e9)
     else PersistentConfig.CoopHint.Destroy() end
 end)
+PersistentConfig.CoopPlayerArrows = require("CRCoopPlayerArrows").Create({
+    exu = exu, coop = require("CRCoop"),
+    comms = function() return require("CRCoop").GetComms() end,
+    time = function() return GetTime() end,
+    valid = function(h) return IsValid(h) end,
+    position = function(h) return GetPosition(h) end,
+})
 PersistentConfig.CoopPartnerBars = require("CRCoopPartnerBars").Create({
     exu = exu, coop = require("CRCoop"),
     comms = function() return require("CRCoop").GetComms() end,
@@ -6274,6 +6281,7 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     local okBadge, LockBadge = pcall(require, "CRLockBadge")
     if okBadge and type(LockBadge) == "table" and LockBadge.Update then pcall(LockBadge.Update, exu) end
     pcall(PersistentConfig.CoopPartnerBars.Update, uiInteractionSuppressed)
+    pcall(PersistentConfig.CoopPlayerArrows.Update, uiInteractionSuppressed)
 
     InputState.SubtitlesPaused = uiInteractionSuppressed
     local scriptSubtitles = GetScriptSubtitles()
@@ -7036,6 +7044,7 @@ function PersistentConfig.Initialize()
     PersistentConfig.CoopHint.Destroy()
     pcall(HudLayout.Reset, exu)
     PersistentConfig.CoopPartnerBars.Destroy()
+    PersistentConfig.CoopPlayerArrows.Destroy()
     InputState.missionEnded = false
     InputState.missionEndCleanupDone = false
     PersistentConfig.ExperimentalOverlayUseCustomFont = true
@@ -7113,6 +7122,7 @@ function PersistentConfig.Initialize()
         PersistentConfig.CoopHint.Destroy()
         pcall(HudLayout.Reset, exu)
         PersistentConfig.CoopPartnerBars.Destroy()
+        PersistentConfig.CoopPlayerArrows.Destroy()
         InputState.pdaOverlayRefreshPending = false
         InputState.nextPdaOverlayRefresh = 0.0
         PersistentConfig._DestroyAllPdaOverlays()
