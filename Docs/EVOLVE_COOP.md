@@ -119,7 +119,7 @@ of view.
 mirrors every team-1 call onto teams 1-4 with the native `SetScrap`/`SetMaxScrap`, so each guest's own HUD (its
 own team's scrap) shows the shared score, with no per-guest bonus (`scrapPerGuest = 0`).
 
-Lives are CRCoop's own (`COOP_LIVES = 5` per connected human, `Docs/COOP_RESPAWN.md`): a craft death respawns
+Lives are CRCoop's own (the lobby Player Lives number per connected human, `Docs/COOP_RESPAWN.md`): a craft death respawns
 through the native MultST + `CRCoopRespawn` system, costing one life, not ending the run. The run ends only
 when CRCoop reports the humans out of lives (`onOutOfLives`, fired once *some* connected human has none
 left — the project's existing "every human out" semantics, unchanged from every other CR co-op mission).
@@ -187,7 +187,7 @@ evolve commands above plus the faithful-port source-parity check in one new step
    retargets correctly as players eject, respawn or swap craft.
 4. One player dies (not out of lives): they respawn through `CRCoopRespawn`; the run keeps going, the wave
    clear/scoring is unaffected by their temporary absence.
-5. Every player simultaneously exhausts their 5 lives: one shared ending, `SucceedMission` with
+5. Every player simultaneously exhausts their lives: one shared ending, `SucceedMission` with
    `sammywin.des` or `sammylse.des` chosen by the final score (never `sammylse.des`'s stock-API-unavailable
    baseline producing a "win" by accident).
 6. Save/load mid-wave, with 2+ players: the round, timers, unlocked cover and score all survive; no

@@ -15,7 +15,7 @@
 --
 -- Lives are counted here, not natively (native lives stay high: at zero MultST
 -- drops the player out of the match and they cannot rejoin). A player starts
--- with d.lives() lives including the current one; each respawn uses one. A
+-- with d.lives() lives including the current one; each respawn uses one (nil: unlimited). A
 -- respawn with none left calls d.outOfLives() instead of placing the player,
 -- and the mission fails for everyone.
 local M = {}
@@ -110,8 +110,9 @@ function M.Create(d)
     -- Returns a record of what happened on a respawn (for logs/tests), else nil.
     local function onRespawn(h, now)
         respawns = respawns + 1
-        local left = d.lives() - respawns
-        if left <= 0 then
+        local total = d.lives() -- nil: unlimited
+        local left = total and total - respawns
+        if left and left <= 0 then
             d.outOfLives()
             return { how = "out", lives = 0 }
         end
@@ -125,6 +126,11 @@ function M.Create(d)
         local where = how == "teammate" and ("near " .. tostring(who or "your teammate"))
             or how == "rally" and "at the rally point" or how == "safe" and "at your last safe position"
             or "at the drop zone"
+        if not left then
+            d.message(string.format("[CO-OP] Respawned %s.", where))
+            if d.notice then pcall(d.notice, "RESPAWNED", "Unlimited lives.", "info", 3) end
+            return record
+        end
         d.message(string.format("[CO-OP] Respawned %s. Lives left: %d.", where, left))
         if d.notice then
             if left == 1 then
@@ -187,8 +193,9 @@ function M.Create(d)
     end
 
     function service.GetState()
+        local total = d.lives()
         return { handleSince = me.since, safeCount = #safe, respawns = respawns,
-            livesLeft = d.lives() - respawns, lastRespawn = service.lastRespawn }
+            livesLeft = total and total - respawns, lastRespawn = service.lastRespawn }
     end
 
     return service

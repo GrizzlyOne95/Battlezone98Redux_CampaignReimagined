@@ -226,6 +226,7 @@ jobs:
           "$LUA" Tools/RuntimeTests/Test-CRTeamSkins.lua
           "$LUA" Tools/RuntimeTests/Test-CRWire.lua
           "$LUA" Tools/RuntimeTests/Test-CRCoopComms.lua
+          "$LUA" Tools/RuntimeTests/Test-CRCoopLives.lua
           "$LUA" Tools/RuntimeTests/Test-CRCoopOrders.lua
           "$LUA" Tools/RuntimeTests/Test-CRCoopBanner.lua
           "$LUA" Tools/RuntimeTests/Test-CRCoopAssist.lua
