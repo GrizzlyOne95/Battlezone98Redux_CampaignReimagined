@@ -140,6 +140,51 @@ skinned.team = 1
 sweep()
 assert(skinned.subs[1] == "avtank00", "GPU-skinned craft restored: " .. skinned.subs[1])
 
+-- a player's own paint wins on their craft; stock goes back to the team paint
+local shown, refuse = {}, {}
+local localCraft, localPaint
+local paints = {}
+exu.SetCraftPaint = function(h, paint)
+    if refuse[paint] then return false end
+    shown[h] = paint
+    return true
+end
+exu.GetLocalCraftPaint = function() return localCraft, localPaint end
+coop.ForEachPlayerPaint = function(fn) for h, p in pairs(paints) do fn(h, p) end end
+T.Reset()
+objects = {}
+local me, mate, mateWing = unit(1), unit(2), unit(2)
+players = { me, mate }
+localCraft, localPaint = me, "tiger_urban"
+paints[mate] = "camo_green"
+sweep()
+assert(shown[me] == "tiger_urban" and shown[mate] == "camo_green", "own paints shown")
+assert(me.subs[2] == "avtank00" and mate.subs[2] == "avtank00", "team paint leaves them alone")
+assert(mateWing.subs[2] == "avtank00@crteam_t2", "a guest's other units keep the team tint")
+localPaint = "stock"
+paints[mate] = nil
+sweep()
+assert(shown[me] == nil and shown[mate] == nil, "own paint cleared")
+assert(me.subs[2] == "avtank00" and mate.subs[2] == "avtank00", "OpenShim restores first")
+sweep()
+assert(me.subs[2] == "avtank00@crteam_host" and mate.subs[2] == "avtank00@crteam_t2", "stock = team paint")
+-- a paint this OpenShim cannot draw falls back to the team paint
+refuse.future_paint = true
+paints[mate] = "future_paint"
+sweep()
+sweep()
+assert(shown[mate] == nil and mate.subs[2] == "avtank00@crteam_t2", "unknown paint = team paint")
+paints[mate] = "camo_green"
+sweep()
+assert(shown[mate] == "camo_green", "painted over the team paint")
+-- leaving the craft gives it back
+paints = { [mateWing] = "camo_green" }
+sweep()
+assert(shown[mate] == nil and shown[mateWing] == "camo_green", "paint follows the player")
+exu.SetCraftPaint, exu.GetLocalCraftPaint = nil, nil
+sweep()
+assert(mate.subs[2] == "avtank00@crteam_t2", "older OpenShim: team paint")
+
 -- no EXU: silent no-op
 T.Reset()
 T.exu = nil

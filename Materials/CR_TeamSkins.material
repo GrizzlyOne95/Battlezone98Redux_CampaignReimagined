@@ -2,6 +2,21 @@
 // Co-op team-skin twins: <unit>_tm = <unit> + TeamMask (Scripts/CRTeamSkins.lua).
 import * from "CR_BZBase.material"
 
+material aspilo1_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap aspilo_D.dds
+	set_texture_alias NormalMap aspilo_N.dds
+	set_texture_alias SpecularMap aspilo_S.dds
+	set_texture_alias EmissiveMap aspilo_E.dds
+	set_texture_alias ACTMap aspilo1_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $bias "0"
+	set_texture_alias TeamMask crteam_aspilo_d.dds
+}
+
 material avapc00_tm : CR_BZBase
 {
 	set_texture_alias DiffuseMap avapc_D.dds
@@ -56,6 +71,21 @@ material avcnst_nacjet_tm : CR_BZBase
 	set $shininess "127"
 	set $glow "1 1 1"
 	set_texture_alias TeamMask crteam_avcnst_nacjet_d.dds
+}
+
+material avdrne00_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap avdrne_D.dds
+	set_texture_alias NormalMap avfigh_N.dds
+	set_texture_alias SpecularMap avfigh_S.dds
+	set_texture_alias EmissiveMap avfigh_E.dds
+	set_texture_alias ACTMap avfigh00_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set $glow "1 1 1"
+	set_texture_alias TeamMask crteam_avdrne_d.dds
 }
 
 material avfigh00_tm : CR_BZBase
@@ -448,6 +478,20 @@ material avwalk00_tm : CR_BZBase
 	set $specular ".7 .7 .7"
 	set $shininess "127"
 	set_texture_alias TeamMask crteam_avwalk_d.dds
+}
+
+material bspilo1_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap bdspilo_D.dds
+	set_texture_alias NormalMap bdspilo_N.dds
+	set_texture_alias SpecularMap bdspilo_S.dds
+	set_texture_alias EmissiveMap bdspilo_E.dds
+	set_texture_alias ACTMap bspilo1_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set_texture_alias TeamMask crteam_bdspilo_d.dds
 }
 
 material bvapc00_tm : CR_BZBase
@@ -855,6 +899,20 @@ material bvwalk00_tm : CR_BZBase
 	set_texture_alias TeamMask crteam_avwalk_d.dds
 }
 
+material cspilo_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap cspilo_d.dds
+	set_texture_alias NormalMap cspilo_n.dds
+	set_texture_alias SpecularMap cspilo_S.dds
+	set_texture_alias EmissiveMap black.dds
+	set_texture_alias ACTMap cspilo_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set_texture_alias TeamMask crteam_cspilo_d.dds
+}
+
 material cvapc_tm : CR_BZBase
 {
 	set_texture_alias DiffuseMap cvapc_d.dds
@@ -1218,6 +1276,20 @@ material cvwalk00_tm : CR_BZBase
 	set $specular ".7 .7 .7"
 	set $shininess "127"
 	set_texture_alias TeamMask crteam_cvwalk_d.dds
+}
+
+material sspilo_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap sspilo_d.dds
+	set_texture_alias NormalMap sspilo_n.dds
+	set_texture_alias SpecularMap sspilo_S.dds
+	set_texture_alias EmissiveMap black.dds
+	set_texture_alias ACTMap sspilo_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set_texture_alias TeamMask crteam_sspilo_d.dds
 }
 
 material svapc00_tm : CR_BZBase

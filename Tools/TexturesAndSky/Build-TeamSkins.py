@@ -4,7 +4,8 @@
     python Tools/TexturesAndSky/Build-TeamSkins.py --write         write the files
     python Tools/TexturesAndSky/Build-TeamSkins.py --preview DIR   also write mask PNGs
 
-For every av*/bv*/sv*/cv* vehicle material that inherits CR_BZBase this writes:
+For every av*/bv*/sv*/cv* vehicle material that inherits CR_BZBase, and the four
+pilot suits (PILOTS), this writes:
 
   Assets/Textures/crteam_<diffuse>.dds   RGBA DXT5, 512^2, full mips.
                                          A   = paint weight: the faction's
@@ -40,6 +41,9 @@ GOG_GAME = r"C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux"
 MASK_SIZE = 512
 OUT_MATERIAL = os.path.join("Materials", "CR_TeamSkins.material")
 CAMO = os.path.join(ROOT, "Tools", "Assets", "cr_team_camo.png")
+# Pilot suits: hand-drawn weights (visor, pack, gloves and insignia left out), from
+# OpenShim's scripts/build_sp_paint_pilot_masks.py. Hue cannot tell a suit from its gear.
+PILOTS = {"aspilo1": "aspilo", "bspilo1": "bdspilo", "sspilo": "sspilo", "cspilo": "cspilo"}
 PREFIXES = ("av", "bv", "sv", "cv")
 
 
@@ -102,6 +106,8 @@ def paint_weight(a, hull=None):
 
 
 def make_mask(diffuse_path, prefix, emissive_path):
+    if prefix in PILOTS.values():
+        return Image.open(os.path.join(ROOT, "Tools", "Assets", "cr_pilot_mask_%s.png" % prefix)).convert("L")
     src = Image.open(diffuse_path).convert("RGB").resize((MASK_SIZE * 2, MASK_SIZE * 2), Image.Resampling.LANCZOS)
     # Hulls are low-saturation (s ~0.1): DXT noise and weathering make per-pixel hue
     # random, so classify a blurred copy (panel-sized decisions, not texel-sized).
@@ -161,18 +167,19 @@ def unit_materials():
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "Materials", "*.material"))):
         base = os.path.basename(path).lower()
-        if not base.startswith(PREFIXES):
+        pilot_file = base in ("aspilo.material", "bspilo.material", "sspilo.material", "cspilo.material")
+        if not pilot_file and not base.startswith(PREFIXES):
             continue
         text = open(path, encoding="utf-8", errors="replace", newline="").read().replace("\r\n", "\n")
         for name, body in MATERIAL_RE.findall(text):
-            if not name.lower().startswith(PREFIXES) or "headlight" in name.lower():
+            if (name not in PILOTS) if pilot_file else (not name.lower().startswith(PREFIXES) or "headlight" in name.lower()):
                 continue  # headlight lamp props are not hull paint
             aliases = dict(ALIAS_RE.findall(body))
             if "DiffuseMap" not in aliases:
                 continue
             lines = [ln.strip() for ln in body.split("\n")
                      if ln.strip().startswith(("set_texture_alias", "set $"))]
-            out.append((name, name[:2].lower(), aliases, lines))
+            out.append((name, PILOTS.get(name, name[:2].lower()), aliases, lines))
     return out
 
 
