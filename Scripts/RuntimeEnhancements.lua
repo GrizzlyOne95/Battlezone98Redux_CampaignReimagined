@@ -46,9 +46,6 @@ local RuntimeEnhancements = {
     SupportsPilotVisuals = false,
     PilotVisualsEnabled = true,
     EmissivePulseEnabled = false,
-    StarTwinkleEnabled = false,
-    StarTwinkleApplied = nil,
-    StarTwinkleRetryAt = 0.0,
     SkyEventsEnabled = true,
     SkyEventsPending = false,
     SkyEventsRetryAt = 0.0,
@@ -1147,36 +1144,6 @@ function RuntimeEnhancements.SetEmissivePulseEnabled(enabled)
     return true
 end
 
-function RuntimeEnhancements.SetStarTwinkleEnabled(enabled)
-    local value = not not enabled
-    RuntimeEnhancements.StarTwinkleEnabled = value
-
-    if not (exu and exu.SetMaterialPassColors) then
-        RuntimeEnhancements.StarTwinkleApplied = nil
-        return false
-    end
-
-    local level = value and 1.0 or 0.0
-    local colors = { emissive = { r = level, g = level, b = level, a = 1.0 } }
-    local ok, result = pcall(exu.SetMaterialPassColors, "STARS.MAP", colors, -1, -1,
-        RuntimeEnhancements.ResourceGroup)
-    if not ok or result == false then
-        ok, result = pcall(exu.SetMaterialPassColors, "STARS.MAP", colors, 0, 0,
-            RuntimeEnhancements.ResourceGroup)
-    end
-
-    local applied = ok and result ~= false
-    if applied then
-        RuntimeEnhancements.StarTwinkleApplied = value
-    else
-        RuntimeEnhancements.StarTwinkleApplied = nil
-    end
-    RuntimeEnhancements.StarTwinkleRetryAt = applied and 0.0
-        or ((type(GetTime) == "function" and GetTime() or 0.0) + 1.0)
-    DebugVisualLog("star-twinkle enabled=" .. tostring(value) .. " applied=" .. tostring(applied))
-    return applied
-end
-
 -- Shooting stars and satellites (Materials/CR_sky_events.material). The
 -- materials ship enabled (emissive x = 1); this only matters to switch off.
 local SKY_EVENT_MATERIALS = { "CRMETEOR.MAP", "CRSATELL.MAP" }
@@ -1250,11 +1217,6 @@ function RuntimeEnhancements.Update()
     -- CR >>
     if ShieldTowerFX then pcall(ShieldTowerFX.Update) end
     -- CR <<
-
-    if RuntimeEnhancements.StarTwinkleApplied ~= RuntimeEnhancements.StarTwinkleEnabled
-        and now >= (RuntimeEnhancements.StarTwinkleRetryAt or 0.0) then
-        RuntimeEnhancements.SetStarTwinkleEnabled(RuntimeEnhancements.StarTwinkleEnabled)
-    end
 
     if RuntimeEnhancements.SkyEventsPending
         and now >= (RuntimeEnhancements.SkyEventsRetryAt or 0.0) then

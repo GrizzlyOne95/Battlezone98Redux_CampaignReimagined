@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17
+
+- PDA Options: removed Star Twinkle. It had no visible effect; stars look the same as with it off.
+
 ## 2026-12-15
 
 - Scrap on the ground is now torn metal wreckage instead of small plain pyramids.
