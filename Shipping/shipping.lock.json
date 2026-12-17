@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6599,
+  "count": 6604,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -7467,6 +7467,10 @@
       "runtime": "crstns_e.dds"
     },
     {
+      "source": "Assets\\Textures\\crteam_aspilo_d.dds",
+      "runtime": "crteam_aspilo_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\crteam_avapc_d.dds",
       "runtime": "crteam_avapc_d.dds"
     },
@@ -7481,6 +7485,10 @@
     {
       "source": "Assets\\Textures\\crteam_avcnst_nacjet_d.dds",
       "runtime": "crteam_avcnst_nacjet_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crteam_avdrne_d.dds",
+      "runtime": "crteam_avdrne_d.dds"
     },
     {
       "source": "Assets\\Textures\\crteam_avfigh_d.dds",
@@ -7591,6 +7599,10 @@
       "runtime": "crteam_avwalk_d.dds"
     },
     {
+      "source": "Assets\\Textures\\crteam_bdspilo_d.dds",
+      "runtime": "crteam_bdspilo_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\crteam_bvapc_d.dds",
       "runtime": "crteam_bvapc_d.dds"
     },
@@ -7699,6 +7711,10 @@
       "runtime": "crteam_bvwalk_d.dds"
     },
     {
+      "source": "Assets\\Textures\\crteam_cspilo_d.dds",
+      "runtime": "crteam_cspilo_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\crteam_cvapc_d.dds",
       "runtime": "crteam_cvapc_d.dds"
     },
@@ -7801,6 +7817,10 @@
     {
       "source": "Assets\\Textures\\crteam_cvwalk_d.dds",
       "runtime": "crteam_cvwalk_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crteam_sspilo_d.dds",
+      "runtime": "crteam_sspilo_d.dds"
     },
     {
       "source": "Assets\\Textures\\crteam_svapc_d.dds",

@@ -140,6 +140,80 @@ skinned.team = 1
 sweep()
 assert(skinned.subs[1] == "avtank00", "GPU-skinned craft restored: " .. skinned.subs[1])
 
+-- a player's own paint wins on their craft; stock goes back to the team paint
+local shown, refuse = {}, {}
+local localCraft, localPaint
+local paints = {}
+exu.SetCraftPaint = function(h, paint)
+    if refuse[paint] then return false end
+    shown[h] = paint
+    return true
+end
+exu.GetLocalCraftPaint = function() return localCraft, localPaint end
+coop.ForEachPlayerPaint = function(fn) for h, p in pairs(paints) do fn(h, p) end end
+T.Reset()
+objects = {}
+local me, mate, mateWing = unit(1), unit(2), unit(2)
+players = { me, mate }
+localCraft, localPaint = me, "tiger_urban"
+paints[mate] = "camo_green"
+sweep()
+assert(shown[me] == "tiger_urban" and shown[mate] == "camo_green", "own paints shown")
+assert(me.subs[2] == "avtank00" and mate.subs[2] == "avtank00", "team paint leaves them alone")
+assert(mateWing.subs[2] == "avtank00@crteam_t2", "a guest's other units keep the team tint")
+localPaint = "stock"
+paints[mate] = nil
+sweep()
+assert(shown[me] == nil and shown[mate] == nil, "own paint cleared")
+assert(me.subs[2] == "avtank00" and mate.subs[2] == "avtank00", "OpenShim restores first")
+sweep()
+assert(me.subs[2] == "avtank00@crteam_host" and mate.subs[2] == "avtank00@crteam_t2", "stock = team paint")
+-- a paint this OpenShim cannot draw falls back to the team paint
+refuse.future_paint = true
+paints[mate] = "future_paint"
+sweep()
+sweep()
+assert(shown[mate] == nil and mate.subs[2] == "avtank00@crteam_t2", "unknown paint = team paint")
+paints[mate] = "camo_green"
+sweep()
+assert(shown[mate] == "camo_green", "painted over the team paint")
+-- leaving the craft gives it back
+paints = { [mateWing] = "camo_green" }
+sweep()
+assert(shown[mate] == nil and shown[mateWing] == "camo_green", "paint follows the player")
+-- a surface-effect clone puts the paint back after the craft was given up
+paints = {}
+mateWing.subs[2] = "exu_surface_cr_1_2"
+sweep()
+sweep()
+assert(mateWing.subs[2] == "exu_surface_cr_1_2", "someone else's clone is left alone")
+mateWing.subs[2] = "avtank00@ospaint_camo_green"
+sweep()
+assert(mateWing.subs[2] == "avtank00@crteam_t2", "left-over paint replaced by the team tint")
+paints[me] = "camo_green"
+local here = me
+GetPlayerHandle = function() return here end
+localCraft, localPaint = me, "stock"
+sweep()
+assert(shown[me] == nil, "a peer's stale paint never lands on our own craft")
+exu.SetCraftPaint, exu.GetLocalCraftPaint = nil, nil
+sweep()
+assert(mate.subs[2] == "avtank00@crteam_t2", "older OpenShim: team paint")
+
+-- craft lights wrapped the tank first: tinted all the same, then left alone
+T.Reset()
+objects, paints = {}, {}
+local lit, calls = unit(2), 0
+players = { lit }
+package.loaded.RuntimeEnhancements = { ForgetMaterials = function(h) assert(h == lit); calls = calls + 1 end }
+lit.subs[2] = "OpenShim/GpuSkin/5/w1/campaignReimagined_rt_avtank00_neutral_occupied"
+sweep()
+assert(lit.subs[2] == "avtank00@crteam_t2" and calls == 1, "wrapped material gets the team tint")
+lit.subs[2] = "campaignReimagined_rt_avtank00_crteam_t2_team2_nsdf_occupied"
+sweep()
+assert(lit.subs[2] == "campaignReimagined_rt_avtank00_crteam_t2_team2_nsdf_occupied" and calls == 1, "wrapped tint is left alone")
+package.loaded.RuntimeEnhancements = nil
+
 -- no EXU: silent no-op
 T.Reset()
 T.exu = nil

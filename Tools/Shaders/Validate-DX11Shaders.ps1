@@ -128,6 +128,7 @@ $familyScopedDecodeOwners = @{
     'vertexTint' = 'openshim_enhanced_terrain-sm4.hlsl'
     'skyLinear'  = 'openshim_enhanced_base-sm4.hlsl'
     'teamCamo'   = 'openshim_enhanced_base-sm4.hlsl'
+    'patCol'     = 'openshim_enhanced_base-sm4.hlsl'   # Customize Ship pattern palette, authored sRGB like teamCamo
     'teamTint'   = 'openshim_enhanced_base-sm4.hlsl'
     'iceNear'    = 'openshim_enhanced_terrain-sm4.hlsl'
     'puddleSky'  = 'openshim_enhanced_terrain-sm4.hlsl'

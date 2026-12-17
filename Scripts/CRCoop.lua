@@ -683,7 +683,7 @@ function CRCoop.Update()
     if comms then comms.Update() end
     if respawn then respawn.Update() end
     mru.Update()
-    teamSkins.Update(CRCoop)  -- co-op only: host ship camo, guest team tints
+    teamSkins.Update(CRCoop)  -- co-op only: own paint, host ship camo, guest team tints
     if outOfLivesLocal and not CRCoop.IsCampaignLeader() and IsNetworkGame() and type(Send) == "function" then
         local t = type(GetTime) == "function" and GetTime() or 0.0
         if t >= nextOutOfLivesSend then
@@ -710,8 +710,11 @@ function CRCoop.Update()
         if type(Send) == "function" then
             -- Append diagnostics to the existing heartbeat, no new packet.
             -- Older clients consume its first handle argument as before.
+            -- The last one is the player's own ship paint, nil when stock.
+            local paintedCraft, paint = teamSkins.LocalPaint()
+            if paintedCraft ~= localHandle then paint = nil end
             SendControl(0, HANDLE_MESSAGE, localHandle, PROTOCOL_VERSION,
-                CRCoop.IsCampaignLeader() or syncAcknowledged, missionPhase)
+                CRCoop.IsCampaignLeader() or syncAcknowledged, missionPhase, paint)
         end
     end
 
@@ -753,9 +756,10 @@ function CRCoop.Receive(from, kind, ...)
     end
 
     if kind == HANDLE_MESSAGE then
-        local h, version, admitted, phase = ...
+        local h, version, admitted, phase, paint = ...
         local player = RegisterPlayer(from)
         player.handle = h
+        player.paint = type(paint) == "string" and #paint < 64 and paint or nil
         if initialized and IsUsableHandle(h) then diagnostics.Received(from, true, version, admitted, phase) end
         return true
     end
@@ -903,6 +907,17 @@ function CRCoop.ForEachHumanTeam(fn)
         end
     end
     return count
+end
+
+-- fn(handle, paint) for every other player whose ship wears their own paint.
+-- The team check drops a craft the player no longer owns.
+function CRCoop.ForEachPlayerPaint(fn)
+    for _, player in pairs(players) do
+        if player.paint ~= nil and IsUsableHandle(player.handle) and IsHumanTeam(player.team) and
+            GetTeamNum(player.handle) == player.team then
+            fn(player.handle, player.paint)
+        end
+    end
 end
 
 function CRCoop.ForEachPlayerHandle(fn)
