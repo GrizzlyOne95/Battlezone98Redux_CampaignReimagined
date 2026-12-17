@@ -733,6 +733,8 @@ local function ApplyStateVisuals(state)
             return
         end
         local current = ReadbackMaterialName(state.handle, first.index)
+        -- The player's own paint sits on top of ours.
+        if type(current) == "string" then current = current:gsub("@ospaint_.*$", "") end
         if type(current) == "string"
             and (current == expected or current:sub(-(#expected + 1)) == "/" .. expected) then
             return
@@ -1183,6 +1185,14 @@ function RuntimeEnhancements.RebuildVisuals()
     if RuntimeEnhancements.SupportsDynamicMaterials then
         RefreshVisualHandleList()
     end
+end
+
+-- Another script changed this object's materials: read them again and re-wrap.
+function RuntimeEnhancements.ForgetMaterials(h)
+    local state = RuntimeEnhancements.ObjectStates[h]
+    if not state then return end
+    state.materialBases, state.materials, state.visualMode = nil, nil, nil
+    state.prepared = false
 end
 
 function RuntimeEnhancements.OnObjectCreated(h)

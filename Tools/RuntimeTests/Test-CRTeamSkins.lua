@@ -200,6 +200,20 @@ exu.SetCraftPaint, exu.GetLocalCraftPaint = nil, nil
 sweep()
 assert(mate.subs[2] == "avtank00@crteam_t2", "older OpenShim: team paint")
 
+-- craft lights wrapped the tank first: tinted all the same, then left alone
+T.Reset()
+objects, paints = {}, {}
+local lit, calls = unit(2), 0
+players = { lit }
+package.loaded.RuntimeEnhancements = { ForgetMaterials = function(h) assert(h == lit); calls = calls + 1 end }
+lit.subs[2] = "OpenShim/GpuSkin/5/w1/campaignReimagined_rt_avtank00_neutral_occupied"
+sweep()
+assert(lit.subs[2] == "avtank00@crteam_t2" and calls == 1, "wrapped material gets the team tint")
+lit.subs[2] = "campaignReimagined_rt_avtank00_crteam_t2_team2_nsdf_occupied"
+sweep()
+assert(lit.subs[2] == "campaignReimagined_rt_avtank00_crteam_t2_team2_nsdf_occupied" and calls == 1, "wrapped tint is left alone")
+package.loaded.RuntimeEnhancements = nil
+
 -- no EXU: silent no-op
 T.Reset()
 T.exu = nil

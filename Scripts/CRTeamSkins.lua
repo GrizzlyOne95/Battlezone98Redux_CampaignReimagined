@@ -62,8 +62,18 @@ end
 
 -- OpenShim GPU skinning swaps in its own copy of whatever is assigned, which
 -- reads back as "OpenShim/GpuSkin/<generation>/<tag>/<name>": give the <name>.
+-- RuntimeEnhancements' craft lights wrap it too, with "@" written as "_":
+-- "campaignReimagined_rt_avtank00_crteam_t2_team2_nsdf_occupied" -> "avtank00@crteam_t2".
 local function plain(name)
-    return type(name) == "string" and string.match(name, "^OpenShim/GpuSkin/.*/([^/]+)$") or name
+    if type(name) ~= "string" then return name end
+    name = string.match(name, "^OpenShim/GpuSkin/.*/([^/]+)$") or name
+    local own = string.match(name, "@ospaint_.*$") or ""
+    local lit = string.match(string.sub(name, 1, #name - #own), "^campaignReimagined_rt_(.+)$")
+    if lit == nil then return name end
+    lit = string.gsub(string.gsub(lit, "^rt_", ""), "_occupied$", "")
+    lit = string.gsub(lit, "_empty$", "")
+    lit = string.gsub(string.gsub(lit, "_neutral$", ""), "_team%d+_%w+$", "")
+    return (string.gsub(lit, "_crteam_(%w+)$", "@crteam_%1")) .. own
 end
 
 -- "avtank00@crteam_t2" -> "avtank00"; also without OpenShim's "@ospaint_<paint>"
@@ -237,6 +247,9 @@ function T.Update(coop)
             local count = call(exu.GetSubEntityCount, h)
             if type(count) == "number" and count > 0 then  -- 0/nil: entity not built yet, retry
                 local index, want = apply(exu, h, skin)
+                -- The craft lights remember what they wrapped: let them look again.
+                local lights = package.loaded.RuntimeEnhancements
+                if type(lights) == "table" then call(lights.ForgetMaterials, h) end
                 tracked[h] = skin ~= nil and { key = key, index = index, want = want } or nil
             end
         end
