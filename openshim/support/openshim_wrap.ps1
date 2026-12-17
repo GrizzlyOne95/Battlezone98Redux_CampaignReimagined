@@ -49,11 +49,11 @@ $Work     = Join-Path $DataDir "work"
 # predicted: on 2026-08-15 both testers uploaded bundles stamped
 # V4.91-harvest while this repo shipped V4.92-arms, and the drift was only
 # visible after reading a bundle's meta.txt.
-$WrapperVersion = "OpenShim-upload-20261128-prelaunchlogs"
+$WrapperVersion = "OpenShim-upload-20261217-currentlogs"
 # Overwritten by every launch, so the previous session's copy is kept as
 # <name>.prelaunch.<ext> in the bundle. Keep in step with PRELAUNCH_LOG_FILES
 # in openshim_wrap.sh.
-$PrelaunchLogFiles = @("BZOgreLogfile.log", "openshim_crash.log", "crc32host.log", "crc32mission.log")
+$PrelaunchLogFiles = @("BZOgreLogfile.log", "openshim_crash.log", "crc32host.log", "crc32mission.log", "openshim_boot_stall.log")
 $PrelaunchDir = ""
 
 # Discord's webhook attachment cap is ~10 MB unboosted. Leave room for the
@@ -300,7 +300,10 @@ function Get-TerminationKind {
         [bool]$HasCrashRecord = $HasExceptionEvidence
     )
 
-    if (-not (Test-Crashed $LogPath)) {
+    # Only this session's BZLogger is bundled, so none means the game never got
+    # as far as writing one. Exit codes and crash evidence still count.
+    $hasLog = Test-Path -LiteralPath $LogPath
+    if ($hasLog -and -not (Test-Crashed $LogPath)) {
         if ($HasExceptionEvidence) { return "clean-with-exception" }
         return "clean"
     }
@@ -311,6 +314,7 @@ function Get-TerminationKind {
     }
     if ($ExitCode -eq 130) { return "interrupted-sigint" }
     if ($ExitCode -eq -1073741510) { return "interrupted-console-control" }
+    if (-not $hasLog) { return "game-not-started" }
     return "abrupt-exit"
 }
 
@@ -385,7 +389,7 @@ function Get-MapName {
 # quotes on the part names force the RFC-style quoted Content-Disposition
 # Discord expects (pwsh's -Form emits them unquoted).
 function Send-Bundle {
-    param([string]$FilePath, [string]$Message)
+    param([string]$FilePath, [string]$Message, [switch]$IsRetry)
     $conf = Get-Conf
     if (-not $conf.Webhook) { return $false }
     $client = $null
@@ -410,9 +414,23 @@ function Send-Bundle {
         $resp = $client.PostAsync($conf.Webhook, $mp).GetAwaiter().GetResult()
         if (-not $resp.IsSuccessStatusCode) {
             $code = [int]$resp.StatusCode
-            Write-WrapLog "upload failed: HTTP $code"
-            # The server answered and refused this bundle: Clear-Outbox counts these.
-            $script:UploadRejected = ($code -ge 400 -and $code -lt 500)
+            $answer = ""
+            try { $answer = $resp.Content.ReadAsStringAsync().GetAwaiter().GetResult() } catch { }
+            $shown = $answer -replace '[\x00-\x1f]', ''
+            if ($shown.Length -gt 300) { $shown = $shown.Substring(0, 300) }
+            Write-WrapLog "upload failed: HTTP ${code}: $shown"
+            if ($code -eq 429 -and -not $IsRetry) {
+                # At most 60 s, so a launch is never held up for long.
+                $wait = 5
+                if ($answer -match '"retry_after"\s*:\s*(\d{1,6})') { $wait = [int]$Matches[1] + 1 }
+                $wait = [Math]::Min($wait, 60)
+                Write-WrapLog "rate limited; retrying once in ${wait}s"
+                Start-Sleep -Seconds $wait
+                return (Send-Bundle -FilePath $FilePath -Message $Message -IsRetry)
+            }
+            # The server answered and refused this bundle: Clear-Outbox counts
+            # these. 408 and 429 are about the moment, not the bundle.
+            $script:UploadRejected = ($code -ge 400 -and $code -lt 500 -and $code -ne 408 -and $code -ne 429)
             return $false
         }
         return $true
@@ -453,7 +471,7 @@ function Clear-Outbox {
             $tries = 1
             if (Test-Path $triesFile) { $tries += [int](Get-Content $triesFile -Raw) }
             if ($tries -ge $OutboxMaxRejections) {
-                Write-WrapLog "parked bundle $($f.Name) refused $tries times; deleting it"
+                Write-WrapLog "parked bundle $($f.Name) refused $tries times; deleting it (its message: $(($msg -replace '\s+', ' ').Trim()))"
                 Remove-Item -Force $f.FullName, $msgFile, $triesFile -ErrorAction SilentlyContinue
             } else {
                 Set-Content -Path $triesFile -Value $tries
@@ -499,7 +517,9 @@ function Get-GamePlayerName([string]$GameDir) {
     if (-not $log) { return $null }
     $hit = Select-String -Path $log -Pattern 'Authenticated to BZRNet As S\d+:(.+)$' |
            Select-Object -Last 1
-    if ($hit) { return $hit.Matches[0].Groups[1].Value.Trim() }
+    # OpenShim's repeat limiter quotes the line and appends a count; that
+    # suffix is not part of the name.
+    if ($hit) { return ($hit.Matches[0].Groups[1].Value -replace ' x\d+ in the last \d+s \(OpenShim rate-limits repeats\)\s*$', '').Trim() }
     return $null
 }
 
@@ -570,6 +590,14 @@ function New-BundleAndUpload {
 
     foreach ($f in @("BZLogger.txt", "winmm_proxy.log", "dsound_proxy.log",
                      "multi.ini", "openshim.log", "openshim_crash.log")) {
+        # A launch that never starts the game leaves the previous session's
+        # logs behind. multi.ini is settings, so its age does not matter.
+        $src = Resolve-HarvestedPath -GameDir $GameDir -Name $f
+        if ($src -and $f -ne "multi.ini" -and
+            (Get-Item -LiteralPath $src).LastWriteTimeUtc -lt $SessionStart) {
+            Write-WrapLog "skipping stale $f (predates this session)"
+            continue
+        }
         Copy-Harvested -GameDir $GameDir -Name $f -DestDir $bundle | Out-Null
     }
     # Files that persist after the session that wrote them, so with logging
@@ -583,7 +611,8 @@ function New-BundleAndUpload {
     $sessionFiles = @(
         "bz_buffer_log.bin", "bz_buffer_log.meta.txt", "capture_verify.txt",
         "BZOgreLogfile.log", "crc32host.log", "crc32mission.log",
-        "bzrnet_trace.jsonl", "bzrnet_session.json", "bz_relay_control.jsonl"
+        "bzrnet_trace.jsonl", "bzrnet_session.json", "bz_relay_control.jsonl",
+        "openshim_boot_stall.log"
     )
     foreach ($f in $sessionFiles) {
         $src = Resolve-HarvestedPath -GameDir $GameDir -Name $f
@@ -653,6 +682,7 @@ function New-BundleAndUpload {
         "clean"                { "" }
         "clean-with-exception" { " **EXCEPTION** (handled; game logged a clean exit)" }
         "clean-with-handled-faults" { " **HANDLED FAULTS** (first-chance only; exit 0, no crash record or dump)" }
+        "game-not-started"     { " **GAME DID NOT START** (it wrote no log this session)" }
         "crash-with-exception" { " **CRASH** (non-empty OpenShim crash evidence)" }
         "interrupted-sigint"   { " **INTERRUPTED** (SIGINT)" }
         "interrupted-console-control" { " **INTERRUPTED** (console control event)" }
