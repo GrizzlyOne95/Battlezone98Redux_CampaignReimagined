@@ -42,6 +42,7 @@ local teamBase = {}   -- source material -> "<src>_tm" | false
 local cloneDone = {}  -- clone name -> true once tinted
 local nextSweep = 0
 local ownPaint = {}   -- handle -> paint name OpenShim shows on it
+local released = {}   -- handles given back that may still carry the paint
 
 local function call(fn, ...)
     if type(fn) ~= "function" then return nil end
@@ -65,8 +66,10 @@ local function plain(name)
     return type(name) == "string" and string.match(name, "^OpenShim/GpuSkin/.*/([^/]+)$") or name
 end
 
--- "avtank00@crteam_t2" -> "avtank00"
-local function source(name) return (string.gsub(name, "@crteam_.*$", "")) end
+-- "avtank00@crteam_t2" -> "avtank00"; also without OpenShim's "@ospaint_<paint>"
+local function source(name)
+    return (string.gsub(string.gsub(name, "@ospaint_.*$", ""), "@crteam_.*$", ""))
+end
 
 local function baseOf(exu, src)
     local b = teamBase[src]
@@ -140,6 +143,25 @@ function T.LocalPaint()
     return nil
 end
 
+-- CRSurfaceEffects draws damaged or dusty parts with its own clone and puts the
+-- material it found back later. On a craft given back that can be the paint,
+-- which OpenShim no longer looks after. True when nothing is left to clean.
+local function dropPaint(exu, h)
+    local n, done = call(exu.GetSubEntityCount, h), true
+    for i = 0, (type(n) == "number" and n or 0) - 1 do
+        local cur = plain(call(exu.GetSubEntityMaterial, h, i))
+        if type(cur) == "string" then
+            if string.find(cur, "^exu_surface_") then
+                done = false
+            elseif string.find(cur, "@ospaint_", 1, true) then
+                call(exu.SetSubEntityMaterial, h, i, source(cur))
+                done = false
+            end
+        end
+    end
+    return done
+end
+
 -- Hands every player's own paint to OpenShim. Returns the crafts the team paint
 -- must leave alone this sweep: the painted ones, and those given back just now
 -- (OpenShim restores their material on the next frame).
@@ -147,26 +169,38 @@ local function applyOwnPaint(exu, coop)
     local hold = {}
     if type(exu.SetCraftPaint) ~= "function" then return hold end
     local wanted = {}
-    local localCraft, localPaint = T.LocalPaint()
-    if localCraft ~= nil then wanted[localCraft] = localPaint end
     if coop.ForEachPlayerPaint then
         coop.ForEachPlayerPaint(function(h, paint) wanted[h] = paint end)
     end
+    -- Last: a peer that died or left may still name the craft we are in now.
+    local here = call(GetPlayerHandle)
+    if here ~= nil then wanted[here] = nil end
+    local localCraft, localPaint = T.LocalPaint()
+    if localCraft ~= nil then wanted[localCraft] = localPaint end
     for h in pairs(ownPaint) do
         if wanted[h] == nil then
             call(exu.SetCraftPaint, h, nil)
             ownPaint[h] = nil
             hold[h] = true
+            released[h] = true
         end
     end
     for h, paint in pairs(wanted) do
         if call(IsValid, h) == true and call(exu.SetCraftPaint, h, paint) == true then
             ownPaint[h] = paint
             hold[h] = true
+            released[h] = nil
         elseif ownPaint[h] ~= nil then
             call(exu.SetCraftPaint, h, nil)
             ownPaint[h] = nil
             hold[h] = true
+            released[h] = true
+        end
+    end
+    for h in pairs(released) do
+        if not hold[h] then
+            tracked[h] = nil  -- look at the craft afresh, it may not have been readable before
+            if call(IsValid, h) ~= true or dropPaint(exu, h) then released[h] = nil end
         end
     end
     return hold
@@ -214,7 +248,7 @@ end
 
 -- After a load every handle is new and the clone cache may be stale.
 function T.Reset()
-    tracked, teamBase, cloneDone, nextSweep, ownPaint = {}, {}, {}, 0, {}
+    tracked, teamBase, cloneDone, nextSweep, ownPaint, released = {}, {}, {}, 0, {}, {}
 end
 
 function T.TrackedCount()

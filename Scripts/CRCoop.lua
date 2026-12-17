@@ -910,9 +910,11 @@ function CRCoop.ForEachHumanTeam(fn)
 end
 
 -- fn(handle, paint) for every other player whose ship wears their own paint.
+-- The team check drops a craft the player no longer owns.
 function CRCoop.ForEachPlayerPaint(fn)
     for _, player in pairs(players) do
-        if player.paint ~= nil and IsUsableHandle(player.handle) and IsHumanTeam(player.team) then
+        if player.paint ~= nil and IsUsableHandle(player.handle) and IsHumanTeam(player.team) and
+            GetTeamNum(player.handle) == player.team then
             fn(player.handle, player.paint)
         end
     end

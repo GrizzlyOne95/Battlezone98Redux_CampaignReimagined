@@ -181,6 +181,21 @@ assert(shown[mate] == "camo_green", "painted over the team paint")
 paints = { [mateWing] = "camo_green" }
 sweep()
 assert(shown[mate] == nil and shown[mateWing] == "camo_green", "paint follows the player")
+-- a surface-effect clone puts the paint back after the craft was given up
+paints = {}
+mateWing.subs[2] = "exu_surface_cr_1_2"
+sweep()
+sweep()
+assert(mateWing.subs[2] == "exu_surface_cr_1_2", "someone else's clone is left alone")
+mateWing.subs[2] = "avtank00@ospaint_camo_green"
+sweep()
+assert(mateWing.subs[2] == "avtank00@crteam_t2", "left-over paint replaced by the team tint")
+paints[me] = "camo_green"
+local here = me
+GetPlayerHandle = function() return here end
+localCraft, localPaint = me, "stock"
+sweep()
+assert(shown[me] == nil, "a peer's stale paint never lands on our own craft")
 exu.SetCraftPaint, exu.GetLocalCraftPaint = nil, nil
 sweep()
 assert(mate.subs[2] == "avtank00@crteam_t2", "older OpenShim: team paint")
