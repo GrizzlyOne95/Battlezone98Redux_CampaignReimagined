@@ -77,7 +77,6 @@ PersistentConfig.DefaultSettings = {
     SubtitlesEnabled = true,
     OtherHeadlightsDisabled = true, -- AI Lights Off by default
     DynamicEmissivesEnabled = false, -- Empty-craft glow + occupied-craft emissive pulse (PDA: Dynamic Emissives)
-    StarTwinkleEnabled = false,     -- Ogre shader star brightness animation
     SurfaceEffects = true,          -- Local reactive surface materials (damage, heat, wetness, tower power)
     DynamicDust = true,             -- Planetary dust settles on still units near the player (dust worlds only)
     AutoRepairWingmen = true,       -- Auto-repair wingmen on by default
@@ -2166,7 +2165,6 @@ local function ReadOpenShimCampaignVisualSettings()
     local settings = {
         EmptyCraftLights = false, -- one-time migration seed only (see LoadConfig)
         EmissivePulse = false,
-        StarTwinkle = false,
         SkyEvents = true, -- shooting stars and satellites; ships on
     }
 
@@ -2221,8 +2219,6 @@ local function ReadOpenShimCampaignVisualSettings()
                 settings.EmptyCraftLights = ParseOpenShimBool(value, false)
             elseif key == "EmissivePulse" then
                 settings.EmissivePulse = ParseOpenShimBool(value, false)
-            elseif key == "StarTwinkle" then
-                settings.StarTwinkle = ParseOpenShimBool(value, false)
             elseif key == "SkyEvents" then
                 settings.SkyEvents = ParseOpenShimBool(value, true)
             end
@@ -2240,7 +2236,7 @@ function PersistentConfig._SyncOpenShimCampaignVisualSettings(force)
     end
 
     local settings, found, sourcePath = ReadOpenShimCampaignVisualSettings()
-    -- Empty-craft lights, emissive pulse and star twinkle are CR PDA settings
+    -- Empty-craft lights and emissive pulse are a CR PDA setting
     -- now; only SkyEvents is still inherited from OpenShim.
     local signature = settings.SkyEvents and "1" or "0"
 
@@ -5106,7 +5102,6 @@ function PersistentConfig._SettingsActions.CommitPdaSettingChange(options)
         options.applySettings or
         options.applyHeadlights or
         options.applyDynamicEmissives or
-        options.applyStarTwinkle or
         options.applySurfaceEffects or
         options.applyDynamicDust or
         options.applyTeamColors or
@@ -5309,18 +5304,6 @@ function PersistentConfig._SettingsActions.SetDynamicEmissivesEnabled(enabled)
     PersistentConfig.Settings.DynamicEmissivesEnabled = value
     PersistentConfig._SettingsActions.CommitPdaSettingChange({ applyDynamicEmissives = true })
     ShowSettingsFeedback("Dynamic Emissives: " .. (value and "ON" or "OFF"), 0.8, 1.0, 0.8)
-    return true
-end
-
-function PersistentConfig._SettingsActions.SetStarTwinkleEnabled(enabled)
-    local value = not not enabled
-    if PersistentConfig.Settings.StarTwinkleEnabled == value then
-        return false
-    end
-
-    PersistentConfig.Settings.StarTwinkleEnabled = value
-    PersistentConfig._SettingsActions.CommitPdaSettingChange({ applyStarTwinkle = true })
-    ShowSettingsFeedback("Star Twinkle: " .. (value and "ON" or "OFF"), 0.8, 1.0, 0.8)
     return true
 end
 
@@ -5552,13 +5535,6 @@ GetSettingsPageEntries = function()
                 return PersistentConfig._SettingsActions.SetDynamicEmissivesEnabled(DirectionEnabled(delta))
             end,
         },
-        {
-            label = "Star Twinkle",
-            value = PersistentConfig.Settings.StarTwinkleEnabled and "On" or "Off",
-            adjust = function(delta)
-                return PersistentConfig._SettingsActions.SetStarTwinkleEnabled(DirectionEnabled(delta))
-            end,
-        },
         Section("Audio & Assistance"),
         {
             label = "Subtitles",
@@ -5714,7 +5690,7 @@ function PersistentConfig.LoadConfig()
     local legacyPdaTextPreset
     local loadedLightingMode
     local legacyRetroLighting
-    local sawDynamicEmissives, sawStarTwinkle
+    local sawDynamicEmissives
     local status, resultOrError = pcall(function()
         local f = bzfile.Open(PersistentConfig.ConfigPath, "r")
         if not f then
@@ -5760,9 +5736,6 @@ function PersistentConfig.LoadConfig()
                             (sawDynamicEmissives and PersistentConfig.Settings.DynamicEmissivesEnabled) or (val == "true")
                         sawDynamicEmissives = "legacy"
                     end
-                elseif key == "StarTwinkleEnabled" then
-                    PersistentConfig.Settings.StarTwinkleEnabled = (val == "true")
-                    sawStarTwinkle = true
                 elseif key == "SurfaceEffects" then
                     PersistentConfig.Settings.SurfaceEffects = (val == "true")
                 elseif key == "DynamicDust" then
@@ -5855,7 +5828,7 @@ function PersistentConfig.LoadConfig()
             legacyPdaTextPreset = nil
             loadedLightingMode = nil
             legacyRetroLighting = nil
-            sawDynamicEmissives, sawStarTwinkle = true, true
+            sawDynamicEmissives = true
             print("PersistentConfig: Error loading config: " .. tostring(resultOrError))
         end
     else
@@ -5915,15 +5888,10 @@ function PersistentConfig.LoadConfig()
 
     -- One-time migration: these used to be OpenShim [Display] keys. Until CR has
     -- saved its own value, seed from openshim.ini; after that the PDA wins.
-    if not sawDynamicEmissives or not sawStarTwinkle then
+    if not sawDynamicEmissives then
         local legacy, found = ReadOpenShimCampaignVisualSettings()
         if found then
-            if not sawDynamicEmissives then
-                PersistentConfig.Settings.DynamicEmissivesEnabled = legacy.EmptyCraftLights or legacy.EmissivePulse
-            end
-            if not sawStarTwinkle then
-                PersistentConfig.Settings.StarTwinkleEnabled = legacy.StarTwinkle
-            end
+            PersistentConfig.Settings.DynamicEmissivesEnabled = legacy.EmptyCraftLights or legacy.EmissivePulse
         end
         PersistentConfig.SaveConfig()
     end
@@ -5958,7 +5926,6 @@ function PersistentConfig.SaveConfig()
         f:Writeln("UnitVerbosity=" .. tostring(PersistentConfig.Settings.UnitVerbosity))
         f:Writeln("OtherHeadlightsDisabled=" .. tostring(PersistentConfig.Settings.OtherHeadlightsDisabled))
         f:Writeln("DynamicEmissivesEnabled=" .. tostring(PersistentConfig.Settings.DynamicEmissivesEnabled))
-        f:Writeln("StarTwinkleEnabled=" .. tostring(PersistentConfig.Settings.StarTwinkleEnabled))
         f:Writeln("SurfaceEffects=" .. tostring(PersistentConfig.Settings.SurfaceEffects))
         f:Writeln("DynamicDust=" .. tostring(PersistentConfig.Settings.DynamicDust))
         f:Writeln("AutoRepairWingmen=" .. tostring(PersistentConfig.Settings.AutoRepairWingmen))
@@ -6034,9 +6001,6 @@ function PersistentConfig.ApplySettings(options)
         local on = PersistentConfig.Settings.DynamicEmissivesEnabled and true or false
         RuntimeEnhancements.SetPilotVisualsEnabled(not on)
         RuntimeEnhancements.SetEmissivePulseEnabled(on)
-    end
-    if applyAll or (options and options.applyStarTwinkle) then
-        RuntimeEnhancements.SetStarTwinkleEnabled(PersistentConfig.Settings.StarTwinkleEnabled)
     end
 
     if applyAll or (options and options.applySurfaceEffects) then
