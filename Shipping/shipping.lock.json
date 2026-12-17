@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6604,
+  "count": 6613,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -21139,6 +21139,10 @@
       "runtime": "openshim\\renderer\\enhanced\\openshim_menu_theme.program.payload"
     },
     {
+      "source": "openshim\\renderer\\enhanced\\openshim_paint_aspilo.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_paint_aspilo.dds.payload"
+    },
+    {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_avapc.dds.payload",
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_avapc.dds.payload"
     },
@@ -21209,6 +21213,10 @@
     {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_avwalk.dds.payload",
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_avwalk.dds.payload"
+    },
+    {
+      "source": "openshim\\renderer\\enhanced\\openshim_paint_bdspilo.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_paint_bdspilo.dds.payload"
     },
     {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_bvapc.dds.payload",
@@ -21283,6 +21291,10 @@
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_bvwalk.dds.payload"
     },
     {
+      "source": "openshim\\renderer\\enhanced\\openshim_paint_cspilo.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_paint_cspilo.dds.payload"
+    },
+    {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_cvapc.dds.payload",
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_cvapc.dds.payload"
     },
@@ -21349,6 +21361,10 @@
     {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_cvwalk.dds.payload",
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_cvwalk.dds.payload"
+    },
+    {
+      "source": "openshim\\renderer\\enhanced\\openshim_paint_sspilo.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_paint_sspilo.dds.payload"
     },
     {
       "source": "openshim\\renderer\\enhanced\\openshim_paint_svapc.dds.payload",
@@ -21419,6 +21435,22 @@
       "runtime": "openshim\\renderer\\enhanced\\openshim_paint_svwalk.dds.payload"
     },
     {
+      "source": "openshim\\renderer\\enhanced\\openshim_pattern_camo.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_pattern_camo.dds.payload"
+    },
+    {
+      "source": "openshim\\renderer\\enhanced\\openshim_pattern_splinter.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_pattern_splinter.dds.payload"
+    },
+    {
+      "source": "openshim\\renderer\\enhanced\\openshim_pattern_tiger.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_pattern_tiger.dds.payload"
+    },
+    {
+      "source": "openshim\\renderer\\enhanced\\openshim_pattern_woodland.dds.payload",
+      "runtime": "openshim\\renderer\\enhanced\\openshim_pattern_woodland.dds.payload"
+    },
+    {
       "source": "openshim\\renderer\\enhanced\\openshim_reticle_fx.hlsl.payload",
       "runtime": "openshim\\renderer\\enhanced\\openshim_reticle_fx.hlsl.payload"
     },
@@ -21481,6 +21513,10 @@
     {
       "source": "OpenShimPayload\\ui\\osh_bd_win.png",
       "runtime": "OpenShimPayload\\ui\\osh_bd_win.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_campaign_reset_center.png",
+      "runtime": "OpenShimPayload\\ui\\osh_campaign_reset_center.png"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_career_center.png",
