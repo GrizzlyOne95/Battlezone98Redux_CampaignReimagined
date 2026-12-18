@@ -56,11 +56,11 @@ CONF_FILE="$CONF_DIR/upload.conf"
 # check.  It was previously inlined in the meta.txt heredoc only, which is why
 # a tester running V4.91-harvest against a V4.92-arms repo went unnoticed until
 # somebody read a bundle's meta.txt after the fact (2026-08-12).
-WRAPPER_VERSION="OpenShim-upload-20261128-prelaunchlogs"
+WRAPPER_VERSION="OpenShim-upload-20261217-currentlogs"
 # Overwritten by every launch, so the previous session's copy is kept as
 # <name>.prelaunch.<ext> in the bundle. Keep in step with $PrelaunchLogFiles
 # in openshim_wrap.ps1.
-PRELAUNCH_LOG_FILES=(BZOgreLogfile.log openshim_crash.log crc32host.log crc32mission.log)
+PRELAUNCH_LOG_FILES=(BZOgreLogfile.log openshim_crash.log crc32host.log crc32mission.log openshim_boot_stall.log)
 PRELAUNCH_DIR=""
 
 # Discord's webhook attachment cap is ~10 MB for an unboosted server. Stay
@@ -322,19 +322,14 @@ harvested_path() {
     return 1
 }
 
-harvest_copy() {
-    local game_dir="$1" name="$2" dest="$3" dest_name="${4:-$2}"
-    local src
-    src="$(harvested_path "$game_dir" "$name" || true)"
-    [[ -n "$src" ]] || return 1
-    cp -f "$src" "$dest/$dest_name"
-}
-
 game_player_name() {
     local game_dir="$1" log
     log="$(harvested_path "$game_dir" "BZLogger.txt" || true)"
     [[ -n "$log" ]] || return 1
-    sed -n 's/.*Authenticated to BZRNet As S[0-9]*://p' "$log" | tail -1
+    # OpenShim's repeat limiter quotes the line and appends a count; that
+    # suffix is not part of the name.
+    sed -n 's/.*Authenticated to BZRNet As S[0-9]*://p' "$log" | tail -1 |
+        sed 's/ x[0-9]* in the last [0-9]*s (OpenShim rate-limits repeats)[[:space:]]*$//'
 }
 
 # Fallback only, for a session that died before authenticating: the Steam
@@ -641,7 +636,9 @@ detect_crash() {
 classify_termination() {
     local exit_code="$1" logfile="$2" exception_evidence="$3" crash_record="${4:-$3}"
 
-    if ! detect_crash "$logfile"; then
+    # Only this session's BZLogger is bundled, so none means the game never
+    # got as far as writing one. Exit codes and crash evidence still count.
+    if [[ -f "$logfile" ]] && ! detect_crash "$logfile"; then
         if [[ "$exception_evidence" == "1" ]]; then
             echo "clean-with-exception"
         else
@@ -663,7 +660,8 @@ classify_termination() {
         130) echo "interrupted-sigint" ;;
         143) echo "terminated-sigterm" ;;
         137) echo "killed-sigkill" ;;
-        *)   echo "abrupt-exit" ;;
+        *)
+            if [[ -f "$logfile" ]]; then echo "abrupt-exit"; else echo "game-not-started"; fi ;;
     esac
 }
 
@@ -698,8 +696,19 @@ json_escape() {
 # Ubuntu desktop ships python3 but not curl. So: curl if present, else a
 # python3 stdlib uploader (covers a stock Ubuntu host shell, where --retry
 # drains bundles the snap sandbox had to park), else park.
+# Seconds to wait before retrying a 429, from the answer's retry_after:
+# rounded up, 5 when absent, at most 60 so a launch is never held up for long.
+retry_after_seconds() {
+    local s
+    s="$(printf '%s' "$1" | sed -n 's/.*"retry_after"[[:space:]]*:[[:space:]]*\([0-9]\{1,6\}\).*/\1/p')"
+    s=$(( 10#${s:-4} + 1 ))
+    (( s > 60 )) && s=60
+    echo "$s"
+}
+
+# post_file <file> <message> [1 = this is the retry after a 429]
 post_file() {
-    local file="$1" message="$2"
+    local file="$1" message="$2" retried="${3:-0}"
     load_conf
     if [[ -z "$OPENSHIM_WEBHOOK" ]]; then
         return 1
@@ -715,25 +724,41 @@ post_file() {
     sz="$(wc -c <"$file" 2>/dev/null || echo '?')"
     if command -v curl >/dev/null 2>&1; then
         log "upload: curl, $(basename "$file") ($sz bytes)"
-        # --fail so a 4xx is an error rather than a silently discarded body.
-        local code
-        code="$(clean_env curl --fail --silent --show-error --max-time 300 \
-             -o /dev/null -w '%{http_code}' \
-             -F "payload_json=$payload" \
+        # No --fail: it drops the body, which is where the server says why it
+        # refused. The status is the last line of the output instead.
+        local out code answer=""
+        out="$(clean_env curl --silent --show-error --max-time 300 \
+             -w '\n%{http_code}' \
+             --form-string "payload_json=$payload" \
              -F "file1=@$file" \
              "$OPENSHIM_WEBHOOK")"
         rc=$?
-        # The server answered and refused this bundle (4xx): retrying the
-        # same bytes will not help. flush_outbox counts these.
-        if [[ $rc -eq 22 && "$code" == 4* ]]; then UPLOAD_REJECTED=1; fi
-        log "upload: curl finished rc=$rc after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s"
+        code="${out##*$'\n'}"
+        if [[ $rc -eq 0 && "$code" != 2* ]]; then
+            rc=22
+            answer="$(printf '%s' "${out%$'\n'*}" | tr -d '\000-\037' | cut -c1-300)"
+        fi
+        log "upload: curl finished rc=$rc HTTP $code after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s${answer:+: $answer}"
+        if [[ "$code" == 429 && "$retried" != 1 ]]; then
+            local wait_s
+            wait_s="$(retry_after_seconds "$answer")"
+            log "upload: rate limited; retrying once in ${wait_s}s"
+            sleep "$wait_s"
+            post_file "$file" "$message" 1
+            return $?
+        fi
+        # The server answered and refused this bundle: retrying the same bytes
+        # will not help. flush_outbox counts these. 408 and 429 are about the
+        # moment, not the bundle.
+        if [[ "$code" == 4* && "$code" != 408 && "$code" != 429 ]]; then UPLOAD_REJECTED=1; fi
         return $rc
     fi
     if command -v python3 >/dev/null 2>&1; then
         log "upload: python3 stdlib, $(basename "$file") ($sz bytes)"
-        BZW_URL="$OPENSHIM_WEBHOOK" BZW_FILE="$file" BZW_PAYLOAD="$payload" \
+        local pyout
+        pyout="$(BZW_URL="$OPENSHIM_WEBHOOK" BZW_FILE="$file" BZW_PAYLOAD="$payload" \
         clean_env python3 - <<'PYEOF'
-import os, sys, uuid, urllib.error, urllib.request
+import json, os, sys, time, uuid, urllib.error, urllib.request
 
 url = os.environ['BZW_URL']
 path = os.environ['BZW_FILE']
@@ -755,18 +780,31 @@ body = b''.join([
 req = urllib.request.Request(
     url, data=body, method='POST',
     headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
-try:
-    urllib.request.urlopen(req, timeout=300).read()
-except urllib.error.HTTPError as e:
-    print('[openshim_wrap] python3 upload failed: HTTP %s' % e.code, file=sys.stderr)
-    sys.exit(22 if 400 <= e.code < 500 else 1)
-except Exception as e:
-    print('[openshim_wrap] python3 upload failed: %s' % e, file=sys.stderr)
-    sys.exit(1)
+for attempt in (0, 1):
+    try:
+        urllib.request.urlopen(req, timeout=300).read()
+        break
+    except urllib.error.HTTPError as e:
+        answer = e.read().decode('utf-8', 'replace')
+        shown = ''.join(c for c in answer if c.isprintable())[:300]
+        print('HTTP %s: %s' % (e.code, shown))
+        if e.code == 429 and attempt == 0:
+            try:
+                wait = float(json.loads(answer)['retry_after'])
+            except Exception:
+                wait = 5.0
+            time.sleep(min(max(wait, 0.0) + 1, 60))
+            continue
+        # 408 and 429 are about the moment, not the bundle.
+        sys.exit(22 if 400 <= e.code < 500 and e.code not in (408, 429) else 1)
+    except Exception as e:
+        print(e)
+        sys.exit(1)
 PYEOF
+)"
         rc=$?
         if [[ $rc -eq 22 ]]; then UPLOAD_REJECTED=1; fi
-        log "upload: python3 finished rc=$rc after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s"
+        log "upload: python3 finished rc=$rc after $(( $(date +%s 2>/dev/null || echo 0) - t0 ))s${pyout:+: ${pyout//$'\n'/ | }}"
         return $rc
     fi
     # The Steam snap's runtime is exactly this case, every single time. It is
@@ -806,7 +844,7 @@ flush_outbox() {
         elif [[ $UPLOAD_REJECTED -eq 1 ]]; then
             tries=$(( $(cat "$f.tries" 2>/dev/null || echo 0) + 1 ))
             if (( tries >= OUTBOX_MAX_REJECTIONS )); then
-                log "parked bundle $(basename "$f") refused $tries times; deleting it"
+                log "parked bundle $(basename "$f") refused $tries times; deleting it (its message: ${msg//$'\n'/ })"
                 rm -f "$f" "$f.msg" "$f.tries"
             else
                 echo "$tries" >"$f.tries"
@@ -881,6 +919,7 @@ SESSION_LOG_FILES=(
     bz_buffer_log.bin bz_buffer_log.meta.txt capture_verify.txt
     BZOgreLogfile.log crc32host.log crc32mission.log
     bzrnet_trace.jsonl bzrnet_session.json bz_relay_control.jsonl
+    openshim_boot_stall.log
 )
 BZLOADER_TAIL_LINES=2000
 
@@ -888,6 +927,23 @@ session_fresh() {
     local src="$1"
     [[ -z "${start_epoch:-}" ]] && return 0
     (( $(stat -c %Y "$src" 2>/dev/null || echo 0) >= start_epoch ))
+}
+
+# The game's and the shim's own logs. A launch that never starts the game
+# leaves the previous session's copies behind; those are not this session's.
+# multi.ini is settings, so its age does not matter.
+harvest_current_logs() {
+    local game_dir="$1" bundle="$2" f src
+    for f in BZLogger.txt dsound_proxy.log winmm_proxy.log multi.ini \
+             openshim.log openshim_crash.log; do
+        src="$(harvested_path "$game_dir" "$f" || true)"
+        [[ -n "$src" ]] || continue
+        if [[ "$f" != multi.ini ]] && ! session_fresh "$src"; then
+            log "skipping stale $f (predates this session)"
+            continue
+        fi
+        cp -f "$src" "$bundle/$f" || true
+    done
 }
 
 harvest_session_files() {
@@ -963,10 +1019,7 @@ collect_and_upload() {
     fi
 
     local f src
-    for f in BZLogger.txt dsound_proxy.log winmm_proxy.log multi.ini \
-             openshim.log openshim_crash.log; do
-        harvest_copy "$game_dir" "$f" "$bundle" || true
-    done
+    harvest_current_logs "$game_dir" "$bundle"
     # Windows bundles already carry this. Keep Linux equivalent so a signal,
     # parking decision, or launch-chain failure can be distinguished from a
     # game exception without asking the tester for another file.
@@ -1027,6 +1080,8 @@ collect_and_upload() {
             status_flag=" **TERMINATED** (SIGTERM)" ;;
         killed-sigkill)
             status_flag=" **KILLED** (SIGKILL; crash/OOM/manual kill undetermined)" ;;
+        game-not-started)
+            status_flag=" **GAME DID NOT START** (it wrote no log this session)" ;;
         crash-with-exception)
             status_flag=" **CRASH** (non-empty OpenShim crash evidence)" ;;
         *)

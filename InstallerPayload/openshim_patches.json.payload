@@ -1654,6 +1654,16 @@
       "identity": "InvalidateStrips(float x0, float z0, float x1, float z1) cdecl at 0x0058D090 on GOG Redux 2.2.301 (SHA-256 8d71f56c...3377413): scales by Grid_Scale 0x02CC50E4 and resets each 16x16-cell path strip block in range (0x0058CF00). Called at the end of UpdateCells (0x00469327) and from 0x00469C5E. PathBlockFaces calls it again after rewriting cells of a flagged building's box."
     },
     {
+      "name": "PathBlock::BuildingAreas",
+      "pattern": "89 48 0C EB 6A 8D 55 08 52 8D 45 B4 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8D 4D A8 51 B9",
+      "offset": 14,
+      "mode": "abs32_operand",
+      "fallback": "0x0094DE74",
+      "prefer": "scan",
+      "require_unique": true,
+      "identity": "buildingArea std::map<GameObject*, AABB> of the quad path on GOG Redux 2.2.301 (SHA-256 8d71f56c...3377413), read in BlockCells 0x00468A70 on delete (mov ecx,0x0094DE74 at 0x00468F12, then find). On a miss the stock code passes uninitialized locals to UpdateCells. Class 5 uses a separate map at 0x0094DE44. Head pointer at +0."
+    },
+    {
       "name": "PathBlock::GridSize",
       "pattern": "55 8B EC 81 EC B8 00 00 00 83 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? F3 0F 2A 45 0C F3 0F 58 05 ?? ?? ?? ?? F3 0F 59 05 ?? ?? ?? ??",
       "offset": 39,
@@ -2730,13 +2740,13 @@
     },
     {
       "name": "TroMenuMovie::SetMovie",
-      "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 81 EC 2C 01 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 F0 50 8D 45 F4 64 A3 00 00 00 00 89 8D 5C FF FF",
+      "pattern": "?? ?? ?? ?? ?? 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 81 EC 2C 01 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 F0 50 8D 45 F4 64 A3 00 00 00 00 89 8D 5C FF FF",
       "offset": 0,
       "mode": "address",
       "fallback": "0x00000000",
       "prefer": "scan",
       "require_unique": true,
-      "identity": "GOG Redux 2.2.301 SHA256 8D71F56C...3377413: cUI_View set-movie FUN_007d3850, thiscall(view, const char* name, int language), RET 8. Releases any clip already at +0x140, then createClip(name) and binds its texture to the view material. Stock banner call: push 0; push \"bzone.ogv\"; call. Unique whole-.text match 2026-11-08."
+      "identity": "GOG Redux 2.2.301 SHA256 8D71F56C...3377413: cUI_View set-movie FUN_007d3850, thiscall(view, const char* name, int language), RET 8. Releases any clip already at +0x140, then createClip(name) and binds its texture to the view material. Stock banner call: push 0; push \"bzone.ogv\"; call. Unique whole-.text match 2026-11-08. The 5 prologue bytes are wildcarded because the Menu Colors movie detour (UiViewLoadMovie) may already own them; still a unique match 2026-12-14."
     },
     {
       "name": "TroMenuMovie::TroFlag",
@@ -4065,6 +4075,24 @@
       "identity": "Producer::UpdateModeList 0x005AE660, the state-2 build-entry gate (FUN_005ae660.c lines 69-74): class = [[ebp-0x10] + [ebp-0xC]*4] (the producer class's build list at +0x608, line 59), min = class+0x13C to [ebp-0x24], max = class+0x140 to [ebp-0x20], the scrap/power checks, then `push max; push min; mov ecx,[producer+0x17C]` (the team) and `call 0x005E0F90` (TeamFirstEmptySlot) at +0x76 = 0x005AE982; `cmp eax,-1` enables the entry. This is the function's only FirstEmptySlot call. OffenseOverflow (ExtendedUnitCap) redirects that call (REL32) to a thunk that reads the class from the same frame slots and returns a slot for a full user offense range only when auto-group has a keyed group for the class's ODF. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-11-16."
     },
     {
+      "name": "MenuSlotGateCallA",
+      "address": "0x00472B34",
+      "expected": "E8 57 E4 16 00 83 F8 FF 74 09 C7 45 D4 01 00 00",
+      "identity": "Mode-0 build list FUN_00472780 (FUN_00472780.c lines 79-86): the per-item 'affordable && pilots ok && slot free' predicate, its only Team::FirstEmptySlot call (0x005E0F90; __thiscall ecx = team, [esp+4] = min, [esp+8] = max, ret 8). The building-cap gate redirects this call for the structure ranges: entries in a mode-0 menu are greyed by THIS predicate, not by UpdateModeList 0x005AE660's state-2 site."
+    },
+    {
+      "name": "MenuSlotGateCallB",
+      "address": "0x0049D697",
+      "expected": "E8 F4 38 14 00 83 F8 FF 74 09 C7 45 DC 01 00 00",
+      "identity": "Mode-0 builder menu items FUN_0049d550 (FUN_0049d550.c lines 34-42): seven producer items plus the constructor, each gated 'affordable && pilots ok && slot free'; its only Team::FirstEmptySlot call (same thiscall shape as MenuSlotGateCallA). Redirected for the structure ranges by the building-cap gate."
+    },
+    {
+      "name": "CraftSlotReclaimFirstEmptySlotCall",
+      "address": "0x004ACB46",
+      "expected": "52 8B 85 B8 FE FF FF 8B 88 7C 01 00 00 E8 38 44 13 00",
+      "identity": "Craft::Simulate's slot re-claim tail, function 0x004AB380 (FUN_004ab380.c lines 528-536): when an object's teamSlot (+0x178) is -1, its Team* (+0x17C) is set and both class range bounds (+0x13C/+0x140 via +0xF8) are above 4, it does `push max; push min; mov ecx,[obj+0x17C]` and `call 0x005E0F90` (TeamFirstEmptySlot) at +0x0D = 0x004ACB53, then `mov [obj+0x178], eax` and SetSlot 0x005E0F50 when non-negative. This is the function's only FirstEmptySlot call; it runs every tick per craft, which is why a slotless unit self-slots the moment a range has a hole. unit_page_swap.cpp (ExtendedUnitCap page 2) redirects it (REL32) to a thunk that answers -1 while a category's page 2 is shown, so the parked page-1 units cannot take the free entries the page is displaying as gaps. Bytes from the OpenShim-Extended fork (read from Steam 2.2.301, 2026-12-07); call target re-derived from the rel32."
+    },
+    {
       "name": "TeamFirstEmptySlot",
       "address": "0x005E0F90",
       "expected": "55 8B EC 83 EC 08 89 4D F8 8B 45 08 89 45 FC EB 09 8B 4D FC 83 C1 01 89 4D FC 8B 55 FC 3B 55 0C",
@@ -4761,6 +4789,12 @@
       "identity": "ControlPanel::Render 0x004A08E0, `call 0x004A6D50` (ControlPanel::SelectNone; rel32 13 47 00 00) after the ALT press (FUN_004a08e0.c line 669), followed by `movzx edx, byte [0x00915567]`. RtsOrderQueue redirects it (REL32) so a queued ALT press keeps the selection. Exact GOG Redux 2.2.301, bytes read from the shipped image 2026-11-17."
     },
     {
+      "name": "CommandMenuUnitLabelLocalizeCall",
+      "address": "0x004A521D",
+      "expected": "E8 1E 79 37 00 83 C4 08 89 85 04 FD FF FF",
+      "identity": "ControlPanel::Render 0x004A08E0, class-button branch: call Localize 0x0081CB40 (\"names\", class + 0x64), the unit name of a build list entry, then add esp,8 and the result stored to [ebp-0x2FC]. ControlPanelModeScrapCostFormat, the same entry's cost, follows. UnitLoadouts redirects this one call (REL32) to add \"*\" to a unit with a custom loadout. Exact GOG Redux 2.2.301, bytes read from the shipped image 2026-12-16."
+    },
+    {
       "name": "CommandMenuAltLabelLocalizeCall",
       "address": "0x004A26C1",
       "expected": "E8 7A A4 37 00 83 C4 08 89 85 38 FC FF FF",
@@ -4813,6 +4847,18 @@
       "address": "0x00920EF4",
       "kind": "data",
       "identity": "Ambient 2D sprite depth float (DAT_00920ef4). HUD text draw FUN_004c0100 adds the float at 0x0087B038 (0.01) to it around its background fill FUN_0068afb0 and restores it, so a backing rect sits one step behind the text; FUN_005c6f70 does the same with 0.001 for its plates."
+    },
+    {
+      "name": "HudElementListCall",
+      "address": "0x0061763E",
+      "expected": "E8 CD F8 E9 FF 6A 32 E8",
+      "identity": "Released GOG 2.2.301 HUD pass 0x00617600: the rel32 call, void(void), to 0x004B6F10, which draws the HUD element list; taken when HudDisplayInterfaceFlag is set. hud_gauge_overlay.cpp redirects it to run the stock list and then the painter that must land on top of every stock gauge (subtitles)."
+    },
+    {
+      "name": "HudElementListDraw",
+      "address": "0x004B6F10",
+      "expected": "55 8B EC A1 D8 AA 8E 00 50 E8 92 FE FF FF 83 C4 04",
+      "identity": "Released GOG 2.2.301 void(void): draws the HUD element list at [0x008EAAD8] through 0x004B6DB0. Stock target of HudElementListCall."
     },
     {
       "name": "HudTextStyle",
@@ -5415,6 +5461,24 @@
       "identity": "GameObject::UpdatePosition on exact GOG Redux 2.2.301, __thiscall(complete GameObject* this) with no stack arguments (plain `ret`): reads this+0xF0 (ent) and this+0xF4 (OBJ76), recomputes the cached position from the OBJ76 matrix posit and updates the ent bounding box from the bounding sphere. Stock SprayBuilding::Simulate calls it each frame (0x005DA862); mp_splinter_sync.cpp calls it after writing a launcher's deploy position. Bytes read from the shipped image 2026-10-27."
     },
     {
+      "name": "OdfReadInt",
+      "address": "0x005896C0",
+      "expected": "55 8B EC 83 EC 08 89 4D F8 8B 45 0C 50 8B 4D 08 51 8B 4D F8 E8 47 FF FF FF 89 45 FC 83 7D FC 00 74 63 83 7D 10 00 74 59",
+      "identity": "ParameterDB integer reader on GOG Redux 2.2.301 (SHA-256 8d71f56c...3377413), bool __thiscall(scope, section, key, out, default), ret 0x10: the default is written only when the raw lookup 0x00589620 misses; a present value goes to sscanf and the result is discarded. OdfBlankNumberDefaults detours the entry to write the default first."
+    },
+    {
+      "name": "OdfReadLong",
+      "address": "0x00589760",
+      "expected": "55 8B EC 83 EC 08 89 4D F8 8B 45 0C 50 8B 4D 08 51 8B 4D F8 E8 A7 FE FF FF 89 45 FC 83 7D FC 00 74 63 83 7D 10 00 74 59",
+      "identity": "ParameterDB long reader on GOG Redux 2.2.301 (SHA-256 8d71f56c...3377413), bool __thiscall(scope, section, key, out, default), ret 0x10: the default is written only when the raw lookup 0x00589620 misses; a present value goes to sscanf and the result is discarded. OdfBlankNumberDefaults detours the entry to write the default first."
+    },
+    {
+      "name": "OdfReadFloat",
+      "address": "0x00589800",
+      "expected": "55 8B EC 81 EC 1C 01 00 00 A1 00 70 8E 00 33 C5 89 45 FC 89 8D E8 FE FF FF 8B 45 0C 50 8B 4D 08 51 8B 8D E8 FE FF FF E8 F4 FD FF FF",
+      "identity": "ParameterDB float reader on GOG Redux 2.2.301 (SHA-256 8d71f56c...3377413), bool __thiscall(scope, section, key, out, default), ret 0x10: the default is written only when the raw lookup 0x00589620 misses; a present value goes to sscanf and the result is discarded. OdfBlankNumberDefaults detours the entry to write the default first."
+    },
+    {
       "name": "RenderNodeSyncCall",
       "address": "0x004DB498",
       "expected": "E8 33 57 1A 00 83 C4 04",
@@ -5715,10 +5779,40 @@
       "identity": "RTTI .?AVGotoTask@@ vtable (the task UnitProcess::InitGoto 0x005FB500 builds); slot 6 done 0x004714B0, slot 7 execute 0x006002A0"
     },
     {
+      "name": "SitSpinTaskVtable",
+      "address": "0x00889E9C",
+      "kind": "data",
+      "identity": "RTTI .?AVSitSpinTask@@ primary vtable (the only vtable holding SitSpinTask::DoState, slot 12 = +0x30). PodWaitFix (service_pod_wait.cpp) swaps that slot; RTTI-checked before any write."
+    },
+    {
+      "name": "SitSpinTaskDoState",
+      "address": "0x00608790",
+      "expected": "55 8B EC 83 EC 08 89 4D FC 8B 4D FC",
+      "identity": "SitSpinTask::DoState, thiscall, no stack args: UnitTask base DoState 0x00602420, then controls = *(craft +0x230) with craft = this +0x10; controls+0xC4 (steer) = 0.5f, controls+0xD4 (throttle) = 0. The task InitRepair 0x005FBCE0 / InitReload 0x005FC2B0 start while a unit waits for an Armory pod. Name from the RTTI and the type registration 0x0040CE00 (\"SitSpinTask\"). Exact GOG Redux 2.2.301 bytes."
+    },
+    {
+      "name": "FindNearestObjectBySig",
+      "address": "0x00462D50",
+      "expected": "55 8B EC 83 EC 48 A1 00 70 8E 00 33",
+      "identity": "GameObject* cdecl(GameObject* center, uint32 classSig, int team (-1 any), float radius): the nearest object of a class signature. DoRepair 0x005FC040 calls it at 0x005FC0A9 with ('RKIT', -1, 30.0f) and DoReload 0x005FC5F0 with 'AMMO' to find a landed pod (caller cleans 0x10). Exact GOG Redux 2.2.301 bytes."
+    },
+    {
       "name": "TurretTankVtable",
       "address": "0x00889498",
       "kind": "data",
       "identity": "RTTI .?AVTurretTank@@ primary vtable; UpdateWeaponAim is slot 38"
+    },
+    {
+      "name": "TurretTankSimulate",
+      "address": "0x005F2A40",
+      "expected": "55 8B EC 81 EC 38 0F 00 00 A1 00 70 8E 00",
+      "identity": "TurretTank::Simulate(float), thiscall ret 4, TurretTankVtable and HowitzerVtable slot 15"
+    },
+    {
+      "name": "TurretTankPostSimulate",
+      "address": "0x005F5700",
+      "expected": "55 8B EC 83 EC 1C A1 00 70 8E 00",
+      "identity": "TurretTank::PostSimulate(float), thiscall ret 4, TurretTankVtable and HowitzerVtable slot 16"
     },
     {
       "name": "WingmanUpdateWeaponAim",
@@ -6021,6 +6115,72 @@
       "identity": "Startup 0x00618C10: push 0x400000; call [malloc]; mov [0x02CECF70],eax: the only allocation of the terrain-line vertex scratch every grid builder writes through 0x007825E0 unchecked. SatelliteTerrainStyle reads the size immediate at +1 (GOG 2.2.301 bytes 2026-12-05)."
     },
     {
+      "name": "CameraShakeFrameDrawCalls",
+      "address": "0x0061821E",
+      "expected": "83 7D 0C 00 74 1C 83 3D 40 E2 8F 00 01 75 13 E8 2E 1C E2 FF 50 E8 88 F3 FF FF 83 C4 04 E8 00 A3 06 00",
+      "identity": "Frame function 0x00618130, after the simulation, view callback and audio update: cmp [ebp+0xC],0; je; cmp [0x008FE240],1; jne; call GetCameraRecord 0x00439E60; push eax; call 0x006175C0 at +0x15 = 0x00618233 (submit the world, cdecl CAMERA*); add esp,4; call 0x00682540 at +0x1D = 0x0061823B (Ogre frame render, cdecl void). CameraShake redirects both calls: steady the drawn view before the first, put the camera record back after the second (GOG 2.2.301 bytes 2026-12-14, static read; #1477)."
+    },
+    {
+      "name": "CameraShakeRenderWorld",
+      "address": "0x006175C0",
+      "expected": "55 8B EC 6A 01 E8 D6 D6 06 00 83 C4 04",
+      "identity": "void __cdecl(CAMERA*): submits the world for the frame; the stock target of the call at 0x00618233. CameraShake calls it from its thunk."
+    },
+    {
+      "name": "CameraShakeFrameRender",
+      "address": "0x00682540",
+      "expected": "55 8B EC 6A FF 68 1E F8 84 00 64 A1 00 00 00 00",
+      "identity": "void __cdecl(void): the Ogre frame render (reads the main camera record through GetCameraRecord); the stock target of the call at 0x0061823B. CameraShake calls it from its thunk."
+    },
+    {
+      "name": "CameraShakeSetCameraMatrix",
+      "address": "0x00689090",
+      "expected": "55 8B EC 81 EC 9C 00 00 00 56 57 B8 18 00 00 00 6B C8 00 8B 55 08 8B 45 0C F2 0F 10 40 28",
+      "identity": "void __cdecl SetCameraMatrix(CAMERA*, const MAT_3D*): writes the camera position (+0x160), four frustum corners (+0x178..+0x1D7), their bounding sphere (+0x80..+0x9F) and the inverse matrix (+0x40..+0x7F, via 0x008203F0). MAT_3D is three float basis rows (right, up, front), a pad float, then a double position at +0x28."
+    },
+    {
+      "name": "CameraShakeScriptStartQuake",
+      "address": "0x004FF170",
+      "expected": "55 8B EC 51 F3 0F 10 45 08 F3 0F 11 04 24 B9 28 23 99 00 E8 28 1A FC FF 5D C3",
+      "identity": "Script wrapper: push the float argument; mov ecx,offset earthQuake (operand at +0xF); call EarthQuake::StartQuake 0x004C0BB0. CameraShake only reads the operand: the quake strength is the float at earthQuake+0x28 (EarthQuake::Simulate 0x004C0CF0 does nothing unless it is above zero). PostLoadQuakeRestart names the same object but its call is redirected by the quake replay fade, so its guard no longer matches after startup."
+    },
+    {
+      "name": "CameraShakeViewMode",
+      "address": "0x008EAAD8",
+      "kind": "data",
+      "identity": "View mode dword: 0 cockpit / first person (view callback 0x0061A510), 1 chase (0x0061ACC0), 3 satellite, 6 free eye, others cinematic and target cameras. CameraShake steadies only 0 and 1."
+    },
+    {
+      "name": "CameraShakeBlastShakeTarget",
+      "address": "0x004CA6C4",
+      "expected": "8B 4D C4 E8 C4 1D F9 FF 89 45 D0",
+      "identity": "Explosion::Simulate 0x004CA430, inside the branch taken only while the blast's shake value (this+0x2C, ODF omegaShake; in the stock data only the ground-shake blast xgndshk, the engine's global xplGround) is above zero, for an object within its radius: mov ecx,[ebp-0x3C] (the object about to be shaken); call 0x0045C490 at +3 = 0x004CA6C7 (returns its motion record); mov [ebp-0x30],eax. The stock code then adds random turn rate and velocity to that record. CameraShake redirects the call to a thunk that notes the time when ecx is the player's craft and then makes the stock call unchanged (GOG 2.2.301 bytes 2026-12-14, static read; #1477)."
+    },
+    {
+      "name": "CameraShakeWaveShakeTarget",
+      "address": "0x005D06D1",
+      "expected": "8B 8D A8 FD FF FF E8 B4 BD E8 FF 83 C0 24",
+      "identity": "SeismicWave::Simulate 0x005CF510 (ordnance class \"seismic\": the Thumper's ground wave and the ring of waves a Day Wrecker's blast sends out), in the branch that writes shakeOmega into a craft the wave front is passing: mov ecx,[ebp-0x258] (the object); call 0x0045C490 at +6 = 0x005D06D7 (returns its motion record); add eax,0x24 (the turn rate). CameraShake redirects the call to a thunk that notes the time when ecx is the player's craft and then makes the stock call unchanged. SeismicWaveSimulateAddVelocityCall (0x005D08BC) is a different call further on (GOG 2.2.301 bytes 2026-12-14, static read; #1477)."
+    },
+    {
+      "name": "CameraShakeImpactShakeCall",
+      "address": "0x006176DB",
+      "expected": "E8 70 CB 20 00 85 C0 74 0C 8B 4D 08 51 E8 83 CB 20 00 83 C4 04",
+      "identity": "World-submit path 0x006176A0 (reached from 0x006175C0): call 0x00824250 (is a collision screen shake armed?); test eax,eax; je; mov ecx,[ebp+8] (the camera); push ecx; call 0x00824270 at +0xD = 0x006176E8; add esp,4. The shake is armed only by 0x008244F0, called once, from the shared collision step 0x008245F0 when an entity flagged 0x10 at +0x14 takes a hit worth more than 20. CameraShake redirects the call at +0xD to a thunk that runs the stock routine on a copy of the camera's first 0x80 bytes with the amplitude factor at +0x24 scaled by the setting (GOG 2.2.301 bytes 2026-12-14, static read; #1477)."
+    },
+    {
+      "name": "CameraShakeImpactShake",
+      "address": "0x00824270",
+      "expected": "55 8B EC 81 EC EC 00 00 00 A1 00 70 8E 00 33 C5 89 45 FC 56 57 E8 D6 EA FF FF",
+      "identity": "void __cdecl(CAMERA*): the collision screen shake. Decays the armed shake, builds a rotation from three noise-driven angles that are each linear in [camera+0x24], multiplies it into the camera's inverse matrix (+0x40..+0x7F) and writes that back; reads [camera+0x24] and reads and writes +0x40..+0x7F, nothing else of the camera. The stock target of the call at 0x006176E8; CameraShake calls it from its thunk."
+    },
+    {
+      "name": "CameraShakeMotionRecord",
+      "address": "0x0045C490",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 FC 05 14 01 00 00 8B E5 5D C3",
+      "identity": "thiscall accessor, no stack arguments: returns this+0x114, the object's motion record (velocity at +0x18, turn rate at +0x24). The stock target of the calls at 0x004CA6C7 and 0x005D06D7; CameraShake calls it from its thunks."
+    },
+    {
       "name": "OverViewSetObjectByHandle",
       "address": "0x00588BA0",
       "expected": "55 8B EC 8B 45 08 50 E8 84 13 EF FF 83 C4 04 50 B9 70 91 9C 00 E8 B6 FD FF FF",
@@ -6252,7 +6412,13 @@
       "name": "TerrainMasterLight",
       "address": "0x00920CA0",
       "kind": "data",
-      "identity": "Ogre::Light* terrain_masterlight (the sun); built by 0x0067DF70, destroyed and nulled by 0x0067E550, rebuilt lazily by the frame render 0x00682540"
+      "identity": "Ogre::Light* terrain_masterlight (the sun); built by 0x0067DF70, rebuilt lazily by the frame render 0x00682540 when null. Stock: destroyed and nulled by 0x0067E550 on every object and ordnance teardown (skipped by [Fixes] KeepSunOnObjectTeardown, SunTeardownLightDestroy), freed but not nulled by the scene teardown 0x0067D0C0 (nulled after it by the same fix)"
+    },
+    {
+      "name": "SunTeardownLightDestroy",
+      "address": "0x0067E566",
+      "expected": "83 3D A0 0C 92 00 00 74 22 8B 15 A0 0C 92 00 52 A1 A0 0E 92 00 8B 48 08 8B 15 A0 0E 92 00 8B 01 8B 4A 08 8B 90 38 01 00 00 FF D2 C7 05 A0 0C 92 00 00 00 00 00 8B E5 5D C3",
+      "identity": "GOG Redux 2.2.301. Tail of the scene-node teardown helper FUN_0067E550 (cdecl, one SceneNode*): after FUN_0067D090(node) it runs if (TerrainMasterLight) SceneManager::destroyLight(TerrainMasterLight) (vtable +0x138) and nulls the slot, whatever node it was given. Its only callers are GameObject removal 0x004DAE70 (call sites 0x004DAF55, 0x004DAF7F) and ordnance render teardown 0x00680620 (0x0068065B); no absolute reference. The sun built by 0x0067DF70 is never attached to a node. Pinned from the cmp through the epilogue (mov esp,ebp; pop ebp; ret at +0x35), the target of the skip jump."
     },
     {
       "name": "TerrainMasterLightBuild",
@@ -6348,7 +6514,7 @@
       "name": "IncrementPlayerKills",
       "address": "0x00625F90",
       "expected": "55 8B EC 83 EC 0C 0F B7 05 D4 80 91 00 50 E8 0D 12 F5 FF 83 C4 04",
-      "identity": "Increment_Player_Kills() __cdecl, no arguments: bumps the LOCAL player's kill stat (stat 0xF of the player record keyed by the local id at DAT_009180D4). Called from NetPlayer::RecordDeath when the killer team's player id is the local id, and from the 'PK' message handler in the Net::Receive dispatcher. Bytes read from the shipped GOG 2.2.301 image 2026-11-09. Kill-credit trace detour only."
+      "identity": "Increment_Player_Kills() __cdecl, no arguments: bumps the LOCAL player's kill stat (stat 0xF of the player record keyed by the local id at DAT_009180D4). Called from NetPlayer::RecordDeath when the killer team's player id is the local id, and from the 'PK' message handler in the Net::Receive dispatcher. Bytes read from the shipped GOG 2.2.301 image 2026-11-09. career_stats.cpp detours it to count multiplayer kills and for the kill-credit trace."
     },
     {
       "name": "SnipeNotifyReceive",
@@ -6361,6 +6527,18 @@
       "address": "0x004E9610",
       "expected": "55 8B EC 83 EC 08 F3 0F 10 45 08 0F 2F 05 84 25 8A 00 72 06 D9 E8 EB 5A",
       "identity": "GetPerformance(float healthRatio) cdecl, result in ST0 (1.5 decompile name; called from the Hover, Producer, SAV, Torpedo, TurretCraft, TurretTank and Walker Simulate paths with [this+0x200]). Entry through comiss [0.5] and the jb at +0x12 that skips fld1. Unique in the GOG 2.2.301 exe. NoDamageSlowdown NOPs the jb."
+    },
+    {
+      "name": "LensFlareRenderVtableSlot",
+      "address": "0x0087B8D0",
+      "expected": "D0 95 4F 00 A0 78 41 00",
+      "identity": "LensFlare vtable (base 0x0087B8AC, RTTI locator at 0x0087B8A8) slot +0x24 = LensFlare::Render (0x004F95D0; the next slot, +0x28 = 0x004178A0, is guarded too so the row covers 8 bytes), called by RenderObjectLayer 0x004D46B0 for layer 0x32. The vtable base is referenced only by the LensFlare ctor 0x004F9140 and dtor 0x004F9250. sun_flare_occlusion.cpp swaps the slot for a wrapper that smooths the visible-pixel count at this+0x48 (GOG 2.2.301)."
+    },
+    {
+      "name": "LensFlareQueryHalfSizeLoad",
+      "address": "0x004F97BB",
+      "expected": "F3 0F 59 05 DC 24 8A 00 F3 0F 2C C0",
+      "identity": "In LensFlare::Render: mulss xmm0,[0x008A24DC] (float 0.00436332 = 0.25 deg, the occlusion query box half-size in radians before projection), then cvttss2si. The constant's only reference in the exe. sun_flare_occlusion.cpp repoints the operand to a larger box (GOG 2.2.301)."
     },
     {
       "name": "AiBuildConstructUnit",
@@ -7887,6 +8065,12 @@
       "identity": "Inherited PostSimulate in WalkerVtable slot 16 (entry 0x0088A0FC), __thiscall(this, float dt), ret 4; two other vtables hold it too. Called once per frame through GameObject 0x004DF370 after AnimObj_Update (Docs/WALKER_FREE_HEAD_RESEARCH.md section 5a Q3). The walker free head wraps the Walker copy only."
     },
     {
+      "name": "MagnetMineDtor",
+      "address": "0x0050C5F0",
+      "expected": "55 8B EC 51 89 4D FC 8B 4D FC E8 21 00 00 00 8B 45 08 83 E0 01",
+      "identity": "MagnetMine scalar deleting destructor, MagnetMineVtable slot 0: __thiscall(MagnetMine* this, int flags) returning this, callee-clean `ret 4`"
+    },
+    {
       "name": "MagnetMineSimulate",
       "address": "0x0050C650",
       "expected": "55 8B EC 81 EC 00 01 00 00 A1 00 70 8E 00",
@@ -8095,6 +8279,12 @@
       "address": "0x00689AB0",
       "expected": "55 8B EC 83 EC 24 83 7D 10 00",
       "identity": "cdecl (font, text, &w, &h) UI text measure, walks the string with the global char size"
+    },
+    {
+      "name": "UiTextSetScale",
+      "address": "0x007CC6B0",
+      "expected": "55 8B EC 51 89 4D FC 8B 45 FC F3 0F 10 80 20 09 00 00 0F 2E 45 08",
+      "identity": "cUI_Text::SetScale, thiscall (float): stores the label's text scale at +0x920 and relays out when it changed"
     },
     {
       "name": "OptionsInputSingleton",
@@ -8955,6 +9145,18 @@
       "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413). AudioMessage, cdecl(const char* name), returns the message id. Queues the name pointer without copying it; the audio update 0x00438550 reads it later."
     },
     {
+      "name": "AudioMessageIsPlaying",
+      "address": "0x00437DA0",
+      "expected": "55 8B EC B9 A8 6A 94 00 E8 43 FF FF FF 5D C3",
+      "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413). IsAudioMessagePlaying, bool cdecl(void): the whole function is mov ecx, 0x00946AA8 (the audio message manager object) and a member call. The shim never calls or patches it; Subtitles (subtitles.cpp) binds it so these guard bytes prove the manager's address before the AudioMessageManager row is read."
+    },
+    {
+      "name": "AudioMessageManager",
+      "address": "0x00946AA8",
+      "kind": "data",
+      "identity": "GOG Redux 2.2.301. The one audio message manager object, loaded into ECX by AudioMessage 0x00437D30, IsAudioMessageDone 0x00437D60, StopAudioMessage 0x00437D80, IsAudioMessagePlaying 0x00437DA0 and RepeatAudioMessage 0x00437DB0. Fields Subtitles reads, never writes: +0x34 byte, a message is playing; +0x3C int, id of the playing message (the value AudioMessage returned); +0x40 char[16], file name of the playing message, copied from the queue front when the update 0x00438550 starts it. The done callback 0x00438080 clears +0x34 and +0x3C."
+    },
+    {
       "name": "LuaAudioMessageCall",
       "address": "0x004FF8AB",
       "expected": "E8 80 84 F3 FF 83 C4 04 50",
@@ -9157,6 +9359,42 @@
       "address": "0x0046DAF5",
       "expected": "F3 0F 10 85 68 FF FF FF 0F 2F 85 74 FF FF FF 76 70",
       "identity": "Inside AnchorRocket::Simulate (FUN_0046D8C0) on GOG Redux 2.2.301: movss xmm0,[ebp-0x98] (target spin); comiss xmm0,[ebp-0x8C] (alphaDrag * dt); jbe +0x70 to the zero-omega branch at 0x0046DB76, else falls through to the scale at 0x0046DB06. No branch targets inside the 17 bytes. anchor_drag_guard.cpp replaces them with a jmp to a guarded decision."
+    },
+    {
+      "name": "AddCliffForce",
+      "address": "0x004675F0",
+      "expected": "55 8B EC 81 EC 74 01 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "Cliff avoidance force on GOG Redux 2.2.301: void __cdecl(unit, goal xyz, range, force xyz). Seven direct callers, all movement tasks, four of which pass range 40.0; calls the wall pattern test 0x00467440 eight times. Replaced by [SinglePlayer] LegacyCliffAvoidance (#1569)."
+    },
+    {
+      "name": "CellMaterial",
+      "address": "0x00591670",
+      "expected": "55 8B EC 8B 45 08 83 E0 0F 8B 04 85 08 24 87 00",
+      "identity": "Path cell type to material on GOG Redux 2.2.301: int __cdecl(type), table lookup on the low four bits. CellIsBlocked 0x0046AE20 compares the result with 5 (building) and 6 (cliff)."
+    },
+    {
+      "name": "WeaponMineDistanceSum",
+      "address": "0x00612ADE",
+      "expected": "F3 0F 10 45 E4 F3 0F 59 45 E4 F3 0F 10 4D E8 F3 0F 59 4D E8 F3 0F 58 C1 F3 0F 10 4D EC F3 0F 59 4D EC 8B 85 58 FE FF FF 8B 88 F8 00 00 00 F3 0F 59 89 6C 01 00 00",
+      "identity": "Inside WeaponMine::Simulate (FUN_00612950) on GOG Redux 2.2.301: the squared target distance dx*dx + dy*dy + dz*dz * class+0x16C (heightScale), from the temporaries [ebp-0x1C], [ebp-0x18] and [ebp-0x14], which nothing else in the function reads. No branch targets inside. weapon_mine_height.cpp replaces only the first 5 bytes (movss xmm0,[ebp-0x1C]) with a jmp to a thunk that swaps y and z in single player."
+    },
+    {
+      "name": "ObjectiveMarkerAppend",
+      "address": "0x0049F31F",
+      "expected": "A1 F8 7A 91 00 8B 4D F8 89 0C 85 78 7A 91 00 8B 15 F8 7A 91 00 83 C2 01 89 15 F8 7A 91 00 EB 6B",
+      "identity": "The append in GameObject::SetObjective (FUN_0049F300, reached by Lua SetObjectiveOn 0x00501E30 and six more direct calls) on GOG Redux 2.2.301: list[count] = this; ++count, no limit, then a jump to the flag write at 0x0049F3AA. No branch targets inside. objective_marker_guard.cpp replaces only the first 5 bytes (mov eax,[count]) with a jmp to a thunk that checks the count."
+    },
+    {
+      "name": "ObjectiveMarkerReturn",
+      "address": "0x0049F3B6",
+      "expected": "8B E5 5D C2 04 00 CC CC CC CC",
+      "identity": "Epilogue of GameObject::SetObjective (FUN_0049F300) on GOG Redux 2.2.301, right after the only write of the marked flag (+0x189). The guard jumps here when the list is full, so the flag stays clear. Nothing is written here."
+    },
+    {
+      "name": "ObjectiveMarkerList",
+      "address": "0x00917A78",
+      "kind": "data",
+      "identity": "32 GameObject pointers (.data) on GOG Redux 2.2.301, with their count directly behind them at 0x00917AF8 (= +32*4). Both are operands of the append site ObjectiveMarkerAppend; also read by the ObjectiveObjects iterator 0x00502760 and the reticle target search 0x005BC640. Only the count is read by objective_marker_guard.cpp."
     },
     {
       "name": "TerrainBuildZoneTables",
@@ -10139,6 +10377,12 @@
       "identity": "ScavengerProcess::DoState() (switches curState +0x1C, manages RECYCLE->RETREAT). Inline-detoured by modern_rts_ai.cpp for ScavengerThreatAvoidance."
     },
     {
+      "name": "ScavengerFindShelter",
+      "address": "0x005C3140",
+      "expected": "55 8B EC 83 EC 0C 8B 4D 08 E8 42 F4 E9 FF 89 45 F4 C7 45 FC 00 00 00 00 6A 01",
+      "identity": "cdecl GameObject*(Craft*): what a retreating scavenger goes to, the first live object in team slots 1-3, 15-24, 5-14 (producers, then units), or null. ScavengerProcess::InitState (0x005C4490) case 7 and DoState (0x005C4AA0) case 4 call it. Called by modern_rts_ai.cpp for ScavengerThreatAvoidance: entering RETREAT when it returns null leaves a null task and crashes."
+    },
+    {
       "name": "RecycleTaskDoStuck",
       "address": "0x005B70E0",
       "expected": "55 8B EC 81 EC 7C 03 00 00 A1 00 70 8E 00 33 C5",
@@ -10149,6 +10393,144 @@
       "address": "0x006029B0",
       "expected": "55 8B EC 81 EC 80 03 00 00 A1 00 70 8E 00 33 C5 89 45 FC 89 8D 28 FE FF",
       "identity": "UnitTask::DoStuck() (stuckState +0x94, me +0x10). Inline-detoured by modern_rts_ai.cpp for SmartStuckRecovery."
+    },
+    {
+      "name": "PhotoModeUserInputCall",
+      "address": "0x00618301",
+      "expected": "E8 9A 8D 00 00 83 3D A4 AA 8E 00 00",
+      "identity": "GameLoop::Frame (0x00618270) + 0x91: rel32 call to UserInput::Update (0x006210A0). Redirected by photo_mode.cpp to suppress stock input polling while Photo Mode is active (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeUserInputUpdate",
+      "address": "0x006210A0",
+      "expected": "55 8B EC 83 EC 28 C7 45 F8 00 00 00",
+      "identity": "void __cdecl UserInput::Update(void) called by GameLoop::Frame at 0x00618301. Polls DirectInput/mouse/keyboard bindings (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePausedKeyCheckCall",
+      "address": "0x00617F59",
+      "expected": "E8 C2 90 20 00 6A 01 E8 0B 22 E2 FF",
+      "identity": "PausedFrame (0x00617F50) + 0x09: rel32 call to PauseKeyCheck (0x00821020). Redirected by photo_mode.cpp so Alt+P does not unpause out from under Photo Mode (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePauseKeyCheck",
+      "address": "0x00821020",
+      "expected": "55 8B EC 51 A1 40 E2 8F 00 89 45 FC",
+      "identity": "void __cdecl PauseKeyCheck(void) called by PausedFrame at 0x00617F59; checks DAT_008FE240 == 2 and dispatches PauseToggle on GK 0x16 (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePausedOverlayCall",
+      "address": "0x00617F6E",
+      "expected": "E8 8D F8 FF FF 83 C4 04 EB 0A 6A 10",
+      "identity": "PausedFrame (0x00617F50) + 0x1E: rel32 call to PausedOverlayRender (0x00617800). Redirected by photo_mode.cpp to drive the free camera, hide <<< PAUSED >>>, draw optional controls bar, and render the frozen scene (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePausedOverlayRender",
+      "address": "0x00617800",
+      "expected": "55 8B EC 83 EC 1C 68 9C B6 88 00 68",
+      "identity": "void __cdecl PausedOverlayRender(CAMERA*) called by PausedFrame at 0x00617F6E; draws <<< PAUSED >>>, calls RenderWorld (0x006175C0) and FrameRenderOgre (0x00682540) (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderSceneHudCall",
+      "address": "0x0061770D",
+      "expected": "E8 EE FE FF FF 83 C4 0C 83 3D D8 AA",
+      "identity": "RenderScene (0x006176A0) + 0x6D: rel32 call to RenderHudPass (0x00617600). Redirected by photo_mode.cpp to suppress stock 2D HUD/reticles/messages while keeping cockpit node visibility updated (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderHudPass",
+      "address": "0x00617600",
+      "expected": "55 8B EC 51 6A 00 E8 95 D6 06 00 83",
+      "identity": "void __cdecl RenderHudPass(CAMERA*, void* userObject, int isThirdPerson) called by RenderScene at 0x0061770D (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeUpdateCockpitNode",
+      "address": "0x00681610",
+      "expected": "55 8B EC 83 EC 7C A1 00 70 8E 00 33",
+      "identity": "void __cdecl UpdateCockpitNode(void* userObject) called by RenderHudPass (0x00617600); updates and hides/shows the 3D cockpit SceneNode from ViewShowCockpitFlag (0x008EAD0C) (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderQueueGet",
+      "address": "0x00685560",
+      "expected": "55 8B EC A1 34 9B B7 02 8B 10 8B 0D",
+      "identity": "uint8 __cdecl RenderQueueGet(void): current Ogre render-queue group (vtable +0xB0 on 0x02B79B34). RenderHudPass (0x00617600) saves it on entry and restores it on exit (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderQueueSet",
+      "address": "0x00685580",
+      "expected": "55 8B EC 0F B6 45 08 50 8B 0D 34 9B",
+      "identity": "void __cdecl RenderQueueSet(uint8 group): sets the render-queue group for following 2D draws (vtable +0xA8). RenderHudPass uses 0x32 for world-space sprites/FX and 100 for the HUD (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderObjectLayer",
+      "address": "0x004D46B0",
+      "expected": "55 8B EC 83 EC 1C 8D 4D F8 E8 B2 DA",
+      "identity": "void __cdecl RenderObjectLayer(char layer): draws every listed render object on that layer (vtable +0x24). RenderHudPass calls it with 0x32 (world-space sprites, lens flares, weapon bolts) and 0xFF (HUD); Photo Mode runs the 0x32 layer alone when the game HUD is hidden (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeRenderWorld",
+      "address": "0x006175C0",
+      "expected": "55 8B EC 6A 01 E8 D6 D6 06 00 83 C4",
+      "identity": "void __cdecl RenderWorld(CAMERA*) called by GameLoop and PausedOverlayRender; submits sky, terrain, effects, foliage, and GameObjects via RenderScene (0x006176A0) (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeFrameRenderOgre",
+      "address": "0x00682540",
+      "expected": "55 8B EC 6A FF 68 1E F8 84 00 64 A1",
+      "identity": "void __cdecl FrameRenderOgre(void) called by GameLoop and PausedOverlayRender; syncs Ogre::Camera from GetCameraRecord() and calls Ogre::Root::renderOneFrame (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePauseToggle",
+      "address": "0x00821050",
+      "expected": "55 8B EC 83 3D 40 E2 8F 00 02 75 28",
+      "identity": "void __cdecl PauseToggle(void) (GK 0x16 PAUSE_GAME); toggles PauseStateFlag (0x008FE240) between 1 and 2 and pauses/resumes audio and game clock (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeSetCameraMatrix",
+      "address": "0x00689090",
+      "expected": "55 8B EC 81 EC 9C 00 00 00 56 57 B8",
+      "identity": "void __cdecl SetCameraMatrix(CAMERA*, const MAT_3D*) updates camera position, frustum corners, bounding sphere, and inverse view matrix at +0x40 (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeSetCameraZoom",
+      "address": "0x006885C0",
+      "expected": "55 8B EC 51 F3 0F 10 05 84 25 8A 00",
+      "identity": "void __cdecl SetCameraZoom(CAMERA*, float zoom) clamps zoom to [0.5, 100.0] and updates projection scalars and frustum planes (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeTerrainFindFloor",
+      "address": "0x007855E0",
+      "expected": "55 8B EC 83 EC 2C F3 0F 5A 05 E4 50",
+      "identity": "float __cdecl Terrain_FindFloor(double x, double z) called by Free Eye update (0x0061C260) to clamp camera height above terrain (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModePauseStateFlag",
+      "address": "0x008FE240",
+      "kind": "data",
+      "identity": "int game pause state: 1 = running, 2 = paused (stock PAUSE_GAME). Read by GameLoop::Frame (0x00618270) and toggled by PauseToggle (0x00821050) (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeViewModeKind",
+      "address": "0x008EAAD8",
+      "kind": "data",
+      "identity": "int current view mode kind (0 = cockpit/first-person, 1 = chase, 3 = satellite, 6 = free eye, 9 = 2D map, 12 = cinematic). Set by view setters and read by RenderScene/FrameRenderOgre (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeViewFirstPersonFlag",
+      "address": "0x008EAAD4",
+      "kind": "data",
+      "identity": "int non-zero when in first-person cockpit view (hides player vehicle exterior mesh). Cleared to 0 in chase/free-eye views (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeViewShowCockpitFlag",
+      "address": "0x008EAD0C",
+      "kind": "data",
+      "identity": "int non-zero to show the 3D cockpit mesh in UpdateCockpitNode (0x00681610). Cleared to 0 in external/free-eye views (GOG 2.2.301)."
+    },
+    {
+      "name": "PhotoModeOgreContextPtr",
+      "address": "0x00920EA0",
+      "kind": "data",
+      "identity": "pointer to Redux Ogre render context (+0x04 Root*, +0x0C RenderWindow*, +0x10 main Camera*, +0x1C main Viewport*); used by FrameRenderOgre (0x00682540) and optional lossless PNG screenshot capture (GOG 2.2.301)."
     }
   ],
   "module_addresses": [

@@ -73,8 +73,6 @@
         @{ Group = 'options'; Name = 'osh_open';   Do = 'click'; T = 'OpenShimSettingsMenuButton' }
         @{ Group = 'options'; Name = 'osh_video';    Do = 'click'; T = 'OpenShimHub_Video' }
         @{ Group = 'options'; Name = 'osh_video_back';    Do = 'back'; T = 'OpenShimCategory_Back' }
-        @{ Group = 'options'; Name = 'osh_lighting'; Do = 'click'; T = 'OpenShimHub_Lighting' }
-        @{ Group = 'options'; Name = 'osh_lighting_back'; Do = 'back'; T = 'OpenShimCategory_Back' }
         @{ Group = 'options'; Name = 'osh_audio';    Do = 'click'; T = 'OpenShimHub_Audio' }
         @{ Group = 'options'; Name = 'osh_audio_back';    Do = 'back'; T = 'OpenShimCategory_Back' }
         @{ Group = 'options'; Name = 'osh_hud';      Do = 'click'; T = 'OpenShimHub_HUD' }
@@ -83,10 +81,10 @@
         @{ Group = 'options'; Name = 'osh_controls_back'; Do = 'back'; T = 'OpenShimCategory_Back' }
         @{ Group = 'options'; Name = 'osh_gameplay'; Do = 'click'; T = 'OpenShimHub_Gameplay' }
         @{ Group = 'options'; Name = 'osh_gameplay_back'; Do = 'back'; T = 'OpenShimCategory_Back' }
-        @{ Group = 'options'; Name = 'osh_fixes';    Do = 'click'; T = 'OpenShimHub_Fixes' }
-        @{ Group = 'options'; Name = 'osh_fixes_back';    Do = 'back'; T = 'OpenShimCategory_Back' }
-        @{ Group = 'options'; Name = 'osh_network';  Do = 'click'; T = 'OpenShimHub_Network' }
-        @{ Group = 'options'; Name = 'osh_network_back';  Do = 'back'; T = 'OpenShimCategory_Back' }
+        @{ Group = 'options'; Name = 'osh_commands'; Do = 'click'; T = 'OpenShimHub_Commands' }
+        @{ Group = 'options'; Name = 'osh_commands_back';    Do = 'back'; T = 'OpenShimCategory_Back' }
+        @{ Group = 'options'; Name = 'osh_multiplayer'; Do = 'click'; T = 'OpenShimHub_Multiplayer' }
+        @{ Group = 'options'; Name = 'osh_multiplayer_back';  Do = 'back'; T = 'OpenShimCategory_Back' }
         @{ Group = 'options'; Name = 'osh_system';   Do = 'click'; T = 'OpenShimHub_System' }
         @{ Group = 'options'; Name = 'osh_system_back';   Do = 'back'; T = 'OpenShimCategory_Back' }
         @{ Group = 'options'; Name = 'osh_hub_back'; Do = 'back'; T = 'OpenShimHub_Back' }

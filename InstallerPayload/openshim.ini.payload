@@ -52,6 +52,9 @@
 
 [General]
 SoundChannels = 0
+; Menu narration: reads the OpenShim Options screens aloud with the Windows
+; voice. Off by default. Applies live.
+MenuNarration = 0
 CustomBindsUi = 1
 ; The OpenShim Settings page in Redux Options. This one stays ON because it
 ; is how a player reaches every other switch in this file without editing it
@@ -93,7 +96,8 @@ ShellCasingsClasses = cannon,mortar,machinegun,snipergun,-gquake,-gsandbag
 LaserSight = 0
 
 ; AI path grid follows collision faces for ODFs with pathBlock = "faces"
-; (tunnels, arcades, walk-in rooms). Opt-in per ODF, so ON.
+; (tunnels, arcades, walk-in rooms). Opt-in per ODF, so ON. Also stops the
+; removal of an object without a bounding box from clearing a garbage area.
 PathBlockFaces = 1
 ; Menu screens (Instant Action, Multiplayer, Custom Campaigns) open and close
 ; without the Modable material rebuild; content still loads in full before a
@@ -119,6 +123,17 @@ ControllerUiDpadFocus = 1
 ; (input.map, or input_bz2.map with Bz2ControlScheme). Opt-in. If Steam Input also maps the pad to
 ; keyboard/mouse, inputs fire twice - remove those legacy bindings.
 ControllerMission = 0
+; In-mission controller extras; all need ControllerMission = 1. Vibration is a strength
+; percent (0 = off), look sensitivity a percent of the built-in stick speed (10-400).
+ControllerVibration = 0
+ControllerLookSensitivity = 100
+ControllerInvertLook = 0
+; Layout: default, southpaw or bumperjumper. ControllerButtons changes single buttons
+; (input:action pairs, e.g. x:deploy, y:weapon); see openshim.ini.example for the names.
+ControllerLayout = default
+ControllerButtons =
+; Show the gamepad buttons on screen at mission start; hold View to show or hide them.
+ControllerMissionHints = 0
 MusicGlobalFocus = 1
 ; Set to 1 to bypass the legacy smoothed/accelerated mouse-message path and
 ; use Redux's native raw-input path. Restart the game after changing it.
@@ -172,6 +187,10 @@ ApcAlliedTargetDeploy = 1
 SplinterUndead = 1
 OwnedObjectReveal = 1
 HowitzerUndeployedRetaliation = 1
+; Pod Wait Fix: a unit waiting for an Armory repair/ammo pod is free while the
+; pod flies (no spinning in place) and drives onto the pod when it lands.
+; Default: 0. Single player; co-op follows the host.
+PodWaitFix = 0
 ; Disguised units (perceived team set to the enemy's) choose targets as in 1.5,
 ; so CCA 7's preplaced gun towers fire once powered. Stands down online.
 PerceivedTeamTargeting = 1
@@ -182,6 +201,9 @@ AIConstructionCounterRepair = 0
 ; credit to unaffordable build-list nodes. Single player; in co-op the mission's
 ; opt-in decides instead of this key.
 AIStrandedCredit = 1
+; Raise an AI team's build credit back to its real scrap when failed builds
+; drained it (scrap full, credit 0, AI never builds again). Single player.
+AiCreditResync = 0
 ; Keep a Daywrecker SeismicWave inside its terrain-delta buffer (stock overruns
 ; it and leaves spires/pits). Drops only zero-delta cells; applies online too.
 SeismicWaveExtentClamp = 1
@@ -265,10 +287,14 @@ LuaKickDeletePlayer = 1
 ArmoryPowerupTargeting = 1
 ; The objective list holds 10 entries; an 11th objective (script, mission or save)
 ; overwrote memory past it. A full list now drops its oldest objective first.
+; Also ignores a 33rd marked object (SetObjectiveOn), which corrupted memory.
 ObjectiveCapGuard = 1
 ; AnchorRocket on a stopped target with a custom negative drag wrote NaN into it;
 ; negative-drag boosts are now capped (100 m/s, 10 rad/s).
 AnchorDragGuard = 1
+; The heightScale of a weapon mine (Arc Mine) weighted one ground direction
+; instead of height, so its reach was lopsided. Single player only.
+WeaponMineHeight = 1
 ; A TRN area outside zones -24..103 (MinX/MinZ/Width/Depth) overwrote memory past
 ; the terrain zone tables. Out-of-range zones are skipped and logged.
 TerrainZoneTableGuard = 1
@@ -276,6 +302,9 @@ TerrainZoneTableGuard = 1
 TerrainHeightSampleGuard = 1
 ; An object whose position, rotation or motion became NaN/infinite is restored.
 NaNTransformGuard = 1
+; A numeric ODF value left blank ("renderCount =") uses its default instead of
+; whatever was in memory.
+OdfBlankNumberDefaults = 1
 ; An object whose Ogre model was already destroyed (seen inside a Lua error
 ; alert) crashed the render update. Its render sync is skipped and logged.
 RenderSyncVtableGuard = 1
@@ -422,6 +451,13 @@ EnhancedSchemeFallback = 1
 ; back to stock a few seconds into a mission. Puts the mod's values back on
 ; the rebuilt sun. Set 0 for the stock rebuild.
 SunRebuildRestore = 1
+; Stock Redux destroys the sun whenever an object or a round is removed and
+; rebuilds it the next frame (2-3 times a second in combat). Keeps the sun
+; instead. Render state only. Set 0 for the stock behaviour.
+KeepSunOnObjectTeardown = 1
+; Multiplayer: other players' deployed turret tanks and howitzers keep their
+; base still and aim up and down with their owner. Set 0 for stock.
+TurretRemoteAim = 1
 ; Automatic DX11 legacy material compatibility for old mods. The probe fails
 ; closed to bounded diagnostics where cached technique instantiation is not
 ; available. See openshim.ini.example.
@@ -453,7 +489,8 @@ D3DStartupHooks = 0
 ; Stock behavior is to allow the startup shell/autoload path.
 AllowStartupAutoLoad = 1
 ; Lets [Graphics] Renderer (the Video page's Renderer row) choose DX9 or DX11
-; at startup. Inert while Renderer = Auto, which leaves Ogre.cfg untouched.
+; at startup. Inert while Renderer = Auto, which leaves Ogre.cfg untouched
+; (unless [Graphics] VSync is set). 0 also stops the VSync write.
 BackendTransport = 1
 
 [Graphics]
@@ -476,12 +513,32 @@ ResolutionDropdown = 1
 ; DX11 windowed only, experimental: present through a flip-model swap chain.
 ; Off, and exclusive fullscreen, keep the stock blit swap chain.
 DxgiFlipModel = 0
+; DX11: brightness of the 3D scene, 0.5 to 2.0. 1.0 is the game's own image;
+; the HUD and menus are not changed. Lighting page > Brightness. Applies live.
+Brightness = 1.0
 ; DX11: fullscreen is a borderless window over the monitor instead of exclusive
 ; mode (Alt-Tab without a mode switch). Set from Options > Graphics > Full
 ; Screen = Borderless. Restart required.
 BorderlessFullscreen = 0
+; VSync: remove the leading ";" and set 1 (on) or 0 (off) to have OpenShim put
+; that choice into Ogre.cfg at every start. Left commented, Ogre.cfg is not
+; touched (stock default: on). Options > Video > Performance. Restart required.
+; VSync = 1
+; Frame-rate limit in frames per second (20 to 1000); 0 is off. Applies live
+; from Options > Video > Performance.
+FrameLimit = 0
 ; Sun shadow reach in metres, or stock for the stock 128 m clip. Restart required.
 ShadowFarDistance = 256
+; DX11 only, experimental: HDR10 output for an HDR display (Options >
+; Experimental > HDR Display Output). Needs HDR on in Windows. Restart required.
+HdrOutput = 0
+; Nits for SDR white (menus, HUD) under HdrOutput: 80 to 500. Applies live.
+HdrOutputPaperWhite = 200
+; Highlight peak in nits under HdrOutput; 0 asks the display.
+HdrOutputPeak = 0
+; How the SDR picture is decoded under HdrOutput: a gamma (1.8 to 2.6), or 0
+; for the sRGB curve.
+HdrOutputSdrGamma = 2.2
 
 [Terrain]
 ; Experimental visual-only micro relief (DX11 only). Off by default: its GPU cost is
@@ -567,6 +624,16 @@ SpecialRefraction = 0
 ScreenSpaceAO = 0
 ScreenSpaceAOStrength = 1.0
 ScreenSpaceAODirect = 0.3
+; Soft particles (Docs/DX11_SCENE_DEPTH_AND_SCREENSPACE_EFFECTS.md, "Soft
+; particles"). Smoke, dust, fire and explosion sprites fade out over the last
+; 2 m before the ground, building or unit behind them instead of ending in a
+; hard line where they cut into it. The scene depth is copied once per frame
+; before the sprites draw, and the stock and Campaign Reimagined sprite shaders
+; get the fade when a mission starts.
+; Accepted: 0/1. Default: OFF. Visual only, so it also works in multiplayer.
+; DX11 with the Enhanced profile only; elsewhere it logs one line saying why
+; it does nothing. Read at startup.
+SoftParticles = 0
 ; Cinematic look: filmic tone curve, a per-world colour grade (Moon, Mars,
 ; Venus, Europa; other worlds neutral), local contrast and CAS sharpening on
 ; the 3D scene; the HUD is not graded. Visual only. Strength 0..1 blends
@@ -580,6 +647,22 @@ CinematicSharpen = 0.35
 ; OPENSHIM_DX11_HDR, when set, overrides HdrPipeline.
 HdrPipeline = 0
 HdrBloomStrength = 0.35
+; HdrSun = 1 lets the sun disc bloom (needs HdrPipeline). Visual only.
+HdrSun = 0
+; HdrLightShafts = 1 adds sun light shafts (needs HdrPipeline). Visual only.
+HdrLightShafts = 0
+; HdrHeatHaze = 1: heat shimmer above fire and explosions (needs HdrPipeline).
+HdrHeatHaze = 0
+; VolumetricFog = 1 enables 3D froxel volumetric sunlight (PSSM-shadowed,
+; works off-screen/behind camera), headlights and explosions in fog (needs
+; HdrPipeline). Auto-off on airless worlds. Visual only.
+VolumetricFog = 0
+; HdrAutoExposure = 1 enables smooth eye adaptation (needs HdrPipeline). Visual only.
+HdrAutoExposure = 0
+; ScreenSpaceReflections = 1 enables half-res SSR on ice/metal (needs HdrPipeline). Visual only.
+ScreenSpaceReflections = 0
+; TemporalAA = 1 enables camera-reprojected TAA + subtle CAS sharpen (needs HdrPipeline). Visual only.
+TemporalAA = 0
 ; Phase A scene-depth qualification. A diagnostic, not a feature: it
 ; records which D3D11 depth resources exist, what views are built over
 ; them and which render targets are bound alongside, so the main
@@ -703,18 +786,40 @@ DamageIndicatorDuration = 600
 KillTicker = 0
 ; Show Lua DisplayMessage() calls on the HUD in Instant Action / offline mode.
 OfflineDisplayMessage = 0
+; Subtitles for mission voice lines, at the bottom of the HUD (Docs/SUBTITLES.md).
+Subtitles = 0
+; Normal, Large, Extra Large, or a number from 0.85 to 2.00.
+SubtitleSize = Normal
+; 1 = dark panel behind the text, 0 = text only.
+SubtitleBackground = 1
+; How solid that panel is, 0-100 percent.
+SubtitleOpacity = 65
 ; FPS overlay: a small top-right HUD line, refreshed twice a second, e.g.
 ; "FPS 56  avg 54  1% low 31  worst 44 ms  hitches 12/min". avg, 1% low (fps of
 ; the 99th-percentile frame), worst and hitches/min cover the last 10 seconds.
 ; A hitch is a frame over 2x the window median and over 33 ms. Display only;
 ; also online. Reads the frame clock of PerfTelemetry but writes no file. Restart required.
 FpsOverlay = 0
+; Offline / single-player Photo Mode (toggle Shift+F8). Pauses the simulation,
+; detaches a free-fly camera (WASD/Q/E/mouse, wheel speed, RMB+wheel or -/= FOV,
+; Z/X roll, R reset, H HUD, F floor clamp, Tab controls bar, P lossless PNG shot,
+; Esc exit). Strictly disabled in multiplayer. Applies live.
+PhotoMode = 0
 ; Default follows Stock/Legacy colors without changing its layout or plates.
 ScrapHudColor = Default
 PilotHudColor = Default
+; Text size on the OpenShim Options screens: Normal, Large or ExtraLarge.
+; Mission text follows the game's own HUD scale, not this key. Applies live.
+MenuTextSize = Normal
 ; HUD Colors: Default roles inherit HudColorPreset (Stock/Classic/HighContrast).
 ; Explicit role colors override the base palette; INI accepts #RRGGBB / 0xAARRGGBB.
 HudColorPreset = Stock
+; Color vision preset: Off, Deuteranopia, Protanopia or Tritanopia. Fills the
+; friendly/enemy/neutral blip rows and the six Hull/UnitHealth rows that are
+; still Default, on top of HudColorPreset. Deuteranopia: blue, red, white blips;
+; blue/yellow/red health. Protanopia: the same with amber enemy blips.
+; Tritanopia: green, red, white blips; green/amber/red health.
+HudColorVision = Off
 RadarBackgroundOpacity = Default
 RadarGridColor = Default
 RadarFriendlyColor = Default
@@ -761,12 +866,27 @@ StarTwinkle = 0
 ; pathological full-screen white ScreenFlash contribution.
 ; Stock behavior is ON; set this to 0 to enable OpenShim's suppression.
 SunFlashbang = 1
+
+; Soft occlusion for the sun's lens flare. Stock measures how much of the sun
+; is hidden over a ~0.25 degree box at its centre, much smaller than the drawn
+; glow, and uses it raw each frame: the rings snap off as the sun's centre
+; crosses a ridge and strobe when a unit passes in front. On, the box is 3x
+; wider and the visible fraction is smoothed over ~60 ms, so the flare (and the
+; sun's flash, if SunFlashbang is on) fades as the sun slides out of view.
+; Visual only. Accepted: 0/1. Default: OFF. Restart required.
+SunFlareSoftOcclusion = 0
 ; Nearby explosions paint a one-frame fullscreen white strobe. Stock keeps it;
 ; Soft caps it to a faint flicker; Off removes it.
 ExplosionFlash = Stock
 ; Taking damage tints the whole screen red/orange. Stock keeps it; Soft makes
 ; it fainter; Off removes it.
 DamageFlash = Stock
+; View shake. The screen shake from a hard collision: Stock keeps it, Reduced
+; halves it, Off removes it. A Day Wrecker or Thumper ground wave, a big
+; explosion nearby and an earthquake rock the craft itself: Reduced steadies
+; the drawn view halfway, Off as much as it can. Only the drawn view changes
+; (the craft still shakes). Single player only.
+CameraShake = Stock
 UnitVoFeedback = Normal
 
 [AutoSave]
@@ -1158,8 +1278,20 @@ ProducerRallyPoints = 1
 RallyKey = V
 ; New units from your Recycler/Factory join an F1-F7 group (all the same type with fewer than 10 units, else the first empty group). Single player only. Default: 0.
 AutoGroupNewUnits = 0
-; Build more than 10 offensive units: past the 10 Offense slots a unit is built only when it can join an F1-F7 group of its type (fewer than 10) or an empty one. Turns AutoGroupNewUnits on too. Single player only. Default: 0.
+; Build more than 10 Offense, Defense or Utility units: past a category's 10 slots a unit is built only when it can join an F1-F7 group of its type (fewer than 10) or an empty one. Alt shows page 2 of the unit list when the ALT row is empty. Turns AutoGroupNewUnits on too. Single player; in co-op the host's setting applies. Default: 0.
 ExtendedUnitCap = 0
+; Build past a structure type's team slots (power, comm, repair, supply, silo, barracks, gun tower). Extra structures have no team slot; the engine's "has a barracks/silo/pad" checks count them too. Single player; in co-op the host's setting applies. Default: 0.
+ExtendedBuildingCap = 0
+; Pilots regenerate up to the team's pilot limit, one per PilotRegenSeconds per barracks. Every team, the AI included. Single player only. Default: 0.
+PilotRegen = 0
+; Scrap regenerates up to the team's scrap cap, one per ScrapRegenSeconds per geyser that a recycler, factory or armory of the team stands within ScrapRegenGeyserRadius metres of. Every team, the AI included. Single player only. Default: 0.
+ScrapRegen = 0
+; Seconds per pilot per barracks (1-600). Default: 10.
+PilotRegenSeconds = 10
+; Seconds per scrap per geyser in use (1-600). Default: 10.
+ScrapRegenSeconds = 10
+; How close (metres, 10-400) a recycler, factory or armory must stand to a geyser for it to count. Default: 60.
+ScrapRegenGeyserRadius = 60
 ; Press a group's F-key again to list its units on keys 1-0; Ctrl shows "All Offense/Defense/Utility". Single player only. Default: 1.
 GroupMemberMenu = 1
 ; Show the F1-F7 unit groups (count and unit name) in a strip beside the scrap/pilot gauge. Read only; works in multiplayer. Default: 1.
@@ -1188,6 +1320,8 @@ RtsRemoteTarget = 0
 RtsSmartCommandMenu = 0
 ; Get Repair/Get Reload show when any selected unit needs them and go only to those units. Works in multiplayer. Default: 0.
 RtsSmartRepairReload = 0
+; Auto Resupply: 3 = reload below 50% / repair below 75%; 2 = below 25% / 50%; 1 = reload when empty / repair below 25%; 0 = off. A unit still for a minute gets an Armory pod and keeps its orders; an idle unit under fire gets a pod when the Armory is nearest, or walks to a nearer repair/supply depot only when nearly spent (hull under 5%, ammo under 2.5%). Player orders are never replaced. Player and AI teams alike. Single player; in co-op the host turns it on and each player's level applies to the units their machine owns. Default: 0.
+RtsAutoResupply = 0
 ; X adds your units of the same type within 100 m to the selection (Shift+X: 200 m). Works in multiplayer. Default: 0.
 RtsAreaSelect = 0
 ; Hold: 2 = Z key and Shift on the Defend entry, 1 = Z key only, 0 = off. Single player only. Default: 0.
@@ -1398,6 +1532,9 @@ TurretAttackOrders = 1
 ; reach, deploys and fires. Player team only; single player only; off by
 ; default. See openshim.ini.example.
 HowitzerAttackApproach = 0
+; Units steer around cliffs as in 1.4, so large units no longer jam in the narrow
+; canyons of old maps. Single player only; off by default.
+LegacyCliffAvoidance = 0
 ; AI attacks and dodges an enemy Daywrecker in flight or Comet it can see.
 ; Single player only; off by default. See openshim.ini.example.
 DaywreckerDefence = 0
@@ -1464,8 +1601,23 @@ LegacySectionRemap = 1
 ; LogUnknownOdfSections reports section headers seen in neither the loader
 ; set nor the retail corpus (once per file+section). Diagnostic only.
 LogUnknownOdfSections = 0
+; LogUnusedOdfLabels is an opt-in modder diagnostic that logs ODF labels never
+; read under their section (and notes when the same label was requested under
+; another section). Zero cost when off; also enabled by
+; OPENSHIM_LOG_UNUSED_ODF_LABELS=1.
+LogUnusedOdfLabels = 0
 ; CrashValueGuards clamps ODF values verified to crash engine code
 ; (MagnetMine fieldRadius 0, negative ChargeGun ordnanceCount / Launcher
 ; targetCount) and reports FlareMine/SprayBuilding sections missing
 ; payloadName. On by default.
 CrashValueGuards = 1
+
+[Audio]
+; One volume over everything the game plays (music, effects, voices, videos),
+; on top of the game's own three sliders. Whole percent, 0 to 100; 50 sounds
+; like moving all three stock sliders from 10 to 5. 100 leaves the game
+; untouched. Applies live.
+MasterVolume = 100
+; The same sound in both ears, for one-sided hearing or a single speaker.
+; Applies live; stereo effects already loaded follow on the next mission.
+MonoAudio = 0
