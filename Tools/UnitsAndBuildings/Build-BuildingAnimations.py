@@ -14,9 +14,9 @@ What each model gets:
                                the vertical axis, 6 rpm.
   sbwpow  (CCA wind power)     ANIM element 4: the propeller swp11prp turns, 10 rpm. Stock already keys a
                                full turn in element 0, which PowerPlant never plays.
-  sblpow  (CCA lightning)      ANIM element 4: the four base clamps sls11cla..d (own bones) carry round the
-                               dome, 3 rpm. The tower's disc sls11twb is rotationally symmetric, so
-                               turning it would show nothing. sblpowa/sblpowb share this through baseName.
+  sblpow  (CCA lightning)      nothing: stock SDF. The tower's disc is rotationally symmetric, so a spin
+                               would not show, and orbiting the four base clamps instead (Oct 2026) swept
+                               them through the base structure. Removed 2026-12-17.
   svslf   (CCA armory)         Redux's stock svslf.vdf has no ANIM chunk at all. One is built: element 4 (what
                                Producer plays when deploy finishes and Armory::LaunchItem plays on every pod
                                launch) swings slf11arm up and back once. One-shot (loop 1): both call sites
@@ -73,7 +73,6 @@ FPS = 15.0
 SPINS = {
     "abwpow": (("awp11spc",), (0.0, 1.0, 0.0), 6.0, False),
     "sbwpow": (("swp11prp",), (0.0, 0.0, 1.0), 10.0, False),
-    "sblpow": (("sls11cla", "sls11clb", "sls11clc", "sls11cld"), (0.0, 1.0, 0.0), 3.0, True),
     "cbwpow": (("cwp11rot",), (0.0, 0.0, 1.0), 7.5, False),
 }
 
@@ -446,7 +445,7 @@ def stock_files(args):
     from battlezone.archives.zfs import ZFSArchive
     tmp = tempfile.mkdtemp(prefix="cr_stock_")
     arc = ZFSArchive(os.path.join(args.game, "bzone.zfs"))
-    want = {"abwpow.sdf", "sbwpow.sdf", "sblpow.sdf", "svslf.vdf", "cbwpow.sdf"}
+    want = {"abwpow.sdf", "sbwpow.sdf", "svslf.vdf", "cbwpow.sdf"}
     arc.extract([e for e in arc if e.name.lower() in want], tmp)
     return tmp
 
@@ -454,7 +453,7 @@ def stock_files(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=DEFAULT_GAME)
-    ap.add_argument("--stock-dir", help="directory with the stock abwpow/sbwpow/sblpow/cbwpow .sdf and svslf.vdf "
+    ap.add_argument("--stock-dir", help="directory with the stock abwpow/sbwpow/cbwpow .sdf and svslf.vdf "
                                         "extracted from the Redux bzone.zfs")
     ap.add_argument("--out", default=OUT)
     args = ap.parse_args()
@@ -463,7 +462,7 @@ def main():
     stock = stock_files(args)
     rd = lambda n: open(os.path.join(stock, n), "rb").read()
     wr = lambda n, b: open(os.path.join(out, n), "wb").write(b)
-    for name in ("abwpow", "sbwpow", "sblpow"):
+    for name in ("abwpow", "sbwpow"):
         wr(name + ".sdf", spin_sdf(rd(name + ".sdf"), name))
         print("%s.sdf: element 4 = %s turn, %g rpm" % (name, "+".join(SPINS[name][0]), SPINS[name][2]))
     wr("svslf.vdf", svslf_vdf(rd("svslf.vdf")))

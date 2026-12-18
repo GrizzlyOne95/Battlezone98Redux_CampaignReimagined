@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static checks for the building/production animation polish (Assets/ModelFixes).
 
-Spin models (abwpow, sbwpow, sblpow, cbwpow): ANIM element 4 exists (PowerPlant plays element 4),
+Spin models (abwpow, sbwpow, cbwpow): ANIM element 4 exists (PowerPlant plays element 4),
 loops forever, runs one revolution per the documented rpm, the spun part has a rotation key on every
 frame, its first and last pose match, it turns exactly 360 degrees in even steps about the documented
 axis, no other part's rotation changes, and every position-keyed part has a key at the last frame (the
@@ -33,7 +33,6 @@ failures = []
 SPINS = {
     "abwpow": (("awp11spc",), (0.0, 1.0, 0.0), 6.0, False),
     "sbwpow": (("swp11prp",), (0.0, 0.0, 1.0), 10.0, False),
-    "sblpow": (("sls11cla", "sls11clb", "sls11clc", "sls11cld"), (0.0, 1.0, 0.0), 3.0, True),
     "cbwpow": (("cwp11rot",), (0.0, 0.0, 1.0), 7.5, False),
 }
 
