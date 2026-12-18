@@ -15,7 +15,7 @@ return {
         playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "eeece7cad413c044bbf1c2f2aa8ff2439600de15c0d29b7cbac9eb3c6755eec7", size = 92028, overwrite = false },
         assetManifest = { source = "OpenShimAssets.ini.payload", destination = "openshim\\OpenShimAssets.ini", sha256 = "f60b0e8d8be42ad7a157588f165b19d0c9634c14f58e660a28a816a0628aff75", size = 1278 },
         earlyAddresses = { source = "openshim_early_addresses.ini.payload", destination = "openshim\\early_addresses.ini", sha256 = "9a0ef4ecb92c7da464eb622b48705d6fd3175762e72b7ff55efca1c3bbd2b3d3", size = 1315 },
-        helper = { source = "bzfile_replace_helper.exe", sha256 = "0698c9b868450eb8bf3d4ecad2f4e46852f54b777baca2525a5ff6df5d349a0d", size = 271360 },
+        helper = { source = "bzfile_replace_helper.exe", sha256 = "8d4bfabb5a43b4ea651e26d7df04ed9ce143265821ffd058847370109ec64603", size = 271360 },
     },
     assetSets = {
         renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "e88d54819ca9c2cf5ef723c09db3984f34b50110a574a7b22846fbf7a850d725", files = 126 },
