@@ -370,6 +370,12 @@ end
 local function CameraPath(path, height, speed, target)
     if not IsValid(target) then target = nil end
     cameraFrame = { "P", path, height, speed, target }
+    -- A loaded save resumes a shot (its flag is saved) but not the native camera stack,
+    -- which reads as cancelled: re-arm it offline so the shot plays and its end pops once.
+    if not cameraSkipped and not localCameraActive and not CRCoop.IsNetworkGame() then
+        localCameraActive = true
+        native.CameraReady()
+    end
     if native.CameraCancelled() then
         cameraSkipped = true
         if localCameraActive then native.CameraFinish() end
@@ -381,6 +387,12 @@ local function CameraPath(path, height, speed, target)
 end
 local function CameraObject(subject, x, y, z, target)
     cameraFrame = { "O", subject, x, y, z, target }
+    -- A loaded save resumes a shot (its flag is saved) but not the native camera stack,
+    -- which reads as cancelled: re-arm it offline so the shot plays and its end pops once.
+    if not cameraSkipped and not localCameraActive and not CRCoop.IsNetworkGame() then
+        localCameraActive = true
+        native.CameraReady()
+    end
     if cameraSkipped then return not CRCoop.IsNetworkGame() or nil end
     local done = native.CameraObject(subject, x, y, z, target)
     SkipCheck()

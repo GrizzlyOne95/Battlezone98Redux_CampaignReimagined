@@ -443,4 +443,20 @@ F.run(1)
 check(M().dropin.phase == "done" and F.heard(host, "misn1401.wav") and shipsAlive() == 0,
     "no Texas: the stock start")
 
+-- A save taken during the stock flyover: the native camera stack is not saved, so the shot re-arms its camera
+-- and its end pops once (before, the flyover was lost and its CameraFinish popped an empty stack).
+boot({dropIn = true})
+F.run(1)
+F.runUntil(function() return M().dropin.released end, 40)
+F.place(host.player, 2531.6, 99387.9)
+F.tick()
+check(host.camera == 1, "the flyover is running at the save point")
+local flyover = F.count(host, "CameraPath", "cam_path1")
+host.camera = 0 -- a load drops every camera
+host.env.Load(host.env.Save())
+F.run(1)
+check(host.camera == 1 and F.count(host, "CameraPath", "cam_path1") > flyover, "a loaded flyover re-arms its camera")
+throughIntro()
+check(host.camera == 0, "the loaded flyover ends with a balanced stack")
+
 print(string.format("misn14 offline: %d checks passed", checks))
