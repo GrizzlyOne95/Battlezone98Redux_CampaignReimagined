@@ -342,12 +342,22 @@ local function CameraReady()
 end
 local function CameraPath(path, height, speed, target)
     cameraFrame = { "P", path, height, speed, target }
+    if cameraSkipped then return end
+    -- A loaded save resumes a shot (its flag is saved) but not the native camera stack.
+    -- With no camera, CameraCancelled() reads true, so the intro was dropped after a load.
+    if not localCameraActive then
+        localCameraActive = true
+        native.CameraReady()
+    end
+    -- Authored CameraPath -> CameraCancelled order.
+    local done = native.CameraPath(path, height, speed, target)
     if native.CameraCancelled() then
         cameraSkipped = true
-        if localCameraActive then native.CameraFinish() end
+        local wasActive = localCameraActive
         localCameraActive = false
+        if wasActive then native.CameraFinish() end
     end
-    if not cameraSkipped then return native.CameraPath(path, height, speed, target) end
+    return done
 end
 local function CameraObject(subject, x, y, z, target)
     cameraFrame = { "O", subject, x, y, z, target }

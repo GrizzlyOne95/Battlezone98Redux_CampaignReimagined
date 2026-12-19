@@ -400,7 +400,8 @@ function F.makePeer(id, team, network, options)
         assert(e.IsValid(subject) and e.IsValid(target), "invalid object camera")
         record("CameraObject", subject, x, y, z, target)
     end
-    e.CameraCancelled = function() return W.cancel end
+    -- Live 2026-12-19: with no native camera pushed (e.g. after a load) CameraCancelled() reads true.
+    e.CameraCancelled = function() return W.cancel or p.camera == 0 end
     e.SetMaxHealth = function(h, v) record("SetMaxHealth", h, v) end
     e.AddHealth = function(h, v) record("AddHealth", h, v) end
     e.Send = function(to, kind, ...)
