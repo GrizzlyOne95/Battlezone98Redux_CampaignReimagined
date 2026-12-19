@@ -215,6 +215,10 @@ authority). Frequently needed helpers: `IsAuthority`, `IsCampaignLeader`, `IsHum
   replication; misn04 has the `AudioDone`/`StopAudio` pattern). Shared cutscenes are leader-triggered and
   play on every peer; objectives are **per player** where the original was keyed on the player (stealth,
   per-player gates) and shared otherwise.
+- **Camera wrappers after a load:** the native camera stack is not saved, and with no camera pushed
+  `CameraCancelled()` reads true (live 2026-12-19). A wrapper that checks it before `CameraPath` then drops
+  any shot resumed from a save (misn16 intro: no cutscene; before #740 also "Camera Stack 0verfow"). Re-arm
+  with `CameraReady` when the shot flag is set but no camera is active, and check the skip after `CameraPath`.
 - **Markers** use the wire form `@handle@label`; guests resolve by label first (`GetHandle(label)`), then
   fall back to the replicated handle; ttl is relative to the guest clock (PR #186 pattern). Map objects
   that were never `SetLocal`'d arrive as nil handles in `Send`, so **labels are the only stable cross-peer
