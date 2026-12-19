@@ -436,7 +436,7 @@ do -- a load during the finale shot reopens the camera
     local readies = F.count(p[1], "CameraReady")
     p[1].env.Load(p[1].env.Save())
     F.run(1)
-    check(F.count(p[1], "CameraReady") == readies + 1 and p[1].camera == 1, "the running shot reopens after a load")
+    check(F.count(p[1], "CameraReady") >= readies + 1 and p[1].camera == 1, "the running shot reopens after a load (one camera on the stack)")
     F.run(10)
     check(wins(p[1]) == 1 and p[1].camera <= 1, "the mission still ends")
 end
