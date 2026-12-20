@@ -46,6 +46,7 @@
 !/.gitignore
 !/.gitattributes
 !/AGENTS.md
+!/CLAUDE.md
 !/CHANGELOG.md
 !/Manage-CampaignFiles.ps1
 !/README.md
