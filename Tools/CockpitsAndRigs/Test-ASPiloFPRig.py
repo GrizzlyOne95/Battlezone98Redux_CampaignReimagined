@@ -52,6 +52,8 @@ EXPECTED_CLIPS = (
     "Take_001",
     "crRecoilPlasma",
     "crRecoilSniper",
+    "crSniperEmpty",
+    "inspect",
 )
 
 
@@ -148,34 +150,103 @@ class ASPiloFPRigTests(unittest.TestCase):
             self.assertIn(clip, self.skel.animation_map, f"Missing animation clip: {clip}")
 
     def test_additive_recoil_clips(self) -> None:
-        for clip_name, required_parts in (
-            ("crRecoilPlasma", ("fp_kick", "cr_barrel", "cr_bolt", "cr_trigger", "Bip01_R_Finger11")),
+        for clip_name, required_parts, allow_l_arm, lever_dir in (
+            (
+                "crRecoilPlasma",
+                ("fp_kick", "cr_barrel", "cr_bolt", "fa_aspLever", "cr_trigger", "Bip01_R_Finger11"),
+                False,
+                -1,
+            ),
             (
                 "crRecoilSniper",
                 ("fp_kick", "cr_barrel", "cr_bolt", "fa_aspLever", "cr_trigger", "cr_scope", "Bip01_R_Finger11"),
+                True,
+                +1,
             ),
         ):
             with self.subTest(clip=clip_name):
                 anim = self.skel.animation_map[clip_name]
                 by_bone = {t.target_bone.name: t for t in anim.tracks()}
-                # Additive clips must not override fp_carry or IK arm chains
+                # Additive clips must never override fp_carry or right IK arm chain
                 self.assertNotIn("fp_carry", by_bone)
-                self.assertNotIn("Bip01_L_UpperArm", by_bone)
                 self.assertNotIn("Bip01_R_UpperArm", by_bone)
+                if not allow_l_arm:
+                    self.assertNotIn("Bip01_L_UpperArm", by_bone)
+                else:
+                    self.assertIn("Bip01_L_UpperArm", by_bone)
+                    for bname, tr in by_bone.items():
+                        if bname.startswith("Bip01_L_"):
+                            kfs = tr.keyframe_list
+                            self.assertAlmostEqual(kfs[0].time, 0.0, places=4)
+                            self.assertAlmostEqual(kfs[-1].time, anim.duration, places=4)
+                            for kf in (kfs[0], kfs[-1]):
+                                self.assertAlmostEqual(kf.translation.x, 0.0, places=4)
+                                self.assertAlmostEqual(kf.translation.y, 0.0, places=4)
+                                self.assertAlmostEqual(kf.translation.z, 0.0, places=4)
+                                self.assertAlmostEqual(abs(kf.rotation.w), 1.0, places=4)
                 for part in required_parts:
                     self.assertIn(part, by_bone, f"{clip_name}: missing track for {part}")
                     kfs = by_bone[part].keyframe_list
                     self.assertAlmostEqual(kfs[0].time, 0.0, places=4)
                     self.assertAlmostEqual(kfs[-1].time, anim.duration, places=4)
+                    self.assertAlmostEqual(kfs[0].translation.x, 0.0, places=4)
                     self.assertAlmostEqual(kfs[0].translation.z, 0.0, places=4)
+                    self.assertAlmostEqual(kfs[-1].translation.x, 0.0, places=4)
                     self.assertAlmostEqual(kfs[-1].translation.z, 0.0, places=4)
-                # Kick backward (-Z) and pitch up (-X)
+                # Kick backward (-Z in fp_carry world space) and pitch up (-X)
                 kick_kfs = by_bone["fp_kick"].keyframe_list
                 self.assertLess(min(kf.translation.z for kf in kick_kfs), -0.02)
                 self.assertGreater(max_rotation_angle_deg(by_bone["fp_kick"]), 2.0)
-                # Moving barrel and bolt travel rearward
-                self.assertLess(min(kf.translation.z for kf in by_bone["cr_barrel"].keyframe_list), -0.03)
-                self.assertLess(min(kf.translation.z for kf in by_bone["cr_bolt"].keyframe_list), -0.05)
+                # Moving gun parts are children of asp21mg1 (-90 deg Y), so rearward
+                # along -Z_world is -X in parent space and sideways Z must stay 0.
+                self.assertLess(min(kf.translation.x for kf in by_bone["cr_barrel"].keyframe_list), -0.02)
+                self.assertLess(min(kf.translation.x for kf in by_bone["cr_bolt"].keyframe_list), -0.04)
+                lever_kfs = by_bone["fa_aspLever"].keyframe_list
+                self.assertLess(
+                    max_rotation_angle_deg(by_bone["fa_aspLever"]),
+                    1e-2,
+                    f"{clip_name}/fa_aspLever must slide linearly with zero rotation",
+                )
+                if lever_dir < 0:
+                    self.assertLess(min(kf.translation.x for kf in lever_kfs), -0.04)
+                else:
+                    self.assertGreater(max(kf.translation.x for kf in lever_kfs), 0.06)
+                for gun_part in ("cr_barrel", "cr_bolt", "fa_aspLever", "cr_scope"):
+                    if gun_part in by_bone:
+                        max_sideways = max(
+                            abs(kf.translation.z) for kf in by_bone[gun_part].keyframe_list
+                        )
+                        self.assertLess(
+                            max_sideways,
+                            1e-4,
+                            f"{clip_name}/{gun_part}: sideways parent-Z translation {max_sideways:.5f}m causes barrel/part separation",
+                        )
+
+    def test_sniper_empty_clip(self) -> None:
+        anim = self.skel.animation_map["crSniperEmpty"]
+        by_bone = {t.target_bone.name: t for t in anim.tracks()}
+        self.assertEqual(set(by_bone.keys()), {"fa_aspLever"})
+        tr = by_bone["fa_aspLever"]
+        self.assertLess(max_rotation_angle_deg(tr), 1e-2)
+        for kf in tr.keyframe_list:
+            self.assertGreater(kf.translation.x, 0.06)
+            self.assertLess(abs(kf.translation.z), 1e-4)
+
+    def test_non_sniper_carry_is_lower_than_sniper(self) -> None:
+        idle_carry = {
+            t.target_bone.name: t for t in self.skel.animation_map["idle"].tracks()
+        }["fp_carry"]
+        snipe_carry = {
+            t.target_bone.name: t for t in self.skel.animation_map["fireRecoilSniper"].tracks()
+        }["fp_carry"]
+        idle_y = max(kf.translation.y for kf in idle_carry.keyframe_list)
+        snipe_y = min(kf.translation.y for kf in snipe_carry.keyframe_list)
+        self.assertLess(idle_y, 0.08, "idle carry must stay low so center view is unobstructed")
+        self.assertGreater(
+            snipe_y - idle_y,
+            0.10,
+            "sniper aim should raise the rifle noticeably above non-sniper carry",
+        )
 
     def test_sniper_transition_and_hold_motion(self) -> None:
         for clip_name in ("stand2Kneel", "kneel2stand"):
@@ -184,7 +255,16 @@ class ASPiloFPRigTests(unittest.TestCase):
                 self.assertIn("fa_aspLever", by_bone)
                 self.assertIn("cr_dial", by_bone)
                 self.assertIn("cr_scope", by_bone)
-                self.assertGreater(max_rotation_angle_deg(by_bone["fa_aspLever"]), 20.0)
+                self.assertLess(
+                    max_rotation_angle_deg(by_bone["fa_aspLever"]),
+                    1e-2,
+                    f"{clip_name}/fa_aspLever must translate linearly (telescope + slot slide) with zero rotation",
+                )
+                lever_kfs = by_bone["fa_aspLever"].keyframe_list
+                dx_span = max(kf.translation.x for kf in lever_kfs) - min(kf.translation.x for kf in lever_kfs)
+                dz_span = max(kf.translation.z for kf in lever_kfs) - min(kf.translation.z for kf in lever_kfs)
+                self.assertGreater(dx_span, 0.06, f"{clip_name}/fa_aspLever must slide along carved slot (parent X)")
+                self.assertGreater(dz_span, 0.04, f"{clip_name}/fa_aspLever must telescope in/out (parent Z)")
                 self.assertGreater(max_rotation_angle_deg(by_bone["cr_dial"]), 20.0)
                 self.assertGreater(max_translation_delta(by_bone["cr_scope"]), 0.005)
 
