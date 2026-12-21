@@ -51,6 +51,20 @@ void elysiumsky_vertex(
 	oPosition.z = oPosition.w * 0.9999;
 }
 
+// Triangular noise of +-1 output step, fixed to the view direction so it
+// neither crawls nor shimmers. The cloud sits a few percent off the sky, only
+// a handful of 8-bit levels, so without it each level shows as a hard contour.
+float sky_dither(float3 v)
+{
+	float3 p = frac(v * 4096.0 * .1031);
+	p += dot(p, p.zyx + 31.32);
+	float a = frac((p.x + p.y) * p.z);
+	p = frac(v * 3079.0 * .1030 + 0.5);
+	p += dot(p, p.zyx + 19.19);
+	float b = frac((p.x + p.y) * p.z);
+	return (a + b - 1.0) / 255.0;
+}
+
 float3 sky_decode(float3 c)
 {
 	c = max(c, 0); return lerp(c / 12.92, pow((c + .055) / 1.055, 2.4), step(.04045, c));
@@ -155,7 +169,11 @@ void elysiumsky_fragment(
 	float deckFade = smoothstep(0.0, 0.25, elevation);
 	float cover = lerp(cloudLook.x, cloudLook.y, storm);
 	float edge = max(cloudLook.z * (1 + 0.8 * storm), 0.01);
-	float density = smoothstep(1 - cover - edge, 1 - cover + edge, strands + (breakup - 0.5) * 0.25) * deckFade;
+	// A feathered edge, and optical depth that keeps building past it, so a strand
+	// thins out to its edge instead of reading as a flat cut-out with a rim.
+	float torn = strands + (breakup - 0.5) * 0.25;
+	float density = smoothstep(1 - cover - edge * 1.5, 1 - cover + edge * 1.5, torn)
+		* (0.55 + 0.45 * smoothstep(1 - cover, 1, torn)) * deckFade;
 	// Thin cloud is a little paler than the sky it hides; a storm turns it to dark rags.
 	float3 cloud = H * cloudColour.rgb * lerp(float3(1, 1, 1), stormTint.rgb * 0.8, storm);
 	sky = lerp(sky, cloud, density * cloudColour.w);
@@ -205,4 +223,5 @@ void elysiumsky_fragment(
 		float lit = flash * (near * flashLook.x + flashLook.z) * lerp(1, 0.4 + 1.2 * density, flashLook.w * (1 - fogValue));
 		oColor.rgb = sky_encode(sky_decode(oColor.rgb) + flashColour.rgb * lit * lerp(1, 0.5, fogValue) * smoothstep(-0.1, 0.05, elevation));
 	}
+	oColor.rgb += sky_dither(V);
 }
