@@ -225,23 +225,27 @@ L_FINGERS_DIAL = finger_curl_deltas(
     thumb_pitch_deg=14.0,
 )
 
-# Left hand pose for checking the barrel-mounted laser module during inspect
-L_WRIST_LASER_CHECK = np.array([-0.135, 1.258, 0.560], dtype=np.float64)
+# Left hand pose for pressing the outer (+X) side switch on the barrel-mounted
+# laser module (housing x_max = -0.1842, y = 1.302..1.358, z = 0.702..0.802).
+# Wrist stays clear outside the barrel shroud (x_max = -0.240 at z=0.35..0.65)
+# while the extended index fingertip (Finger12) hovers just off x = -0.184 and
+# presses cleanly against the side of the laser module with zero clipping.
+L_WRIST_LASER_CHECK = np.array([-0.118, 1.245, 0.538], dtype=np.float64)
 L_HAND_LASER_CHECK = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.38, 0.44, 0.81], dtype=np.float64),
-    palm_normal=np.array([-0.90, 0.12, -0.42], dtype=np.float64),
+    finger_dir=np.array([-0.16, 0.22, 0.96], dtype=np.float64),
+    palm_normal=np.array([-0.96, 0.12, -0.22], dtype=np.float64),
 )
 L_FINGERS_LASER_CHECK = finger_curl_deltas(
     {
-        "Finger0": (12.0, 10.0, 8.0),
-        "Finger1": (14.0, 18.0, 12.0),
-        "Finger2": (42.0, 56.0, 40.0),
-        "Finger3": (46.0, 60.0, 42.0),
-        "Finger4": (48.0, 62.0, 44.0),
+        "Finger0": (28.0, 22.0, 14.0),
+        "Finger1": (6.0, 8.0, 6.0),
+        "Finger2": (58.0, 74.0, 56.0),
+        "Finger3": (62.0, 78.0, 58.0),
+        "Finger4": (64.0, 80.0, 60.0),
     },
-    thumb_yaw_deg=18.0,
-    thumb_pitch_deg=8.0,
+    thumb_yaw_deg=16.0,
+    thumb_pitch_deg=4.0,
 )
 
 L_HAND_LEVER_GRAB = make_hand_frame(
@@ -946,21 +950,21 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             if u < 0.30:
                 k = smoothstep(u / 0.30)
                 arc = math.sin(math.pi * k)
-                l_w = lerp(L_WRIST_FOREND, L_WRIST_LASER_CHECK, k) + np.array([0.040 * arc, 0.018 * arc, 0.0])
+                # Clear cleanly outward (+X) around the forend/barrel before approaching the laser module
+                l_w = lerp(L_WRIST_FOREND, L_WRIST_LASER_CHECK, k) + np.array([0.095 * arc, -0.022 * arc, -0.015 * arc])
                 l_R = slerp_mat(L_HAND_FOREND, L_HAND_LASER_CHECK, k)
                 l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_LASER_CHECK, k)
             elif u < 0.72:
-                # Hold at laser module and pulse emitter + dial test-check
+                # Press index fingertip cleanly against the +X side switch of the laser housing
                 pu = (u - 0.30) / 0.42
                 pulse = math.sin(math.pi * pu)
-                l_w = L_WRIST_LASER_CHECK + np.array([-0.006 * pulse, 0.004 * pulse, 0.004 * pulse])
+                l_w = L_WRIST_LASER_CHECK + np.array([-0.008 * pulse, 0.0, 0.0])
                 l_R = L_HAND_LASER_CHECK
                 l_f = L_FINGERS_LASER_CHECK
-                dial_deg = 45.0 * pulse
-                # Crisp diagnostic laser beam pulse (1 -> 1000 -> 1)
-                if 0.15 <= pu <= 0.85:
-                    if pu < 0.28:
-                        lk = smoothstep((pu - 0.15) / 0.13)
+                # Crisp diagnostic laser beam pulse (1 -> 1000 -> 1) synchronized with button press
+                if 0.18 <= pu <= 0.85:
+                    if pu < 0.30:
+                        lk = smoothstep((pu - 0.18) / 0.12)
                     elif pu <= 0.72:
                         lk = 1.0
                     else:
@@ -969,7 +973,8 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             else:
                 k = smoothstep((u - 0.72) / 0.28)
                 arc = math.sin(math.pi * k)
-                l_w = lerp(L_WRIST_LASER_CHECK, L_WRIST_FOREND, k) + np.array([0.035 * arc, -0.015 * arc, 0.0])
+                # Swing cleanly outward (+X) as the hand returns to the forend
+                l_w = lerp(L_WRIST_LASER_CHECK, L_WRIST_FOREND, k) + np.array([0.095 * arc, -0.024 * arc, -0.012 * arc])
                 l_R = slerp_mat(L_HAND_LASER_CHECK, L_HAND_FOREND, k)
                 l_f = blend_fingers(L_FINGERS_LASER_CHECK, L_FINGERS_FOREND, k)
         elif t < 1.85:

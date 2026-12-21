@@ -136,9 +136,9 @@ class PilotFPRolloutTests(unittest.TestCase):
         self.assertIn("cr_bolt", empty_by_b)
 
         # 4. Unique two-handed tactical inspect: laser test-pulse (off at start/end, on mid-clip),
-        #    dial check, bolt/lever press-check, and clean return to zero
+        #    bolt/lever press-check, and clean return to zero
         insp = {t.target_bone.name: t for t in skel.animation_map["inspect"].tracks()}
-        for req in ("fp_carry", "cr_laser", "cr_dial", "fa_bspLever", "cr_bolt", "Bip01_L_Hand", "Bip01_R_Finger1"):
+        for req in ("fp_carry", "cr_laser", "fa_bspLever", "cr_bolt", "Bip01_L_Hand", "Bip01_R_Finger1"):
             self.assertIn(req, insp, f"bspilo_fp inspect missing {req}")
         laser_scales = [kf.scale.z for kf in insp["cr_laser"].keyframe_list]
         self.assertAlmostEqual(laser_scales[0], 1.0, places=3)
@@ -152,7 +152,6 @@ class PilotFPRolloutTests(unittest.TestCase):
             0.015,
             "bspilo_fp inspect should perform a visible bolt press-check",
         )
-        self.assertGreater(max_rotation_angle_deg(insp["cr_dial"]), 30.0)
 
     def test_sspilo_and_cspilo_hierarchy_arms_and_clips(self) -> None:
         for prefix, expected_subs, expected_mats in (
