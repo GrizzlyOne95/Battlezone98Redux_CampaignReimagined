@@ -19,6 +19,9 @@ weaponName2 = "gsnipe"
 
 [PersonClass]
 // CR PILOT SNIPER PRESENTATION BEGIN
+flashOffset1 = "0 0 0"
+recoilAnimation1 = "crRecoilPlasma"
+recoilCockpit1 = 1
 flashOffset2 = "0 0 0"
 recoilAnimation2 = "crRecoilSniper"
 recoilCockpit2 = 1

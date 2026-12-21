@@ -42,6 +42,15 @@ PILOT_SKELETONS = (
     ("cspilo_fp.skeleton", "csp21mg1"),
 )
 
+# Skeletons authored by a dedicated cumulative FPS rig builder rather than
+# the 1-bone AVERAGE recoil patcher here.
+FPS_RIG_OWNED_SKELETONS = {
+    "aspilo_fp.skeleton": "Tools/CockpitsAndRigs/Build-ASPiloFPRig.py",
+}
+
+PLASMA_RECOIL_ODFS = {"asuser.odf", "asusera.odf"}
+PLASMA_CLIP_NAME = "crRecoilPlasma"
+
 # Kick-and-return curve in *sp21mg1 parent space (translation) and bone-local
 # space (rotation around local +Z = world -X, pitching muzzle up). Because the
 # FP skeletons use ANIMBLEND_AVERAGE alongside `idle` (weight 1), the authored
@@ -59,15 +68,27 @@ KEYFRAMES = (
 
 ODF_BEGIN = "// CR PILOT SNIPER PRESENTATION BEGIN"
 ODF_END = "// CR PILOT SNIPER PRESENTATION END"
-ODF_BLOCK = "\n".join(
-    [
-        ODF_BEGIN,
-        'flashOffset2 = "0 0 0"',
-        f'recoilAnimation2 = "{CLIP_NAME}"',
-        "recoilCockpit2 = 1",
-        ODF_END,
-    ]
-)
+
+
+def odf_block_for(filename: str) -> str:
+    lines = [ODF_BEGIN]
+    if filename.lower() in PLASMA_RECOIL_ODFS:
+        lines.extend(
+            [
+                'flashOffset1 = "0 0 0"',
+                f'recoilAnimation1 = "{PLASMA_CLIP_NAME}"',
+                "recoilCockpit1 = 1",
+            ]
+        )
+    lines.extend(
+        [
+            'flashOffset2 = "0 0 0"',
+            f'recoilAnimation2 = "{CLIP_NAME}"',
+            "recoilCockpit2 = 1",
+            ODF_END,
+        ]
+    )
+    return "\n".join(lines)
 
 
 def rot_z_quat(degrees: float) -> Quaternion:
@@ -115,6 +136,20 @@ def restore_stock_pose(skel, path: Path) -> None:
 
 
 def update_skeleton(path: Path, bone_name: str) -> None:
+    if path.name in FPS_RIG_OWNED_SKELETONS:
+        owner = FPS_RIG_OWNED_SKELETONS[path.name]
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing FPS rig skeleton: {path} (run {owner})")
+        with path.open("rb") as fh:
+            skel = SkeletonSerializer(fh, ogre_space=True).read()
+        skel.verify()
+        if CLIP_NAME not in skel.animation_map or PLASMA_CLIP_NAME not in skel.animation_map:
+            raise ValueError(
+                f"{path.name}: missing {CLIP_NAME}/{PLASMA_CLIP_NAME}; rebuild with {owner}"
+            )
+        print(f"Verified {path.relative_to(ROOT)} (owned by {owner})")
+        return
+
     if not path.is_file():
         if path.name == "cspilo_fp.skeleton" and STOCK_CSPILO_FP_SKELETON.is_file():
             shutil.copy2(STOCK_CSPILO_FP_SKELETON, path)
@@ -166,14 +201,15 @@ def update_pilot_odfs() -> int:
         newline = "\r\n" if "\r\n" in text else "\n"
         norm = text.replace("\r\n", "\n")
 
+        odf_block = odf_block_for(odf.name)
         if ODF_BEGIN in norm:
             start = norm.index(ODF_BEGIN)
             end = norm.index(ODF_END, start) + len(ODF_END)
-            norm = norm[:start] + ODF_BLOCK + norm[end:]
+            norm = norm[:start] + odf_block + norm[end:]
         else:
             marker = "[PersonClass]\n"
             idx = norm.index(marker) + len(marker)
-            norm = norm[:idx] + ODF_BLOCK + "\n" + norm[idx:]
+            norm = norm[:idx] + odf_block + "\n" + norm[idx:]
 
         out = norm.replace("\n", newline)
         if out != text:

@@ -19,11 +19,17 @@ import bzmodellibs  # noqa: E402
 SkeletonSerializer = bzmodellibs.ogreskeleton_serializer.SkeletonSerializer
 
 RECOIL_CLIP = "crRecoilSniper"
+PLASMA_RECOIL_CLIP = "crRecoilPlasma"
 POSE_CLIP = "fireRecoilSniper"
 
 # cspilo_fp's stock pose is not in the repo yet; it is restored from the
 # installed TRO skeleton by Build-PilotSniperPresentation.py (BZR #1292).
 POSE_RESTORE_PENDING = {"cspilo_fp.skeleton"}
+
+# Skeletons authored by Tools/CockpitsAndRigs/Build-ASPiloFPRig.py as
+# cumulative multi-bone FPS rigs (recoil drives fp_kick + moving gun parts).
+CUMULATIVE_FPS_RIGS = {"aspilo_fp.skeleton"}
+PLASMA_RECOIL_ODFS = {"asuser.odf", "asusera.odf"}
 
 PILOT_SKELETONS = (
     ("aspilo_fp.skeleton", "asp21mg1"),
@@ -40,6 +46,43 @@ class PilotSniperPresentationTests(unittest.TestCase):
             path = model_fixes / filename
             with self.subTest(skeleton=filename):
                 self.assertTrue(path.is_file(), f"Missing {path}")
+                if filename in CUMULATIVE_FPS_RIGS:
+                    with path.open("rb") as fh:
+                        skel = SkeletonSerializer(fh, ogre_space=True).read()
+                    skel.verify()
+                    self.assertEqual(
+                        skel.blendmode,
+                        1,
+                        f"{filename}: cumulative FPS rig must use ANIMBLEND_CUMULATIVE (1)",
+                    )
+                    self.assertIn(
+                        PLASMA_RECOIL_CLIP,
+                        skel.animation_map,
+                        f"{filename}: missing {PLASMA_RECOIL_CLIP}",
+                    )
+                    anim = skel.animation_map.get(RECOIL_CLIP)
+                    self.assertIsNotNone(anim, f"{filename}: missing {RECOIL_CLIP}")
+                    self.assertGreaterEqual(anim.duration, 0.2)
+                    by_bone = {t.target_bone.name: t for t in anim.tracks()}
+                    self.assertIn("fp_kick", by_bone, f"{filename}: {RECOIL_CLIP} must drive fp_kick")
+                    self.assertGreaterEqual(
+                        len(by_bone),
+                        3,
+                        f"{filename}: {RECOIL_CLIP} should drive fp_kick plus moving gun parts",
+                    )
+                    kfs = by_bone["fp_kick"].keyframe_list
+                    self.assertGreaterEqual(len(kfs), 3)
+                    self.assertAlmostEqual(kfs[0].time, 0.0, places=4)
+                    self.assertAlmostEqual(kfs[0].translation.z, 0.0, places=4)
+                    self.assertAlmostEqual(kfs[-1].time, anim.duration, places=4)
+                    self.assertAlmostEqual(kfs[-1].translation.z, 0.0, places=4)
+                    self.assertLess(min(kf.translation.z for kf in kfs), -0.02)
+                    self.assertGreater(
+                        max(abs(kf.rotation.x) for kf in kfs),
+                        math.sin(math.radians(1.0)),
+                    )
+                    continue
+
                 with path.open("rb") as fh:
                     skel = SkeletonSerializer(fh).read()
                 skel.verify()
@@ -92,6 +135,10 @@ class PilotSniperPresentationTests(unittest.TestCase):
                 self.assertIn(f'recoilAnimation2 = "{RECOIL_CLIP}"', person_section)
                 self.assertIn("recoilCockpit2 = 1", person_section)
                 self.assertIn("flashOffset2 =", person_section)
+                if odf.name.lower() in PLASMA_RECOIL_ODFS:
+                    self.assertIn(f'recoilAnimation1 = "{PLASMA_RECOIL_CLIP}"', person_section)
+                    self.assertIn("recoilCockpit1 = 1", person_section)
+                    self.assertIn("flashOffset1 =", person_section)
         self.assertGreaterEqual(checked, 4)
 
 
