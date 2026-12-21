@@ -7873,7 +7873,7 @@
         "animation": "cr_fire_2",
         "node": "",
         "spin": false,
-        "distance": 0.06,
+        "distance": 0.2,
         "return": 2.0,
         "kick_without_weapon": 1.0,
         "flash_offset": [
@@ -7913,10 +7913,10 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvtnk_recoil.skeleton": "ee0da16cc421333f6381a918f79805f16b4e9f0d2364c60a249665dfa695333e",
+      "Assets/Models/cvtnk_recoil.skeleton": "e5ac6b0a685131bc424afba490eece7a2dfbd98c424638c403f681daacf8c6c1",
       "Assets/ModelFixes/cvtnk.mesh": "6ef88fe4863459c5fa0faaf3723a745bfe7e869221df2e6e96cf617d5eb31d67",
       "Assets/Models/cvtnk_cockpit.mesh": "5f941a34a6f59d412805a29e4ab4396cdf489eda05384ab493eb6f93bdfe893e",
-      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "9369b1b3f235425fabc2e994ae37c77d753d1d0f7d7fa75f712dd1e514ed2b2a"
+      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "36d7a0554632e62172c2fa2b2ba3729653534fe5bbe0a4d59d52168b9a6d8861"
     }
   },
   "cvturr": {

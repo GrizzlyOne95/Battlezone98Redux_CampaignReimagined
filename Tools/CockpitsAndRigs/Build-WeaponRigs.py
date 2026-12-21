@@ -216,6 +216,7 @@ def make_config():
             if model=='cblasr':radius=.4;depth=.5;distance=.07
             if model=='svtank' and key=='GC1':radius=.35;depth=1.1;distance=.2
             if model=='svtank' and key=='GC2':radius=.16;depth=.5;distance=.03
+            if model=='cvtnk' and key=='GC2':distance=.2  # main cannon: match svtank GC1 kick (CR #803)
             if model=='svltnk':radius=.28;depth=.55;distance=.07
             eligible=[parent.name]
             if model in ('avltnk','bvltnk'):

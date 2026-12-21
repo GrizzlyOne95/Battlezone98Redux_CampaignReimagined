@@ -1098,8 +1098,8 @@
             2.510029983520508,
             4.152636070251464
           ],
-          "distance": 0.06,
-          "duration": 0.12,
+          "distance": 0.2,
+          "duration": 0.18,
           "spin": false,
           "clip": "cr_fire_2",
           "cockpit_materials": [
