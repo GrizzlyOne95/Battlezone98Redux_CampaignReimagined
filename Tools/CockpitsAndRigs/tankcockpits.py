@@ -14,7 +14,7 @@ CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -159,37 +159,91 @@ def geometry(source,skelpath,faction,game,root):
         parts[cfg['stock']]=source_part(stock,keep)[:2]
     elif faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
-        # Small cassettes with the stock CRA panel art fit the original banks; the center stays open.
-        # Extend the stock upper canopy wings outward into angled side pillars and
-        # a sloped roof brow so no open ends float at wide FOV (up to 100+).
+        # Orthogonal square cassettes sit inside painted backing plates on the
+        # tapered stock console bays so neither the lamps nor the dial clip.
+        # A continuous filleted tubular canopy arch (cockpitframes.py) clamps
+        # the stock upper wing tips down to the lower side walls and back to
+        # the rear bulkhead, keeping the side windows wide open at FOV 100+.
         for sign in (-1,1):
-            panel([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)],'service' if sign>0 else 'switch',depth=.006)
-            # Seat side brace cleanly along the lower side wall from rear bulkhead to console sill.
-            beam((sign*.33,-.16,-.05),(sign*.33,-.33,.55),.012)
-            # Exact outer tip of stock upper wing (slightly asymmetric in stock cvtnk01).
-            # Tuck the inner edge of the extension/bevel/brow ~18 mm inward and ~4-5 mm
-            # behind the stock wing's visible face so there is solid overlap with zero
-            # sky-crack T-junction and zero z-fighting.
-            ox_top,ox_bot=(.246,.257) if sign>0 else (-.233,-.244)
-            ix_top,ix_bot=ox_top-sign*.018,ox_bot-sign*.018
-            iy_top,iz_top,iy_bot,iz_bot=.156,.220,.125,.284
-            wx=sign*.34
-            # Outer wing extension from behind the stock wing edge out to the cockpit side wall (x = +-0.34).
-            face([(ix_top,iy_top,iz_top),(wx,.147,.175),(wx,.112,.250),(ix_bot,iy_bot,iz_bot)],'trim',hint=[-sign*.2,-.9,-.4])
-            # Sloped A-pillar / side-canopy cheek connecting the extended wing down into the lower side wall.
-            face([(wx,.147,.175),(wx,.112,.250),(wx,-.140,.340),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
-            # Upper side-wall closure from the wing extension up to the roof and back to the rear bulkhead.
-            face([(wx,.300,-.220),(wx,.300,.175),(wx,.147,.175),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
-            # Inner A-pillar bevel closing the front edge of the side cheek down to the lower wall.
-            face([(ix_bot,iy_bot,iz_bot),(wx,.112,.250),(wx,-.140,.340),(sign*.320,-.120,.390)],'frame',hint=[-sign*.5,0,-.8])
-            # Upper brow fairing between the roof (y=0.30) and the stock upper wing/visor top edge.
-            face([(sign*.055,.300,.262),(wx,.300,.175),(wx,.147,.175),(ix_top,iy_top,iz_top)],'trim',hint=[0,-.6,-.8])
-            face([(sign*.055,.300,.262),(ix_top,iy_top,iz_top),(sign*.145,.178,.242),(sign*.055,.214,.280)],'trim',hint=[0,-.6,-.8])
-        # Center brow bridge above the stock overhead block so no sky slit shows at FOV 100.
-        face([(-.055,.300,.262),(.055,.300,.262),(.055,.214,.280),(-.055,.214,.280)],'trim',hint=[0,-.4,-.9])
-        # Extend roof front corners out to x=+-0.34 at z=0.175 to meet the side walls cleanly.
-        for sign in (-1,1):
-            face([(sign*.34,.300,-.220),(sign*.34,.300,.175),(sign*.231,.300,.262),(sign*.055,.300,.262)],'trim',hint=[0,-1,0])
+            bay=np.array([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)])
+            bc=bay.mean(0);bn=np.cross(bay[1]-bay[0],bay[2]-bay[0]);bn/=np.linalg.norm(bn)
+            if np.dot(bn,-bc)<0:bn=-bn
+            # Planarize the tapered bay onto its best plane and emit a crimson
+            # backing plate so the orthogonal cassette sits on painted metal.
+            flat=np.array([p-bn*np.dot(p-bc,bn) for p in bay])
+            face(flat+bn*.002,'frame',hint=bn)
+            bu=flat[0]-flat[1];bu-=bn*np.dot(bu,bn);bu/=np.linalg.norm(bu);bv=np.cross(bn,bu)
+            if np.dot(flat[2]-flat[1],bv)<0:bv=-bv
+            # Largest centered square inside the tapered bay (u in [-0.044, +0.068],
+            # v in [-0.052, +0.060] -> 0.112 m x 0.112 m), matching the 1:1 chart
+            # aspect so zero lamp/dial pixels are cropped by angled sides.
+            u0,u1,v0,v1=-.044,.068,-.052,.060
+            rect_pts=[bc+bn*.002+u*bu+v*bv for u,v in ((u1,v0),(u0,v0),(u0,v1),(u1,v1))]
+            panel(rect_pts,'service' if sign>0 else 'switch',depth=.006)
+        # Continuous tubular front windshield arch: left lower sill -> left A-pillar
+        # -> wraps left stock wing outer edge -> upper header behind stock visor ->
+        # wraps right stock wing outer edge -> right A-pillar -> right lower sill.
+        # Stock upper wing outer tips are slightly asymmetric (+X: 0.246/0.257, -X: -0.233/-0.244).
+        arch=[
+            ( .310,-.116, .375),  # 0: left lower sill socket
+            ( .254, .114, .276),  # 1: left stock wing bottom-front tip
+            ( .244, .147, .212),  # 2: left stock wing top-rear tip
+            ( .144, .178, .244),  # 3: left inner wing header
+            ( .000, .210, .276),  # 4: center overhead header
+            (-.151, .178, .244),  # 5: right inner wing header
+            (-.231, .147, .212),  # 6: right stock wing top-rear tip
+            (-.241, .114, .276),  # 7: right stock wing bottom-front tip
+            (-.290,-.116, .375),  # 8: right lower sill socket
+        ]
+        FW,FD,FF=.018,.018,.016
+        fface=lambda q,c,h,uvs=None:face(q,c,h,uvs=uvs)
+        frames.sweep(fface,cfg['charts'],arch,FW,FD,
+                     closed=False,pref=(0.,0.,-1.),fillet=FF,steps=3,tile=.18,
+                     frame='trim',body='trim',cap='trim')
+        node=lambda i:tuple(frames.corner(arch,i,closed=False,radius=FF))
+        # Machined contrasting collars at wing-tip and sill joints, plus slim
+        # side roof rails and lower sill rails back to the rear bulkhead.
+        for sign,i_bot,i_top,i_tip,wx_sill in ((1,0,2,1,.268),(-1,8,6,7,-.283)):
+            top_pt=node(i_top);bot_pt=node(i_bot);tip_pt=node(i_tip)
+            roof_rear=(sign*.340,.300,-.220)
+            sill_rear=(wx_sill,-.004,-.054)
+            sill_back=(sign*.340,-.004,-.220)
+            # Welded machined collars at the wing-tip and sill nodes.
+            frames.collar(fface,cfg['charts'],top_pt,
+                          frames.node_axis(arch,i_top,closed=False),FW,FD,(0.,0.,-1.),
+                          length=.028,grow=1.28,frame='frame',body='frame',cap='trim')
+            frames.collar(fface,cfg['charts'],bot_pt,
+                          frames.node_axis(arch,i_bot,closed=False),FW,FD,(0.,0.,-1.),
+                          length=.030,grow=1.28,frame='frame',body='frame',cap='trim')
+            # Slim side roof rail from upper wing-tip collar back to rear roof corner.
+            frames.sweep(fface,cfg['charts'],
+                         [frames.inset(top_pt,roof_rear,.010),roof_rear],
+                         .016,.016,closed=False,pref=(-sign,0.,0.),fillet=0,tile=.18,
+                         frame='trim',body='trim',cap='trim')
+            # Slim lower sill rail seated along top edge of stock lower side wall.
+            frames.sweep(fface,cfg['charts'],
+                         [frames.inset(bot_pt,sill_rear,.010),sill_rear,sill_back],
+                         .015,.015,closed=False,pref=(-sign,0.,0.),fillet=.02,steps=2,tile=.18,
+                         frame='trim',body='trim',cap='trim')
+            # Close the full outer lower side wall at x = +-width (cleanly outboard
+            # of the stock wall max |x|=0.332) from the rear bulkhead to the front
+            # coaming below the sill rail so side and down looks never see sky
+            # under the stock walls or at the z=-0.054 seam.
+            face([sill_back,(sign*.340,-.004,-.054),(sign*.340,-.430,-.054),(sign*.340,-.430,-.220)],'trim',hint=[-sign,0,0])
+            face([(sign*.340,-.004,-.054),(sign*.340,-.120,.375),(sign*.340,-.430,.375),(sign*.340,-.430,-.054)],'trim',hint=[-sign,0,0])
+            face([(sign*.340,-.120,.375),(sign*.340,-.305,.690),(sign*.340,-.430,.690),(sign*.340,-.430,.375)],'trim',hint=[-sign,0,0])
+            # Sloped roof brow closing only the narrow gap ABOVE the stock visor
+            # and side roof rail so no sky slit shows overhead at FOV 100.
+            ox_top=.244 if sign>0 else -.231
+            ix_in=.144 if sign>0 else -.151
+            # Inner brow: roof front edge down to header behind stock visor.
+            face([(sign*.055,.300,.262),(sign*.231,.300,.262),(ix_in,.174,.246),(sign*.055,.206,.278)],'trim',hint=[0,-.6,-.8])
+            # Outer brow: roof front corner to upper wing-tip header.
+            face([(sign*.231,.300,.262),top_pt,(ix_in,.174,.246)],'trim',hint=[0,-.6,-.8])
+            # Side roof corner gusset: roof side edge down to the side roof rail.
+            face([(sign*.340,.300,-.220),(sign*.231,.300,.262),top_pt],'trim',hint=[-sign*.5,-.7,-.3])
+        # Center brow bridge above the stock overhead block.
+        face([(-.055,.300,.262),(.055,.300,.262),(.055,.206,.278),(-.055,.206,.278)],'trim',hint=[0,-.4,-.9])
     # CCA builds its deck hatch after the real deck crop exists (below).
     # CCA's hatch cupola is closed on its own (above); the others keep the tub and deck slab.
     topology=None;width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof']
@@ -198,7 +252,9 @@ def geometry(source,skelpath,faction,game,root):
         # This patch has exactly ONE intentional window boundary, never little holes.
         shellstart=len(ix);floor=-1.18 if faction!='cra' else -.47;back=-.62 if faction!='cra' else -.22
         rings=[]
-        for z in (back,front*.30,front):rings.append([(-width,lip,z),(-width*.98,floor*.70,z),(-width*.65,floor,z),(width*.65,floor,z),(width*.98,floor*.70,z),(width,lip,z)])
+        for z in (back,front*.30,front):
+            midy=lip+(floor-lip)*.70 if faction=='cra' else floor*.70
+            rings.append([(-width,lip,z),(-width*.98,midy,z),(-width*.65,floor,z),(width*.65,floor,z),(width*.98,midy,z),(width,lip,z)])
         length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(rings[0]),axis=0),axis=1))];length/=length[-1];tx0,ty0,tx1,ty1=cfg['charts']['trim']
         def tubuv(i,z):return (tx0+(tx1-tx0)*length[i],ty0+(ty1-ty0)*(z-back)/(front-back))
         for a,b in zip(rings,rings[1:]):
@@ -229,7 +285,7 @@ def geometry(source,skelpath,faction,game,root):
             rear,taper=(2.55,.72) if faction=='nsdf' else (1.85,1.)
             deck=[(-width,lip,front),(width,lip,front),(width*taper,lip-drop*(rear-front)/(1.85-front),rear),(-width*taper,lip-drop*(rear-front)/(1.85-front),rear)]
         else:deck=[(-width,lip,front),(width,lip,front),(width*.90,lip-.075,front+.35),(-width*.90,lip-.075,front+.35)]
-        (tiled(deck,'plate',hint=[0,1,0]) if faction in ('nsdf','bdog') else face(deck,'armor',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
+        (tiled(deck,'plate',hint=[0,1,0]) if faction in ('nsdf','bdog') else face(deck,'trim',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
         for i in range(4):j=(i+1)%4;face([deck[i],deck[j],bottom[j],bottom[i]],'frame')
     parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     body=mesh.submesh_list[cfg['body']];p=shared.values(body.vertex_data,shared.om.VES.POSITION);n=shared.values(body.vertex_data,shared.om.VES.NORMAL);tri=body.index_array.reshape(-1,3)
@@ -268,22 +324,39 @@ def geometry(source,skelpath,faction,game,root):
     # A recognizable Grizzly needs the complete front deck/shoulder group,
     # not just the last upward-facing strip at the tip. Keep its original
     # sloping plate, vents, lamp recesses and bevels as one rigid source piece.
-    cut=1.0 if grizzly else cfg['cut'];normal_floor=-1.1 if grizzly else .25
+    cut=1.0 if grizzly else cfg['cut'];normal_floor=-1.1 if grizzly else (.15 if faction=='cra' else .25)
     q=p[tri];mask=(q[:,:,2].min(1)>cut)&(abs(q[:,:,0]).max(1)<2.05)&(n[tri].mean(1)[:,1]>normal_floor)&(bodyweight[tri]>.99).all(1)&~gun
+    if faction=='cra':
+        # Keep the complete 3D front nose (center glacis, upper cheek bevels,
+        # and angled 3D side fenders) while excluding the turret above and the
+        # exterior visor slot box (|x|<0.32, z<origin+0.912) where the pilot looks.
+        qe=(q-origin)@R
+        visor_box=(abs(qe[:,:,0]).max(1)<.32)&(qe[:,:,2].max(1)<.912)
+        mask&=(qe[:,:,1].max(1)<-.01)&~visor_box
     apron,apronix,used=source_part(body,mask);assert len(apronix)>0,'front hull crop must exist'
     # Owner review: both noses read as ramps climbing toward the aim point. Each plate
     # sits lower with less nose-up pitch (negative lifts the nose), so its far edge drops
     # further below the eye line (see README) while enough real hull stays visible;
     # full nose-down pitch hides it behind the console.
-    pitch=(-3. if faction=='nsdf' else -15.) if grizzly else 0.;angle=math.radians(pitch);c,ss=math.cos(angle),math.sin(angle);rotation=np.array([[1.,0,0],[0,c,-ss],[0,ss,c]])
+    # For CRA, keep the complete 3D front nose (center glacis + cheek bevels +
+    # angled side fenders) and level it by -38 deg so all 18 nose faces stay
+    # front-facing from the eye while sitting ahead of the cabin (z >= 0.70 for |x| < 0.35).
+    pitch=(-3. if faction=='nsdf' else -15.) if grizzly else (-38. if faction=='cra' else 0.);angle=math.radians(pitch);c,ss=math.cos(angle),math.sin(angle);rotation=np.array([[1.,0,0],[0,c,-ss],[0,ss,c]])
     # NSDF review: the nose read as a narrow wedge, so only its breadth grows.
     spread=1.35 if faction=='nsdf' else 1.;rotation=rotation@np.diag([spread,1.,1.])
-    pivot_model=np.array([0.,1.25,1.10]) if grizzly else np.zeros(3);pivot=(pivot_model-origin)@R
+    pivot_model=np.array([0.,1.25,1.10]) if grizzly else (apron[:,:3].mean(0) if faction=='cra' else np.zeros(3));pivot=(pivot_model-origin)@R
     local=((apron[:,:3]-origin)@R-pivot)@rotation.T+pivot
-    top=(-.54 if faction=='nsdf' else -.44) if grizzly else lip-.09
-    near=1.10 if grizzly else front+.04
+    top=(-.54 if faction=='nsdf' else -.44) if grizzly else (-.30 if faction=='cra' else lip-.09)
+    near=1.10 if grizzly else (.70 if faction=='cra' else front+.04)
     # CCA shows the real front deck exactly where the exterior has it, around the cupola.
-    offset=np.zeros(3) if faction=='cca' else np.array([0.,top-local[:,1].max(),max(near-local[:,2].min(),0.)]);transform=np.eye(4);transform[:3,:3]=R@rotation@R.T;transform[:3,3]=pivot_model-transform[:3,:3]@pivot_model+R@offset
+    if faction=='cra':
+        dz=near-local[abs(local[:,0])<.35,2].min()
+        dy=top-local[abs(local[:,0])<.25,1].max()
+        offset=np.array([0.,dy,dz])
+    else:
+        dz=max(near-local[:,2].min(),0.)
+        offset=np.zeros(3) if faction=='cca' else np.array([0.,top-local[:,1].max(),dz])
+    transform=np.eye(4);transform[:3,:3]=R@rotation@R.T;transform[:3,3]=pivot_model-transform[:3,:3]@pivot_model+R@offset
     apron[:,:3]=apron[:,:3]@transform[:3,:3].T+transform[:3,3]
     normal=np.linalg.inv(transform[:3,:3]).T if spread!=1 else transform[:3,:3];apron[:,3:6]=apron[:,3:6]@normal.T;apron[:,8:11]=apron[:,8:11]@transform[:3,:3].T
     if spread!=1:
@@ -392,9 +465,42 @@ def geometry(source,skelpath,faction,game,root):
         floor_y=lip-drop*(zw-front)/(1.85-front)-.03
         for a in range(len(xs)-1):face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zt),(xs[a],tops[a],zt)],'frame',hint=[0,0,-1])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
+    if faction=='cra':
+        # Closed coaming bulkhead and side cheek fairings joining the front deck
+        # flush under the actual rear contour of the 3D CRA front nose, plus an
+        # under-hood backing apron so zero sky slits or jagged seams show at the
+        # visor-cheek step (|x| ~ 0.31) or between the fenders.
+        hull=((apron[:,:3]-origin)@R)[apronix.reshape(-1,3)];zw=front;xs=[];tops=[];zts=[];backs=[];zbs=[]
+        zs_probe=np.linspace(front,1.45,77)
+        for x in np.linspace(-.78,.78,79):
+            for zp in zs_probe:
+                dist,_=__import__('cockpitglass').cast(np.array([x,2.,zp]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                if np.isfinite(dist[0]):
+                    zt_hit=min(zp+.03,1.48)
+                    d2,_=__import__('cockpitglass').cast(np.array([x,2.,zt_hit]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                    y_hit=(2-d2[0]) if np.isfinite(d2[0]) else (2-dist[0])
+                    zt_use=zt_hit if np.isfinite(d2[0]) else zp
+                    zb_hit=min(zt_use+.18,1.55)
+                    d3,_=__import__('cockpitglass').cast(np.array([x,2.,zb_hit]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                    y_back=(2-d3[0]-.015) if np.isfinite(d3[0]) else (y_hit-.04)
+                    xs.append(x);tops.append(y_hit-.006);zts.append(zt_use);backs.append(y_back);zbs.append(zb_hit if np.isfinite(d3[0]) else zt_use+.08)
+                    break
+        floor_y=lip-.04
+        for a in range(len(xs)-1):
+            face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zts[a+1]),(xs[a],tops[a],zts[a])],'trim',hint=[0,0,-1])
+            face([(xs[a],tops[a],zts[a]),(xs[a+1],tops[a+1],zts[a+1]),(xs[a+1],backs[a+1],zbs[a+1]),(xs[a],backs[a],zbs[a])],'trim',hint=[0,1,0])
+        # Seal the visor-cutout step (|x| ~ 0.31, z = front..1.02) with a gentle
+        # under-visor deck plate tucked below the center glacis so zero sky
+        # slivers peek through the step and the front edge never pokes above the glacis.
+        face([(-.35,top-.007,zw),(.35,top-.007,zw),(.35,top-.010,1.02),(-.35,top-.010,1.02)],'trim',hint=[0,1,0])
+        # Seal the narrow outer cheek gaps between the tub corners and the nose
+        # outer edges without poking above the stock lower wing-sills.
+        for sign,end_x,end_y,end_z in ((-1,xs[0],tops[0],zts[0]),(1,xs[-1],tops[-1],zts[-1])):
+            face([(sign*width,lip,front),(end_x,floor_y,zw),(end_x,end_y,end_z),(sign*width,-.305,front)],'trim',hint=[-sign*.4,.3,-.8])
+        parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if krows:parts[kit['material']]=(np.array(krows,dtype='<f4'),np.array(kix,dtype='<u2'))
     meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
-    if grizzly:meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
+    if grizzly or faction=='cra':meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
     return parts,s,w,eye,shell,meta
 
 def compile_mesh(parts,s,w,eye,shell,base,meta):
