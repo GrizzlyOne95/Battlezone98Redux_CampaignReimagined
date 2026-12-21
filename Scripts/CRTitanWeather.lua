@@ -167,8 +167,9 @@ V.PoolRippleHeight     = 0.55
 V.SurfaceName          = "cr_titan_methane"
 V.SurfaceMesh          = "cr_methane_plane.mesh"
 V.SurfaceMaterialPrefix = "CR/Titan/Methane"   -- + the mission's digits (misn14: CR/Titan/Methane14)
-V.SurfaceLift          = 0.35    -- above the sea level: wet cells lie within 0.3 of it (the generator's
-                                 -- tolerance), so the floor's small relief stays under the liquid
+V.SurfaceLift          = 0.45    -- above the sea level: wet cells lie within 0.3 of it (the generator's
+                                 -- tolerance), so the floor's small relief stays under the liquid; at
+                                 -- 0.35 cells at +0.3 z-fought it in the distance (#1708)
 V.SurfaceSheenScale    = 0.30    -- pool sheen rate x this while the sheet is up (it carries the reflection)
 V.SurfaceChop          = { 0.45, 0.85 }  -- wind chop at severity 0 .. 1
 V.SurfaceWetness       = 1.0     -- opacity scale

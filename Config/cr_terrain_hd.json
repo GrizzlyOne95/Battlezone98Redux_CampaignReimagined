@@ -2838,7 +2838,7 @@
         ],
         "heightBlend": 0.5,
         "heightMeters": [
-          0.35,
+          0,
           1.4,
           0.8,
           1.2,
@@ -3065,7 +3065,7 @@
               "archive": "beach_gravel_with_pebbles_uifndiulw_8k.zip",
               "member": "Beach_Gravel_With_Pebbles_uifndiulw_8K_BaseColor.jpg",
               "matchMean": "crhd_titan_ti00sa0_d.dds",
-              "heightMeters": 0.35
+              "heightMeters": 0
             },
             {
               "name": "Rock",
