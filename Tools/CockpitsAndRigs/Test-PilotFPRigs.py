@@ -175,6 +175,110 @@ class PilotFPRolloutTests(unittest.TestCase):
                 self.assertIn('emptyAnimation2 = "crSniperEmpty"', person)
                 self.assertIn('inspectAnimation = "inspect"', person)
 
+    def test_nsdf_custom_prototypes_shotgun_and_rifle(self) -> None:
+        base_fsm = (
+            "idle",
+            "idleEject",
+            "idleParachute",
+            "landParachute",
+            "jump",
+            "runForward",
+            "runBackward",
+            "runLeft",
+            "runRight",
+            "walkForward",
+            "walkBackward",
+            "walkLeft",
+            "walkRight",
+            "stand2Kneel",
+            "fireRecoilSniper",
+            "kneel2stand",
+            "death1",
+            "death2",
+            "Take_001",
+            "crRecoilSniper",
+            "crSniperEmpty",
+            "inspect",
+        )
+        cases = (
+            (
+                "aspilosg",
+                "asusersg.odf",
+                "cr_pump",
+                ("crRecoilShotgun", "crReloadShotgunShell", "crShotgunEmpty", "crDrawShotgun"),
+                (
+                    'recoilAnimation1 = "crRecoilShotgun"',
+                    'emptyAnimation1 = "crShotgunEmpty"',
+                    'reloadAnimation1 = "crReloadShotgunShell"',
+                    'drawAnimation1 = "crDrawShotgun"',
+                    "weaponMaxAmmo1 = 6",
+                    "weaponReloadTime1 = 0.55",
+                    'weaponReloadMode1 = "shell"',
+                    'inspectAnimation = "inspect"',
+                ),
+            ),
+            (
+                "aspiloar",
+                "asuserar.odf",
+                "cr_barrel",
+                ("crRecoilRifle", "crReloadRifleMag", "crRifleEmpty", "crDrawRifle"),
+                (
+                    'recoilAnimation1 = "crRecoilRifle"',
+                    'emptyAnimation1 = "crRifleEmpty"',
+                    'reloadAnimation1 = "crReloadRifleMag"',
+                    'drawAnimation1 = "crDrawRifle"',
+                    "weaponMaxAmmo1 = 30",
+                    "weaponReloadTime1 = 1.6",
+                    'weaponReloadMode1 = "magazine"',
+                    'inspectAnimation = "inspect"',
+                ),
+            ),
+        )
+        for prefix, odf_name, front_bone, custom_clips, odf_needles in cases:
+            with self.subTest(prototype=prefix):
+                with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                    skel = SkeletonSerializer(fh, ogre_space=True).read()
+                with (MODEL_FIXES / f"{prefix}_fp.mesh").open("rb") as fh:
+                    mesh = MeshSerializer(fh, ogre_space=True).read()
+                skel.verify()
+                self.assertEqual(skel.blendmode, 1)
+                self.assertEqual(skel.get_bone_by_name("fp_kick").parent.name, "fp_carry")
+                self.assertEqual(skel.get_bone_by_name("asp21mg1").parent.name, "fp_kick")
+                self.assertEqual(skel.get_bone_by_name("fp_arms_root").parent.name, "fp_kick")
+                self.assertEqual(skel.get_bone_by_name(front_bone).parent.name, "asp21mg1")
+                self.assertEqual(skel.get_bone_by_name("cr_bolt").parent.name, "asp21mg1")
+
+                subs = list(mesh.submeshes())
+                self.assertEqual(len(subs), 3)
+                h2n = {b.handle: b.name for b in skel.bones()}
+                arm_weighted = defaultdict(int)
+                for ba in subs[2].bone_assignments():
+                    arm_weighted[h2n[ba.bone_index]] += 1
+                for side in ("L", "R"):
+                    for seg in ("UpperArm", "Forearm", "Hand"):
+                        self.assertGreater(arm_weighted[f"Bip01_{side}_{seg}"], 0)
+
+                for clip in base_fsm + custom_clips:
+                    self.assertIn(clip, skel.animation_map, f"{prefix}_fp missing clip {clip}")
+
+                recoil_clip, reload_clip, empty_clip, _draw_clip = custom_clips
+                # Additive recoil & empty clips must never touch fp_carry
+                for add_clip in (recoil_clip, empty_clip):
+                    by_b = {t.target_bone.name: t for t in skel.animation_map[add_clip].tracks()}
+                    self.assertNotIn("fp_carry", by_b)
+                    self.assertIn("cr_bolt", by_b)
+
+                # Reload clip animates both fp_carry and left arm
+                rel_bones = {t.target_bone.name for t in skel.animation_map[reload_clip].tracks()}
+                self.assertIn("fp_carry", rel_bones)
+                self.assertIn("Bip01_L_Hand", rel_bones)
+
+                # Verify prototype ODF keys
+                text = (ROOT / "ODF" / odf_name).read_text(encoding="utf-8", errors="replace")
+                person = text.split("[PersonClass]", 1)[1]
+                for needle in odf_needles:
+                    self.assertIn(needle, person)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -76,8 +76,8 @@ Once Phases 1–4 are complete, custom pilot loadouts (e.g. NSDF pilot shotgun w
 2. A `[PersonClass]` ODF pointing `baseName` at the rig and declaring `recoilAnimation<N>`, `emptyAnimation<N>`, `reloadAnimation<N>`, `inspectAnimation`, and `weaponMaxAmmo<N>` / `weaponReloadMode<N>`
 3. Shipping lock bless (`Manage-CampaignFiles.ps1 -bless`)
 
-- [ ] Prototype 1: NSDF Pilot Shotgun rig (`shell` reload mode, pump-action recoil/empty/inspect clips)
-- [ ] Prototype 2: NSDF Pilot Rifle rig (`magazine` reload mode, charging-handle reload clip)
+- [x] Prototype 1: NSDF Pilot Shotgun rig (`aspilosg_fp.{mesh,skeleton}` + `ODF/asusersg.odf`, `weaponReloadMode1 = "shell"`, pump-action `crRecoilShotgun` / `crReloadShotgunShell` / `crShotgunEmpty` / `crDrawShotgun` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
+- [x] Prototype 2: NSDF Pilot Rifle rig (`aspiloar_fp.{mesh,skeleton}` + `ODF/asuserar.odf`, `weaponReloadMode1 = "magazine"`, charging-handle `crReloadRifleMag` / `crRecoilRifle` / `crRifleEmpty` / `crDrawRifle` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
 
 ---
 
