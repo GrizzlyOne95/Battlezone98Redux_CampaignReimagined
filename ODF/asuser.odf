@@ -26,6 +26,8 @@ recoilCockpit1 = 1
 flashOffset2 = "0 0 0"
 recoilAnimation2 = "crRecoilSniper"
 recoilCockpit2 = 1
+emptyAnimation2 = "crSniperEmpty"
+inspectAnimation = "inspect"
 // CR PILOT SNIPER PRESENTATION END
 painSound1 = "pain1.wav";
 painSound2 = "pain2.wav";
