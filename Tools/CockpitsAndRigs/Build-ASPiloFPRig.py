@@ -255,9 +255,10 @@ def compute_bind_world_mats(skel: Skeleton) -> dict[str, np.ndarray]:
 # ---------------------------------------------------------------------------
 
 GUN_PART_PIVOTS = {
-    "cr_barrel": np.array([-0.2820, 1.3310, 0.7200], dtype=np.float64),
+    # Pivot cr_barrel at the receiver-to-barrel collar (z=0.405) so micro-wobble never separates the seam
+    "cr_barrel": np.array([-0.2820, 1.3310, 0.4050], dtype=np.float64),
     "cr_bolt": np.array([-0.2820, 1.3700, 0.5000], dtype=np.float64),
-    # Receiver socket of the left sniper lever so rotation stays seated in receiver
+    # Receiver socket of the left sniper lever so motion stays seated in receiver
     "fa_aspLever": np.array([-0.2370, 1.3783, 0.2340], dtype=np.float64),
     "cr_dial": np.array([-0.2500, 1.3350, 0.1230], dtype=np.float64),
     "cr_trigger": np.array([-0.2820, 1.2890, 0.2060], dtype=np.float64),
@@ -451,22 +452,23 @@ L_FINGERS_FOREND = finger_curl_deltas(
     thumb_pitch_deg=-14.0,
 )
 
-# Left hand grasping the charging handle knob (pull out horizontally & pull straight back)
+# Left hand hooking the outer charging handle knob from outside-below so zero
+# handle geometry clips through the fingers or back of the hand during pull-out / pull-back.
 L_HAND_LEVER_GRAB = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.55, 0.62, 0.56], dtype=np.float64),
-    palm_normal=np.array([-0.58, -0.58, 0.57], dtype=np.float64),
+    finger_dir=np.array([-0.32, 0.54, 0.78], dtype=np.float64),
+    palm_normal=np.array([-0.88, -0.34, -0.33], dtype=np.float64),
 )
 L_FINGERS_LEVER_GRAB = finger_curl_deltas(
     {
-        "Finger0": (24.0, 22.0, 16.0),
-        "Finger1": (44.0, 56.0, 42.0),
-        "Finger2": (46.0, 58.0, 42.0),
-        "Finger3": (44.0, 54.0, 40.0),
-        "Finger4": (40.0, 50.0, 36.0),
+        "Finger0": (22.0, 20.0, 14.0),
+        "Finger1": (48.0, 62.0, 44.0),
+        "Finger2": (50.0, 64.0, 44.0),
+        "Finger3": (46.0, 58.0, 40.0),
+        "Finger4": (42.0, 54.0, 36.0),
     },
-    thumb_yaw_deg=14.0,
-    thumb_pitch_deg=8.0,
+    thumb_yaw_deg=18.0,
+    thumb_pitch_deg=6.0,
 )
 
 # Left hand open-palm slap inward to stow the charging handle when exiting sniper mode
@@ -492,7 +494,7 @@ L_FINGERS_LEVER_SLAP = finger_curl_deltas(
 # while bind fa_aspLever sits at z_bind=0.2342, x=[-0.2371, -0.1171] after 2/3 scaling.
 LEVER_TARGET_LEN = 0.120
 LEVER_STOW_X = -0.056   # pushed inward: outer knob at x=-0.173 (4.8cm nub), inner root -0.293
-LEVER_OUT_X = 0.000     # pulled outward: outer knob at x=-0.117 (10.4cm extended handle)
+LEVER_OUT_X = 0.012     # pulled outward: outer knob at x=-0.105 (11.6cm extended handle), inner root -0.225 (seated inside -0.221 wall)
 LEVER_FWD_Z = 0.056     # front end of carved slot (z_center=0.290)
 LEVER_REAR_Z = -0.028   # rear end of carved slot (z_center=0.206)
 LEVER_SLOT_TRAVEL = LEVER_FWD_Z - LEVER_REAR_Z  # 0.084m straight-line travel inside slot
@@ -505,8 +507,8 @@ def lever_knob_pos(lx: float, lz: float) -> np.ndarray:
 
 
 def lever_grab_wrist(lx: float, lz: float) -> np.ndarray:
-    """Wrist position that wraps the left hand fingers directly around the charging handle knob."""
-    return lever_knob_pos(lx, lz) + np.array([0.070, -0.072, -0.062], dtype=np.float64)
+    """Wrist position outside/below the outer knob so fingers hook cleanly around it with zero clipping."""
+    return lever_knob_pos(lx, lz) + np.array([0.086, -0.082, -0.072], dtype=np.float64)
 
 
 def lever_slap_wrist(lx: float, lz: float, extra_out: float = 0.0) -> np.ndarray:
@@ -807,31 +809,31 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             carry_rot = lerp(IDLE_CARRY_ROT, MID_CARRY_ROT, k)
             pov_dy = 0.010 * k
             lx, lz = LEVER_STOW_X, LEVER_FWD_Z
-            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(lx, lz), k) + np.array([0.060 * arc, 0.015 * arc, 0.0])
+            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(lx, lz), k) + np.array([0.085 * arc, 0.010 * arc, 0.0])
             l_R = slerp_mat(L_HAND_FOREND, L_HAND_LEVER_GRAB, k)
             l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_LEVER_GRAB, k)
             dial_deg = 0.0
             scope_t = zero
-        elif u < 0.42:
-            # Phase 2: Pull charging handle straight OUT horizontally (+X_world)
-            k = smoothstep((u - 0.22) / 0.20)
+        elif u < 0.44:
+            # Phase 2: Pull charging handle clearly OUT (+X_world) and begin drawing rearward
+            k = smoothstep((u - 0.22) / 0.22)
             lx = LEVER_STOW_X + (LEVER_OUT_X - LEVER_STOW_X) * k
-            lz = LEVER_FWD_Z
-            carry_t = MID_CARRY_T + np.array([0.004 * math.sin(math.pi * k), 0.0, 0.0])
-            carry_rot = MID_CARRY_ROT + np.array([0.0, 0.0, -2.5 * math.sin(math.pi * k)])
+            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * (0.20 * k)
+            carry_t = MID_CARRY_T + np.array([0.005 * math.sin(math.pi * k), 0.0, 0.0])
+            carry_rot = MID_CARRY_ROT + np.array([0.0, 0.0, -3.0 * math.sin(math.pi * k)])
             pov_dy = 0.010 + 0.004 * k
             l_w = lever_grab_wrist(lx, lz)
             l_R = L_HAND_LEVER_GRAB
             l_f = L_FINGERS_LEVER_GRAB
             dial_deg = SNIPE_DIAL_DEG * 0.4 * k
             scope_t = SNIPE_SCOPE_T * 0.4 * k
-        elif u < 0.66:
-            # Phase 3: Pull extended charging handle straight BACK to rear of carved slot
-            k = smoothstep((u - 0.42) / 0.24)
+        elif u < 0.68:
+            # Phase 3: Finish pulling extended charging handle straight BACK to rear of carved slot
+            k = smoothstep((u - 0.44) / 0.24)
             lx = LEVER_OUT_X
-            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * k
-            carry_t = MID_CARRY_T + np.array([0.0, -0.005 * math.sin(math.pi * k), -0.008 * math.sin(math.pi * k)])
-            carry_rot = MID_CARRY_ROT + np.array([1.2 * math.sin(math.pi * k), 0.0, -1.5 * math.sin(math.pi * k)])
+            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * (0.20 + 0.80 * k)
+            carry_t = MID_CARRY_T + np.array([0.0, -0.005 * math.sin(math.pi * k), -0.009 * math.sin(math.pi * k)])
+            carry_rot = MID_CARRY_ROT + np.array([1.2 * math.sin(math.pi * k), 0.0, -1.8 * math.sin(math.pi * k)])
             pov_dy = 0.014 + 0.004 * k
             l_w = lever_grab_wrist(lx, lz)
             l_R = L_HAND_LEVER_GRAB
@@ -839,14 +841,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             dial_deg = SNIPE_DIAL_DEG * (0.4 + 0.6 * k)
             scope_t = SNIPE_SCOPE_T * (0.4 + 0.6 * k)
         elif u < 0.90:
-            # Phase 4: Release rear-locked handle and return left hand to firmly grasp forend
-            k = smoothstep((u - 0.66) / 0.24)
+            # Phase 4: Release rear-locked handle (clearing outward) and return left hand to firmly grasp forend
+            k = smoothstep((u - 0.68) / 0.22)
             arc = math.sin(math.pi * k)
             lx, lz = LEVER_OUT_X, LEVER_REAR_Z
             carry_t = lerp(MID_CARRY_T, SNIPE_CARRY_T, k)
             carry_rot = lerp(MID_CARRY_ROT, SNIPE_CARRY_ROT, k)
             pov_dy = 0.018 + (SNIPE_POV_DY - 0.018) * k
-            l_w = lerp(lever_grab_wrist(lx, lz), L_WRIST_FOREND, k) + np.array([0.055 * arc, -0.015 * arc, 0.0])
+            l_w = lerp(lever_grab_wrist(lx, lz), L_WRIST_FOREND, k) + np.array([0.095 * arc, -0.020 * arc, 0.0])
             l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_FOREND, k)
             l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_FOREND, k)
             dial_deg = SNIPE_DIAL_DEG
@@ -956,68 +958,171 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ra.write_clip("kneel2stand", 1.0, k2s_samples)
 
     # 5. Locomotion clips (run* 0.8333s, walk* 1.5333s)
-    def make_locomotion(name: str, dur: float, amp_x: float, amp_y: float, amp_z: float, tilt_deg: tuple[float, float, float]):
+    # All locomotion loops cross smoothly through the neutral IDLE_CARRY baseline
+    # (sin(0)=0, cos(0)-1=0) so Ogre crossfades between idle, walk*, run*, jump,
+    # and stand2Kneel have zero snaps or pops.
+    def make_locomotion(
+        name: str,
+        dur: float,
+        amp_x: float,
+        amp_y: float,
+        amp_z: float,
+        base_t: tuple[float, float, float],
+        base_rot: tuple[float, float, float],
+        sway_rot: tuple[float, float, float],
+    ):
         samples = []
-        steps = 12
+        steps = 16
         for i in range(steps + 1):
             u = i / steps
             ph = 2.0 * math.pi * u
-            tx = amp_x * math.sin(ph)
-            ty = amp_y * (abs(math.cos(ph)) - 0.5) * 2.0
-            tz = amp_z * math.sin(2.0 * ph)
-            rx = tilt_deg[0] + 1.0 * math.sin(2.0 * ph)
-            ry = tilt_deg[1] + 1.2 * math.sin(ph)
-            rz = tilt_deg[2] + 1.5 * math.sin(ph)
+            # Figure-8 stride: lateral 1x freq, vertical 2x freq (2 steps per cycle)
+            s1 = math.sin(ph)
+            c1 = math.cos(ph)
+            s2 = math.sin(2.0 * ph)
+            c2 = math.cos(2.0 * ph)
+            tx = base_t[0] + amp_x * s1
+            ty = base_t[1] + amp_y * (1.0 - c2) * 0.5 - amp_y * 0.5
+            tz = base_t[2] + amp_z * s2
+            rx = base_rot[0] + sway_rot[0] * s2
+            ry = base_rot[1] + sway_rot[1] * s1
+            rz = base_rot[2] + sway_rot[2] * s1 + 0.4 * sway_rot[2] * (c1 - 1.0)
             samples.append(
                 (u * dur, base_hold_pose(carry_t=np.array([tx, ty, tz]), carry_rot_deg=(rx, ry, rz)))
             )
         ra.write_clip(name, dur, samples)
 
-    make_locomotion("runForward", 0.8333, 0.018, 0.016, 0.008, (2.5, 0.0, 0.0))
-    make_locomotion("runBackward", 0.8333, 0.015, 0.013, 0.006, (-1.5, 0.0, 0.0))
-    make_locomotion("runLeft", 0.8333, 0.016, 0.014, 0.006, (1.0, 0.0, -3.5))
-    make_locomotion("runRight", 0.8333, 0.016, 0.014, 0.006, (1.0, 0.0, 3.5))
+    make_locomotion(
+        "runForward", 0.8333,
+        amp_x=0.022, amp_y=0.020, amp_z=0.010,
+        base_t=(0.006, -0.010, -0.008),
+        base_rot=(3.2, 3.0, -2.5),
+        sway_rot=(1.8, 2.2, 3.2),
+    )
+    make_locomotion(
+        "runBackward", 0.8333,
+        amp_x=0.016, amp_y=0.015, amp_z=0.008,
+        base_t=(0.000, 0.006, -0.014),
+        base_rot=(-2.2, 0.5, 0.5),
+        sway_rot=(1.4, 1.4, 2.2),
+    )
+    make_locomotion(
+        "runLeft", 0.8333,
+        amp_x=0.020, amp_y=0.016, amp_z=0.007,
+        base_t=(-0.018, -0.006, -0.004),
+        base_rot=(1.4, -2.2, -5.8),
+        sway_rot=(1.2, 1.5, 2.6),
+    )
+    make_locomotion(
+        "runRight", 0.8333,
+        amp_x=0.020, amp_y=0.016, amp_z=0.007,
+        base_t=(0.018, -0.006, -0.004),
+        base_rot=(1.4, 2.2, 5.2),
+        sway_rot=(1.2, 1.5, 2.6),
+    )
 
-    make_locomotion("walkForward", 1.5333, 0.009, 0.008, 0.004, (1.0, 0.0, 0.0))
-    make_locomotion("walkBackward", 1.5333, 0.008, 0.007, 0.003, (-0.5, 0.0, 0.0))
-    make_locomotion("walkLeft", 1.5333, 0.008, 0.007, 0.003, (0.5, 0.0, -1.8))
-    make_locomotion("walkRight", 1.5333, 0.008, 0.007, 0.003, (0.5, 0.0, 1.8))
+    make_locomotion(
+        "walkForward", 1.5333,
+        amp_x=0.010, amp_y=0.009, amp_z=0.004,
+        base_t=(0.002, -0.003, -0.002),
+        base_rot=(1.2, 1.0, -0.8),
+        sway_rot=(0.8, 1.0, 1.4),
+    )
+    make_locomotion(
+        "walkBackward", 1.5333,
+        amp_x=0.008, amp_y=0.008, amp_z=0.004,
+        base_t=(0.000, 0.003, -0.006),
+        base_rot=(-0.9, 0.2, 0.2),
+        sway_rot=(0.6, 0.7, 1.0),
+    )
+    make_locomotion(
+        "walkLeft", 1.5333,
+        amp_x=0.009, amp_y=0.008, amp_z=0.003,
+        base_t=(-0.009, -0.002, 0.000),
+        base_rot=(0.6, -1.0, -2.6),
+        sway_rot=(0.6, 0.7, 1.2),
+    )
+    make_locomotion(
+        "walkRight", 1.5333,
+        amp_x=0.009, amp_y=0.008, amp_z=0.003,
+        base_t=(0.009, -0.002, 0.000),
+        base_rot=(0.6, 1.0, 2.4),
+        sway_rot=(0.6, 0.7, 1.2),
+    )
 
-    # 6. Jump / Parachute / Eject / Death
-    jump_samples = []
-    for t, dy, rx in [(0.0, 0.0, 0.0), (0.20, -0.025, 3.0), (0.50, 0.020, -2.5), (0.80, -0.015, 1.5), (1.0, 0.0, 0.0)]:
-        jump_samples.append((t, base_hold_pose(carry_t=np.array([0.0, dy, 0.0]), carry_rot_deg=(rx, 0.0, 0.0))))
-    ra.write_clip("jump", 1.0, jump_samples)
+    # 6. Jump / Parachute / Eject / Death (all start/end cleanly on neutral idle carry)
+    jump_kfs = [
+        (0.00, (0.000, 0.000, 0.000), (0.0, 0.0, 0.0)),
+        (0.14, (0.004, -0.032, -0.010), (4.5, 0.8, -1.5)),   # launch dip
+        (0.38, (-0.004, 0.026, 0.008), (-3.5, -0.6, 2.0)),   # apex hang
+        (0.62, (-0.002, 0.014, 0.004), (-1.5, -0.3, 1.0)),   # descent
+        (0.78, (0.006, -0.036, -0.014), (5.0, 1.0, -2.4)),   # landing compression
+        (0.90, (0.001, 0.006, 0.002), (-0.8, 0.0, 0.4)),     # rebound settle
+        (1.00, (0.000, 0.000, 0.000), (0.0, 0.0, 0.0)),
+    ]
+    ra.write_clip(
+        "jump",
+        1.0,
+        [(t, base_hold_pose(carry_t=np.array(ct), carry_rot_deg=cr)) for t, ct, cr in jump_kfs],
+    )
 
     para_samples = []
-    for i in range(9):
-        u = i / 8.0
-        s = math.sin(2.0 * math.pi * u)
+    for i in range(13):
+        u = i / 12.0
+        ph = 2.0 * math.pi * u
+        s = math.sin(ph)
+        c = math.cos(ph) - 1.0
         para_samples.append(
-            (u * 1.9667, base_hold_pose(carry_t=np.array([0.010 * s, -0.020 + 0.012 * s, 0.0]), carry_rot_deg=(3.0, 0.0, 2.5 * s)))
+            (
+                u * 1.9667,
+                base_hold_pose(
+                    carry_t=np.array([0.016 * s, -0.024 + 0.014 * s, 0.006 * c]),
+                    carry_rot_deg=(3.8 + 1.4 * c, 1.2 * s, 3.8 * s),
+                ),
+            )
         )
     ra.write_clip("idleParachute", 1.9667, para_samples)
 
-    land_samples = []
-    for t, dy, rx in [(0.0, 0.0, 0.0), (0.25, -0.055, 5.0), (0.65, -0.015, 1.0), (1.2, 0.0, 0.0)]:
-        land_samples.append((t, base_hold_pose(carry_t=np.array([0.0, dy, 0.0]), carry_rot_deg=(rx, 0.0, 0.0))))
-    ra.write_clip("landParachute", 1.2, land_samples)
+    land_kfs = [
+        (0.00, (0.000, -0.022, 0.000), (3.5, 0.0, 1.5)),     # matches idleParachute entry
+        (0.22, (0.014, -0.072, -0.024), (8.8, 2.2, -4.8)),   # heavy impact bend
+        (0.48, (0.004, -0.026, -0.008), (3.2, 0.8, -1.6)),   # rising back up
+        (0.76, (-0.002, 0.010, 0.003), (-1.2, -0.3, 0.6)),   # slight overshoot
+        (1.00, (0.000, 0.002, 0.000), (0.2, 0.0, 0.0)),
+        (1.20, (0.000, 0.000, 0.000), (0.0, 0.0, 0.0)),      # exact idle carry
+    ]
+    ra.write_clip(
+        "landParachute",
+        1.2,
+        [(t, base_hold_pose(carry_t=np.array(ct), carry_rot_deg=cr)) for t, ct, cr in land_kfs],
+    )
 
     eject_samples = []
-    for i in range(9):
-        u = i / 8.0
-        s = math.sin(2.0 * math.pi * u)
-        eject_samples.append((u * 2.0, base_hold_pose(carry_t=np.array([0.006 * s, 0.008 * s, 0.0]))))
+    for i in range(13):
+        u = i / 12.0
+        ph = 2.0 * math.pi * u
+        s = math.sin(ph)
+        s2 = math.sin(2.0 * ph)
+        eject_samples.append(
+            (
+                u * 2.0,
+                base_hold_pose(
+                    carry_t=np.array([0.012 * s, 0.012 * s2, 0.005 * s]),
+                    carry_rot_deg=(2.0 * s2, 1.6 * s, 3.0 * s),
+                ),
+            )
+        )
     ra.write_clip("idleEject", 2.0, eject_samples)
 
-    for dname, ddur in (("death1", 1.0667), ("death2", 1.2)):
+    for dname, ddur, sign in (("death1", 1.0667, -1.0), ("death2", 1.2, 1.0)):
         ra.write_clip(
             dname,
             ddur,
             [
                 (0.0, base_hold_pose()),
-                (ddur * 0.4, base_hold_pose(carry_t=np.array([0.02, -0.10, -0.05]), carry_rot_deg=(18.0, 8.0, -12.0))),
-                (ddur, base_hold_pose(carry_t=np.array([0.05, -0.25, -0.10]), carry_rot_deg=(35.0, 15.0, -25.0))),
+                (ddur * 0.25, base_hold_pose(carry_t=np.array([0.015 * sign, -0.06, -0.03]), carry_rot_deg=(12.0, 6.0 * sign, 10.0 * sign))),
+                (ddur * 0.60, base_hold_pose(carry_t=np.array([0.040 * sign, -0.17, -0.08]), carry_rot_deg=(26.0, 14.0 * sign, 22.0 * sign))),
+                (ddur, base_hold_pose(carry_t=np.array([0.065 * sign, -0.28, -0.12]), carry_rot_deg=(40.0, 20.0 * sign, 32.0 * sign))),
             ],
         )
 
@@ -1027,16 +1132,19 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     # through part_trans() so world -Z (rearward) maps to asp21mg1 -X.
     # Charging handle slides 100% straight along the carved receiver slot (z=[0.206..0.290])
     # with ZERO rotation and ZERO sideways drift during recoil.
+    # cr_barrel is pivoted at the receiver collar (z=0.405), so tiny damped harmonic
+    # wobble adds mechanical life without separating the barrel seam.
     plasma_kfs = [
-        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bolt_z, lever_z, trigger_deg, finger_deg)
-        (0.000, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0),
-        (0.028, -0.032, 0.007, 2.6, -0.025, -0.055, -0.068, 22.0, 14.0),
-        (0.075, -0.015, 0.003, 1.1, -0.012, -0.024, -0.030, 10.0, 6.0),
-        (0.130, -0.004, 0.001, 0.3, -0.003, 0.000, -0.006, 2.0, 1.0),
-        (0.180, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0),
+        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bw_rx, bw_ry, bw_rz, bolt_z, lever_z, trigger_deg, finger_deg)
+        (0.000, 0.000, 0.000, 0.0, 0.000,  0.00,  0.00,  0.00, 0.000, 0.000, 0.0, 0.0),
+        (0.028, -0.032, 0.007, 2.6, -0.025, -0.75,  0.40,  0.55, -0.055, -0.068, 22.0, 14.0),
+        (0.062, -0.019, 0.004, 1.4, -0.015,  0.55, -0.35, -0.45, -0.032, -0.040, 13.0, 8.0),
+        (0.098, -0.009, 0.002, 0.6, -0.007, -0.30,  0.20,  0.25, -0.012, -0.018, 5.0, 3.0),
+        (0.138, -0.003, 0.001, 0.2, -0.002,  0.12, -0.08, -0.10, -0.002, -0.004, 1.0, 0.5),
+        (0.180, 0.000, 0.000, 0.0, 0.000,  0.00,  0.00,  0.00, 0.000, 0.000, 0.0, 0.0),
     ]
     plasma_samples = []
-    for t, kz, ky, pitch, bz, boltz, lz, trig, fdeg in plasma_kfs:
+    for t, kz, ky, pitch, bz, brx, bry, brz, boltz, lz, trig, fdeg in plasma_kfs:
         plasma_samples.append(
             (
                 t,
@@ -1045,7 +1153,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                         np.array([0.0, ky, kz], dtype=np.float64),
                         mat_to_quat(rot_axis_angle([1, 0, 0], -pitch)),
                     ),
-                    "cr_barrel": (part_trans(0.0, 0.0, bz), eye_q),
+                    "cr_barrel": (
+                        part_trans(0.0, 0.0, bz),
+                        mat_to_quat(rot_euler_xyz(brx, bry, brz)),
+                    ),
                     "cr_bolt": (part_trans(0.0, 0.0, boltz), eye_q),
                     "fa_aspLever": (part_trans(0.0, 0.0, lz), eye_q),
                     "cr_trigger": (zero, mat_to_quat(rot_axis_angle([1, 0, 0], trig))),
@@ -1083,7 +1194,8 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ]
     sniper_samples = []
     for t in sniper_times:
-        # 1. Recoil kick & barrel/bolt/trigger/scope (active 0.00..0.22s)
+        # 1. Recoil kick & barrel/bolt/trigger/scope (active 0.00..0.24s)
+        #    Include damped mechanical barrel wobble around receiver collar pivot (z=0.405)
         if t <= 0.055:
             k = smoothstep(t / 0.055)
             kz, ky, pitch = -0.044 * k, 0.010 * k, 3.8 * k
@@ -1096,6 +1208,16 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             trig, fdeg = 24.0 * k * k, 15.0 * k * k
         else:
             kz = ky = pitch = bz = boltz = sz = trig = fdeg = 0.0
+
+        if 0.0 < t < 0.240:
+            env = math.sin(math.pi * min(1.0, t / 0.035)) * math.exp(-10.0 * max(0.0, t - 0.035))
+            if t > 0.200:
+                env *= 1.0 - smoothstep((t - 0.200) / 0.040)
+            brx = -1.10 * env * math.cos(2.0 * math.pi * 11.5 * t)
+            bry = 0.65 * env * math.sin(2.0 * math.pi * 13.0 * t)
+            brz = 0.90 * env * math.cos(2.0 * math.pi * 10.0 * t)
+        else:
+            brx = bry = brz = 0.0
 
         # 2. Charging handle additive Z (relative to rear-locked fireRecoilSniper):
         #    Snaps forward (+LEVER_SLOT_TRAVEL) on shot, pulled back to 0.0 during 0.40..0.64s
@@ -1115,7 +1237,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         elif t < 0.400:
             k = smoothstep((t - 0.220) / 0.180)
             arc = math.sin(math.pi * k)
-            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(LEVER_OUT_X, LEVER_FWD_Z), k) + np.array([0.055 * arc, 0.015 * arc, 0.0])
+            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(LEVER_OUT_X, LEVER_FWD_Z), k) + np.array([0.095 * arc, -0.010 * arc, 0.0])
             l_R = slerp_mat(L_HAND_FOREND, L_HAND_LEVER_GRAB, k)
             l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_LEVER_GRAB, k)
             roll_deg = -1.8 * k
@@ -1130,7 +1252,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         else:
             k = smoothstep((t - 0.640) / 0.240)
             arc = math.sin(math.pi * k)
-            l_w = lerp(lever_grab_wrist(LEVER_OUT_X, LEVER_REAR_Z), L_WRIST_FOREND, k) + np.array([0.055 * arc, -0.015 * arc, 0.0])
+            l_w = lerp(lever_grab_wrist(LEVER_OUT_X, LEVER_REAR_Z), L_WRIST_FOREND, k) + np.array([0.095 * arc, -0.020 * arc, 0.0])
             l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_FOREND, k)
             l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_FOREND, k)
             roll_deg = -1.8 * (1.0 - k)
@@ -1141,7 +1263,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                 np.array([0.0, ky, kz], dtype=np.float64),
                 mat_to_quat(rot_euler_xyz(-pitch, 0.0, roll_deg)),
             ),
-            "cr_barrel": (part_trans(0.0, 0.0, bz), eye_q),
+            "cr_barrel": (
+                part_trans(0.0, 0.0, bz),
+                mat_to_quat(rot_euler_xyz(brx, bry, brz)),
+            ),
             "cr_bolt": (part_trans(0.0, 0.0, boltz), eye_q),
             "fa_aspLever": (part_trans(0.0, 0.0, lz_add), eye_q),
             "cr_trigger": (zero, mat_to_quat(rot_axis_angle([1, 0, 0], trig))),
