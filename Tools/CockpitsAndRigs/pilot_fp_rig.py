@@ -340,6 +340,10 @@ class PilotRigSpec:
     extra_submesh_bones: dict[int, str] = field(default_factory=dict)
     arm_submesh_index: int = 2
     expected_submeshes: int = 3
+    has_fingers: bool = True
+    gun_part_parents: dict[str, str] = field(default_factory=dict)
+    preserve_gun_child_bones: tuple[str, ...] = ()
+    preserve_bone_names: frozenset[str] = frozenset()
 
 
 def build_carrier_skeleton(
@@ -395,9 +399,20 @@ def build_carrier_skeleton(
     R_gun = W_gun[:3, :3]
     P_gun = W_gun[:3, 3]
     q_gun_inv = mat_to_quat(R_gun.T)
+    part_world: dict[str, tuple[np.ndarray, np.ndarray]] = {
+        spec.gun_root_bone: (R_gun, P_gun),
+    }
     for part_name, pivot_w in spec.gun_part_pivots.items():
-        local_pos = R_gun.T @ (pivot_w - P_gun)
-        add_bone(part_name, spec.gun_root_bone, local_pos, q_gun_inv)
+        parent_name = spec.gun_part_parents.get(part_name, spec.gun_root_bone)
+        R_par, P_par = part_world[parent_name]
+        local_pos = R_par.T @ (pivot_w - P_par)
+        local_q = q_gun_inv if parent_name == spec.gun_root_bone else eye_q
+        add_bone(part_name, parent_name, local_pos, local_q)
+        part_world[part_name] = (np.eye(3, dtype=np.float64), pivot_w)
+
+    # Preserved custom child bones under gun_root_bone (e.g. sspilo scope shroud fins)
+    for extra_bone in spec.preserve_gun_child_bones:
+        copy_stock_bone(extra_bone, spec.gun_root_bone)
 
     # Arms carrier & Bip01 L/R subtrees (exact stock bind world transforms)
     add_bone("fp_arms_root", "fp_kick", zero_v, eye_q)
@@ -412,10 +427,11 @@ def build_carrier_skeleton(
             add_bone(ua_name, "fp_arms_root", W_ua[:3, 3], mat_to_quat(W_ua[:3, :3]))
         copy_stock_bone(f"Bip01_{side}_Forearm", ua_name)
         copy_stock_bone(f"Bip01_{side}_Hand", f"Bip01_{side}_Forearm")
-        for fnum in range(5):
-            copy_stock_bone(f"Bip01_{side}_Finger{fnum}", f"Bip01_{side}_Hand")
-            copy_stock_bone(f"Bip01_{side}_Finger{fnum}1", f"Bip01_{side}_Finger{fnum}")
-            copy_stock_bone(f"Bip01_{side}_Finger{fnum}2", f"Bip01_{side}_Finger{fnum}1")
+        if spec.has_fingers:
+            for fnum in range(5):
+                copy_stock_bone(f"Bip01_{side}_Finger{fnum}", f"Bip01_{side}_Hand")
+                copy_stock_bone(f"Bip01_{side}_Finger{fnum}1", f"Bip01_{side}_Finger{fnum}")
+                copy_stock_bone(f"Bip01_{side}_Finger{fnum}2", f"Bip01_{side}_Finger{fnum}1")
 
     bind_world = compute_bind_world_mats(sk)
     name_to_handle = {b.name: b.handle for b in sk.bones()}
@@ -454,9 +470,9 @@ class RigAnimator:
         wrist_pos: np.ndarray,
         R_hand: np.ndarray,
         pole_dir: np.ndarray,
-        finger_deltas: dict[str, np.ndarray],
+        finger_deltas: dict[str, np.ndarray] | None = None,
     ) -> dict[str, tuple[np.ndarray, Quaternion]]:
-        """Compute Ogre delta (trans, rot) for all 18 bones of one arm."""
+        """Compute Ogre delta (trans, rot) for all bones of one arm."""
         ua = f"Bip01_{side}_UpperArm"
         fa = f"Bip01_{side}_Forearm"
         ha = f"Bip01_{side}_Hand"
@@ -489,15 +505,16 @@ class RigAnimator:
             fa: (zero, mat_to_quat(R_fa_delta)),
             ha: (zero, mat_to_quat(R_h_delta)),
         }
-        for fname, dR in finger_deltas.items():
-            out[f"Bip01_{side}_{fname}"] = (zero, mat_to_quat(dR))
+        if finger_deltas:
+            for fname, dR in finger_deltas.items():
+                out[f"Bip01_{side}_{fname}"] = (zero, mat_to_quat(dR))
         return out
 
     def write_clip(
         self,
         name: str,
         duration: float,
-        samples: list[tuple[float, dict[str, tuple[np.ndarray, Quaternion]]]],
+        samples: list[tuple[float, dict[str, tuple[Any, ...]]]],
     ) -> None:
         anim = self.sk.create_animation(name, float(duration))
         bone_names = sorted({bn for _, pose in samples for bn in pose})
@@ -510,19 +527,58 @@ class RigAnimator:
             for t, pose in samples:
                 if bn not in pose:
                     continue
-                dp, dq = pose[bn]
+                entry = pose[bn]
+                dp, dq = entry[0], entry[1]
+                ds = entry[2] if len(entry) >= 3 else None
                 # Ensure shortest-path quaternion hemisphere continuity
                 if prev_q is not None:
                     dot = prev_q.w * dq.w + prev_q.x * dq.x + prev_q.y * dq.y + prev_q.z * dq.z
                     if dot < 0.0:
                         dq = Quaternion(-dq.w, -dq.x, -dq.y, -dq.z)
                 prev_q = dq
-                track.create_keyframe(
-                    float(t),
-                    rot=dq,
-                    trans=Vector3(float(dp[0]), float(dp[1]), float(dp[2])),
-                )
+                if ds is not None:
+                    track.create_keyframe(
+                        float(t),
+                        rot=dq,
+                        trans=Vector3(float(dp[0]), float(dp[1]), float(dp[2])),
+                        scale=Vector3(float(ds[0]), float(ds[1]), float(ds[2])),
+                    )
+                else:
+                    track.create_keyframe(
+                        float(t),
+                        rot=dq,
+                        trans=Vector3(float(dp[0]), float(dp[1]), float(dp[2])),
+                    )
             track.sort()
+
+
+def copy_preserved_bone_tracks(
+    src_skel: Skeleton,
+    dst_skel: Skeleton,
+    clip_name: str,
+    bone_names: tuple[str, ...],
+) -> None:
+    """Copy keyframe tracks for `bone_names` from `src_skel` into `dst_skel`'s `clip_name`."""
+    if not bone_names or clip_name not in src_skel.animation_map or clip_name not in dst_skel.animation_map:
+        return
+    src_anim = src_skel.animation_map[clip_name]
+    dst_anim = dst_skel.animation_map[clip_name]
+    src_by_bone = {t.target_bone.name: t for t in src_anim.tracks()}
+    for bn in bone_names:
+        if bn not in src_by_bone:
+            continue
+        dst_bone = dst_skel.get_bone_by_name(bn)
+        if dst_bone is None:
+            continue
+        dst_track = dst_anim.create_track(dst_bone)
+        for kf in src_by_bone[bn].keyframe_list:
+            dst_track.create_keyframe(
+                float(kf.time),
+                rot=Quaternion(kf.rotation.w, kf.rotation.x, kf.rotation.y, kf.rotation.z),
+                trans=Vector3(kf.translation.x, kf.translation.y, kf.translation.z),
+                scale=Vector3(kf.scale.x, kf.scale.y, kf.scale.z),
+            )
+        dst_track.sort()
 
 
 # ---------------------------------------------------------------------------
@@ -543,13 +599,23 @@ def extract_positions(vd: VertexData) -> np.ndarray:
 
 
 def reskin_gun_submeshes(
-    fp_mesh, name_to_handle: dict[str, int], spec: PilotRigSpec
+    fp_mesh,
+    name_to_handle: dict[str, int],
+    spec: PilotRigSpec,
+    src_handle_to_name: dict[int, str] | None = None,
 ) -> dict[str, int]:
     """Assign each island of submesh[0] via `spec.classify_gun_island`, plus any extra submeshes."""
     subs = list(fp_mesh.submeshes())
     sm0 = subs[0]
     pts = extract_positions(sm0.vertex_data)
     faces = np.array(sm0.get_index_array(), dtype=np.int32).reshape(-1, 3)
+
+    preserved_v_bas: dict[int, list[tuple[str, float]]] = defaultdict(list)
+    if spec.preserve_bone_names and src_handle_to_name:
+        for ba in sm0.bone_assignments():
+            bname = src_handle_to_name.get(ba.bone_index)
+            if bname in spec.preserve_bone_names and bname in name_to_handle:
+                preserved_v_bas[ba.vertex_index].append((bname, ba.weight))
 
     v2q = {}
     q2vs: dict[tuple[float, float, float], list[int]] = defaultdict(list)
@@ -594,16 +660,32 @@ def reskin_gun_submeshes(
             spec.post_classify_island(bone_name, vs, p_sub, sm0)
         bh = name_to_handle[bone_name]
         for v in vs:
-            sm0.create_bone_assignment(v, bh, 1.0)
+            if v in preserved_v_bas:
+                tot = sum(w for _, w in preserved_v_bas[v])
+                for pbn, w in preserved_v_bas[v]:
+                    sm0.create_bone_assignment(v, name_to_handle[pbn], w / tot)
+            else:
+                sm0.create_bone_assignment(v, bh, 1.0)
         part_counts[bone_name] += tcount
 
     for sm_idx, bone_name in spec.extra_submesh_bones.items():
         sm = subs[sm_idx]
-        sm.clear_bone_assignments()
-        bh = name_to_handle[bone_name]
-        for v in range(sm.vertex_data.vertex_count):
-            sm.create_bone_assignment(v, bh, 1.0)
-        part_counts[bone_name] += sm.index_count // 3
+        if bone_name == "__PRESERVE__":
+            if not src_handle_to_name:
+                raise ValueError("__PRESERVE__ requires src_handle_to_name")
+            old_bas = [(ba.vertex_index, ba.bone_index, ba.weight) for ba in sm.bone_assignments()]
+            sm.clear_bone_assignments()
+            for vi, old_h, w in old_bas:
+                bname = src_handle_to_name.get(old_h, spec.gun_root_bone)
+                nh = name_to_handle.get(bname, name_to_handle[spec.gun_root_bone])
+                sm.create_bone_assignment(vi, nh, w)
+            part_counts[f"preserved_sm{sm_idx}"] += sm.index_count // 3
+        else:
+            sm.clear_bone_assignments()
+            bh = name_to_handle[bone_name]
+            for v in range(sm.vertex_data.vertex_count):
+                sm.create_bone_assignment(v, bh, 1.0)
+            part_counts[bone_name] += sm.index_count // 3
 
     return dict(part_counts)
 
