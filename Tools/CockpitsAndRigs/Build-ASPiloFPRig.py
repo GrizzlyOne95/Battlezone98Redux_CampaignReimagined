@@ -430,6 +430,18 @@ R_FINGERS_GRIP = finger_curl_deltas(
     thumb_yaw_deg=8.0,
     thumb_pitch_deg=18.0,
 )
+# Right hand during weapon inspect: same pistol grip, index finger straight along frame (trigger discipline)
+R_FINGERS_INSPECT = finger_curl_deltas(
+    {
+        "Finger0": (40.0, 28.0, 18.0),
+        "Finger1": (-4.0, 4.0, 2.0),  # straight trigger finger off the trigger
+        "Finger2": (38.0, 66.0, 48.0),
+        "Finger3": (42.0, 70.0, 50.0),
+        "Finger4": (44.0, 72.0, 52.0),
+    },
+    thumb_yaw_deg=8.0,
+    thumb_pitch_deg=18.0,
+)
 
 # Left hand firmly grasping forend under receiver (x=[-0.330,-0.234], y=[1.230,1.425], z=[0.30,0.52])
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
@@ -487,6 +499,28 @@ L_FINGERS_LEVER_SLAP = finger_curl_deltas(
     },
     thumb_yaw_deg=8.0,
     thumb_pitch_deg=-4.0,
+)
+
+# Open/relaxed left hand used when releasing the charging handle outward so fingertips
+# never drag through the handle shaft, and when lowered out of view during weapon inspect.
+L_FINGERS_OPEN = finger_curl_deltas(
+    {
+        "Finger0": (8.0, 8.0, 6.0),
+        "Finger1": (8.0, 10.0, 6.0),
+        "Finger2": (10.0, 12.0, 8.0),
+        "Finger3": (12.0, 14.0, 8.0),
+        "Finger4": (14.0, 16.0, 10.0),
+    },
+    thumb_yaw_deg=14.0,
+    thumb_pitch_deg=-6.0,
+)
+
+# Left hand lowered off-frame during one-handed right-hand weapon inspect
+L_WRIST_INSPECT_DROP = np.array([0.080, 0.840, 0.040], dtype=np.float64)
+L_HAND_INSPECT_DROP = make_hand_frame(
+    "L",
+    finger_dir=np.array([-0.20, -0.82, 0.54], dtype=np.float64),
+    palm_normal=np.array([-0.94, 0.12, -0.32], dtype=np.float64),
 )
 
 # Charging handle target horizontal length (2/3 of original 0.180m) & carved-slot stops.
@@ -735,13 +769,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         carry_rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0),
         pov_dy: float = 0.0,
         l_deltas: dict[str, tuple[np.ndarray, Quaternion]] | None = None,
+        r_deltas: dict[str, tuple[np.ndarray, Quaternion]] | None = None,
         lever_t: np.ndarray | None = None,
         dial_deg: float = 0.0,
         scope_t: np.ndarray = zero,
         absolute_carry: bool = False,
     ) -> dict[str, tuple[np.ndarray, Quaternion]]:
         pose: dict[str, tuple[np.ndarray, Quaternion]] = {}
-        pose.update(r_grip_deltas)
+        pose.update(r_deltas if r_deltas is not None else r_grip_deltas)
         pose.update(l_deltas if l_deltas is not None else l_forend_deltas)
         ct = carry_t if absolute_carry else (IDLE_CARRY_T + carry_t)
         cr = (
@@ -799,58 +834,93 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ) -> dict[str, np.ndarray]:
         return {k: slerp_mat(f0[k], f1[k], t) for k in f0}
 
+    # Clear-outside-and-below waypoint for releasing the extended rear charging handle
+    # without the curled fingers pulling through the red handle shaft/knob.
+    L_WRIST_RELEASE_CLEAR = lever_grab_wrist(LEVER_OUT_X, LEVER_REAR_Z) + np.array(
+        [0.088, -0.058, -0.018], dtype=np.float64
+    )
+    L_HAND_RELEASE_CLEAR = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_FOREND, 0.35)
+
     def stand2kneel_pose(u: float) -> dict[str, tuple[np.ndarray, Quaternion]]:
-        """Enter sniper mode: reach to stowed nub -> pull OUT horizontally -> pull straight BACK -> return to forend."""
-        if u < 0.22:
-            # Phase 1: Raise rifle and bring left hand up to grasp stowed forward nub
-            k = smoothstep(u / 0.22)
+        """Enter sniper mode in 2 distinct handle motions:
+        1) Reach to stowed forward nub
+        2) Pull charging handle STRAIGHT OUT (+X only, zero rearward travel) + brief detent
+        3) Pull extended charging handle STRAIGHT BACK all the way to rear of carved slot
+        4) Open fingers & pull straight outward/down clear of knob, then swing below to forend.
+        """
+        if u < 0.18:
+            # Phase 1: Raise rifle and bring left hand up (outside arc) to grasp stowed forward nub
+            k = smoothstep(u / 0.18)
             arc = math.sin(math.pi * k)
             carry_t = lerp(IDLE_CARRY_T, MID_CARRY_T, k)
             carry_rot = lerp(IDLE_CARRY_ROT, MID_CARRY_ROT, k)
             pov_dy = 0.010 * k
             lx, lz = LEVER_STOW_X, LEVER_FWD_Z
-            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(lx, lz), k) + np.array([0.085 * arc, 0.010 * arc, 0.0])
+            l_w = lerp(L_WRIST_FOREND, lever_grab_wrist(lx, lz), k) + np.array([0.095 * arc, 0.010 * arc, 0.0])
             l_R = slerp_mat(L_HAND_FOREND, L_HAND_LEVER_GRAB, k)
             l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_LEVER_GRAB, k)
             dial_deg = 0.0
             scope_t = zero
-        elif u < 0.44:
-            # Phase 2: Pull charging handle clearly OUT (+X_world) and begin drawing rearward
-            k = smoothstep((u - 0.22) / 0.22)
+        elif u < 0.36:
+            # Phase 2: Motion 1 — Pull charging handle STRAIGHT OUT (+X only, lz held at LEVER_FWD_Z)
+            k = smoothstep((u - 0.18) / 0.18)
             lx = LEVER_STOW_X + (LEVER_OUT_X - LEVER_STOW_X) * k
-            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * (0.20 * k)
+            lz = LEVER_FWD_Z
             carry_t = MID_CARRY_T + np.array([0.005 * math.sin(math.pi * k), 0.0, 0.0])
-            carry_rot = MID_CARRY_ROT + np.array([0.0, 0.0, -3.0 * math.sin(math.pi * k)])
-            pov_dy = 0.010 + 0.004 * k
+            carry_rot = MID_CARRY_ROT + np.array([0.0, 0.0, -2.6 * math.sin(math.pi * k)])
+            pov_dy = 0.010 + 0.003 * k
             l_w = lever_grab_wrist(lx, lz)
             l_R = L_HAND_LEVER_GRAB
             l_f = L_FINGERS_LEVER_GRAB
-            dial_deg = SNIPE_DIAL_DEG * 0.4 * k
-            scope_t = SNIPE_SCOPE_T * 0.4 * k
-        elif u < 0.68:
-            # Phase 3: Finish pulling extended charging handle straight BACK to rear of carved slot
-            k = smoothstep((u - 0.44) / 0.24)
+            dial_deg = SNIPE_DIAL_DEG * 0.35 * k
+            scope_t = SNIPE_SCOPE_T * 0.35 * k
+        elif u < 0.42:
+            # Brief mechanical detent pause so pull-out and pull-back read as 2 separate motions
+            lx, lz = LEVER_OUT_X, LEVER_FWD_Z
+            carry_t = MID_CARRY_T
+            carry_rot = MID_CARRY_ROT
+            pov_dy = 0.013
+            l_w = lever_grab_wrist(lx, lz)
+            l_R = L_HAND_LEVER_GRAB
+            l_f = L_FINGERS_LEVER_GRAB
+            dial_deg = SNIPE_DIAL_DEG * 0.35
+            scope_t = SNIPE_SCOPE_T * 0.35
+        elif u < 0.64:
+            # Phase 3: Motion 2 — Pull extended charging handle STRAIGHT BACK all the way to rear of slot
+            k = smoothstep((u - 0.42) / 0.22)
             lx = LEVER_OUT_X
-            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * (0.20 + 0.80 * k)
-            carry_t = MID_CARRY_T + np.array([0.0, -0.005 * math.sin(math.pi * k), -0.009 * math.sin(math.pi * k)])
+            lz = LEVER_FWD_Z + (LEVER_REAR_Z - LEVER_FWD_Z) * k
+            carry_t = MID_CARRY_T + np.array([0.0, -0.006 * math.sin(math.pi * k), -0.010 * math.sin(math.pi * k)])
             carry_rot = MID_CARRY_ROT + np.array([1.2 * math.sin(math.pi * k), 0.0, -1.8 * math.sin(math.pi * k)])
-            pov_dy = 0.014 + 0.004 * k
+            pov_dy = 0.013 + 0.005 * k
             l_w = lever_grab_wrist(lx, lz)
             l_R = L_HAND_LEVER_GRAB
             l_f = L_FINGERS_LEVER_GRAB
-            dial_deg = SNIPE_DIAL_DEG * (0.4 + 0.6 * k)
-            scope_t = SNIPE_SCOPE_T * (0.4 + 0.6 * k)
-        elif u < 0.90:
-            # Phase 4: Release rear-locked handle (clearing outward) and return left hand to firmly grasp forend
-            k = smoothstep((u - 0.68) / 0.22)
+            dial_deg = SNIPE_DIAL_DEG * (0.35 + 0.65 * k)
+            scope_t = SNIPE_SCOPE_T * (0.35 + 0.65 * k)
+        elif u < 0.74:
+            # Phase 4a: Uncurl fingers & pull wrist STRAIGHT OUTWARD + DOWN clear of the knob tip first
+            k = smoothstep((u - 0.64) / 0.10)
+            lx, lz = LEVER_OUT_X, LEVER_REAR_Z
+            carry_t = lerp(MID_CARRY_T, SNIPE_CARRY_T, 0.30 * k)
+            carry_rot = lerp(MID_CARRY_ROT, SNIPE_CARRY_ROT, 0.30 * k)
+            pov_dy = 0.018 + (SNIPE_POV_DY - 0.018) * (0.30 * k)
+            l_w = lerp(lever_grab_wrist(lx, lz), L_WRIST_RELEASE_CLEAR, k)
+            l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_RELEASE_CLEAR, k)
+            l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_OPEN, k)
+            dial_deg = SNIPE_DIAL_DEG
+            scope_t = SNIPE_SCOPE_T
+        elif u < 0.92:
+            # Phase 4b: Swing cleanly BELOW the extended handle forward to grasp the forend
+            k = smoothstep((u - 0.74) / 0.18)
             arc = math.sin(math.pi * k)
             lx, lz = LEVER_OUT_X, LEVER_REAR_Z
-            carry_t = lerp(MID_CARRY_T, SNIPE_CARRY_T, k)
-            carry_rot = lerp(MID_CARRY_ROT, SNIPE_CARRY_ROT, k)
-            pov_dy = 0.018 + (SNIPE_POV_DY - 0.018) * k
-            l_w = lerp(lever_grab_wrist(lx, lz), L_WRIST_FOREND, k) + np.array([0.095 * arc, -0.020 * arc, 0.0])
-            l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_FOREND, k)
-            l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_FOREND, k)
+            carry_t = lerp(MID_CARRY_T, SNIPE_CARRY_T, 0.30 + 0.70 * k)
+            carry_rot = lerp(MID_CARRY_ROT, SNIPE_CARRY_ROT, 0.30 + 0.70 * k)
+            pov_dy = 0.018 + (SNIPE_POV_DY - 0.018) * (0.30 + 0.70 * k)
+            l_w = lerp(L_WRIST_RELEASE_CLEAR, L_WRIST_FOREND, k) + np.array([0.035 * arc, -0.048 * arc, 0.0])
+            l_R = slerp_mat(L_HAND_RELEASE_CLEAR, L_HAND_FOREND, k)
+            l_f = blend_fingers(L_FINGERS_OPEN, L_FINGERS_FOREND, k)
             dial_deg = SNIPE_DIAL_DEG
             scope_t = SNIPE_SCOPE_T
         else:
@@ -941,7 +1011,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             absolute_carry=True,
         )
 
-    n_s2k = 25
+    n_s2k = 41
     s2k_samples = [(i / (n_s2k - 1) * 1.0, stand2kneel_pose(i / (n_s2k - 1))) for i in range(n_s2k)]
     ra.write_clip("stand2Kneel", 1.0, s2k_samples)
 
@@ -1190,7 +1260,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     sniper_times = [
         0.000, 0.025, 0.055, 0.110, 0.180, 0.220,
         0.280, 0.340, 0.400, 0.460, 0.520, 0.580, 0.640,
-        0.720, 0.800, 0.880, 0.900,
+        0.680, 0.720, 0.760, 0.800, 0.840, 0.880, 0.900,
     ]
     sniper_samples = []
     for t in sniper_times:
@@ -1249,13 +1319,21 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_f = L_FINGERS_LEVER_GRAB
             kz += -0.008 * math.sin(math.pi * k)
             roll_deg = -1.8 - 1.4 * math.sin(math.pi * k)
+        elif t < 0.720:
+            # Release-clear outward + down + uncurl fingers first so fingertips clear the knob
+            k = smoothstep((t - 0.640) / 0.080)
+            l_w = lerp(lever_grab_wrist(LEVER_OUT_X, LEVER_REAR_Z), L_WRIST_RELEASE_CLEAR, k)
+            l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_RELEASE_CLEAR, k)
+            l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_OPEN, k)
+            roll_deg = -1.8 * (1.0 - 0.35 * k)
         else:
-            k = smoothstep((t - 0.640) / 0.240)
+            # Swing cleanly below extended handle forward to forend
+            k = smoothstep((t - 0.720) / 0.160)
             arc = math.sin(math.pi * k)
-            l_w = lerp(lever_grab_wrist(LEVER_OUT_X, LEVER_REAR_Z), L_WRIST_FOREND, k) + np.array([0.095 * arc, -0.020 * arc, 0.0])
-            l_R = slerp_mat(L_HAND_LEVER_GRAB, L_HAND_FOREND, k)
-            l_f = blend_fingers(L_FINGERS_LEVER_GRAB, L_FINGERS_FOREND, k)
-            roll_deg = -1.8 * (1.0 - k)
+            l_w = lerp(L_WRIST_RELEASE_CLEAR, L_WRIST_FOREND, k) + np.array([0.035 * arc, -0.048 * arc, 0.0])
+            l_R = slerp_mat(L_HAND_RELEASE_CLEAR, L_HAND_FOREND, k)
+            l_f = blend_fingers(L_FINGERS_OPEN, L_FINGERS_FOREND, k)
+            roll_deg = -1.8 * 0.65 * (1.0 - k)
 
         l_target = ra.arm_pose_deltas("L", L_SHOULDER_BASE, l_w, l_R, L_POLE_BASE, l_f)
         pose_add: dict[str, tuple[np.ndarray, Quaternion]] = {
@@ -1280,6 +1358,103 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     # 8. Out-of-ammo additive hold clip for sniper mode: keeps charging handle snapped forward
     empty_pose = {"fa_aspLever": (part_trans(0.0, 0.0, LEVER_SLOT_TRAVEL), eye_q)}
     ra.write_clip("crSniperEmpty", 0.10, [(0.0, empty_pose), (0.10, empty_pose)])
+
+    # 9. One-handed weapon inspect clip ("inspect", ISDFC convention, 3.2s):
+    #    Left hand drops off the forend, right hand holds the rifle out with index finger
+    #    straight off the trigger, slowly rolls it over to view the right side, holds, then
+    #    rolls back to exact IDLE_CARRY.
+    #    Pivot-compensated around GUN_PIVOT with world-anchored shoulders so large yaw/roll
+    #    keeps the rifle centered in view and the right shoulder stays behind the camera.
+    GUN_PIVOT = np.array([-0.282, 1.330, 0.240], dtype=np.float64)
+    R_IDLE_CARRY = rot_euler_xyz(*IDLE_CARRY_ROT)
+    P_IDLE_PIVOT = IDLE_CARRY_T + R_IDLE_CARRY @ GUN_PIVOT
+    R_SHOULDER_WORLD = IDLE_CARRY_T + R_IDLE_CARRY @ R_SHOULDER_BASE
+    L_SHOULDER_WORLD = IDLE_CARRY_T + R_IDLE_CARRY @ L_SHOULDER_BASE
+    R_POLE_WORLD = R_IDLE_CARRY @ R_POLE_BASE
+    L_POLE_WORLD = R_IDLE_CARRY @ L_POLE_BASE
+
+    # Negative Y yaw turns muzzle right (-X) so the RIGHT side (-X flank + trigger finger)
+    # faces the camera (-Z); negative Z roll tilts the right side upward toward the viewer.
+    INSPECT_LIFT_P = P_IDLE_PIVOT + np.array([0.110, 0.055, 0.060], dtype=np.float64)
+    INSPECT_LIFT_ROT = np.array([-4.0, -8.0, -18.0], dtype=np.float64)
+    INSPECT_VIEW_P = P_IDLE_PIVOT + np.array([0.155, 0.070, 0.085], dtype=np.float64)
+    INSPECT_VIEW_ROT = np.array([-8.0, -40.0, -52.0], dtype=np.float64)
+
+    inspect_dur = 3.2
+    inspect_samples = []
+    for i in range(41):
+        t = i / 40.0 * inspect_dur
+        if t < 0.65:
+            # Phase 1: Drop left hand away, lift rifle out with right hand, straighten trigger finger
+            k = smoothstep(t / 0.65)
+            arc = math.sin(math.pi * k)
+            pivot_p = lerp(P_IDLE_PIVOT, INSPECT_LIFT_P, k)
+            carry_rot = lerp(IDLE_CARRY_ROT, INSPECT_LIFT_ROT, k)
+            l_w = lerp(L_WRIST_FOREND, L_WRIST_INSPECT_DROP, k) + np.array([0.050 * arc, -0.060 * arc, -0.040 * arc])
+            l_R = slerp_mat(L_HAND_FOREND, L_HAND_INSPECT_DROP, k)
+            l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_OPEN, k)
+            r_f = blend_fingers(R_FINGERS_GRIP, R_FINGERS_INSPECT, min(1.0, k * 1.4))
+        elif t < 1.45:
+            # Phase 2: Slowly roll & yaw rifle over to inspect the right side
+            k = smoothstep((t - 0.65) / 0.80)
+            pivot_p = lerp(INSPECT_LIFT_P, INSPECT_VIEW_P, k)
+            carry_rot = lerp(INSPECT_LIFT_ROT, INSPECT_VIEW_ROT, k)
+            l_w = L_WRIST_INSPECT_DROP
+            l_R = L_HAND_INSPECT_DROP
+            l_f = L_FINGERS_OPEN
+            r_f = R_FINGERS_INSPECT
+        elif t < 2.25:
+            # Phase 3: Hold on right side with subtle living wrist tilt
+            u = (t - 1.45) / 0.80
+            sway = math.sin(math.pi * u)
+            pivot_p = INSPECT_VIEW_P + np.array([0.004 * sway, 0.006 * sway, 0.004 * sway])
+            carry_rot = INSPECT_VIEW_ROT + np.array([-1.5 * sway, -3.5 * sway, -4.5 * sway])
+            l_w = L_WRIST_INSPECT_DROP
+            l_R = L_HAND_INSPECT_DROP
+            l_f = L_FINGERS_OPEN
+            r_f = R_FINGERS_INSPECT
+        elif t < 2.85:
+            # Phase 4a: Roll back toward carry while left hand rises back toward forend
+            k = smoothstep((t - 2.25) / 0.60)
+            arc = math.sin(math.pi * k)
+            pivot_p = lerp(INSPECT_VIEW_P, INSPECT_LIFT_P, k)
+            carry_rot = lerp(INSPECT_VIEW_ROT, INSPECT_LIFT_ROT, k)
+            l_k = smoothstep(max(0.0, (k - 0.25) / 0.75))
+            l_w = lerp(L_WRIST_INSPECT_DROP, L_WRIST_FOREND, l_k) + np.array([0.045 * arc, -0.050 * arc, -0.030 * arc])
+            l_R = slerp_mat(L_HAND_INSPECT_DROP, L_HAND_FOREND, l_k)
+            l_f = blend_fingers(L_FINGERS_OPEN, L_FINGERS_FOREND, l_k)
+            r_f = R_FINGERS_INSPECT
+        else:
+            # Phase 4b: Settle to exact IDLE_CARRY and curl index finger back onto trigger
+            k = smoothstep((t - 2.85) / 0.35)
+            pivot_p = lerp(INSPECT_LIFT_P, P_IDLE_PIVOT, k)
+            carry_rot = lerp(INSPECT_LIFT_ROT, IDLE_CARRY_ROT, k)
+            l_w = L_WRIST_FOREND
+            l_R = L_HAND_FOREND
+            l_f = L_FINGERS_FOREND
+            r_f = blend_fingers(R_FINGERS_INSPECT, R_FINGERS_GRIP, k)
+
+        R_c = rot_euler_xyz(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2]))
+        carry_t = pivot_p - R_c @ GUN_PIVOT
+        r_sh_local = R_c.T @ (R_SHOULDER_WORLD - carry_t)
+        l_sh_local = R_c.T @ (L_SHOULDER_WORLD - carry_t)
+        r_pole_local = R_c.T @ R_POLE_WORLD
+        l_pole_local = R_c.T @ L_POLE_WORLD
+        l_deltas = ra.arm_pose_deltas("L", l_sh_local, l_w, l_R, l_pole_local, l_f)
+        r_deltas = ra.arm_pose_deltas("R", r_sh_local, R_WRIST_GRIP, R_HAND_GRIP, r_pole_local, r_f)
+        inspect_samples.append(
+            (
+                t,
+                base_hold_pose(
+                    carry_t=carry_t,
+                    carry_rot_deg=(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2])),
+                    l_deltas=l_deltas,
+                    r_deltas=r_deltas,
+                    absolute_carry=True,
+                ),
+            )
+        )
+    ra.write_clip("inspect", inspect_dur, inspect_samples)
 
 
 # ---------------------------------------------------------------------------

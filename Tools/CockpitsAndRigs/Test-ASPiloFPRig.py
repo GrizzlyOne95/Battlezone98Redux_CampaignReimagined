@@ -53,6 +53,7 @@ EXPECTED_CLIPS = (
     "crRecoilPlasma",
     "crRecoilSniper",
     "crSniperEmpty",
+    "inspect",
 )
 
 
