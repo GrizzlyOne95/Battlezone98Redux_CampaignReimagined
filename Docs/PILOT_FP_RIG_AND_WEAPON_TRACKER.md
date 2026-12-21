@@ -90,6 +90,13 @@ Once Phases 1–4 are complete, custom pilot loadouts (e.g. NSDF pilot shotgun w
 2. A `[PersonClass]` ODF pointing `baseName` at the rig and declaring `recoilAnimation<N>`, `emptyAnimation<N>`, `reloadAnimation<N>`, `inspectAnimation`, and `weaponMaxAmmo<N>` / `weaponReloadMode<N>`
 3. Shipping lock bless (`Manage-CampaignFiles.ps1 -bless`)
 
+### Motion pass (2026-12-21)
+- [x] `fp_proc` bone at the right hand on all 4 rigs, driven by OpenShim (`motionBone`, `kickMotion<N>`, `moveOffset`); no clip may key it. Recoil clips keep 40% of the kick (`KICK_SHARE`)
+- [x] Run and strafe clips turn about the right hand instead of the feet
+- [x] `crDrawPlasma` / `crDrawSniper` on all 4 rigs
+- [x] `inspect` stored relative to idle: it applied the hold pose twice in game, so the hands left the rifle. Render overlays stacked (`bzfp.inspect --clips idle+inspect`), never alone
+- [x] Shotgun and rifle prototypes moved to `References/PilotPrototypes` (not shipped)
+
 - [x] Prototype 1: NSDF Pilot Shotgun rig (`aspilosg_fp.{mesh,skeleton}` + `ODF/asusersg.odf`, `weaponReloadMode1 = "shell"`, pump-action `crRecoilShotgun` / `crReloadShotgunShell` / `crShotgunEmpty` / `crDrawShotgun` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
 - [x] Prototype 2: NSDF Pilot Rifle rig (`aspiloar_fp.{mesh,skeleton}` + `ODF/asuserar.odf`, `weaponReloadMode1 = "magazine"`, charging-handle `crReloadRifleMag` / `crRecoilRifle` / `crRifleEmpty` / `crDrawRifle` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
 

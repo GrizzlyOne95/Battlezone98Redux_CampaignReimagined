@@ -40,6 +40,9 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 from pilot_fp_rig import (  # noqa: E402
+    pivot_carry,
+    relative_samples,
+    write_draw_clips,
     MeshSerializer,
     PilotRigSpec,
     Quaternion,
@@ -157,6 +160,9 @@ def classify_gun_island(mn: np.ndarray, mx: np.ndarray, tcount: int) -> str:
 R_SHOULDER_BASE = np.array([-0.550, 1.240, -0.320], dtype=np.float64)
 R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
 R_WRIST_GRIP = np.array([-0.336, 1.182, 0.048], dtype=np.float64)
+# Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
+# rest, different for every shot.
+KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
     finger_dir=np.array([0.08, 0.16, 0.98], dtype=np.float64),
@@ -355,6 +361,7 @@ BSPILO_RIG_SPEC = PilotRigSpec(
     post_classify_island=_scale_lever_island,
     extra_submesh_bones={1: "cr_scope", 3: "cr_laser"},
     arm_submesh_index=2,
+    motion_pivot=(-0.336, 1.182, 0.048),
     expected_submeshes=4,
 )
 
@@ -691,13 +698,13 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             ph = 2.0 * math.pi * u
             s1, c1 = math.sin(ph), math.cos(ph)
             s2, c2 = math.sin(2.0 * ph), math.cos(2.0 * ph)
-            tx = base_t[0] + amp_x * s1
+            tx = base_t[0] + 1.6 * amp_x * s1
             ty = base_t[1] + amp_y * (1.0 - c2) * 0.5 - amp_y * 0.5
             tz = base_t[2] + amp_z * s2
             rx = base_rot[0] + sway_rot[0] * s2
             ry = base_rot[1] + sway_rot[1] * s1
             rz = base_rot[2] + sway_rot[2] * s1 + 0.35 * sway_rot[2] * (c1 - 1.0)
-            samples.append((u * dur, base_hold_pose(carry_t=np.array([tx, ty, tz]), carry_rot_deg=(rx, ry, rz))))
+            samples.append((u * dur, base_hold_pose(carry_t=pivot_carry(IDLE_CARRY_T, IDLE_CARRY_ROT, (tx, ty, tz), (rx, ry, rz), R_WRIST_GRIP), carry_rot_deg=(rx, ry, rz))))
         ra.write_clip(name, dur, samples)
 
     make_locomotion("runForward", 0.8333, 0.018, 0.014, 0.008, (0.018, -0.022, -0.014), (5.8, 7.5, -9.5), (1.4, 1.8, 2.4))
@@ -787,6 +794,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ]
     plasma_samples = []
     for t, kz, ky, pitch, roll, bz, brx, bry, brz, boltz, lz, trig, fdeg in plasma_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         plasma_samples.append(
             (
                 t,
@@ -820,13 +828,13 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     for t in sniper_times:
         if t <= 0.050:
             k = smoothstep(t / 0.050)
-            kz, ky, pitch = -0.039 * k, 0.008 * k, 3.2 * k
+            kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.039, 0.008, 3.2))
             bz, boltz, sz = -0.029 * k, -0.052 * k, -0.0035 * k
             trig, fdeg = 22.0 * k, 14.0 * k
             kick_roll = 1.2 * k
         elif t <= 0.195:
             k = 1.0 - smoothstep((t - 0.050) / 0.145)
-            kz, ky, pitch = -0.039 * k, 0.008 * k, 3.2 * k
+            kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.039, 0.008, 3.2))
             bz, boltz, sz = -0.029 * k, -0.052 * k, -0.0035 * k
             trig, fdeg = 22.0 * k * k, 14.0 * k * k
             kick_roll = 1.2 * k
@@ -1050,7 +1058,11 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                 ),
             )
         )
-    ra.write_clip("inspect", inspect_dur, inspect_samples)
+    # Redux leaves idle playing underneath, so store the difference from it.
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()))
+
+    # Weapon switch: starts and ends at rest, stacks on idle and the run clips
+    write_draw_clips(ra, R_WRIST_GRIP, {"cr_bolt": part_trans(0.0, 0.0, -0.055)})
 
 
 def build() -> None:

@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6632,
+  "count": 6626,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -649,22 +649,6 @@
     {
       "source": "Assets\\ModelFixes\\aspilo_fp.skeleton",
       "runtime": "aspilo_fp.skeleton"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspiloar_fp.mesh",
-      "runtime": "aspiloar_fp.mesh"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspiloar_fp.skeleton",
-      "runtime": "aspiloar_fp.skeleton"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspilosg_fp.mesh",
-      "runtime": "aspilosg_fp.mesh"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspilosg_fp.skeleton",
-      "runtime": "aspilosg_fp.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\avapc.mesh",
@@ -16381,14 +16365,6 @@
     {
       "source": "ODF\\asusera.odf",
       "runtime": "asusera.odf"
-    },
-    {
-      "source": "ODF\\asuserar.odf",
-      "runtime": "asuserar.odf"
-    },
-    {
-      "source": "ODF\\asusersg.odf",
-      "runtime": "asusersg.odf"
     },
     {
       "source": "ODF\\avapc.odf",

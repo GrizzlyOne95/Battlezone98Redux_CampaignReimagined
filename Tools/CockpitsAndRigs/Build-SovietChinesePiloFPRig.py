@@ -31,6 +31,9 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 from pilot_fp_rig import (  # noqa: E402
+    pivot_carry,
+    relative_samples,
+    write_draw_clips,
     MeshSerializer,
     PilotRigSpec,
     Quaternion,
@@ -132,6 +135,7 @@ SSPILO_RIG_SPEC = PilotRigSpec(
     classify_gun_island=make_gun_classifier("ssp21mg1"),
     extra_submesh_bones={1: "__PRESERVE__", 2: "__PRESERVE__"},
     arm_submesh_index=3,
+    motion_pivot=(-0.435, 1.240, 0.040),
     expected_submeshes=4,
     has_fingers=False,
     preserve_gun_child_bones=SSP_SCOPE_SHROUD_BONES,
@@ -149,6 +153,7 @@ CSPILO_RIG_SPEC = PilotRigSpec(
     classify_gun_island=make_gun_classifier("csp21mg1"),
     extra_submesh_bones={1: "cr_scope"},
     arm_submesh_index=2,
+    motion_pivot=(-0.435, 1.240, 0.040),
     expected_submeshes=3,
     has_fingers=False,
 )
@@ -158,6 +163,9 @@ CSPILO_RIG_SPEC = PilotRigSpec(
 R_SHOULDER_BASE = np.array([-0.680, 1.460, -0.580], dtype=np.float64)
 R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
 R_WRIST_GRIP = np.array([-0.435, 1.240, 0.040], dtype=np.float64)
+# Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
+# rest, different for every shot.
+KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
     finger_dir=np.array([0.08, 0.14, 0.98], dtype=np.float64),
@@ -315,13 +323,13 @@ def add_all_animations(
             ph = 2.0 * math.pi * u
             s1, c1 = math.sin(ph), math.cos(ph)
             s2, c2 = math.sin(2.0 * ph), math.cos(2.0 * ph)
-            tx = base_t[0] + amp_x * s1
+            tx = base_t[0] + 1.6 * amp_x * s1
             ty = base_t[1] + amp_y * (1.0 - c2) * 0.5 - amp_y * 0.5
             tz = base_t[2] + amp_z * s2
             rx = base_rot[0] + sway_rot[0] * s2
             ry = base_rot[1] + sway_rot[1] * s1
             rz = base_rot[2] + sway_rot[2] * s1 + 0.4 * sway_rot[2] * (c1 - 1.0)
-            samples.append((u * dur, base_hold_pose(carry_t=np.array([tx, ty, tz]), carry_rot_deg=(rx, ry, rz))))
+            samples.append((u * dur, base_hold_pose(carry_t=pivot_carry(IDLE_CARRY_T, IDLE_CARRY_ROT, (tx, ty, tz), (rx, ry, rz), R_WRIST_GRIP), carry_rot_deg=(rx, ry, rz))))
         ra.write_clip(name, dur, samples)
 
     make_locomotion("runForward", 0.8, 0.020, 0.018, 0.009, (0.005, -0.009, -0.007), (3.0, 2.8, -2.2), (1.6, 2.0, 2.8))
@@ -397,6 +405,7 @@ def add_all_animations(
     ]
     plasma_samples = []
     for t, kz, ky, pitch, bz, brx, bry, brz, mz in plasma_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         plasma_samples.append(
             (
                 t,
@@ -420,6 +429,7 @@ def add_all_animations(
     ]
     sniper_samples = []
     for t, kz, ky, pitch, bz, brx, bry, brz, mz, sz in sniper_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         sniper_samples.append(
             (
                 t,
@@ -506,7 +516,11 @@ def add_all_animations(
                 ),
             )
         )
-    ra.write_clip("inspect", inspect_dur, inspect_samples)
+    # Redux leaves idle playing underneath, so store the difference from it.
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()))
+
+    # Weapon switch: starts and ends at rest, stacks on idle and the run clips
+    write_draw_clips(ra, R_WRIST_GRIP, {"cr_muzzle": part_trans(0.0, 0.0, -0.045)})
 
 
 def build_pilot(prefix: str, spec: PilotRigSpec) -> None:
