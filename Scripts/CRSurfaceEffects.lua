@@ -132,6 +132,32 @@ local function cachedOffset(key, file, section, label)
     end
     return value or nil
 end
+local function baseCraftOdf(craft)
+    local key = "b:" .. string.lower(craft)
+    local value = S.flashCache[key]
+    if value == nil then
+        local odf = call(OpenODF, craft)
+        local base = odf ~= nil and call(GetODFString, odf, "GameObjectClass", "baseName", "") or ""
+        value = (type(base) == "string" and base ~= "" and string.lower(base) ~= string.lower(craft)) and base or false
+        if S.flashCacheCount < S.MaxFlashCache then
+            S.flashCache[key] = value; S.flashCacheCount = S.flashCacheCount + 1
+        end
+    end
+    return value or nil
+end
+local function cockpitFlashOffset(h, slot)
+    local craft = call(GetOdf, h)
+    if type(craft) == "string" and craft ~= "" then
+        local label = "cockpitFlashOffset" .. (slot + 1)
+        local offset = cachedOffset("k:" .. string.lower(craft) .. ":" .. slot, craft, "CraftClass", label)
+        if offset then return offset end
+        local base = baseCraftOdf(craft)
+        if base then
+            offset = cachedOffset("k:" .. string.lower(base) .. ":" .. slot, base, "CraftClass", label)
+            if offset then return offset end
+        end
+    end
+end
 local function flashOffset(h, slot)
     local craft = call(GetOdf, h)
     if type(craft) == "string" and craft ~= "" then
@@ -753,8 +779,10 @@ local function drain(queue, shot)
                             local ch = c.heat[best] or {energy = 0, display = 0}
                             local cm=0; for _ in pairs(c.heat) do cm=cm+1 end
                             if c.heat[best] or cm<2 then
+                                local coff = cockpitFlashOffset(event.handle, best)
+                                coff = coff and hullOffset(event.handle, coff, event.front) or offset
                                 ch.energy = math.min(S.HeatMax, ch.energy + S.HeatPerShot * scale)
-                                ch.offset = offset; c.heat[best] = ch
+                                ch.offset = coff; c.heat[best] = ch
                             end
                         end
                     end
@@ -1022,7 +1050,7 @@ local function cockpitMuzzle(shot)
         end
     end
     if not best or bestDistance > 16 then return nil end
-    local o = cachedOffset("k:" .. string.lower(craft) .. ":" .. best, craft, "CraftClass", "cockpitFlashOffset" .. (best + 1))
+    local o = cockpitFlashOffset(player, best)
     if not o then return nil end
     local p = shot.position
     return { x = p.x + right.x*o.x + up.x*o.y + front.x*o.z, y = p.y + right.y*o.x + up.y*o.y + front.y*o.z,
