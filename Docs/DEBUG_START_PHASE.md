@@ -18,6 +18,12 @@ the log gets `[CRDebugStart] misns6 phase 2 (command centre): applied`, and the 
 are several `StartPhase` lines the last one counts. A line for another mission, or a phase the mission lacks, does
 nothing.
 
+For automated tests, use `Tools/MissionTests/Invoke-CRDebugStart.ps1` (which writes the cfg and unconditionally
+deletes it in a `finally` block). Live-test harnesses (`Invoke-ReleaseStress.ps1`, `Invoke-OvernightSoak.ps1`,
+OpenShim's `BZRHarness.ps1`, `run_mission_capture.ps1`, `Run-BZRModeStress.ps1`, `Build-DxbcSeedPack.ps1`) refuse
+to start when a stray `campaignReimagined_debug.cfg` is present unless `-AllowDebugCfg` or
+`$env:BZR_ALLOW_DEBUG_CFG='1'` is set (CR #802).
+
 ## Phases
 
 | Mission | Phase | What happens |

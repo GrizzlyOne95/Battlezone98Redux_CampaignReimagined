@@ -25,9 +25,19 @@ param(
     [switch]$SkipCold,
     [string[]]$OnlyPhases,
     [int]$MissionSeconds = 0,
-    [switch]$Restore
+    [switch]$Restore,
+    # Allow an existing campaignReimagined_debug.cfg (CR #802); default refuses.
+    [switch]$AllowDebugCfg
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Restore -and -not $AllowDebugCfg -and $env:BZR_ALLOW_DEBUG_CFG -ne '1') {
+    $strayDebugCfg = Join-Path $GameDir 'campaignReimagined_debug.cfg'
+    if (Test-Path -LiteralPath $strayDebugCfg) {
+        $preview = ''
+        try { $preview = (Get-Content -LiteralPath $strayDebugCfg -Raw -ErrorAction SilentlyContinue).Trim() } catch { }
+        throw "Refusing to start: stray debug-start config found at '$strayDebugCfg' ($preview). Delete it before running release stress (or pass -AllowDebugCfg)."
+    }
+}
 $OnlyPhases = @($OnlyPhases | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $CustomPlan = [bool]$Plan
 if (-not $Plan) { $Plan = Join-Path $PSScriptRoot 'plan.psd1' }
