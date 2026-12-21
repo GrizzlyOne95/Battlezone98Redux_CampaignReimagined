@@ -5,7 +5,7 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "547641eea2df43736e5ba4653d8c4f2cb8c65a3bd1d817e5b2fafcf1d8eb7640",
+    "Assets/Models/cvtnk_cockpit.mesh": "6dcdcac7364ebb14a99615c013b67b93a422abdce30e76158de3aba03d017980",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
     "Materials/CR_cvtnk_cockpit.material": "85664662bb76127cc8c1d5dce412b75d73c43c52a1707877ff7a6a91fb5f1b82"
   },
@@ -104,23 +104,31 @@
     ],
     "gunPitch": 24.0,
     "apronSourceIndices": [
-      731,
-      1517,
+      1968,
+      1970,
+      1982,
       1988,
       1989,
+      1990,
+      1991,
       1995,
       1996,
+      2277,
+      2279,
+      2291,
       2297,
       2298,
+      2299,
+      2300,
       2304,
       2305
     ],
     "apronOffset": [
       0.0,
-      -0.013634908337745,
-      -0.19991378887188216
+      -0.020161726818268333,
+      0.1558128494456319
     ],
-    "apronTriangles": 10,
+    "apronTriangles": 18,
     "innerShell": {
       "triangles": 32,
       "boundaryEdges": 10,
@@ -142,15 +150,15 @@
       ],
       [
         0.0,
-        0.8090169943749475,
-        0.5877852522924731,
-        -2.4304476102018158
+        0.7880107536067219,
+        0.6156614753256583,
+        -2.4769476944076176
       ],
       [
         0.0,
-        -0.5877852522924731,
-        0.8090169943749475,
-        1.47702815596727
+        -0.6156614753256583,
+        0.7880107536067219,
+        1.9335471454607955
       ],
       [
         0.0,
@@ -159,29 +167,29 @@
         1.0
       ]
     ],
-    "apronPitchDegrees": -36.0,
+    "apronPitchDegrees": -38.0,
     "apronPivotModel": [
-      0.009127777069807053,
-      1.37214195728302,
-      4.557563304901123
+      0.0091276615858078,
+      1.3530646562576294,
+      4.456379413604736
     ],
     "gunWeightSha256": "28e702834327fddd2242a89394f36f6e6755b7047f1d36e802a24b949fae63a2"
   },
   "glass": {
-    "openFraction": 0.25880221895165856,
+    "openFraction": 0.252688780708706,
     "depth": [
-      0.3113265003296891,
-      1.4085498836711172
+      0.311329436069187,
+      1.6312104249731225
     ],
     "bone": "CYE21BDA",
-    "vertices": 406,
-    "triangles": 692
+    "vertices": 401,
+    "triangles": 680
   },
   "triangles": {
     "cvtnk01": 105,
-    "CRV/CVBomberCockpit": 2142,
+    "CRV/CVBomberCockpit": 2420,
     "CRV/cvtnkTankGuns": 78,
-    "CRV/cvtnkTankHull": 10
+    "CRV/cvtnkTankHull": 18
   },
   "atlasPolicy": "Reuse original and accepted faction atlases; no duplicate DDS"
 }

@@ -14,7 +14,7 @@ CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -324,26 +324,39 @@ def geometry(source,skelpath,faction,game,root):
     # A recognizable Grizzly needs the complete front deck/shoulder group,
     # not just the last upward-facing strip at the tip. Keep its original
     # sloping plate, vents, lamp recesses and bevels as one rigid source piece.
-    cut=1.0 if grizzly else cfg['cut'];normal_floor=-1.1 if grizzly else .25
+    cut=1.0 if grizzly else cfg['cut'];normal_floor=-1.1 if grizzly else (.15 if faction=='cra' else .25)
     q=p[tri];mask=(q[:,:,2].min(1)>cut)&(abs(q[:,:,0]).max(1)<2.05)&(n[tri].mean(1)[:,1]>normal_floor)&(bodyweight[tri]>.99).all(1)&~gun
+    if faction=='cra':
+        # Keep the complete 3D front nose (center glacis, upper cheek bevels,
+        # and angled 3D side fenders) while excluding the turret above and the
+        # exterior visor slot box (|x|<0.32, z<origin+0.912) where the pilot looks.
+        qe=(q-origin)@R
+        visor_box=(abs(qe[:,:,0]).max(1)<.32)&(qe[:,:,2].max(1)<.912)
+        mask&=(qe[:,:,1].max(1)<-.01)&~visor_box
     apron,apronix,used=source_part(body,mask);assert len(apronix)>0,'front hull crop must exist'
     # Owner review: both noses read as ramps climbing toward the aim point. Each plate
     # sits lower with less nose-up pitch (negative lifts the nose), so its far edge drops
     # further below the eye line (see README) while enough real hull stays visible;
     # full nose-down pitch hides it behind the console.
-    # For CRA, the native front glacis drops at 44 deg (culled from the eye); leveling
-    # it by -36 deg gives a gently sloped real painted CRA tank nose seated flush on
-    # the front coaming bulkhead with zero floating gap or open-backed faces.
-    pitch=(-3. if faction=='nsdf' else -15.) if grizzly else (-36. if faction=='cra' else 0.);angle=math.radians(pitch);c,ss=math.cos(angle),math.sin(angle);rotation=np.array([[1.,0,0],[0,c,-ss],[0,ss,c]])
+    # For CRA, keep the complete 3D front nose (center glacis + cheek bevels +
+    # angled side fenders) and level it by -38 deg so all 18 nose faces stay
+    # front-facing from the eye while sitting ahead of the cabin (z >= 0.70 for |x| < 0.35).
+    pitch=(-3. if faction=='nsdf' else -15.) if grizzly else (-38. if faction=='cra' else 0.);angle=math.radians(pitch);c,ss=math.cos(angle),math.sin(angle);rotation=np.array([[1.,0,0],[0,c,-ss],[0,ss,c]])
     # NSDF review: the nose read as a narrow wedge, so only its breadth grows.
     spread=1.35 if faction=='nsdf' else 1.;rotation=rotation@np.diag([spread,1.,1.])
     pivot_model=np.array([0.,1.25,1.10]) if grizzly else (apron[:,:3].mean(0) if faction=='cra' else np.zeros(3));pivot=(pivot_model-origin)@R
     local=((apron[:,:3]-origin)@R-pivot)@rotation.T+pivot
-    top=(-.54 if faction=='nsdf' else -.44) if grizzly else (-.34 if faction=='cra' else lip-.09)
-    near=1.10 if grizzly else (front-.04 if faction=='cra' else front+.04)
+    top=(-.54 if faction=='nsdf' else -.44) if grizzly else (-.30 if faction=='cra' else lip-.09)
+    near=1.10 if grizzly else (.70 if faction=='cra' else front+.04)
     # CCA shows the real front deck exactly where the exterior has it, around the cupola.
-    dz=(near-local[:,2].min()) if faction=='cra' else max(near-local[:,2].min(),0.)
-    offset=np.zeros(3) if faction=='cca' else np.array([0.,top-local[:,1].max(),dz]);transform=np.eye(4);transform[:3,:3]=R@rotation@R.T;transform[:3,3]=pivot_model-transform[:3,:3]@pivot_model+R@offset
+    if faction=='cra':
+        dz=near-local[abs(local[:,0])<.35,2].min()
+        dy=top-local[abs(local[:,0])<.25,1].max()
+        offset=np.array([0.,dy,dz])
+    else:
+        dz=max(near-local[:,2].min(),0.)
+        offset=np.zeros(3) if faction=='cca' else np.array([0.,top-local[:,1].max(),dz])
+    transform=np.eye(4);transform[:3,:3]=R@rotation@R.T;transform[:3,3]=pivot_model-transform[:3,:3]@pivot_model+R@offset
     apron[:,:3]=apron[:,:3]@transform[:3,:3].T+transform[:3,3]
     normal=np.linalg.inv(transform[:3,:3]).T if spread!=1 else transform[:3,:3];apron[:,3:6]=apron[:,3:6]@normal.T;apron[:,8:11]=apron[:,8:11]@transform[:3,:3].T
     if spread!=1:
@@ -454,18 +467,36 @@ def geometry(source,skelpath,faction,game,root):
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if faction=='cra':
         # Closed coaming bulkhead and side cheek fairings joining the front deck
-        # and stock lower wing-sills flush to the leveled CRA front glacis so
-        # zero sky or open-backed faces show underneath or beside the struts.
-        hull=((apron[:,:3]-origin)@R)[apronix.reshape(-1,3)];zw,zt=front,near+.12;xs=[];tops=[]
-        for x in np.linspace(-.50,.50,25):
-            dist,_=__import__('cockpitglass').cast(np.array([x,2.,zt]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
-            if np.isfinite(dist[0]):xs.append(x);tops.append(2-dist[0]-.002)
+        # flush under the actual rear contour of the 3D CRA front nose, plus an
+        # under-hood backing apron so zero sky slits or jagged seams show at the
+        # visor-cheek step (|x| ~ 0.31) or between the fenders.
+        hull=((apron[:,:3]-origin)@R)[apronix.reshape(-1,3)];zw=front;xs=[];tops=[];zts=[];backs=[];zbs=[]
+        zs_probe=np.linspace(front,1.45,77)
+        for x in np.linspace(-.78,.78,79):
+            for zp in zs_probe:
+                dist,_=__import__('cockpitglass').cast(np.array([x,2.,zp]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                if np.isfinite(dist[0]):
+                    zt_hit=min(zp+.03,1.48)
+                    d2,_=__import__('cockpitglass').cast(np.array([x,2.,zt_hit]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                    y_hit=(2-d2[0]) if np.isfinite(d2[0]) else (2-dist[0])
+                    zt_use=zt_hit if np.isfinite(d2[0]) else zp
+                    zb_hit=min(zt_use+.18,1.55)
+                    d3,_=__import__('cockpitglass').cast(np.array([x,2.,zb_hit]),np.array([[0,-1.,0]]),hull[:,0],hull[:,1],hull[:,2],front_only=False)
+                    y_back=(2-d3[0]-.015) if np.isfinite(d3[0]) else (y_hit-.04)
+                    xs.append(x);tops.append(y_hit-.006);zts.append(zt_use);backs.append(y_back);zbs.append(zb_hit if np.isfinite(d3[0]) else zt_use+.08)
+                    break
         floor_y=lip-.04
-        for a in range(len(xs)-1):face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zt),(xs[a],tops[a],zt)],'trim',hint=[0,0,-1])
-        # Seal the narrow outer cheek gaps between the tub corners and the glacis
+        for a in range(len(xs)-1):
+            face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zts[a+1]),(xs[a],tops[a],zts[a])],'trim',hint=[0,0,-1])
+            face([(xs[a],tops[a],zts[a]),(xs[a+1],tops[a+1],zts[a+1]),(xs[a+1],backs[a+1],zbs[a+1]),(xs[a],backs[a],zbs[a])],'trim',hint=[0,1,0])
+        # Seal the visor-cutout step (|x| ~ 0.31, z = front..1.02) with a gentle
+        # under-visor deck plate tucked below the center glacis so zero sky
+        # slivers peek through the step and the front edge never pokes above the glacis.
+        face([(-.35,top-.007,zw),(.35,top-.007,zw),(.35,top-.010,1.02),(-.35,top-.010,1.02)],'trim',hint=[0,1,0])
+        # Seal the narrow outer cheek gaps between the tub corners and the nose
         # outer edges without poking above the stock lower wing-sills.
-        for sign,end_x,end_y in ((-1,xs[0],tops[0]),(1,xs[-1],tops[-1])):
-            face([(sign*width,lip,front),(end_x,floor_y,zw),(end_x,end_y,zt),(sign*width,-.305,front)],'trim',hint=[-sign*.4,.3,-.8])
+        for sign,end_x,end_y,end_z in ((-1,xs[0],tops[0],zts[0]),(1,xs[-1],tops[-1],zts[-1])):
+            face([(sign*width,lip,front),(end_x,floor_y,zw),(end_x,end_y,end_z),(sign*width,-.305,front)],'trim',hint=[-sign*.4,.3,-.8])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if krows:parts[kit['material']]=(np.array(krows,dtype='<f4'),np.array(kix,dtype='<u2'))
     meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
