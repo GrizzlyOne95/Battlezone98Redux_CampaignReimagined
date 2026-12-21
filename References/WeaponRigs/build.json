@@ -7629,24 +7629,24 @@
         "hardpoints": [
           "GC1"
         ],
-        "triangles": 78,
-        "cap_triangles": 4,
+        "triangles": 0,
+        "cap_triangles": 0,
         "cockpit": true,
-        "helpers": [
-          {
-            "bone": "crgun_1_11",
-            "parent": "CYE21BDB"
-          }
-        ]
+        "helpers": []
       },
       {
         "hardpoints": [
           "GC2"
         ],
-        "triangles": 0,
-        "cap_triangles": 0,
+        "triangles": 78,
+        "cap_triangles": 4,
         "cockpit": true,
-        "helpers": []
+        "helpers": [
+          {
+            "bone": "crgun_2_11",
+            "parent": "CYE21BDB"
+          }
+        ]
       }
     ],
     "cockpit_source": {
@@ -7916,7 +7916,7 @@
       "Assets/Models/cvtnk_recoil.skeleton": "ee0da16cc421333f6381a918f79805f16b4e9f0d2364c60a249665dfa695333e",
       "Assets/ModelFixes/cvtnk.mesh": "6ef88fe4863459c5fa0faaf3723a745bfe7e869221df2e6e96cf617d5eb31d67",
       "Assets/Models/cvtnk_cockpit.mesh": "5f941a34a6f59d412805a29e4ab4396cdf489eda05384ab493eb6f93bdfe893e",
-      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "deb8efcebfd149e9b7921ecf71054c44b07e32d7f0d5d0cc3ccf0d004741ded6"
+      "Assets/Models/cvtnk_cockpit_recoil.skeleton": "9369b1b3f235425fabc2e994ae37c77d753d1d0f7d7fa75f712dd1e514ed2b2a"
     }
   },
   "cvturr": {
