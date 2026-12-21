@@ -5,7 +5,7 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "85960449c44f87fbf1a5bd60ca00a5ed6e512fc98add4a4566fc35f65eb255b9",
+    "Assets/Models/cvtnk_cockpit.mesh": "3d6ec43d9e3515dd80c8195ad999b2f298a9e2c2744ad0387154ed80f3f23242",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
     "Materials/CR_cvtnk_cockpit.material": "85664662bb76127cc8c1d5dce412b75d73c43c52a1707877ff7a6a91fb5f1b82"
   },
@@ -136,18 +136,18 @@
     "gunWeightSha256": "28e702834327fddd2242a89394f36f6e6755b7047f1d36e802a24b949fae63a2"
   },
   "glass": {
-    "openFraction": 0.40292086493829954,
+    "openFraction": 0.1275897203668063,
     "depth": [
-      0.31522188908875287,
-      1.162103811076836
+      0.36119365613400894,
+      1.1621901909333727
     ],
     "bone": "CYE21BDA",
-    "vertices": 576,
-    "triangles": 1010
+    "vertices": 240,
+    "triangles": 376
   },
   "triangles": {
     "cvtnk01": 105,
-    "CRV/CVBomberCockpit": 984,
+    "CRV/CVBomberCockpit": 1014,
     "CRV/cvtnkTankGuns": 78,
     "CRV/cvtnkTankHull": 10
   },

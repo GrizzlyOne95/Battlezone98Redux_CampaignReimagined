@@ -229,9 +229,9 @@ def raster_textured(tris, uvs, shade, base, tex, width, height, project):
     return img
 
 
-def render_textured(mesh_path, eye, basis, yaw, pitch, highlight, width, label, game):
+def render_textured(mesh_path, eye, basis, yaw, pitch, highlight, width, label, game, vfov=VFOV):
     height = round(width * 9 / 16)
-    f = (height / 2) / math.tan(math.radians(VFOV / 2))
+    f = (height / 2) / math.tan(math.radians(vfov / 2))
     V = view_matrix(yaw, pitch)
     T, A, K, B, X = [], [], [], [], []
     shade_index = 0
@@ -294,11 +294,11 @@ def clip_near(tris, colors):
     return np.concatenate(out_t), np.concatenate(out_c)
 
 
-def render(mesh_path, eye, basis, yaw, pitch, highlight, width, label, textured=False, game=DEFAULT_GAME):
+def render(mesh_path, eye, basis, yaw, pitch, highlight, width, label, textured=False, game=DEFAULT_GAME, vfov=VFOV):
     if textured:
-        return render_textured(mesh_path, eye, basis, yaw, pitch, highlight, width, label, game)
+        return render_textured(mesh_path, eye, basis, yaw, pitch, highlight, width, label, game, vfov=vfov)
     height = round(width * 9 / 16)
-    f = (height / 2) / math.tan(math.radians(VFOV / 2))
+    f = (height / 2) / math.tan(math.radians(vfov / 2))
     V = view_matrix(yaw, pitch)
     T, C = [], []
     shade_index = 0
@@ -338,6 +338,7 @@ def main():
     ap.add_argument('--before', help='older mesh: output stacks before (top) over after (bottom)')
     ap.add_argument('--textured', action='store_true', help='sample DiffuseMap textures instead of flat colours')
     ap.add_argument('--game', default=DEFAULT_GAME, help='game install folder searched for stock textures')
+    ap.add_argument('--fov', type=float, help='OpenShim FieldOfView (4:3 horizontal deg, e.g. 75/90/100)')
     ap.add_argument('--width', type=int, default=960)
     ap.add_argument('--out', help='output .jpg/.png (default <unit>-<view>.jpg in the current folder)')
     a = ap.parse_args()
@@ -345,12 +346,14 @@ def main():
     yaw, pitch = VIEWS[a.view]
     yaw = yaw if a.yaw is None else a.yaw
     pitch = pitch if a.pitch is None else a.pitch
+    vfov = VFOV if a.fov is None else math.degrees(2 * math.atan(math.tan(math.radians(a.fov / 2)) / (4 / 3)))
     eye, basis = eye_of(mesh)
     tag = a.view if a.yaw is None and a.pitch is None else 'yaw%g-pitch%g' % (yaw, pitch)
+    fov_note = '' if a.fov is None else f' FOV={a.fov:g}'
     shots = []
     if a.before:
-        shots.append(render(a.before, eye, basis, yaw, pitch, a.highlight, a.width, 'BEFORE ' + Path(a.before).name, a.textured, a.game))
-    shots.append(render(mesh, eye, basis, yaw, pitch, a.highlight, a.width, ('AFTER ' if a.before else '') + mesh.name, a.textured, a.game))
+        shots.append(render(a.before, eye, basis, yaw, pitch, a.highlight, a.width, 'BEFORE ' + Path(a.before).name + fov_note, a.textured, a.game, vfov=vfov))
+    shots.append(render(mesh, eye, basis, yaw, pitch, a.highlight, a.width, ('AFTER ' if a.before else '') + mesh.name + fov_note, a.textured, a.game, vfov=vfov))
     sheet = Image.new('RGB', (shots[0].width, sum(s.height for s in shots) + 4 * (len(shots) - 1)))
     y = 0
     for s in shots:

@@ -14,7 +14,7 @@ CONFIG={
  'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':cvhrazcockpit.CHARTS['pilot'],'service':cvhrazcockpit.CHARTS['ordnance']},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=4.39,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -160,9 +160,36 @@ def geometry(source,skelpath,faction,game,root):
     elif faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
         # Small cassettes with the stock CRA panel art fit the original banks; the center stays open.
+        # Extend the stock upper canopy wings outward into angled side pillars and
+        # a sloped roof brow so no open ends float at wide FOV (up to 100+).
         for sign in (-1,1):
             panel([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)],'service' if sign>0 else 'switch',depth=.006)
-            beam((sign*.30,-.10,.06),(sign*.32,-.33,.66),.012)
+            # Seat side brace cleanly along the lower side wall from rear bulkhead to console sill.
+            beam((sign*.33,-.16,-.05),(sign*.33,-.33,.55),.012)
+            # Exact outer tip of stock upper wing (slightly asymmetric in stock cvtnk01).
+            # Tuck the inner edge of the extension/bevel/brow ~18 mm inward and ~4-5 mm
+            # behind the stock wing's visible face so there is solid overlap with zero
+            # sky-crack T-junction and zero z-fighting.
+            ox_top,ox_bot=(.246,.257) if sign>0 else (-.233,-.244)
+            ix_top,ix_bot=ox_top-sign*.018,ox_bot-sign*.018
+            iy_top,iz_top,iy_bot,iz_bot=.156,.220,.125,.284
+            wx=sign*.34
+            # Outer wing extension from behind the stock wing edge out to the cockpit side wall (x = +-0.34).
+            face([(ix_top,iy_top,iz_top),(wx,.147,.175),(wx,.112,.250),(ix_bot,iy_bot,iz_bot)],'trim',hint=[-sign*.2,-.9,-.4])
+            # Sloped A-pillar / side-canopy cheek connecting the extended wing down into the lower side wall.
+            face([(wx,.147,.175),(wx,.112,.250),(wx,-.140,.340),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
+            # Upper side-wall closure from the wing extension up to the roof and back to the rear bulkhead.
+            face([(wx,.300,-.220),(wx,.300,.175),(wx,.147,.175),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
+            # Inner A-pillar bevel closing the front edge of the side cheek down to the lower wall.
+            face([(ix_bot,iy_bot,iz_bot),(wx,.112,.250),(wx,-.140,.340),(sign*.320,-.120,.390)],'frame',hint=[-sign*.5,0,-.8])
+            # Upper brow fairing between the roof (y=0.30) and the stock upper wing/visor top edge.
+            face([(sign*.055,.300,.262),(wx,.300,.175),(wx,.147,.175),(ix_top,iy_top,iz_top)],'trim',hint=[0,-.6,-.8])
+            face([(sign*.055,.300,.262),(ix_top,iy_top,iz_top),(sign*.145,.178,.242),(sign*.055,.214,.280)],'trim',hint=[0,-.6,-.8])
+        # Center brow bridge above the stock overhead block so no sky slit shows at FOV 100.
+        face([(-.055,.300,.262),(.055,.300,.262),(.055,.214,.280),(-.055,.214,.280)],'trim',hint=[0,-.4,-.9])
+        # Extend roof front corners out to x=+-0.34 at z=0.175 to meet the side walls cleanly.
+        for sign in (-1,1):
+            face([(sign*.34,.300,-.220),(sign*.34,.300,.175),(sign*.231,.300,.262),(sign*.055,.300,.262)],'trim',hint=[0,-1,0])
     # CCA builds its deck hatch after the real deck crop exists (below).
     # CCA's hatch cupola is closed on its own (above); the others keep the tub and deck slab.
     topology=None;width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof']

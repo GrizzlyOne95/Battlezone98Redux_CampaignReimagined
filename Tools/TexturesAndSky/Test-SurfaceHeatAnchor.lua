@@ -5,6 +5,8 @@ local hull = { right = {0,0,-1}, up = {0,1,0}, front = {1,0,0}, posit = {100,0,0
 local craftOdf, weaponOdf = "avtank", "gatstab"
 local odfs = {
     avtank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"', cockpitFlashOffset1 = '"-0.6 -0.2 1.0"' } },
+    cvtnk = { CraftClass = { flashOffset1 = '"-0.01 0.05 -0.09"', cockpitFlashOffset1 = '"-0.01 0.35 1.54"' } },
+    cvtnkd = { GameObjectClass = { baseName = "cvtnk" }, CraftClass = { flashOffset1 = '"-0.01 0.05 -0.09"' } },
     plaintank = { CraftClass = { flashOffset1 = '"0.20 0.10 2.41"' } },
     badtank = { CraftClass = { flashOffset1 = '"21 0 0"' } },
     sidepod = { CraftClass = { flashOffset1 = '"0.06 -0.01 0.03"' } },
@@ -235,7 +237,31 @@ assert(sawCockpit, "cockpit anchor uses the cockpit model target")
 local cockpitAnchor
 for k, v in pairs(uniforms) do if k:find("_cockpitsurfaceMuzzle0", 1, true) and v[4] > 0 then cockpitAnchor = v end end
 assert(cockpitAnchor, "cockpit muzzle anchor written")
-near(cockpitAnchor[1], 102.41, "cockpit anchor at the flash offset")
+near(cockpitAnchor[1], 101.0, "cockpit anchor uses cockpitFlashOffset forward")
+near(cockpitAnchor[2], 0.8, "cockpit anchor uses cockpitFlashOffset up")
+near(cockpitAnchor[3], 0.6, "cockpit anchor uses cockpitFlashOffset right")
+-- 10b. A craft without cockpitFlashOffset falls back to flashOffset; a baseName variant inherits its base cockpitFlashOffset.
+craftOdf = "plaintank"
+S = load()
+for _ = 1, 10 do shot(0); ticks(S, 1) end
+cockpitAnchor = nil
+for k, v in pairs(uniforms) do if k:find("_cockpitsurfaceMuzzle0", 1, true) and v[4] > 0 then cockpitAnchor = v end end
+assert(cockpitAnchor, "plaintank cockpit muzzle anchor written")
+near(cockpitAnchor[1], 102.41, "cockpit anchor falls back to flashOffset when cockpitFlashOffset absent")
+craftOdf = "cvtnkd"
+S = load()
+for _ = 1, 10 do shot(0); ticks(S, 1) end
+cockpitAnchor = nil
+local cockpitBarrel
+for k, v in pairs(uniforms) do
+    if k:find("_cockpitsurfaceMuzzle0", 1, true) and v[4] > 0 then cockpitAnchor = v end
+    if k:find("_cockpitsurfaceBarrel0", 1, true) and v[4] > 0 then cockpitBarrel = v end
+end
+assert(cockpitAnchor and cockpitBarrel, "cvtnkd inherits cvtnk cockpitFlashOffset for both tip and barrel segment")
+near(cockpitAnchor[1], 101.54, "cvtnkd cockpit anchor forward")
+near(cockpitAnchor[2], 1.35, "cvtnkd cockpit anchor up")
+near(cockpitBarrel[1], 101.54 - 0.8, "cvtnkd cockpit barrel end extends back from cockpit tip")
+craftOdf = "avtank"
 E.GetCameraView = function() return 0 end
 
 -- 11. The player's own shots flash one reused point light ahead of the muzzle.
