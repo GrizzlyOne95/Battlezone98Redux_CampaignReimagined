@@ -24,11 +24,14 @@ POSE_CLIP = "fireRecoilSniper"
 
 # cspilo_fp's stock pose is not in the repo yet; it is restored from the
 # installed TRO skeleton by Build-PilotSniperPresentation.py (BZR #1292).
-POSE_RESTORE_PENDING = {"cspilo_fp.skeleton"}
+POSE_RESTORE_PENDING = set()
 
 # Skeletons authored by Tools/CockpitsAndRigs/Build-ASPiloFPRig.py as
 # cumulative multi-bone FPS rigs (recoil drives fp_kick + moving gun parts).
-CUMULATIVE_FPS_RIGS = {"aspilo_fp.skeleton"}
+CUMULATIVE_FPS_RIGS = {"aspilo_fp.skeleton", "sspilo_fp.skeleton", "bspilo_fp.skeleton", "cspilo_fp.skeleton"}
+# A modular two-arm rig has few bones, so its snipe pose is checked by what it
+# drives (both arms and the POV bone), not by a track count.
+MODULAR_POSE_BONES = ("Bip01_L_UpperArm", "Bip01_R_UpperArm", "Bip01_L_Hand", "Bip01_R_Hand")
 PLASMA_RECOIL_ODFS = {"asuser.odf", "asusera.odf"}
 
 PILOT_SKELETONS = (
@@ -117,6 +120,12 @@ class PilotSniperPresentationTests(unittest.TestCase):
                 tracks = list(pose.tracks())
                 if filename in POSE_RESTORE_PENDING and len(tracks) <= 1:
                     print(f"NOTE: {filename}: {POSE_CLIP} pose restore pending (BZR #1292)")
+                    continue
+                if filename in CUMULATIVE_FPS_RIGS:
+                    names = {t.target_bone.name for t in tracks}
+                    for bone in MODULAR_POSE_BONES:
+                        self.assertIn(bone, names, f"{filename}: {POSE_CLIP} must hold both arms ({bone})")
+                    self.assertTrue(any(n.endswith("POV") for n in names), f"{filename}: {POSE_CLIP} must drive the POV bone")
                     continue
                 self.assertGreater(
                     len(tracks), 10, f"{filename}: {POSE_CLIP} must stay the full-body snipe pose"

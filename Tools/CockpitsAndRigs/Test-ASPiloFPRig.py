@@ -286,6 +286,8 @@ class ASPiloFPRigTests(unittest.TestCase):
                 self.assertIn('flashOffset2 = "0 0 0"', person)
                 self.assertIn('recoilAnimation2 = "crRecoilSniper"', person)
                 self.assertIn("recoilCockpit2 = 1", person)
+                self.assertIn('emptyAnimation2 = "crSniperEmpty"', person)
+                self.assertIn('inspectAnimation = "inspect"', person)
 
 
 if __name__ == "__main__":
