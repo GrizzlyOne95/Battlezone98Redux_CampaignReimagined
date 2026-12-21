@@ -11,6 +11,8 @@ import json
 import shutil
 from pathlib import Path
 
+from terrain_paint_pad_emissive import wire as wire_pad_emissive
+
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "Config/cr_terrain_hd.json"
 TEXTURES = ROOT / "Assets/Textures"
@@ -26,6 +28,7 @@ KEEP = {"crhd_moon_regolith_detail.dds"}
 def runtime_files(binding):
     """Every resource the runtime loads for a paint binding."""
     names = set(binding["tiles"].values()) | {binding["fallback"]}
+    names.update(name for name in binding["paint"].get("emissiveTiles", ()) if name)
     for entry in binding["paint"]["maps"]:
         names.update(entry[key] for key in ("control", "control2") if entry.get(key))
     return sorted(names)
@@ -52,6 +55,8 @@ def main():
         for stale in TEXTURES.glob(f"openshim_{world}_auto_*.png"):
             if stale.name not in used:
                 stale.unlink()
+        # Packs carry no pad lights; keep the committed _e tile wired.
+        wire_pad_emissive(world, binding)
         manifest["materials"][WORLDS[world]] = binding
         removed = 0
         if args.remove_dds:
