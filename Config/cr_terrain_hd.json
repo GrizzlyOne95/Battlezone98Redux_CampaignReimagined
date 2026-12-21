@@ -542,7 +542,27 @@
             "coverage": 0.35,
             "octaves": 3
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_moon_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "VE_DETAIL_ATLAS": {
@@ -1096,7 +1116,27 @@
             "octaves": 4,
             "damping": 1
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_venus_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "MA_DETAIL_ATLAS": {
@@ -1993,7 +2033,27 @@
             "brightness": 0.12,
             "saturation": 0.15
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_io_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "EU_DETAIL_ATLAS": {
@@ -2496,7 +2556,27 @@
             "brightness": 0.12,
             "saturation": 0.15
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_europa_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "TI_DETAIL_ATLAS": {
@@ -3081,7 +3161,27 @@
             "brightness": 0.12,
             "saturation": 0.15
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_titan_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "AC_DETAIL_ATLAS": {
@@ -4172,7 +4272,27 @@
             "octaves": 4,
             "damping": 1
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_ganymede_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     },
     "EL_DETAIL_ATLAS": {
@@ -4792,7 +4912,27 @@
             "octaves": 4,
             "damping": 1
           }
-        }
+        },
+        "emissive": [
+          0,
+          0,
+          0,
+          0,
+          1.0,
+          0,
+          0,
+          0
+        ],
+        "emissiveTiles": [
+          "",
+          "",
+          "",
+          "",
+          "openshim_elysium_auto_layer4_e.dds",
+          "",
+          "",
+          ""
+        ]
       }
     }
   }

@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6613,
+  "count": 6620,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -9375,6 +9375,10 @@
       "runtime": "openshim_elysium_auto_layer4.dds"
     },
     {
+      "source": "Assets\\Textures\\openshim_elysium_auto_layer4_e.dds",
+      "runtime": "openshim_elysium_auto_layer4_e.dds"
+    },
+    {
       "source": "Assets\\Textures\\openshim_elysium_auto_layer4_n.dds",
       "runtime": "openshim_elysium_auto_layer4_n.dds"
     },
@@ -9449,6 +9453,10 @@
     {
       "source": "Assets\\Textures\\openshim_europa_auto_layer4.dds",
       "runtime": "openshim_europa_auto_layer4.dds"
+    },
+    {
+      "source": "Assets\\Textures\\openshim_europa_auto_layer4_e.dds",
+      "runtime": "openshim_europa_auto_layer4_e.dds"
     },
     {
       "source": "Assets\\Textures\\openshim_europa_auto_layer4_n.dds",
@@ -9675,6 +9683,10 @@
       "runtime": "openshim_ganymede_auto_layer4.dds"
     },
     {
+      "source": "Assets\\Textures\\openshim_ganymede_auto_layer4_e.dds",
+      "runtime": "openshim_ganymede_auto_layer4_e.dds"
+    },
+    {
       "source": "Assets\\Textures\\openshim_ganymede_auto_layer4_n.dds",
       "runtime": "openshim_ganymede_auto_layer4_n.dds"
     },
@@ -9717,6 +9729,10 @@
     {
       "source": "Assets\\Textures\\openshim_io_auto_layer4.dds",
       "runtime": "openshim_io_auto_layer4.dds"
+    },
+    {
+      "source": "Assets\\Textures\\openshim_io_auto_layer4_e.dds",
+      "runtime": "openshim_io_auto_layer4_e.dds"
     },
     {
       "source": "Assets\\Textures\\openshim_io_auto_layer4_n.dds",
@@ -9891,6 +9907,10 @@
       "runtime": "openshim_moon_auto_layer4.dds"
     },
     {
+      "source": "Assets\\Textures\\openshim_moon_auto_layer4_e.dds",
+      "runtime": "openshim_moon_auto_layer4_e.dds"
+    },
+    {
       "source": "Assets\\Textures\\openshim_moon_auto_layer4_n.dds",
       "runtime": "openshim_moon_auto_layer4_n.dds"
     },
@@ -10009,6 +10029,10 @@
     {
       "source": "Assets\\Textures\\openshim_titan_auto_layer4.dds",
       "runtime": "openshim_titan_auto_layer4.dds"
+    },
+    {
+      "source": "Assets\\Textures\\openshim_titan_auto_layer4_e.dds",
+      "runtime": "openshim_titan_auto_layer4_e.dds"
     },
     {
       "source": "Assets\\Textures\\openshim_titan_auto_layer4_n.dds",
@@ -10201,6 +10225,10 @@
     {
       "source": "Assets\\Textures\\openshim_venus_auto_layer4.dds",
       "runtime": "openshim_venus_auto_layer4.dds"
+    },
+    {
+      "source": "Assets\\Textures\\openshim_venus_auto_layer4_e.dds",
+      "runtime": "openshim_venus_auto_layer4_e.dds"
     },
     {
       "source": "Assets\\Textures\\openshim_venus_auto_layer4_n.dds",

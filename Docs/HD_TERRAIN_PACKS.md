@@ -147,6 +147,17 @@ small warm markers on its base/dirt surface. Natural ground is not given a
 blanket glow. Io lava and other non-base emissives keep their source recipe.
 The JSON is deterministic geometric mask authoring, not an albedo threshold.
 
+Painted worlds ship no crhd tiles, so their pads get the same accents through
+the paint: `Tools/Terrain/terrain_paint_pad_emissive.py` builds
+`openshim_<world>_auto_layer4_e.dds` (layer 4 is every 8-layer recipe's Base pad)
+and wires `paint.emissive`/`paint.emissiveTiles` in `Config/cr_terrain_hd.json`.
+`paint.stripScale` grows the strips to read at the paint's 20 m repeat;
+`padHighlights` (Titan, Europa) also lights the pad art's own painted light
+strips, found as thin bright detail above its local blur. `paint.strength` is
+the runtime gain. `Merge-TerrainPaintPacks.py` keeps the wiring when a pack is
+reinstalled; rerun the tool after a pack changes its pad art, then `-bless`.
+Mars (4-layer recipe) and Achilles have no pad layer.
+
 Original `black.dds` guards are preserved where the ordinary material has no
 emissive atlas. The native HD array replaces that guarded input only while the
 HD material is active. No shader fork is required.
