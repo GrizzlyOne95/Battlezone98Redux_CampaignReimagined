@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Pilots have weapon handling sounds in first person: switching to the plasma or sniper rifle, working the sniper's charging handle after a shot (NSDF and Black Dog), and inspecting the weapon (needs the matching OpenShim).
+
 ## 2026-12-17
 
 - PDA Options: removed Star Twinkle. It had no visible effect; stars look the same as with it off.

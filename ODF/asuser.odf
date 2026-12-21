@@ -28,6 +28,10 @@ recoilAnimation2 = "crRecoilSniper"
 recoilCockpit2 = 1
 emptyAnimation2 = "crSniperEmpty"
 inspectAnimation = "inspect"
+drawSound1 = "crpbutn.wav"
+drawSound2 = "crplaser.wav"
+recoilSound2 = "crpbolt.wav 0.52"
+inspectSound = "crpgrip.wav 0.05, crpgrip.wav 2.80"
 // CR PILOT SNIPER PRESENTATION END
 painSound1 = "pain1.wav";
 painSound2 = "pain2.wav";

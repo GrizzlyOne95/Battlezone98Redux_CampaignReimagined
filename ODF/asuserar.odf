@@ -39,6 +39,10 @@ weaponAmmoCost2 = 1
 weaponReloadTime2 = 2.0
 weaponReloadMode2 = "magazine"
 inspectAnimation = "inspect"
+drawSound1 = "crpgrip.wav 0.30"
+reloadSound1 = "crpgrip.wav 0.30, crpmag.wav 0.90, crprack.wav 1.10"
+drawSound2 = "crplaser.wav"
+inspectSound = "crpgrip.wav 0.05, crpgrip.wav 2.80"
 // CR PILOT MODULAR PRESENTATION END
 painSound1 = "pain1.wav";
 painSound2 = "pain2.wav";
