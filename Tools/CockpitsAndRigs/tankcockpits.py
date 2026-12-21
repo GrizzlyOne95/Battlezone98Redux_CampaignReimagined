@@ -160,9 +160,31 @@ def geometry(source,skelpath,faction,game,root):
     elif faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
         # Small cassettes with the stock CRA panel art fit the original banks; the center stays open.
+        # Extend the stock upper canopy wings outward into angled side pillars and
+        # a sloped roof brow so no open ends float at wide FOV (up to 100+).
         for sign in (-1,1):
             panel([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)],'service' if sign>0 else 'switch',depth=.006)
-            beam((sign*.30,-.10,.06),(sign*.32,-.33,.66),.012)
+            # Seat side brace cleanly along the lower side wall from rear bulkhead to console sill.
+            beam((sign*.33,-.16,-.05),(sign*.33,-.33,.55),.012)
+            # Exact outer tip of stock upper wing (slightly asymmetric in stock cvtnk01).
+            ox_top,ox_bot=(.246,.257) if sign>0 else (-.233,-.244)
+            wx=sign*.34
+            # Outer wing extension from stock wing edge out to the cockpit side wall (x = +-0.34).
+            face([(ox_top,.147,.210),(wx,.147,.175),(wx,.112,.250),(ox_bot,.112,.280)],'trim',hint=[-sign*.2,-.9,-.4])
+            # Sloped A-pillar / side-canopy cheek connecting the extended wing down into the lower side wall.
+            face([(wx,.147,.175),(wx,.112,.250),(wx,-.140,.340),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
+            # Upper side-wall closure from the wing extension up to the roof and back to the rear bulkhead.
+            face([(wx,.300,-.220),(wx,.300,.175),(wx,.147,.175),(wx,-.140,-.220)],'trim',hint=[-sign,0,0])
+            # Inner A-pillar bevel closing the front edge of the side cheek down to the lower wall.
+            face([(ox_bot,.112,.280),(wx,.112,.250),(wx,-.140,.340),(sign*.320,-.120,.390)],'frame',hint=[-sign*.5,0,-.8])
+            # Upper brow fairing between the roof (y=0.30) and the stock upper wing/visor top edge.
+            face([(sign*.055,.300,.262),(wx,.300,.175),(wx,.147,.175),(ox_top,.147,.210)],'trim',hint=[0,-.6,-.8])
+            face([(sign*.055,.300,.262),(ox_top,.147,.210),(sign*.145,.178,.242),(sign*.055,.214,.280)],'trim',hint=[0,-.6,-.8])
+        # Center brow bridge above the stock overhead block so no sky slit shows at FOV 100.
+        face([(-.055,.300,.262),(.055,.300,.262),(.055,.214,.280),(-.055,.214,.280)],'trim',hint=[0,-.4,-.9])
+        # Extend roof front corners out to x=+-0.34 at z=0.175 to meet the side walls cleanly.
+        for sign in (-1,1):
+            face([(sign*.34,.300,-.220),(sign*.34,.300,.175),(sign*.231,.300,.262),(sign*.055,.300,.262)],'trim',hint=[0,-1,0])
     # CCA builds its deck hatch after the real deck crop exists (below).
     # CCA's hatch cupola is closed on its own (above); the others keep the tub and deck slab.
     topology=None;width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof']
