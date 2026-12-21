@@ -26,6 +26,10 @@ The look, coloured from the composed fog so the horizon always meets the terrain
 - a gradient from the cool grey-violet fog at the horizon to a bruised violet-grey overhead
   (`zenithTint 0.46 0.40 0.54`, a fixed hue scaled to the fog's brightness, so it stays desaturated);
 - thin, torn high cloud, mostly open sky (32 % cover when calm, 85 % in a storm), racing with the wind;
+  each strand thins out over a feathered edge and keeps thickening inside it (`cloudColour.w 0.85`), so
+  it never reads as a flat cut-out. The cloud sits only a few 8-bit steps off the sky, so the output
+  carries +-1 step of triangular dither fixed to the view direction; without it each step shows as a
+  hard contour (the blocky, posterized bands reported on ch06cr);
 - dust and ash veils with a warm-grey cast, thicker in a front;
 - a small pale sun disc (radius 0.0075 rad, about 0.43 degrees) with a little glow, hidden by cloud, storm,
   dust front and night;
