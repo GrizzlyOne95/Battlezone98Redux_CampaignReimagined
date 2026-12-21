@@ -668,6 +668,17 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ra = RigAnimator(sk, bind_world)
     zero = np.zeros(3, dtype=np.float64)
     eye_q = Quaternion(1.0, 0.0, 0.0, 0.0)
+    R_gun = bind_world["asp21mg1"][:3, :3]
+
+    def part_trans(tx_w: float, ty_w: float, tz_w: float) -> np.ndarray:
+        """Convert world/gun-space displacement into asp21mg1 parent space.
+
+        In Ogre skeletal animation, keyframe translations are applied in the
+        parent bone's frame (asp21mg1), not the child's rotated local frame.
+        Because asp21mg1 is rotated -90 deg around Y, world -Z (rearward along
+        the barrel) maps to parent -X, while parent -Z would shift sideways left.
+        """
+        return R_gun.T @ np.array([tx_w, ty_w, tz_w], dtype=np.float64)
 
     # Precompute constant idle/grip arm deltas
     r_grip_deltas = ra.arm_pose_deltas(
@@ -677,10 +688,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         "L", L_SHOULDER_BASE, L_WRIST_FOREND, L_HAND_FOREND, L_POLE_BASE, L_FINGERS_FOREND
     )
 
-    # True FPS hip-carry offset so BOTH arms + full rifle receiver/barrel/lever/scope
-    # are clearly visible in the player's first-person POV without blocking center aim.
-    IDLE_CARRY_T = np.array([-0.030, 0.155, 0.285], dtype=np.float64)
-    IDLE_CARRY_ROT = np.array([0.0, 10.0, 0.0], dtype=np.float64)
+    # Lower-right FPS hip-carry offset so BOTH arms + rifle sit cleanly in the
+    # lower-right of the viewport without obstructing center aim or horizon.
+    IDLE_CARRY_T = np.array([-0.085, 0.045, 0.280], dtype=np.float64)
+    IDLE_CARRY_ROT = np.array([3.5, 11.0, -2.5], dtype=np.float64)
 
     def base_hold_pose(
         carry_t: np.ndarray = zero,
@@ -709,7 +720,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         pose["asp11POV"] = (np.array([0.0, pov_dy, 0.0], dtype=np.float64), eye_q)
         pose["fa_aspLever"] = (zero, mat_to_quat(rot_axis_angle([1, 0, 0], lever_deg)))
         pose["cr_dial"] = (zero, mat_to_quat(rot_axis_angle([1, 0, 0], dial_deg)))
-        pose["cr_scope"] = (scope_t, eye_q)
+        pose["cr_scope"] = (R_gun.T @ scope_t, eye_q)
         return pose
 
     # 1. idle (1.0s, seamless loop, gentle breathing bob)
@@ -890,17 +901,23 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
 
     # 7. ADDITIVE RECOIL CLIPS (ONLY drive fp_kick + moving gun parts + trigger finger)
     # Note: In Ogre right-handed space (+Z fwd, +Y up, -X right), pitch muzzle UP
-    # is a NEGATIVE rotation around +X!
+    # is a NEGATIVE rotation around +X. All asp21mg1 child bone translations go
+    # through part_trans() so world -Z (rearward) maps to asp21mg1 -X.
+    # Travel limits verified against receiver/barrel geometry:
+    #   - cr_barrel: inner tube z=[0.402,0.722] inside receiver z=[0.151,0.566]
+    #     -> -0.025m plasma / -0.036m sniper telescopes cleanly with zero gap.
+    #   - fa_aspLever: socket z=[0.214,0.254] inside receiver z=[0.151,0.566]
+    #     -> -0.055m plasma / -0.062m sniper stays >=0.152 inside receiver wall.
     plasma_kfs = [
-        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bolt_z, trigger_deg, finger_deg)
-        (0.000, 0.000, 0.000, 0.0, 0.000, 0.000, 0.0, 0.0),
-        (0.028, -0.034, 0.007, 2.8, -0.048, -0.075, 22.0, 14.0),
-        (0.075, -0.016, 0.003, 1.2, -0.024, -0.032, 10.0, 6.0),
-        (0.130, -0.004, 0.001, 0.3, -0.005, 0.000, 2.0, 1.0),
-        (0.180, 0.000, 0.000, 0.0, 0.000, 0.000, 0.0, 0.0),
+        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bolt_z, lever_z, lever_deg, trigger_deg, finger_deg)
+        (0.000, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0),
+        (0.028, -0.034, 0.007, 2.8, -0.025, -0.055, -0.055, -5.0, 22.0, 14.0),
+        (0.075, -0.016, 0.003, 1.2, -0.012, -0.024, -0.024, -2.0, 10.0, 6.0),
+        (0.130, -0.004, 0.001, 0.3, -0.003, 0.000, 0.000, 0.0, 2.0, 1.0),
+        (0.180, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0),
     ]
     plasma_samples = []
-    for t, kz, ky, pitch, bz, boltz, trig, fdeg in plasma_kfs:
+    for t, kz, ky, pitch, bz, boltz, lz, ldeg, trig, fdeg in plasma_kfs:
         plasma_samples.append(
             (
                 t,
@@ -909,8 +926,12 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                         np.array([0.0, ky, kz], dtype=np.float64),
                         mat_to_quat(rot_axis_angle([1, 0, 0], -pitch)),
                     ),
-                    "cr_barrel": (np.array([0.0, 0.0, bz], dtype=np.float64), eye_q),
-                    "cr_bolt": (np.array([0.0, 0.0, boltz], dtype=np.float64), eye_q),
+                    "cr_barrel": (part_trans(0.0, 0.0, bz), eye_q),
+                    "cr_bolt": (part_trans(0.0, 0.0, boltz), eye_q),
+                    "fa_aspLever": (
+                        part_trans(0.0, 0.0, lz),
+                        mat_to_quat(rot_axis_angle([1, 0, 0], ldeg)),
+                    ),
                     "cr_trigger": (zero, mat_to_quat(rot_axis_angle([1, 0, 0], trig))),
                     "Bip01_R_Finger11": (zero, mat_to_quat(rot_axis_angle([0, 0, 1], fdeg))),
                 },
@@ -920,16 +941,16 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
 
     # Sniper recoil (additive on top of fireRecoilSniper)
     sniper_kfs = [
-        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bolt_z, lever_deg, trigger_deg, scope_z, finger_deg)
-        (0.000, 0.000, 0.000, 0.0, 0.000, 0.000, 0.0, 0.0, 0.000, 0.0),
-        (0.024, -0.026, 0.006, 2.2, -0.038, -0.052, -10.0, 16.0, -0.002, 10.0),
-        (0.055, -0.048, 0.012, 4.2, -0.068, -0.095, -18.0, 26.0, -0.004, 16.0),
-        (0.130, -0.026, 0.006, 2.0, -0.038, -0.055, -9.0, 10.0, -0.002, 7.0),
-        (0.225, -0.008, 0.002, 0.6, -0.010, -0.014, -2.0, 2.0, -0.001, 2.0),
-        (0.320, 0.000, 0.000, 0.0, 0.000, 0.000, 0.0, 0.0, 0.000, 0.0),
+        # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bolt_z, lever_z, lever_deg, trigger_deg, scope_z, finger_deg)
+        (0.000, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.000, 0.0),
+        (0.024, -0.026, 0.006, 2.2, -0.020, -0.042, -0.038, -8.0, 16.0, -0.002, 10.0),
+        (0.055, -0.048, 0.012, 4.2, -0.036, -0.072, -0.062, -14.0, 26.0, -0.004, 16.0),
+        (0.130, -0.026, 0.006, 2.0, -0.020, -0.040, -0.034, -7.0, 10.0, -0.002, 7.0),
+        (0.225, -0.008, 0.002, 0.6, -0.006, -0.010, -0.008, -2.0, 2.0, -0.001, 2.0),
+        (0.320, 0.000, 0.000, 0.0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.000, 0.0),
     ]
     sniper_samples = []
-    for t, kz, ky, pitch, bz, boltz, ldeg, trig, sz, fdeg in sniper_kfs:
+    for t, kz, ky, pitch, bz, boltz, lz, ldeg, trig, sz, fdeg in sniper_kfs:
         sniper_samples.append(
             (
                 t,
@@ -938,11 +959,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                         np.array([0.0, ky, kz], dtype=np.float64),
                         mat_to_quat(rot_axis_angle([1, 0, 0], -pitch)),
                     ),
-                    "cr_barrel": (np.array([0.0, 0.0, bz], dtype=np.float64), eye_q),
-                    "cr_bolt": (np.array([0.0, 0.0, boltz], dtype=np.float64), eye_q),
-                    "fa_aspLever": (zero, mat_to_quat(rot_axis_angle([1, 0, 0], ldeg))),
+                    "cr_barrel": (part_trans(0.0, 0.0, bz), eye_q),
+                    "cr_bolt": (part_trans(0.0, 0.0, boltz), eye_q),
+                    "fa_aspLever": (
+                        part_trans(0.0, 0.0, lz),
+                        mat_to_quat(rot_axis_angle([1, 0, 0], ldeg)),
+                    ),
                     "cr_trigger": (zero, mat_to_quat(rot_axis_angle([1, 0, 0], trig))),
-                    "cr_scope": (np.array([0.0, 0.0, sz], dtype=np.float64), eye_q),
+                    "cr_scope": (part_trans(0.0, 0.0, sz), eye_q),
                     "Bip01_R_Finger11": (zero, mat_to_quat(rot_axis_angle([0, 0, 1], fdeg))),
                 },
             )

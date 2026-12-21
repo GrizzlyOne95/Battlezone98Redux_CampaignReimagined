@@ -149,7 +149,10 @@ class ASPiloFPRigTests(unittest.TestCase):
 
     def test_additive_recoil_clips(self) -> None:
         for clip_name, required_parts in (
-            ("crRecoilPlasma", ("fp_kick", "cr_barrel", "cr_bolt", "cr_trigger", "Bip01_R_Finger11")),
+            (
+                "crRecoilPlasma",
+                ("fp_kick", "cr_barrel", "cr_bolt", "fa_aspLever", "cr_trigger", "Bip01_R_Finger11"),
+            ),
             (
                 "crRecoilSniper",
                 ("fp_kick", "cr_barrel", "cr_bolt", "fa_aspLever", "cr_trigger", "cr_scope", "Bip01_R_Finger11"),
@@ -167,15 +170,45 @@ class ASPiloFPRigTests(unittest.TestCase):
                     kfs = by_bone[part].keyframe_list
                     self.assertAlmostEqual(kfs[0].time, 0.0, places=4)
                     self.assertAlmostEqual(kfs[-1].time, anim.duration, places=4)
+                    self.assertAlmostEqual(kfs[0].translation.x, 0.0, places=4)
                     self.assertAlmostEqual(kfs[0].translation.z, 0.0, places=4)
+                    self.assertAlmostEqual(kfs[-1].translation.x, 0.0, places=4)
                     self.assertAlmostEqual(kfs[-1].translation.z, 0.0, places=4)
-                # Kick backward (-Z) and pitch up (-X)
+                # Kick backward (-Z in fp_carry world space) and pitch up (-X)
                 kick_kfs = by_bone["fp_kick"].keyframe_list
                 self.assertLess(min(kf.translation.z for kf in kick_kfs), -0.02)
                 self.assertGreater(max_rotation_angle_deg(by_bone["fp_kick"]), 2.0)
-                # Moving barrel and bolt travel rearward
-                self.assertLess(min(kf.translation.z for kf in by_bone["cr_barrel"].keyframe_list), -0.03)
-                self.assertLess(min(kf.translation.z for kf in by_bone["cr_bolt"].keyframe_list), -0.05)
+                # Moving gun parts are children of asp21mg1 (-90 deg Y), so rearward
+                # along -Z_world is -X in parent space and sideways Z must stay 0.
+                self.assertLess(min(kf.translation.x for kf in by_bone["cr_barrel"].keyframe_list), -0.02)
+                self.assertLess(min(kf.translation.x for kf in by_bone["cr_bolt"].keyframe_list), -0.04)
+                self.assertLess(min(kf.translation.x for kf in by_bone["fa_aspLever"].keyframe_list), -0.04)
+                for gun_part in ("cr_barrel", "cr_bolt", "fa_aspLever", "cr_scope"):
+                    if gun_part in by_bone:
+                        max_sideways = max(
+                            abs(kf.translation.z) for kf in by_bone[gun_part].keyframe_list
+                        )
+                        self.assertLess(
+                            max_sideways,
+                            1e-4,
+                            f"{clip_name}/{gun_part}: sideways parent-Z translation {max_sideways:.5f}m causes barrel/part separation",
+                        )
+
+    def test_non_sniper_carry_is_lower_than_sniper(self) -> None:
+        idle_carry = {
+            t.target_bone.name: t for t in self.skel.animation_map["idle"].tracks()
+        }["fp_carry"]
+        snipe_carry = {
+            t.target_bone.name: t for t in self.skel.animation_map["fireRecoilSniper"].tracks()
+        }["fp_carry"]
+        idle_y = max(kf.translation.y for kf in idle_carry.keyframe_list)
+        snipe_y = min(kf.translation.y for kf in snipe_carry.keyframe_list)
+        self.assertLess(idle_y, 0.08, "idle carry must stay low so center view is unobstructed")
+        self.assertGreater(
+            snipe_y - idle_y,
+            0.10,
+            "sniper aim should raise the rifle noticeably above non-sniper carry",
+        )
 
     def test_sniper_transition_and_hold_motion(self) -> None:
         for clip_name in ("stand2Kneel", "kneel2stand"):
