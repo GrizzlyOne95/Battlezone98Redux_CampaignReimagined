@@ -79,10 +79,10 @@ Retiming a clip means retiming its cues.
 ### Phase 4 — Rollout to the 4 Stock Redone Pilots (`Campaign-Reimagined`)
 | Pilot | Base / FP Mesh | User ODFs | Rig Builder | Recoil | Empty | Inspect | Live Verified |
 |---|---|---|---|---|---|---|---|
-| NSDF | `aspilo` / `aspilo_fp` | `asuser`, `asusera` | `Build-ASPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Recoil verified; empty/inspect pending |
-| Black Dog | `bspilo` / `bspilo_fp` | `bsuser` | `Build-BSPiloFPRig.py` (unique spec-ops suite + `cr_laser`) | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (2-hand laser/bolt `inspect`) | Pending |
-| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
-| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-CSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
+| NSDF | `aspilo` / `aspilo_fp` | `asuser`, `asusera` | `Build-ASPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| Black Dog | `bspilo` / `bspilo_fp` | `bsuser` | `Build-BSPiloFPRig.py` (unique spec-ops suite + `cr_laser`) | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (2-hand laser/bolt `inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-CSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
 
 The CRA pilot is the CRA Pilot Redux mod (Workshop 3808504480): body, rifle,
 gloves and textures. Its rifle shares the Black Dog rifle's frame, so
