@@ -7650,7 +7650,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "28f5b31592fa11fbe8a96f102b83ac54dd4a484f6f1fd2dbd93232697ea6212e",
+      "mesh": "3d6ec43d9e3515dd80c8195ad999b2f298a9e2c2744ad0387154ed80f3f23242",
       "skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
       "bind_poses": {
         "CYE11BDA": [
@@ -7915,7 +7915,7 @@
     "outputs": {
       "Assets/Models/cvtnk_recoil.skeleton": "23c7225b6f802563f9697e2770a37b30713a27ef99736a47fd58c222bce8ae1c",
       "Assets/ModelFixes/cvtnk.mesh": "6ef88fe4863459c5fa0faaf3723a745bfe7e869221df2e6e96cf617d5eb31d67",
-      "Assets/Models/cvtnk_cockpit.mesh": "08c58caa2d7c00c00331094f324db8d202f553cbd9ee884f92fa1e8547cb01fd",
+      "Assets/Models/cvtnk_cockpit.mesh": "8229799d72364c1b2217d327b4dbeb8b40f201b6e67075675acd4207caf4f965",
       "Assets/Models/cvtnk_cockpit_recoil.skeleton": "36d7a0554632e62172c2fa2b2ba3729653534fe5bbe0a4d59d52168b9a6d8861"
     }
   },
