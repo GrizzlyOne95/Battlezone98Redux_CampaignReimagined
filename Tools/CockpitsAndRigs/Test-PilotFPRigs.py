@@ -95,10 +95,64 @@ class PilotFPRolloutTests(unittest.TestCase):
         self.assertAlmostEqual(idle_laser.keyframe_list[0].scale.z, 1.0, places=3)
         self.assertGreater(snipe_laser.keyframe_list[0].scale.z, 500.0)
 
-        # Verify additive recoil & empty clips never touch fp_carry
+        # Verify additive recoil & empty clips never touch fp_carry or cr_laser
         for clip in ("crRecoilPlasma", "crRecoilSniper", "crSniperEmpty"):
             by_b = {t.target_bone.name: t for t in skel.animation_map[clip].tracks()}
             self.assertNotIn("fp_carry", by_b)
+            self.assertNotIn("cr_laser", by_b)
+
+    def test_bspilo_unique_animation_suite(self) -> None:
+        skel, _, _ = self.rigs["bspilo"]
+        with (MODEL_FIXES / "aspilo_fp.skeleton").open("rb") as fh:
+            asp_skel = SkeletonSerializer(fh, ogre_space=True).read()
+
+        # 1. Tactical carry stance is distinct from NSDF aspilo_fp
+        bs_idle_carry = {t.target_bone.name: t for t in skel.animation_map["idle"].tracks()}["fp_carry"]
+        as_idle_carry = {t.target_bone.name: t for t in asp_skel.animation_map["idle"].tracks()}["fp_carry"]
+        bt0, at0 = bs_idle_carry.keyframe_list[0].translation, as_idle_carry.keyframe_list[0].translation
+        dist = math.sqrt((bt0.x - at0.x) ** 2 + (bt0.y - at0.y) ** 2 + (bt0.z - at0.z) ** 2)
+        self.assertGreater(dist, 0.015, "bspilo_fp idle carry should be distinct from aspilo_fp")
+
+        # 2. Sniper transition arms dial -> laser ON -> lever pull, and kneel2stand reverses cleanly
+        s2k = {t.target_bone.name: t for t in skel.animation_map["stand2Kneel"].tracks()}
+        k2s = {t.target_bone.name: t for t in skel.animation_map["kneel2stand"].tracks()}
+        self.assertAlmostEqual(s2k["cr_laser"].keyframe_list[0].scale.z, 1.0, places=3)
+        self.assertGreater(s2k["cr_laser"].keyframe_list[-1].scale.z, 500.0)
+        self.assertGreater(max_rotation_angle_deg(s2k["cr_dial"]), 80.0)
+        self.assertGreater(k2s["cr_laser"].keyframe_list[0].scale.z, 500.0)
+        self.assertAlmostEqual(k2s["cr_laser"].keyframe_list[-1].scale.z, 1.0, places=3)
+
+        # 3. Additive plasma & sniper recoil impulses + empty bolt/lever lock
+        for clip in ("crRecoilPlasma", "crRecoilSniper"):
+            by_b = {t.target_bone.name: t for t in skel.animation_map[clip].tracks()}
+            self.assertLess(min(kf.translation.z for kf in by_b["fp_kick"].keyframe_list), -0.02)
+            self.assertGreater(max_rotation_angle_deg(by_b["fp_kick"]), 1.8)
+            for req in ("cr_barrel", "cr_bolt", "fa_bspLever", "cr_trigger", "Bip01_R_Finger11"):
+                self.assertIn(req, by_b, f"bspilo_fp {clip} missing {req}")
+        self.assertIn("Bip01_L_Hand", {t.target_bone.name for t in skel.animation_map["crRecoilSniper"].tracks()})
+
+        empty_by_b = {t.target_bone.name: t for t in skel.animation_map["crSniperEmpty"].tracks()}
+        self.assertIn("fa_bspLever", empty_by_b)
+        self.assertIn("cr_bolt", empty_by_b)
+
+        # 4. Unique two-handed tactical inspect: laser test-pulse (off at start/end, on mid-clip),
+        #    dial check, bolt/lever press-check, and clean return to zero
+        insp = {t.target_bone.name: t for t in skel.animation_map["inspect"].tracks()}
+        for req in ("fp_carry", "cr_laser", "cr_dial", "fa_bspLever", "cr_bolt", "Bip01_L_Hand", "Bip01_R_Finger1"):
+            self.assertIn(req, insp, f"bspilo_fp inspect missing {req}")
+        laser_scales = [kf.scale.z for kf in insp["cr_laser"].keyframe_list]
+        self.assertAlmostEqual(laser_scales[0], 1.0, places=3)
+        self.assertAlmostEqual(laser_scales[-1], 1.0, places=3)
+        self.assertGreater(max(laser_scales), 500.0, "bspilo_fp inspect should test-pulse the laser emitter")
+        bolt_kfs = insp["cr_bolt"].keyframe_list
+        self.assertAlmostEqual(bolt_kfs[0].translation.z, 0.0, places=4)
+        self.assertAlmostEqual(bolt_kfs[-1].translation.z, 0.0, places=4)
+        self.assertGreater(
+            max(math.sqrt(kf.translation.x**2 + kf.translation.y**2 + kf.translation.z**2) for kf in bolt_kfs),
+            0.015,
+            "bspilo_fp inspect should perform a visible bolt press-check",
+        )
+        self.assertGreater(max_rotation_angle_deg(insp["cr_dial"]), 30.0)
 
     def test_sspilo_and_cspilo_hierarchy_arms_and_clips(self) -> None:
         for prefix, expected_subs, expected_mats in (
