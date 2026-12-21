@@ -29,12 +29,15 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+from pilot_fp_clearance import animate_clear_of_gun  # noqa: E402
 from pilot_fp_rig import (  # noqa: E402
     MeshSerializer,
     PilotRigSpec,
     ROOT,
     SkeletonSerializer,
     build_carrier_skeleton,
+    finger_curl_deltas,
+    make_hand_frame,
     rebuild_arms_submesh,
     reskin_gun_submeshes,
     write_and_verify_rig,
@@ -50,10 +53,52 @@ FP_MESH = MODEL_FIXES / "cspilo_fp.mesh"
 FP_SKEL = MODEL_FIXES / "cspilo_fp.skeleton"
 TP_MESH = MODEL_FIXES / "cspilo.mesh"
 
-# This rifle's grip and trigger sit about 4 cm behind the Black Dog rifle's, and
-# its handguard is narrower. Both chosen by measuring glove depth and contact.
-R_WRIST_GRIP = np.array([-0.336, 1.182, 0.008], dtype=np.float64)
-L_WRIST_FOREND = np.array([-0.238, 1.202, 0.392], dtype=np.float64)
+# Hand holds fitted to the rifle: no glove vertex inside it, every finger touching.
+R_WRIST_GRIP = np.array([-0.3887, 1.1540, 0.0236], dtype=np.float64)
+R_HAND_GRIP = make_hand_frame(
+    "R",
+    finger_dir=np.array([0.3597, 0.3337, 0.8714], dtype=np.float64),
+    palm_normal=np.array([0.9330, -0.1173, -0.3402], dtype=np.float64),
+)
+R_FINGERS_GRIP = finger_curl_deltas(
+    {
+        "Finger0": (27.3, 23.7, 26.9),
+        "Finger1": (-0.2, 27.2, 30.8),
+        "Finger2": (18.6, 44.5, 59.9),
+        "Finger3": (52.3, 22.4, 24.9),
+        "Finger4": (50.3, 34.8, 28.0),
+    },
+    thumb_yaw_deg=-26.9,
+    thumb_pitch_deg=-2.4,
+)
+R_FINGERS_INSPECT = finger_curl_deltas(
+    {
+        "Finger0": (27.3, 23.7, 26.9),
+        "Finger1": (-4.0, 4.0, 2.0),
+        "Finger2": (18.6, 44.5, 59.9),
+        "Finger3": (52.3, 22.4, 24.9),
+        "Finger4": (50.3, 34.8, 28.0),
+    },
+    thumb_yaw_deg=-26.9,
+    thumb_pitch_deg=-2.4,
+)
+L_WRIST_FOREND = np.array([-0.2206, 1.2202, 0.4041], dtype=np.float64)
+L_HAND_FOREND = make_hand_frame(
+    "L",
+    finger_dir=np.array([-0.7772, 0.2371, 0.5829], dtype=np.float64),
+    palm_normal=np.array([0.0971, 0.9604, -0.2612], dtype=np.float64),
+)
+L_FINGERS_FOREND = finger_curl_deltas(
+    {
+        "Finger0": (10.6, 3.4, 17.4),
+        "Finger1": (7.9, 54.2, 47.3),
+        "Finger2": (32.9, 44.2, 35.1),
+        "Finger3": (41.5, 57.7, 39.0),
+        "Finger4": (46.9, 60.3, 39.1),
+    },
+    thumb_yaw_deg=13.9,
+    thumb_pitch_deg=-3.1,
+)
 HANDLE_KNOB = np.array([-0.1480, 1.3825, 0.1180], dtype=np.float64)
 
 # Bones the shared clips key but this rifle has no geometry for (cr_dial,
@@ -110,8 +155,11 @@ def use_cra_rifle() -> None:
     """Point the shared Black Dog clips at this rifle's bones and hand holds."""
     bsp.POV_BONE = "csp11POV"
     bsp.GUN_ROOT_BONE = "csp21mg1"
-    bsp.R_WRIST_GRIP = R_WRIST_GRIP
-    bsp.L_WRIST_FOREND = L_WRIST_FOREND
+    for name in (
+        "R_WRIST_GRIP", "R_HAND_GRIP", "R_FINGERS_GRIP", "R_FINGERS_INSPECT",
+        "L_WRIST_FOREND", "L_HAND_FOREND", "L_FINGERS_FOREND",
+    ):
+        setattr(bsp, name, globals()[name])
     # The handle slides straight back; it does not fold in like the lever.
     bsp.LEVER_KNOB_BIND = HANDLE_KNOB
     bsp.LEVER_STOW_X = bsp.LEVER_OUT_X = 0.0
@@ -156,11 +204,13 @@ def main() -> None:
         src_3p_mesh = MeshSerializer(fh, ogre_space=True).read()
 
     use_cra_rifle()
-    new_skel, name_to_handle, bind_world = build_carrier_skeleton(src_skel, CSPILO_RIG_SPEC)
-    bsp.add_all_animations(new_skel, bind_world)
-    new_skel.verify()
+    _, name_to_handle, _ = build_carrier_skeleton(src_skel, CSPILO_RIG_SPEC)
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, CSPILO_RIG_SPEC)
     arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, src_3p_mesh, name_to_handle, CSPILO_RIG_SPEC)
+    new_skel, _, _ = animate_clear_of_gun(
+        bsp.add_all_animations, lambda: build_carrier_skeleton(src_skel, CSPILO_RIG_SPEC), fp_mesh, CSPILO_RIG_SPEC
+    )
+    new_skel.verify()
     chk_sk, _ = write_and_verify_rig(FP_MESH, FP_SKEL, fp_mesh, new_skel, CSPILO_RIG_SPEC)
     print(f"Built cspilo_fp.skeleton: bones={len(list(chk_sk.bones()))}, anims={len(chk_sk.animation_map)}")
     print(f"Built cspilo_fp.mesh: gun parts={part_counts}, arms={arm_verts} verts / {arm_tris} tris")

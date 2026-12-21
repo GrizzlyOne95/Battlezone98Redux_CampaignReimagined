@@ -463,6 +463,9 @@ def build_carrier_skeleton(
 
 
 class RigAnimator:
+    # Set by pilot_fp_clearance.animate_clear_of_gun while a rig is being built.
+    clearance = None
+
     def __init__(self, sk: Skeleton, bind_world: dict[str, np.ndarray]):
         self.sk = sk
         self.bind_world = bind_world
@@ -483,6 +486,22 @@ class RigAnimator:
             self.L2[side] = float(np.linalg.norm(p_h - p_fa))
 
     def arm_pose_deltas(
+        self,
+        side: str,
+        shoulder_pos: np.ndarray,
+        wrist_pos: np.ndarray,
+        R_hand: np.ndarray,
+        pole_dir: np.ndarray,
+        finger_deltas: dict[str, np.ndarray] | None = None,
+    ) -> dict[str, tuple[np.ndarray, Quaternion]]:
+        """Compute Ogre delta (trans, rot) for all bones of one arm, clear of the rifle."""
+        if self.clearance is not None:
+            wrist_pos, R_hand, finger_deltas = self.clearance.on_pose(
+                self, side, shoulder_pos, wrist_pos, R_hand, pole_dir, finger_deltas
+            )
+        return self.solve_arm(side, shoulder_pos, wrist_pos, R_hand, pole_dir, finger_deltas)
+
+    def solve_arm(
         self,
         side: str,
         shoulder_pos: np.ndarray,
@@ -535,6 +554,8 @@ class RigAnimator:
         duration: float,
         samples: list[tuple[float, dict[str, tuple[Any, ...]]]],
     ) -> None:
+        if self.clearance is not None:
+            self.clearance.on_clip(samples)
         anim = self.sk.create_animation(name, float(duration))
         bone_names = sorted({bn for _, pose in samples for bn in pose})
         for bn in bone_names:

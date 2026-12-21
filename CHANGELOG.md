@@ -4,6 +4,7 @@
 
 - Pilots have weapon handling sounds in first person: switching to the plasma or sniper rifle, working the sniper's charging handle after a shot (NSDF and Black Dog), and inspecting the weapon (needs the matching OpenShim).
 - Pilot rifles kick differently on every shot, ride lower while you run, and turn in the hands when you switch weapon. Running and strafing no longer swing the rifle across the view (needs the matching OpenShim).
+- Pilots grip their rifles properly: fingers close around the pistol grip and handguard, and hands no longer pass through the rifle when they work the charging handle, switch weapon, kneel or inspect.
 - Inspecting a weapon no longer pulls the pilot's hands off the rifle.
 - The Chinese pilot has its own body, armour and rifle, from the CRA Pilot Redux mod, instead of a recoloured Soviet pilot. It works the rifle's charging handle when it kneels to snipe.
 - The Soviet pilot has real gloved hands with fingers in first person.

@@ -30,6 +30,7 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+from pilot_fp_clearance import animate_clear_of_gun  # noqa: E402
 from pilot_fp_rig import (  # noqa: E402
     pivot_carry,
     relative_samples,
@@ -182,58 +183,59 @@ def classify_gun_island(mn: np.ndarray, mx: np.ndarray, tcount: int) -> str:
 # Shoulders sit behind the camera frustum so the extracted shoulder seam is never visible.
 R_SHOULDER_BASE = np.array([-0.550, 1.240, -0.320], dtype=np.float64)
 R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
-R_WRIST_GRIP = np.array([-0.336, 1.182, 0.048], dtype=np.float64)
+# Hand holds fitted to the rifle: no glove vertex inside it, every finger touching.
+R_WRIST_GRIP = np.array([-0.3672, 1.1750, 0.0593], dtype=np.float64)
 # Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
 # rest, different for every shot.
 KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
-    finger_dir=np.array([0.08, 0.16, 0.98], dtype=np.float64),
-    palm_normal=np.array([0.98, 0.12, -0.10], dtype=np.float64),
+    finger_dir=np.array([0.1874, 0.2711, 0.9441], dtype=np.float64),
+    palm_normal=np.array([0.9795, -0.1232, -0.1591], dtype=np.float64),
 )
 R_FINGERS_GRIP = finger_curl_deltas(
     {
-        "Finger0": (40.0, 28.0, 18.0),
-        "Finger1": (10.0, 34.0, 32.0),  # trigger finger curved onto yellow trigger
-        "Finger2": (38.0, 66.0, 48.0),
-        "Finger3": (42.0, 70.0, 50.0),
-        "Finger4": (44.0, 72.0, 52.0),
+        "Finger0": (-1.3, 62.5, 31.3),
+        "Finger1": (9.1, 41.1, 34.7),
+        "Finger2": (15.9, 48.0, 48.8),
+        "Finger3": (28.5, 44.4, 50.7),
+        "Finger4": (25.4, 45.2, 54.1),
     },
-    thumb_yaw_deg=8.0,
-    thumb_pitch_deg=18.0,
+    thumb_yaw_deg=-54.9,
+    thumb_pitch_deg=15.9,
 )
 # Right hand during weapon inspect: same pistol grip, index finger straight along frame (trigger discipline)
 R_FINGERS_INSPECT = finger_curl_deltas(
     {
-        "Finger0": (40.0, 28.0, 18.0),
+        "Finger0": (-1.3, 62.5, 31.3),
         "Finger1": (-4.0, 4.0, 2.0),  # straight trigger finger off the trigger
-        "Finger2": (38.0, 66.0, 48.0),
-        "Finger3": (42.0, 70.0, 50.0),
-        "Finger4": (44.0, 72.0, 52.0),
+        "Finger2": (15.9, 48.0, 48.8),
+        "Finger3": (28.5, 44.4, 50.7),
+        "Finger4": (25.4, 45.2, 54.1),
     },
-    thumb_yaw_deg=8.0,
-    thumb_pitch_deg=18.0,
+    thumb_yaw_deg=-54.9,
+    thumb_pitch_deg=15.9,
 )
 
 # Left hand firmly grasping forend under receiver (x=[-0.330,-0.234], y=[1.230,1.425], z=[0.30,0.52])
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
-L_WRIST_FOREND = np.array([-0.222, 1.192, 0.365], dtype=np.float64)
+L_WRIST_FOREND = np.array([-0.2140, 1.1974, 0.4194], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.76, 0.24, 0.60], dtype=np.float64),
-    palm_normal=np.array([-0.26, 0.94, -0.22], dtype=np.float64),
+    finger_dir=np.array([-0.7016, 0.0869, 0.7073], dtype=np.float64),
+    palm_normal=np.array([0.0826, 0.9958, -0.0405], dtype=np.float64),
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (18.0, 16.0, 12.0),
-        "Finger1": (38.0, 52.0, 38.0),
-        "Finger2": (42.0, 56.0, 40.0),
-        "Finger3": (44.0, 58.0, 42.0),
-        "Finger4": (46.0, 58.0, 42.0),
+        "Finger0": (15.2, 1.8, 24.9),
+        "Finger1": (7.7, 53.1, 45.1),
+        "Finger2": (19.7, 60.9, 53.2),
+        "Finger3": (47.9, 50.6, 45.8),
+        "Finger4": (47.0, 66.3, 40.8),
     },
-    thumb_yaw_deg=22.0,
-    thumb_pitch_deg=-14.0,
+    thumb_yaw_deg=-2.7,
+    thumb_pitch_deg=12.5,
 )
 
 # Left hand hooking the outer charging handle knob from outside-below so zero
@@ -840,9 +842,9 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     plasma_kfs = [
         # (t, kick_z, kick_y, pitch_up_deg, barrel_z, bw_rx, bw_ry, bw_rz, bolt_z, lever_z, trigger_deg, finger_deg)
         (0.000, 0.000, 0.000, 0.0, 0.000,  0.00,  0.00,  0.00, 0.000, 0.000, 0.0, 0.0),
-        (0.028, -0.032, 0.007, 2.6, -0.025, -0.75,  0.40,  0.55, -0.055, -0.068, 22.0, 14.0),
-        (0.062, -0.019, 0.004, 1.4, -0.015,  0.55, -0.35, -0.45, -0.032, -0.040, 13.0, 8.0),
-        (0.098, -0.009, 0.002, 0.6, -0.007, -0.30,  0.20,  0.25, -0.012, -0.018, 5.0, 3.0),
+        (0.028, -0.032, 0.007, 2.6, -0.025, -0.75,  0.40,  0.55, -0.055, -0.068, 22.0, 8.0),
+        (0.062, -0.019, 0.004, 1.4, -0.015,  0.55, -0.35, -0.45, -0.032, -0.040, 13.0, 5.0),
+        (0.098, -0.009, 0.002, 0.6, -0.007, -0.30,  0.20,  0.25, -0.012, -0.018, 5.0, 2.0),
         (0.138, -0.003, 0.001, 0.2, -0.002,  0.12, -0.08, -0.10, -0.002, -0.004, 1.0, 0.5),
         (0.180, 0.000, 0.000, 0.0, 0.000,  0.00,  0.00,  0.00, 0.000, 0.000, 0.0, 0.0),
     ]
@@ -904,12 +906,12 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             k = smoothstep(t / 0.055)
             kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.044, 0.010, 3.8))
             bz, boltz, sz = -0.032 * k, -0.055 * k, -0.004 * k
-            trig, fdeg = 24.0 * k, 15.0 * k
+            trig, fdeg = 24.0 * k, 9.0 * k
         elif t <= 0.220:
             k = 1.0 - smoothstep((t - 0.055) / 0.165)
             kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.044, 0.010, 3.8))
             bz, boltz, sz = -0.032 * k, -0.055 * k, -0.004 * k
-            trig, fdeg = 24.0 * k * k, 15.0 * k * k
+            trig, fdeg = 24.0 * k * k, 9.0 * k * k
         else:
             kz = ky = pitch = bz = boltz = sz = trig = fdeg = 0.0
 
@@ -1108,12 +1110,13 @@ def build() -> None:
     with ASPILO_3P_MESH.open("rb") as fh:
         src_3p_mesh = MeshSerializer(fh, ogre_space=True).read()
 
-    new_skel, name_to_handle, bind_world = build_skeleton(src_skel)
-    add_all_animations(new_skel, bind_world)
-    new_skel.verify()
-
+    _, name_to_handle, _ = build_skeleton(src_skel)
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, ASPILO_RIG_SPEC)
     arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, src_3p_mesh, name_to_handle, ASPILO_RIG_SPEC)
+    new_skel, _, _ = animate_clear_of_gun(
+        add_all_animations, lambda: build_skeleton(src_skel), fp_mesh, ASPILO_RIG_SPEC
+    )
+    new_skel.verify()
     chk_sk, _ = write_and_verify_rig(ASPILO_FP_MESH, ASPILO_FP_SKEL, fp_mesh, new_skel, ASPILO_RIG_SPEC)
 
     print(

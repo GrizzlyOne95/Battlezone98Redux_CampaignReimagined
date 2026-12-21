@@ -27,6 +27,7 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+from pilot_fp_clearance import animate_clear_of_gun  # noqa: E402
 from pilot_fp_rig import (  # noqa: E402
     pivot_carry,
     relative_samples,
@@ -136,45 +137,46 @@ R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
 # This rifle is a solid wedge without a pistol grip, so the right hand lies along
 # its far side, fingertips under the edge. Both hands were fitted by measuring how
 # deep the glove sits in the rifle.
-R_WRIST_GRIP = np.array([-0.505, 1.240, 0.040], dtype=np.float64)
+# Hand holds fitted to the rifle: no glove vertex inside it, every finger touching.
+R_WRIST_GRIP = np.array([-0.4966, 1.3419, 0.0356], dtype=np.float64)
 # Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
 # rest, different for every shot.
 KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
-    finger_dir=np.array([0.12, -0.55, 0.83], dtype=np.float64),
-    palm_normal=np.array([0.99, 0.05, -0.10], dtype=np.float64),
+    finger_dir=np.array([-0.0562, -0.2985, 0.9527], dtype=np.float64),
+    palm_normal=np.array([0.9854, -0.1699, 0.0049], dtype=np.float64),
 )
 R_FINGERS_GRIP = finger_curl_deltas(
     {
-        "Finger0": (20.0, 14.0, 10.0),
-        "Finger1": (12.0, 20.0, 14.0),
-        "Finger2": (15.0, 23.0, 17.0),
-        "Finger3": (18.0, 26.0, 17.0),
-        "Finger4": (21.0, 26.0, 17.0),
+        "Finger0": (1.2, -0.1, 17.8),
+        "Finger1": (7.5, 12.6, 12.2),
+        "Finger2": (4.4, 16.1, 12.6),
+        "Finger3": (7.5, 24.7, 21.6),
+        "Finger4": (15.7, 24.7, 17.1),
     },
-    thumb_yaw_deg=10.0,
-    thumb_pitch_deg=10.0,
+    thumb_yaw_deg=24.6,
+    thumb_pitch_deg=-8.0,
 )
 
 L_SHOULDER_BASE = np.array([0.140, 1.440, -0.440], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
-L_WRIST_FOREND = np.array([-0.295, 1.210, 0.400], dtype=np.float64)
+L_WRIST_FOREND = np.array([-0.2695, 1.1969, 0.4149], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.85, 0.15, 0.50], dtype=np.float64),
-    palm_normal=np.array([-0.15, 0.97, -0.15], dtype=np.float64),
+    finger_dir=np.array([-0.9304, 0.0899, 0.3553], dtype=np.float64),
+    palm_normal=np.array([-0.0736, 0.9039, -0.4214], dtype=np.float64),
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (10.0, 10.0, 6.0),
-        "Finger1": (0.0, 62.0, 40.0),
-        "Finger2": (1.0, 63.0, 41.0),
-        "Finger3": (2.0, 64.0, 41.0),
-        "Finger4": (3.0, 64.0, 41.0),
+        "Finger0": (16.5, 12.3, 7.8),
+        "Finger1": (19.7, 41.8, 34.7),
+        "Finger2": (30.4, 36.3, 29.8),
+        "Finger3": (35.8, 39.5, 27.8),
+        "Finger4": (31.9, 41.7, 33.1),
     },
-    thumb_yaw_deg=20.0,
-    thumb_pitch_deg=-10.0,
+    thumb_yaw_deg=20.5,
+    thumb_pitch_deg=-13.6,
 )
 
 L_WRIST_INSPECT_DROP = np.array([0.090, 0.920, -0.020], dtype=np.float64)
@@ -532,12 +534,16 @@ def main() -> None:
         arm_mesh = MeshSerializer(fh, ogre_space=True).read()
 
     src_handle_to_name = {b.handle: b.name for b in src_skel.bones()}
-    new_skel, name_to_handle, bind_world = build_carrier_skeleton(src_skel, spec)
-    add_all_animations(new_skel, src_skel, bind_world, spec)
-    new_skel.verify()
-
+    _, name_to_handle, _ = build_carrier_skeleton(src_skel, spec)
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, spec, src_handle_to_name=src_handle_to_name)
     arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, arm_mesh, name_to_handle, spec)
+    new_skel, _, _ = animate_clear_of_gun(
+        lambda sk, bind_world: add_all_animations(sk, src_skel, bind_world, spec),
+        lambda: build_carrier_skeleton(src_skel, spec),
+        fp_mesh,
+        spec,
+    )
+    new_skel.verify()
     chk_sk, _ = write_and_verify_rig(fp_mesh_path, fp_skel_path, fp_mesh, new_skel, spec)
 
     print(

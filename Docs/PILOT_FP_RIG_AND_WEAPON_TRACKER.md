@@ -103,6 +103,7 @@ Once Phases 1–4 are complete, custom pilot loadouts (e.g. NSDF pilot shotgun w
 - [x] `crDrawPlasma` / `crDrawSniper` on all 4 rigs
 - [x] `inspect` stored relative to idle: it applied the hold pose twice in game, so the hands left the rifle. Render overlays stacked (`bzfp.inspect --clips idle+inspect`), never alone
 - [x] Shotgun and rifle prototypes moved to `References/PilotPrototypes` (not shipped)
+- [x] Hand holds fitted to each rifle (palm, every finger and sleeve cuff touching or clear), and every clip steered clear of the rifle by `pilot_fp_clearance.py`. A builder stops if a hand stays more than 4 mm inside the rifle. Needs scipy, takes 5 to 10 minutes per rig. A new glove or rifle mesh needs its hold fitted again
 
 - [x] Prototype 1: NSDF Pilot Shotgun rig (`aspilosg_fp.{mesh,skeleton}` + `ODF/asusersg.odf`, `weaponReloadMode1 = "shell"`, pump-action `crRecoilShotgun` / `crReloadShotgunShell` / `crShotgunEmpty` / `crDrawShotgun` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
 - [x] Prototype 2: NSDF Pilot Rifle rig (`aspiloar_fp.{mesh,skeleton}` + `ODF/asuserar.odf`, `weaponReloadMode1 = "magazine"`, charging-handle `crReloadRifleMag` / `crRecoilRifle` / `crRifleEmpty` / `crDrawRifle` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
