@@ -88,9 +88,13 @@ def cockpit_overrides(model,channels,src,revision):
         material='CRV/'+model+'TankGuns'
         sub=next(s for s in mesh.submeshes if s.material==material)
         points=np.asarray(sub.geometry.attribute(1));lo=points.min(0)-.001;hi=points.max(0)+.001
+        # The cockpit copy is the centreline primary gun: bind it to the channel
+        # whose world pivot is laterally nearest, not blindly channel 0 (cvtnk's
+        # channel 0 is the GC1 side gun; slot 1 fires GC2 with cr_fire_2).
+        primary=min(range(len(channels)),key=lambda i:abs(channels[i]['pivot'][0]-points.mean(0)[0]))
         for i,ch in enumerate(channels):
-            ch['cockpit_materials']=[material] if i==0 else []
-            if i==0:
+            ch['cockpit_materials']=[material] if i==primary else []
+            if i==primary:
                 ch['cockpit_lo']=lo.tolist();ch['cockpit_hi']=hi.tolist();ch['cockpit_pivot']=points.mean(0).tolist()
     if model=='svfigh':
         data=json.loads((ROOT/'References/CombatCockpits/svfigh/build.json').read_text())
@@ -212,6 +216,7 @@ def make_config():
             if model=='cblasr':radius=.4;depth=.5;distance=.07
             if model=='svtank' and key=='GC1':radius=.35;depth=1.1;distance=.2
             if model=='svtank' and key=='GC2':radius=.16;depth=.5;distance=.03
+            if model=='cvtnk' and key=='GC2':distance=.2  # main cannon: match svtank GC1 kick (CR #803)
             if model=='svltnk':radius=.28;depth=.55;distance=.07
             eligible=[parent.name]
             if model in ('avltnk','bvltnk'):
