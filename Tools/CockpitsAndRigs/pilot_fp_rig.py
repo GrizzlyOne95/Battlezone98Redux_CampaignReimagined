@@ -340,6 +340,12 @@ class PilotRigSpec:
     post_classify_island: Callable[[str, list[int], np.ndarray, Any], None] | None = None
     extra_submesh_bones: dict[int, str] = field(default_factory=dict)
     arm_submesh_index: int = 2
+    # Submeshes of the 3P mesh the arms come from, with the material each gets;
+    # they fill consecutive slots from arm_submesh_index. Empty: submesh 0 only.
+    arm_sources: tuple[tuple[int, str], ...] = ()
+    # Take the arm bones from this built FP skeleton instead of the source one
+    # (a pilot that borrows another pilot's gloves needs that pilot's fingers).
+    arm_skeleton: Path | None = None
     expected_submeshes: int = 3
     has_fingers: bool = True
     gun_part_parents: dict[str, str] = field(default_factory=dict)
@@ -426,6 +432,10 @@ def build_carrier_skeleton(
     # Arms carrier & Bip01 L/R subtrees (exact stock bind world transforms)
     add_bone("fp_arms_root", "fp_kick", zero_v, eye_q)
 
+    if spec.arm_skeleton is not None:
+        with spec.arm_skeleton.open("rb") as fh:
+            src_skel = SkeletonSerializer(fh, ogre_space=True).read()
+        src_world = compute_bind_world_mats(src_skel)
     already_built = src_skel.bone_name_exists("fp_arms_root")
     for side in ("L", "R"):
         ua_name = f"Bip01_{side}_UpperArm"
@@ -801,8 +811,25 @@ def reskin_gun_submeshes(
 def rebuild_arms_submesh(
     fp_mesh, src_3p_mesh, name_to_handle: dict[str, int], spec: PilotRigSpec
 ) -> tuple[int, int]:
-    """Replace the FP arm submesh with both L and R arms extracted from the 3P pilot mesh."""
-    src_sm = list(src_3p_mesh.submeshes())[0]
+    """Replace the FP arm submeshes with both L and R arms extracted from the 3P pilot mesh."""
+    verts = tris = 0
+    for slot, (src_index, material) in enumerate(spec.arm_sources or ((0, spec.arm_material_name),)):
+        v, t = _extract_arms(fp_mesh, src_3p_mesh, name_to_handle, spec, src_index, spec.arm_submesh_index + slot, material)
+        verts += v
+        tris += t
+    return verts, tris
+
+
+def _extract_arms(
+    fp_mesh,
+    src_3p_mesh,
+    name_to_handle: dict[str, int],
+    spec: PilotRigSpec,
+    src_index: int,
+    dst_index: int,
+    material: str,
+) -> tuple[int, int]:
+    src_sm = list(src_3p_mesh.submeshes())[src_index]
     src_vd = src_sm.vertex_data
     src_idx = np.array(src_sm.get_index_array(), dtype=np.int32).reshape(-1, 3)
 
@@ -854,10 +881,10 @@ def rebuild_arms_submesh(
         new_vd.create_vertex_buffer(bytes(out), bind_idx, vs)
 
     subs = list(fp_mesh.submeshes())
-    while len(subs) <= spec.arm_submesh_index:
+    while len(subs) <= dst_index:
         subs.append(fp_mesh.create_submesh())
-    sm_arm = subs[spec.arm_submesh_index]
-    sm_arm.material_name = spec.arm_material_name
+    sm_arm = subs[dst_index]
+    sm_arm.material_name = material
     sm_arm.use_shared_vertices = False
     sm_arm.vertex_data = new_vd
     sm_arm.indices_32_bit = new_vcount > 65535

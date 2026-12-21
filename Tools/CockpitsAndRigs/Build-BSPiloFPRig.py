@@ -307,7 +307,13 @@ L_HAND_INSPECT_DROP = make_hand_frame(
     palm_normal=np.array([-0.94, 0.12, -0.32], dtype=np.float64),
 )
 
+# Build-CSPiloFPRig.py reuses these animations: it replaces this module's
+# constants with the CRA rifle's before calling add_all_animations.
+POV_BONE = "bsp11POV"
+GUN_ROOT_BONE = "bsp21mg1"
+
 LEVER_TARGET_LEN = 0.120
+SNIPE_SCOPE_T = np.array([0.0, 0.008, 0.008], dtype=np.float64)
 LEVER_STOW_X = -0.056
 LEVER_OUT_X = 0.012
 LEVER_FWD_Z = 0.056
@@ -374,7 +380,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ra = RigAnimator(sk, bind_world)
     zero = np.zeros(3, dtype=np.float64)
     eye_q = Quaternion(1.0, 0.0, 0.0, 0.0)
-    R_gun = bind_world["bsp21mg1"][:3, :3]
+    R_gun = bind_world[GUN_ROOT_BONE][:3, :3]
 
     def part_trans(tx_w: float, ty_w: float, tz_w: float) -> np.ndarray:
         return R_gun.T @ np.array([tx_w, ty_w, tz_w], dtype=np.float64)
@@ -423,7 +429,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             else np.array([LEVER_STOW_X, 0.0, LEVER_FWD_Z], dtype=np.float64)
         )
         pose["fp_carry"] = (ct, mat_to_quat(rot_euler_xyz(*cr)))
-        pose["bsp11POV"] = (np.array([0.0, pov_dy, 0.0], dtype=np.float64), eye_q)
+        pose[POV_BONE] = (np.array([0.0, pov_dy, 0.0], dtype=np.float64), eye_q)
         pose["fa_bspLever"] = (part_trans(float(lt[0]), float(lt[1]), float(lt[2])), eye_q)
         pose["cr_dial"] = (zero, mat_to_quat(rot_axis_angle([1, 0, 0], dial_deg)))
         pose["cr_scope"] = (R_gun.T @ scope_t, eye_q)
@@ -457,7 +463,6 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     SNIPE_CARRY_ROT = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     SNIPE_POV_DY = 0.021
     SNIPE_DIAL_DEG = 90.0
-    SNIPE_SCOPE_T = np.array([0.0, 0.008, 0.008], dtype=np.float64)
     LASER_ON_SCALE = 1000.0
 
     # Spec-ops canted mid-transition pose (rolls inward so dial, lever & laser read clearly)

@@ -43,8 +43,17 @@ material sspilo_cockpit : CR_BZBaseCockpit
 	set $shininess "127"
 }
 
+// First-person sleeves and gloves: the Black Dog arms recoloured to the CCA suit
+// (Tools/CockpitsAndRigs/Build-SSPiloArmTexture.py), with the stock Black Dog maps.
+material cr_sspilo_arm_fp : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap cr_sspilo_arm_D.dds
+	set_texture_alias NormalMap bdspilo_N.dds
+	set_texture_alias SpecularMap bdspilo_S.dds
+	set_texture_alias EmissiveMap black.dds
 
-
-
-
-
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}

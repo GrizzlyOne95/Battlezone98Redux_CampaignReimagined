@@ -155,10 +155,9 @@ class PilotFPRolloutTests(unittest.TestCase):
             "bspilo_fp inspect should perform a visible bolt press-check",
         )
 
-    def test_sspilo_and_cspilo_hierarchy_arms_and_clips(self) -> None:
+    def test_sspilo_hierarchy_arms_and_clips(self) -> None:
         for prefix, expected_subs, expected_mats in (
-            ("sspilo", 4, ["sspilo2", "scope", "sspilo2", "sspilo2"]),
-            ("cspilo", 3, ["cspilo2", "scope", "cspilo2"]),
+            ("sspilo", 4, ["sspilo2", "scope", "sspilo2", "cr_sspilo_arm_fp"]),
         ):
             with self.subTest(pilot=prefix):
                 skel, mesh, h2n = self.rigs[prefix]
@@ -206,6 +205,52 @@ class PilotFPRolloutTests(unittest.TestCase):
                     self.assertIn("fa_sspCapFront", s2k_bones)
                     self.assertIn("fa_sspFin00", s2k_bones)
                     self.assertIn("fa_sspObjective", s2k_bones)
+
+    def test_sspilo_and_cspilo_have_fingers(self) -> None:
+        for prefix, arm_subs in (("sspilo", [3]), ("cspilo", [2])):
+            with self.subTest(pilot=prefix):
+                skel, mesh, h2n = self.rigs[prefix]
+                subs = list(mesh.submeshes())
+                weighted = {h2n[ba.bone_index] for i in arm_subs for ba in subs[i].bone_assignments()}
+                idle = {t.target_bone.name for t in skel.animation_map["idle"].tracks()}
+                for side in ("L", "R"):
+                    for finger in range(5):
+                        self.assertIn(f"Bip01_{side}_Finger{finger}1", weighted)
+                        self.assertIn(f"Bip01_{side}_Finger{finger}1", idle)
+
+    def test_cspilo_rifle_handle_and_scope(self) -> None:
+        skel, mesh, h2n = self.rigs["cspilo"]
+        self.assertEqual(skel.blendmode, 1)
+        self.assertEqual(skel.get_bone_by_name("csp21mg1").parent.name, "fp_kick")
+        subs = list(mesh.submeshes())
+        self.assertEqual(
+            [sm.material_name for sm in subs],
+            ["cra_pilot_gun", "scope", "cra_pilot_body_fp", "cra_pilot_limbs_fp"],
+        )
+        gun = {h2n[ba.bone_index] for ba in subs[0].bone_assignments()}
+        self.assertEqual(gun, {"csp21mg1", "cr_barrel", "cr_bolt", "cr_scope", "cr_trigger", "fa_bspLever"})
+        for clip in COMMON_CLIPS + ("idleEject",):
+            self.assertIn(clip, skel.animation_map, f"cspilo_fp missing clip {clip}")
+        s2k = {t.target_bone.name: t for t in skel.animation_map["stand2Kneel"].tracks()}
+
+        def travel(name):
+            kfs = s2k[name].keyframe_list if name in s2k else []
+            return max((math.sqrt(k.translation.x**2 + k.translation.y**2 + k.translation.z**2) for k in kfs), default=0.0)
+
+        self.assertGreater(travel("fa_bspLever"), 0.06, "the charging handle is racked")
+        # Sliding the scope forward puts the lens behind the rifle's mount.
+        self.assertLess(travel("cr_scope"), 1e-6)
+
+    def test_new_pilot_materials_exist(self) -> None:
+        defined = set()
+        for path in (ROOT / "Materials").glob("*.material"):
+            defined |= set(re.findall(r"^material\s+(\S+)", path.read_text(encoding="utf-8", errors="replace"), re.M))
+        for name in ("cspilo.mesh", "cspilo_fp.mesh", "sspilo_fp.mesh"):
+            with (MODEL_FIXES / name).open("rb") as fh:
+                for sm in MeshSerializer(fh, ogre_space=True).read().submeshes():
+                    if sm.material_name != "scope":  # the engine creates this one
+                        self.assertIn(sm.material_name, defined, name)
+        self.assertTrue({"cra_pilot_body_tm", "cra_pilot_limbs_tm"} <= defined)
 
     def test_pilot_user_odfs_wired(self) -> None:
         for odf_name in (

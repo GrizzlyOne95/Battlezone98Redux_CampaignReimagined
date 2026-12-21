@@ -81,8 +81,15 @@ Retiming a clip means retiming its cues.
 |---|---|---|---|---|---|---|---|
 | NSDF | `aspilo` / `aspilo_fp` | `asuser`, `asusera` | `Build-ASPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Recoil verified; empty/inspect pending |
 | Black Dog | `bspilo` / `bspilo_fp` | `bsuser` | `Build-BSPiloFPRig.py` (unique spec-ops suite + `cr_laser`) | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (2-hand laser/bolt `inspect`) | Pending |
-| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SovietChinesePiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
-| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-SovietChinesePiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
+| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
+| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-CSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
+
+The CRA pilot is the CRA Pilot Redux mod (Workshop 3808504480): body, rifle,
+gloves and textures. Its rifle shares the Black Dog rifle's frame, so
+`Build-CSPiloFPRig.py` runs the Black Dog clips with this rifle's hand holds and
+charging handle. The CCA pilot wears the Black Dog sleeve and glove, recoloured
+by `Build-SSPiloArmTexture.py`, because the stock CCA hand has no finger bones.
+The body keeps the Black Dog texture layout, so co-op team paint reuses that mask.
 
 ### Phase 5 — Future Custom Pilot Gun Rigs (`Campaign-Reimagined`)
 Once Phases 1–4 are complete, custom pilot loadouts (e.g. NSDF pilot shotgun with shell-by-shell reload, NSDF assault rifle with magazine pool) need only:
