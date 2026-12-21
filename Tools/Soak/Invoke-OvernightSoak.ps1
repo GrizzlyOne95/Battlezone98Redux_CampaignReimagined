@@ -26,7 +26,9 @@ param(
     [string]$GameDir = 'C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux',
     [string]$HarnessPath = '',
     [string]$CdbPath = 'C:\Program Files\WindowsApps\Microsoft.WinDbg_1.2606.22001.0_x64__8wekyb3d8bbwe\x86\cdb.exe',
-    [int]$MaxLaunches = 200
+    [int]$MaxLaunches = 200,
+    # Allow an existing campaignReimagined_debug.cfg (CR #802); default refuses.
+    [switch]$AllowDebugCfg
 )
 $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -75,6 +77,13 @@ function Test-Prerequisites {
     $r = New-Object System.Collections.Generic.List[object]
     function Add-Check([string]$What, [bool]$Ok, [string]$Detail = '', [bool]$Blocking = $true) { $r.Add([pscustomobject]@{ What = $What; Ok = $Ok; Detail = $Detail; Blocking = $Blocking }) }
     Add-Check 'game exe' (Test-Path -LiteralPath $Exe) $Exe
+    $strayDebugCfg = Join-Path $GameDir 'campaignReimagined_debug.cfg'
+    $hasStrayDebug = (Test-Path -LiteralPath $strayDebugCfg) -and (-not $AllowDebugCfg) -and ($env:BZR_ALLOW_DEBUG_CFG -ne '1')
+    $strayDetail = if ($hasStrayDebug) {
+        $preview = try { (Get-Content -LiteralPath $strayDebugCfg -Raw -ErrorAction SilentlyContinue).Trim() } catch { '' }
+        "stray $strayDebugCfg ($preview) -- delete it or pass -AllowDebugCfg"
+    } else { 'absent' }
+    Add-Check 'no stray debug cfg' (-not $hasStrayDebug) $strayDetail
     Add-Check 'openshim.dll' (Test-Path -LiteralPath $DllPath) "$DllPath sha256 $(Get-Sha256 $DllPath)"
     if (Test-Path -LiteralPath $DllPath) {
         $bytes = [IO.File]::ReadAllBytes($DllPath)
