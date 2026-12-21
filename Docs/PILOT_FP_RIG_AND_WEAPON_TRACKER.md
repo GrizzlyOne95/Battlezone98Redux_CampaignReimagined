@@ -27,6 +27,20 @@ Responsibilities are split cleanly across three layers so new pilots and gun rig
 | `inspectAnimation` | string | Full-body inspect clip triggered by `[SinglePlayer] WeaponInspectKey` while standing idle | Implemented (OpenShim PR #1721 + CR Phase 4) |
 | `reloadAnimation<N>` | string | Reload clip played when weapon slot `N` reloads | Implemented (OpenShim PR #1721) |
 | `drawAnimation<N>` | string | Draw/switch clip played when switching to weapon slot `N` | Implemented (OpenShim PR #1721) |
+| `recoilSound<N>`, `drawSound<N>`, `reloadSound<N>`, `inspectSound` | cue list | Sounds timed to each action: up to four `name.wav seconds` entries, comma-separated, names up to 15 characters | Needs OpenShim with pilot sound cues; older builds ignore the keys |
+
+Pilot sounds (`Assets/Sounds/crp*.wav`), with delays matched to the rig builders' keyframes:
+
+| File | Sound | Used for |
+|---|---|---|
+| `crplaser` | laser powering on | switching to the sniper rifle |
+| `crpbutn` | button press | switching to the plasma rifle |
+| `crpbolt` | metal bolt | charging handle after a sniper shot (NSDF, Black Dog); Black Dog inspect |
+| `crpgrip` | light handling clack | inspect; magazine out and draw (rifle prototype) |
+| `crpmag` | magazine or shell seating | prototype reloads |
+| `crprack` | full rack | rifle prototype reload; shotgun pump and draw |
+
+Retiming a clip means retiming its cues.
 
 ### Per-Weapon Ammo Pools (gameplay, SP + gated MP/co-op)
 | Key | Type | Purpose | Status |
