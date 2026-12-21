@@ -153,6 +153,7 @@ $SourceExcludedRootFiles = @(
     ".gitignore",
     ".gitattributes",
     "AGENTS.md",
+    "CLAUDE.md",
     "CHANGELOG.md",
     "Config\net.ini",
     "LICENSE.md",
