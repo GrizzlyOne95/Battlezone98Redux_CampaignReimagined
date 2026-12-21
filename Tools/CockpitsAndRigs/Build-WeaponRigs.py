@@ -17,7 +17,7 @@ ROOT=wr.ROOT;REF=ROOT/'References/WeaponRigs';CONFIG=REF/'models.json'
 def baseline(path,revision):
     if path.is_relative_to(ROOT):
         key=path.relative_to(ROOT).as_posix();revision=wr.stage_revision(key,revision)
-        proc=subprocess.run(['git','show',revision+':'+key],capture_output=True)
+        proc=subprocess.run(['git','show',revision+':'+key],cwd=ROOT,capture_output=True)
         if proc.returncode==0:return proc.stdout
     return path.read_bytes()
 
@@ -267,6 +267,46 @@ def make_config():
     stages=json.loads(CONFIG.read_text()).get('stage_revisions',{}) if CONFIG.exists() else {}
     CONFIG.write_text(json.dumps({'source_revision':revision,**({'stage_revisions':stages} if stages else {}),'models':models,'excluded':'svsav; svmine has only utility deployment, no firearm barrel'},indent=2)+'\n')
 
+def preserve_trailing_passes(mesh,skel,existing_mesh_path,existing_skel_path,source=None):
+    """Carry over bones, HLGT poses, and submeshes from post-rig passes (e.g. #678 headlights)."""
+    if not existing_skel_path.exists():return
+    cur_skel=wr.read_skeleton(existing_skel_path)
+    cur_by_handle={b.handle:b for b in cur_skel.bones}
+    for eb in cur_skel.bones:
+        if eb.name.startswith('crgun_'):continue
+        existing=skel.bone(eb.name)
+        if existing is not None:
+            if not eb.name.lower().startswith('hlgt'):continue
+            parent_handle=None
+            if eb.parent is not None:
+                cur_parent=cur_by_handle.get(eb.parent)
+                assert cur_parent is not None,(existing_skel_path.name,eb.name,'missing parent handle',eb.parent)
+                new_parent=skel.bone(cur_parent.name)
+                assert new_parent is not None,(existing_skel_path.name,eb.name,'parent not in rebuilt skeleton',cur_parent.name)
+                parent_handle=new_parent.handle
+            existing.position,existing.orientation,existing.scale,existing.parent=eb.position,eb.orientation,eb.scale,parent_handle
+            if source and eb.name in source.get('bind_poses',{}):
+                source['bind_poses'][eb.name]=wr.flash.bone_world(skel,existing.handle)
+            continue
+        parent_handle=None
+        if eb.parent is not None:
+            cur_parent=cur_by_handle.get(eb.parent)
+            assert cur_parent is not None,(existing_skel_path.name,eb.name,'missing parent handle',eb.parent)
+            new_parent=skel.bone(cur_parent.name)
+            assert new_parent is not None,(existing_skel_path.name,eb.name,'parent not in rebuilt skeleton',cur_parent.name)
+            parent_handle=new_parent.handle
+        skel.bones.append(wr.Bone(eb.name,max(b.handle for b in skel.bones)+1,eb.position,eb.orientation,eb.scale,parent=parent_handle))
+    if not existing_mesh_path.exists():return
+    cur_mesh=wr.ogre.read_mesh(existing_mesh_path.read_bytes())
+    rebuilt_mats={s.material for s in mesh.submeshes}
+    handle_map={b.handle:skel.bone(b.name).handle for b in cur_skel.bones if skel.bone(b.name) is not None}
+    for sub in cur_mesh.submeshes:
+        if sub.material in rebuilt_mats:continue
+        assert not sub.uses_shared_vertices,(existing_mesh_path.name,sub.material,'cannot carry over shared-vertex submesh')
+        if sub.bone_assignments:
+            sub.bone_assignments=[(v,handle_map[bi],w) for v,bi,w in sub.bone_assignments]
+        mesh.submeshes.append(sub)
+
 def build(selected):
     cfg=json.loads(CONFIG.read_text());src=cg.Sources(str(wr.GAME),str(ROOT))
     receipt_path=REF/'build.json';receipts=json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
@@ -277,6 +317,7 @@ def build(selected):
         channels=copy.deepcopy(entry['channels']);proof=wr.channels_mesh(mesh,skel,channels)
         assert all(p['triangles'] for p in proof),(model,'empty world gun selection',proof)
         sp=ROOT/'Assets/Models'/(model+'_recoil.skeleton');target=ROOT/'Assets/ModelFixes'/(model+'.mesh')
+        preserve_trailing_passes(mesh,skel,target,sp,source)
         outputs={};mesh.skeleton=sp.name;target.write_bytes(ogrelayout.convert(wr.ogre.write_mesh(mesh))[0]);sp.write_bytes(wr.write_skeleton(skel))
         for path in (sp,target):outputs[path.relative_to(ROOT).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
         cp,kind,_=cg.cockpit_mesh(src,model);cp_proof=[];cp_hardpoints={}
@@ -291,6 +332,7 @@ def build(selected):
             cp_proof=wr.channels_mesh(cpm,cps,cpchannels,True)
             cpsp=ROOT/'Assets/Models'/(model+'_cockpit_recoil.skeleton')
             cpp=Path(cp) if Path(cp).is_relative_to(ROOT) else ROOT/'Assets/Models'/Path(cp).name
+            preserve_trailing_passes(cpm,cps,cpp,cpsp,csource)
             cpm.skeleton=cpsp.name;cpp.write_bytes(ogrelayout.convert(wr.ogre.write_mesh(cpm))[0]);cpsp.write_bytes(wr.write_skeleton(cps))
             for path in (cpp,cpsp):outputs[path.relative_to(ROOT).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
         fit=fit_effects(model,mesh,skel,channels,proof,entry.get('ports_only',()))
