@@ -50,6 +50,8 @@ from pilot_fp_rig import (  # noqa: E402
     build_carrier_skeleton,
     compute_bind_world_mats,
     finger_curl_deltas,
+    off_trigger,
+    straight_trigger_finger,
     lerp,
     make_hand_frame,
     mat_to_quat,
@@ -195,15 +197,17 @@ R_HAND_GRIP = make_hand_frame(
 )
 R_FINGERS_GRIP = finger_curl_deltas(
     {
-        "Finger0": (-1.3, 62.5, 31.3),
+        "Finger0": (-9.4, 6.9, 6.8),
         "Finger1": (9.1, 41.1, 34.7),
         "Finger2": (15.9, 48.0, 48.8),
         "Finger3": (28.5, 44.4, 50.7),
         "Finger4": (25.4, 45.2, 54.1),
     },
-    thumb_yaw_deg=-54.9,
-    thumb_pitch_deg=15.9,
+    thumb_yaw_deg=38.2,
+    thumb_pitch_deg=-0.2,
 )
+# Weapon inspect: same hold, trigger finger straight along the receiver.
+R_FINGERS_INSPECT = straight_trigger_finger(R_FINGERS_GRIP, (-18.2, 3.6, 2.8), yaw_deg=7.9)
 
 # Left hand firmly grasping forend under receiver (x=[-0.330,-0.234], y=[1.230,1.425], z=[0.30,0.52])
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
@@ -216,14 +220,14 @@ L_HAND_FOREND = make_hand_frame(
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (15.2, 1.8, 24.9),
+        "Finger0": (4.2, 5.5, 5.3),
         "Finger1": (7.7, 53.1, 45.1),
         "Finger2": (19.7, 60.9, 53.2),
         "Finger3": (47.9, 50.6, 45.8),
         "Finger4": (47.0, 66.3, 40.8),
     },
-    thumb_yaw_deg=-2.7,
-    thumb_pitch_deg=12.5,
+    thumb_yaw_deg=-5.8,
+    thumb_pitch_deg=-5.5,
 )
 
 # Left hand hooking the outer charging handle knob from outside-below so zero
@@ -985,7 +989,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ra.write_clip("crSniperEmpty", 0.10, [(0.0, empty_pose), (0.10, empty_pose)])
 
     # 9. One-handed weapon inspect clip ("inspect", ISDFC convention, 3.2s):
-    #    Left hand drops off the forend, right hand keeps the firing grip and
+    #    Left hand drops off the forend, right hand keeps the grip with a straight trigger finger and
     #    holds the rifle out, slowly rolls it over to view the right side, holds, then
     #    rolls back to exact IDLE_CARRY.
     #    Pivot-compensated around GUN_PIVOT with world-anchored shoulders so large yaw/roll
@@ -1060,8 +1064,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         l_sh_local = R_c.T @ (L_SHOULDER_WORLD - carry_t)
         r_pole_local = R_c.T @ R_POLE_WORLD
         l_pole_local = R_c.T @ L_POLE_WORLD
+        off = min(smoothstep(t / 0.45), smoothstep((inspect_dur - t) / 0.45))
+        r_f = off_trigger(R_FINGERS_GRIP, R_FINGERS_INSPECT, off)
         l_deltas = ra.arm_pose_deltas("L", l_sh_local, l_w, l_R, l_pole_local, l_f)
-        r_deltas = ra.arm_pose_deltas("R", r_sh_local, R_WRIST_GRIP, R_HAND_GRIP, r_pole_local, R_FINGERS_GRIP)
+        r_deltas = ra.arm_pose_deltas("R", r_sh_local, R_WRIST_GRIP, R_HAND_GRIP, r_pole_local, r_f)
         inspect_samples.append(
             (
                 t,

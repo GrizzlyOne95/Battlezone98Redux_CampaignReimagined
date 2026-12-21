@@ -18,7 +18,7 @@ animation suite:
   reverses on `kneel2stand` (palm-slap lever stow -> dial/laser disarm).
 - Tight spec-ops additive `crRecoilPlasma`, fast-cycle `crRecoilSniper`, and
   bolt-locked `crSniperEmpty` (never touching `fp_carry`).
-- Unique two-handed tactical `inspect`, right hand on the firing grip: cants
+- Unique two-handed tactical `inspect`, right hand on the grip, trigger finger straight: cants
   inboard to check `cr_dial` and briefly test-pulse `cr_laser`, rolls outboard
   to inspect the receiver/scope, and performs a tactile `fa_bspLever`/`cr_bolt`
   press-check before returning to ready.
@@ -54,6 +54,8 @@ from pilot_fp_rig import (  # noqa: E402
     blend_fingers,
     build_carrier_skeleton,
     finger_curl_deltas,
+    off_trigger,
+    straight_trigger_finger,
     lerp,
     make_hand_frame,
     mat_to_quat,
@@ -172,15 +174,17 @@ R_HAND_GRIP = make_hand_frame(
 )
 R_FINGERS_GRIP = finger_curl_deltas(
     {
-        "Finger0": (31.8, 34.4, 29.0),
+        "Finger0": (-8.6, 6.7, 6.7),
         "Finger1": (13.8, 43.4, 29.9),
         "Finger2": (34.6, 47.4, 40.5),
         "Finger3": (32.6, 51.2, 45.7),
         "Finger4": (34.2, 50.6, 48.7),
     },
-    thumb_yaw_deg=-45.5,
-    thumb_pitch_deg=17.0,
+    thumb_yaw_deg=28.7,
+    thumb_pitch_deg=-4.6,
 )
+# Weapon inspect: same hold, trigger finger straight along the receiver.
+R_FINGERS_INSPECT = straight_trigger_finger(R_FINGERS_GRIP, (-14.1, 2.2, 1.8), yaw_deg=-0.9)
 
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
@@ -193,14 +197,14 @@ L_HAND_FOREND = make_hand_frame(
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (38.0, 0.1, 0.7),
+        "Finger0": (-24.5, 2.3, 5.7),
         "Finger1": (33.9, 62.1, 37.2),
         "Finger2": (42.5, 63.7, 33.6),
         "Finger3": (46.7, 58.3, 34.7),
         "Finger4": (47.8, 60.4, 38.2),
     },
-    thumb_yaw_deg=19.1,
-    thumb_pitch_deg=-55.4,
+    thumb_yaw_deg=6.3,
+    thumb_pitch_deg=-27.5,
 )
 
 # Left hand pose for thumb-flicking the mode/laser dial (cr_dial at [-0.250, 1.335, 0.123])
@@ -914,7 +918,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     #    Phase 2 (0.55-1.35): Left hand checks barrel laser module & pulses laser beam ON/OFF
     #    Phase 3 (1.35-2.25): Roll smoothly to outboard right-side profile & scope inspection
     #    Phase 4 (2.25-2.95): Level & perform a quick tactile fa_bspLever + cr_bolt press-check
-    #    Phase 5 (2.95-3.60): Return to Black Dog tactical ready stance (right hand keeps the firing grip throughout)
+    #    Phase 5 (2.95-3.60): Return to Black Dog tactical ready stance (right hand keeps the grip, trigger finger straight)
     GUN_PIVOT = np.array([-0.282, 1.330, 0.240], dtype=np.float64)
     R_IDLE_CARRY = rot_euler_xyz(*IDLE_CARRY_ROT)
     P_IDLE_PIVOT = IDLE_CARRY_T + R_IDLE_CARRY @ GUN_PIVOT
@@ -1032,7 +1036,9 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         R_c = rot_euler_xyz(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2]))
         carry_t = pivot_p - R_c @ GUN_PIVOT
         l_deltas = ra.arm_pose_deltas("L", R_c.T @ (L_SHOULDER_WORLD - carry_t), l_w, l_R, R_c.T @ L_POLE_WORLD, l_f)
-        r_deltas = ra.arm_pose_deltas("R", R_c.T @ (R_SHOULDER_WORLD - carry_t), R_WRIST_GRIP, R_HAND_GRIP, R_c.T @ R_POLE_WORLD, R_FINGERS_GRIP)
+        off = min(smoothstep(t / 0.45), smoothstep((inspect_dur - t) / 0.45))
+        r_f = off_trigger(R_FINGERS_GRIP, R_FINGERS_INSPECT, off)
+        r_deltas = ra.arm_pose_deltas("R", R_c.T @ (R_SHOULDER_WORLD - carry_t), R_WRIST_GRIP, R_HAND_GRIP, R_c.T @ R_POLE_WORLD, r_f)
         inspect_samples.append(
             (
                 t,

@@ -169,14 +169,14 @@ L_HAND_FOREND = make_hand_frame(
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (16.5, 12.3, 7.8),
+        "Finger0": (-25.7, 4.8, 4.9),
         "Finger1": (19.7, 41.8, 34.7),
         "Finger2": (30.4, 36.3, 29.8),
         "Finger3": (35.8, 39.5, 27.8),
         "Finger4": (31.9, 41.7, 33.1),
     },
-    thumb_yaw_deg=20.5,
-    thumb_pitch_deg=-13.6,
+    thumb_yaw_deg=4.4,
+    thumb_pitch_deg=-15.6,
 )
 
 L_WRIST_INSPECT_DROP = np.array([0.090, 0.920, -0.020], dtype=np.float64)

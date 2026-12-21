@@ -287,7 +287,8 @@ class HandClearance:
             )
 
         before = worst([zero] * n)
-        if before <= 0.003:
+        # The right hand stays on the grip: its trigger finger may brush the guard on the way out.
+        if before <= (0.006 if side == "R" else 0.003):
             return
         limits = lambda x: np.concatenate([np.minimum(0.0, x[6:]) * 5.0, np.maximum(0.0, x[6:] - 1.0) * 5.0])
         near = lambda d: np.maximum(0.0, d - 0.001) * 1500.0

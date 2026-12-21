@@ -364,8 +364,8 @@ class PilotFPRolloutTests(unittest.TestCase):
                 arm = [len(k) for b, k in tracks.items() if b.startswith("Bip01_R_")]
                 for i in np.arange(0.0, max(arm, default=0) - 0.5, 0.5):
                     pose = on_rifle([(keys["idle"], 0)] * overlay + [(tracks, i)])
-                    # The trigger finger pulls the trigger when a shot is fired.
-                    held = [not (name.startswith("crRecoil") and "Finger1" in n) for n in hand]
+                    # The trigger finger pulls the trigger when a shot is fired and lies straight in inspect.
+                    held = [not (name.startswith(("crRecoil", "inspect")) and "Finger1" in n) for n in hand]
                     with self.subTest(pilot=prefix, clip=name, key=i):
                         self.assertLess(np.abs(pose[held, :3, 3] - rest[held, :3, 3]).max(), 0.004)
                         self.assertLess(np.abs(pose[held, :3, :3] - rest[held, :3, :3]).max(), 0.04)

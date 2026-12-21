@@ -320,6 +320,27 @@ def blend_fingers(
     return {fn: slerp_mat(f0[fn], f1[fn], k) for fn in f0}
 
 
+def _index_finger(
+    grip: dict[str, np.ndarray], curls: tuple[float, float, float], yaw_deg: float
+) -> dict[str, np.ndarray]:
+    index = finger_curl_deltas({"Finger1": curls})
+    index["Finger1"] = rot_axis_angle([0, 1, 0], yaw_deg) @ index["Finger1"]
+    return {**grip, **index}
+
+
+def straight_trigger_finger(
+    grip: dict[str, np.ndarray], curls: tuple[float, float, float], yaw_deg: float = 0.0
+) -> dict[str, np.ndarray]:
+    """The same hold with the index finger laid straight along the receiver."""
+    return _index_finger(grip, curls, yaw_deg)
+
+
+def off_trigger(grip: dict[str, np.ndarray], straight: dict[str, np.ndarray], k: float) -> dict[str, np.ndarray]:
+    """Index finger from the trigger (k=0) to straight (k=1), swinging out round the guard."""
+    clear = _index_finger(grip, (-5.0, 15.0, 10.0), 35.0)
+    return blend_fingers(grip, clear, k * 2.0) if k < 0.5 else blend_fingers(clear, straight, k * 2.0 - 1.0)
+
+
 # ---------------------------------------------------------------------------
 # Rig specification & carrier skeleton builder
 # ---------------------------------------------------------------------------
