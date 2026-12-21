@@ -553,9 +553,11 @@ class RigAnimator:
         name: str,
         duration: float,
         samples: list[tuple[float, dict[str, tuple[Any, ...]]]],
+        plays_on: dict[str, tuple[Any, ...]] | None = None,
     ) -> None:
+        """`plays_on`: the pose an additive clip is played over, for the clearance pass."""
         if self.clearance is not None:
-            self.clearance.on_clip(samples)
+            self.clearance.on_clip(samples, plays_on or {})
         anim = self.sk.create_animation(name, float(duration))
         bone_names = sorted({bn for _, pose in samples for bn in pose})
         for bn in bone_names:

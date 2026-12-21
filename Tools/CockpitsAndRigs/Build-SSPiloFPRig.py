@@ -515,7 +515,7 @@ def add_all_animations(
             )
         )
     # Redux leaves idle playing underneath, so store the difference from it.
-    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()))
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()), base_hold_pose())
 
     # Weapon switch: starts and ends at rest, stacks on idle and the run clips
     write_draw_clips(ra, R_WRIST_GRIP, {"cr_muzzle": part_trans(0.0, 0.0, -0.045)})

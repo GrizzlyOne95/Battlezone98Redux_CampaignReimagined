@@ -9,7 +9,7 @@ the clip; the second run writes the clips with those corrections.
 
 Each key gets several candidate corrections and the cheapest continuous path
 through them wins, so the hand goes round the rifle instead of jumping across
-it. Poses halfway between keys are checked too. The lever is an obstacle that
+it. Three poses between each pair of keys are checked too. The lever is an obstacle that
 moves with its own keys; the trigger, bolt and laser are not obstacles.
 Needs scipy; only the builders use this, the game and the tests do not.
 """
@@ -161,7 +161,7 @@ class HandClearance:
         self.cursor += 1
         return self._apply((shoulder, wrist, hand, pole, fingers), fix)
 
-    def on_clip(self, samples):
+    def on_clip(self, samples, plays_on):
         if self.fixes is not None or not self.groups[-1]:
             return
         for side in ("L", "R"):
@@ -172,7 +172,10 @@ class HandClearance:
                 for name in LEVERS:
                     if name in pose:
                         parent = self.sk.get_bone_by_name(name).parent.name
-                        self.lever_at[i] = self.bind[parent][:3, :3] @ np.asarray(pose[name][0])
+                        at = np.asarray(pose[name][0], dtype=np.float64)
+                        if name in plays_on:
+                            at = at + np.asarray(plays_on[name][0])
+                        self.lever_at[i] = self.bind[parent][:3, :3] @ at
         self.groups.append([])
 
     # -- solve -----------------------------------------------------------------------
@@ -196,12 +199,12 @@ class HandClearance:
         }
 
     @staticmethod
-    def _between(a, b):
+    def _between(a, b, u):
         out = {}
         for n, (ta, qa) in a.items():
             tb, qb = b[n]
-            q = qa + (qb if qa @ qb >= 0.0 else -qb)
-            out[n] = ((ta + tb) / 2.0, q / np.linalg.norm(q))
+            q = qa * (1.0 - u) + (qb if qa @ qb >= 0.0 else -qb) * u
+            out[n] = (ta * (1.0 - u) + tb * u, q / np.linalg.norm(q))
         return out
 
     def _skin(self, side, deltas):
@@ -272,7 +275,9 @@ class HandClearance:
             return self._pose(side, calls[k], x)
 
         def mid(k, a, b):
-            return depth(side, self._between(a, b), (at[k] + at[k + 1]) / 2.0)
+            return np.concatenate(
+                [depth(side, self._between(a, b, u), at[k] * (1.0 - u) + at[k + 1] * u) for u in (0.25, 0.5, 0.75)]
+            )
 
         def worst(xs):
             ps = [pose(k, x) for k, x in enumerate(xs)]
@@ -336,7 +341,7 @@ class HandClearance:
             pick.append(int(b[pick[-1]]))
         xs = [options[k][a] for k, a in enumerate(reversed(pick))]
 
-        # 3. Smooth it, keeping keys and half-way poses out of the rifle.
+        # 3. Smooth it, keeping keys and the poses between them out of the rifle.
         for sweep in range(4):
             for k in range(n) if sweep % 2 == 0 else reversed(range(n)):
                 if len(options[k]) == 1:

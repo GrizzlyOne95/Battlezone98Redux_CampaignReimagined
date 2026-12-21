@@ -204,18 +204,6 @@ R_FINGERS_GRIP = finger_curl_deltas(
     thumb_yaw_deg=-54.9,
     thumb_pitch_deg=15.9,
 )
-# Right hand during weapon inspect: same pistol grip, index finger straight along frame (trigger discipline)
-R_FINGERS_INSPECT = finger_curl_deltas(
-    {
-        "Finger0": (-1.3, 62.5, 31.3),
-        "Finger1": (-4.0, 4.0, 2.0),  # straight trigger finger off the trigger
-        "Finger2": (15.9, 48.0, 48.8),
-        "Finger3": (28.5, 44.4, 50.7),
-        "Finger4": (25.4, 45.2, 54.1),
-    },
-    thumb_yaw_deg=-54.9,
-    thumb_pitch_deg=15.9,
-)
 
 # Left hand firmly grasping forend under receiver (x=[-0.330,-0.234], y=[1.230,1.425], z=[0.30,0.52])
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
@@ -989,15 +977,16 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         }
         pose_add.update(additive_l_arm_deltas(l_target))
         sniper_samples.append((t, pose_add))
-    ra.write_clip("crRecoilSniper", sniper_dur, sniper_samples)
+    kneel_lever = {"fa_aspLever": (part_trans(LEVER_OUT_X, 0.0, LEVER_REAR_Z), eye_q)}
+    ra.write_clip("crRecoilSniper", sniper_dur, sniper_samples, kneel_lever)
 
     # 8. Out-of-ammo additive hold clip for sniper mode: keeps charging handle snapped forward
     empty_pose = {"fa_aspLever": (part_trans(0.0, 0.0, LEVER_SLOT_TRAVEL), eye_q)}
     ra.write_clip("crSniperEmpty", 0.10, [(0.0, empty_pose), (0.10, empty_pose)])
 
     # 9. One-handed weapon inspect clip ("inspect", ISDFC convention, 3.2s):
-    #    Left hand drops off the forend, right hand holds the rifle out with index finger
-    #    straight off the trigger, slowly rolls it over to view the right side, holds, then
+    #    Left hand drops off the forend, right hand keeps the firing grip and
+    #    holds the rifle out, slowly rolls it over to view the right side, holds, then
     #    rolls back to exact IDLE_CARRY.
     #    Pivot-compensated around GUN_PIVOT with world-anchored shoulders so large yaw/roll
     #    keeps the rifle centered in view and the right shoulder stays behind the camera.
@@ -1029,7 +1018,6 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_w = lerp(L_WRIST_FOREND, L_WRIST_INSPECT_DROP, k) + np.array([0.050 * arc, -0.060 * arc, -0.040 * arc])
             l_R = slerp_mat(L_HAND_FOREND, L_HAND_INSPECT_DROP, k)
             l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_OPEN, k)
-            r_f = blend_fingers(R_FINGERS_GRIP, R_FINGERS_INSPECT, min(1.0, k * 1.4))
         elif t < 1.45:
             # Phase 2: Slowly roll & yaw rifle over to inspect the right side
             k = smoothstep((t - 0.65) / 0.80)
@@ -1038,7 +1026,6 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_w = L_WRIST_INSPECT_DROP
             l_R = L_HAND_INSPECT_DROP
             l_f = L_FINGERS_OPEN
-            r_f = R_FINGERS_INSPECT
         elif t < 2.25:
             # Phase 3: Hold on right side with subtle living wrist tilt
             u = (t - 1.45) / 0.80
@@ -1048,7 +1035,6 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_w = L_WRIST_INSPECT_DROP
             l_R = L_HAND_INSPECT_DROP
             l_f = L_FINGERS_OPEN
-            r_f = R_FINGERS_INSPECT
         elif t < 2.85:
             # Phase 4a: Roll back toward carry while left hand rises back toward forend
             k = smoothstep((t - 2.25) / 0.60)
@@ -1059,16 +1045,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_w = lerp(L_WRIST_INSPECT_DROP, L_WRIST_FOREND, l_k) + np.array([0.045 * arc, -0.050 * arc, -0.030 * arc])
             l_R = slerp_mat(L_HAND_INSPECT_DROP, L_HAND_FOREND, l_k)
             l_f = blend_fingers(L_FINGERS_OPEN, L_FINGERS_FOREND, l_k)
-            r_f = R_FINGERS_INSPECT
         else:
-            # Phase 4b: Settle to exact IDLE_CARRY and curl index finger back onto trigger
+            # Phase 4b: Settle to exact IDLE_CARRY
             k = smoothstep((t - 2.85) / 0.35)
             pivot_p = lerp(INSPECT_LIFT_P, P_IDLE_PIVOT, k)
             carry_rot = lerp(INSPECT_LIFT_ROT, IDLE_CARRY_ROT, k)
             l_w = L_WRIST_FOREND
             l_R = L_HAND_FOREND
             l_f = L_FINGERS_FOREND
-            r_f = blend_fingers(R_FINGERS_INSPECT, R_FINGERS_GRIP, k)
 
         R_c = rot_euler_xyz(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2]))
         carry_t = pivot_p - R_c @ GUN_PIVOT
@@ -1077,7 +1061,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         r_pole_local = R_c.T @ R_POLE_WORLD
         l_pole_local = R_c.T @ L_POLE_WORLD
         l_deltas = ra.arm_pose_deltas("L", l_sh_local, l_w, l_R, l_pole_local, l_f)
-        r_deltas = ra.arm_pose_deltas("R", r_sh_local, R_WRIST_GRIP, R_HAND_GRIP, r_pole_local, r_f)
+        r_deltas = ra.arm_pose_deltas("R", r_sh_local, R_WRIST_GRIP, R_HAND_GRIP, r_pole_local, R_FINGERS_GRIP)
         inspect_samples.append(
             (
                 t,
@@ -1091,7 +1075,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             )
         )
     # Redux leaves idle playing underneath, so store the difference from it.
-    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()))
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()), base_hold_pose())
 
     # Weapon switch: starts and ends at rest, stacks on idle and the run clips
     write_draw_clips(ra, R_WRIST_GRIP, {"cr_bolt": part_trans(0.0, 0.0, -0.055)})

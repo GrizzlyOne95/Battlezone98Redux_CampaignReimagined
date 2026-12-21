@@ -71,17 +71,6 @@ R_FINGERS_GRIP = finger_curl_deltas(
     thumb_yaw_deg=-26.9,
     thumb_pitch_deg=-2.4,
 )
-R_FINGERS_INSPECT = finger_curl_deltas(
-    {
-        "Finger0": (27.3, 23.7, 26.9),
-        "Finger1": (-4.0, 4.0, 2.0),
-        "Finger2": (18.6, 44.5, 59.9),
-        "Finger3": (52.3, 22.4, 24.9),
-        "Finger4": (50.3, 34.8, 28.0),
-    },
-    thumb_yaw_deg=-26.9,
-    thumb_pitch_deg=-2.4,
-)
 L_WRIST_FOREND = np.array([-0.2206, 1.2202, 0.4041], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
     "L",
@@ -156,7 +145,7 @@ def use_cra_rifle() -> None:
     bsp.POV_BONE = "csp11POV"
     bsp.GUN_ROOT_BONE = "csp21mg1"
     for name in (
-        "R_WRIST_GRIP", "R_HAND_GRIP", "R_FINGERS_GRIP", "R_FINGERS_INSPECT",
+        "R_WRIST_GRIP", "R_HAND_GRIP", "R_FINGERS_GRIP",
         "L_WRIST_FOREND", "L_HAND_FOREND", "L_FINGERS_FOREND",
     ):
         setattr(bsp, name, globals()[name])

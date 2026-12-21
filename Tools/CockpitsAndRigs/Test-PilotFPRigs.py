@@ -10,6 +10,8 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
 
@@ -17,6 +19,7 @@ import bzmodellibs  # noqa: E402
 
 MeshSerializer = bzmodellibs.ogremesh_serializer.MeshSerializer
 SkeletonSerializer = bzmodellibs.ogreskeleton_serializer.SkeletonSerializer
+from bzrmodelporter.spacial import Quaternion, Vector3  # noqa: E402
 
 MODEL_FIXES = ROOT / "Assets" / "ModelFixes"
 PROTOTYPES = ROOT / "References" / "PilotPrototypes"
@@ -302,6 +305,70 @@ class PilotFPRolloutTests(unittest.TestCase):
                             t = kf.translation
                             self.assertLess(math.hypot(t.x, t.y, t.z), 1e-3, f"{name} {track.target_bone.name}")
                             self.assertGreater(abs(kf.rotation.w), 0.9999, f"{name} {track.target_bone.name}")
+
+    def test_right_hand_keeps_the_grip(self) -> None:
+        """No clip may move the right hand or its fingers off the pistol grip."""
+
+        def place(q, t):
+            w, x, y, z = q.w, q.x, q.y, q.z
+            return np.array(
+                [
+                    [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), t.x],
+                    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), t.y],
+                    [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), t.z],
+                    [0.0, 0.0, 0.0, 1.0],
+                ]
+            )
+
+        def halfway(a, b):
+            qa, qb = (np.array([k.rotation.w, k.rotation.x, k.rotation.y, k.rotation.z]) for k in (a, b))
+            q = qa + (qb if qa @ qb >= 0.0 else -qb)
+            t = (np.array([a.translation.x, a.translation.y, a.translation.z])
+                 + np.array([b.translation.x, b.translation.y, b.translation.z])) / 2.0
+            return place(Quaternion(*(q / np.linalg.norm(q))), Vector3(*t))
+
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            hand = [b.name for b in skel.bones() if re.match(r"Bip01_R_(Hand|Finger)", b.name)]
+            self.assertGreaterEqual(len(hand), 6, prefix)
+
+            def on_rifle(layers):
+                """Right-hand bones in the rifle's space for (clip, key) layers; key 1.5 is halfway."""
+                world = {}
+
+                def solve(bone):
+                    if bone.name not in world:
+                        m = place(bone.orientation, bone.position)
+                        for tracks, i in layers:
+                            if bone.name in tracks:
+                                kfs = tracks[bone.name]
+                                step = place(kfs[0].rotation, kfs[0].translation)
+                                if len(kfs) > 1:
+                                    a, b = kfs[math.floor(i)], kfs[math.ceil(i)]
+                                    step = halfway(a, b)
+                                m[:3, 3] += step[:3, 3]
+                                m[:3, :3] = m[:3, :3] @ step[:3, :3]
+                        world[bone.name] = solve(bone.parent) @ m if bone.parent else m
+                    return world[bone.name]
+
+                rifle = np.linalg.inv(solve(skel.get_bone_by_name(f"{prefix[:1]}sp21mg1")))
+                return np.array([rifle @ solve(skel.get_bone_by_name(n)) for n in hand])
+
+            keys = {
+                n: {t.target_bone.name: t.keyframe_list for t in a.tracks()} for n, a in skel.animation_map.items()
+            }
+            rest = on_rifle([(keys["idle"], 0)])
+            for name, tracks in keys.items():
+                overlay = name.startswith("cr") or name == "inspect"
+                arm = [len(k) for b, k in tracks.items() if b.startswith("Bip01_R_")]
+                for i in np.arange(0.0, max(arm, default=0) - 0.5, 0.5):
+                    pose = on_rifle([(keys["idle"], 0)] * overlay + [(tracks, i)])
+                    # The trigger finger pulls the trigger when a shot is fired.
+                    held = [not (name.startswith("crRecoil") and "Finger1" in n) for n in hand]
+                    with self.subTest(pilot=prefix, clip=name, key=i):
+                        self.assertLess(np.abs(pose[held, :3, 3] - rest[held, :3, 3]).max(), 0.004)
+                        self.assertLess(np.abs(pose[held, :3, :3] - rest[held, :3, :3]).max(), 0.04)
 
     def test_pilot_motion_keys_and_sound_timing(self) -> None:
         clips = {"recoilSound2": "crRecoilSniper", "drawSound1": "crDrawPlasma",
