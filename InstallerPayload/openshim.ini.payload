@@ -510,6 +510,8 @@ ResolutionListFilter = 1
 ; Options screen: clicking the resolution row opens a scrollable list instead
 ; of cycling one value per click.
 ResolutionDropdown = 1
+; DX11 Enhanced, single player: a craft with nobody in it shows its running lights off. Display only. Read at mission start. Default: 0.
+CraftLights = 0
 ; DX11 windowed only, experimental: present through a flip-model swap chain.
 ; Off, and exclusive fullscreen, keep the stock blit swap chain.
 DxgiFlipModel = 0
@@ -653,6 +655,16 @@ HdrSun = 0
 HdrLightShafts = 0
 ; HdrHeatHaze = 1: heat shimmer above fire and explosions (needs HdrPipeline).
 HdrHeatHaze = 0
+; SkyHorizonHaze = 1 fades the sky to the distance-fog colour near and below the
+; horizon, so fully fogged hills at the draw-distance edge stop showing as flat
+; grey cut-outs against star skies (needs HdrPipeline). Visual only.
+; SkyHorizonHazeHeight is the band height in degrees above the horizon (2-45).
+SkyHorizonHaze = 0
+SkyHorizonHazeHeight = 12
+; TerrainCullFade = 1 rescales the map fog so terrain reaches the fog colour just
+; inside the VisibilityRange cull, where the stock cull cuts partly fogged hills
+; off in visible steps (needs HdrPipeline). Visual only.
+TerrainCullFade = 0
 ; VolumetricFog = 1 enables 3D froxel volumetric sunlight (PSSM-shadowed,
 ; works off-screen/behind camera), headlights and explosions in fog (needs
 ; HdrPipeline). Auto-off on airless worlds. Visual only.
@@ -839,10 +851,10 @@ TargetPolicy = Default
 ; OpenShim multiplayer vehicle flags are a feature, not a fix.
 ; Off for BZP/BZP-T: the flag selector is grown onto the waiting room.
 MultiplayerFlags = 0
-ScrapPilotHud = Stock
-; Mission timer at top center, BZ 1.5's spot. Only with ScrapPilotHud = Legacy,
-; which moves the scrap/pilot gauge out of the way. Display only.
-LegacyMissionTimer = 0
+; The whole BZ 1.5 HUD: hull/ammo/weapon display, radar backdrop, target cam,
+; command panel, the 1.5 scrap/pilot gauge and the mission timer at top center.
+; Display only.
+LegacyHud = 0
 ; Cockpit radar size, as a multiple of stock (0.25 - 4.0). The projection is
 ; re-anchored to the backdrop at any scale so the radar mesh and its underlay
 ; stay concentric. Local HUD geometry, so this applies in network games too.
@@ -1272,6 +1284,8 @@ GogWorkshopAutoDownload = 0
 AllowNeutralAttackOrders = 0
 ; Your empty tug offers Pick Up (not Follow) on your own team's piloted vehicles. Experimental; read at startup. Single player only. Default: 0.
 TugPiloted = 0
+; On foot, the mouse aims your pilot directly: no input easing, no turn build-up, no turn-rate cap. Vehicles are unchanged. Read at startup. Single player, or a network game whose host lifted the gates. Default: 0.
+PilotFpsAim = 0
 ; With a Recycler/Factory selected, V enters rally mode (the stock reticle and order line preview the point), the Reticle Command key (Space) sets the rally, V again cancels; Shift+V clears it. The key is rebindable in Input > RTS Actions. New units drive there. Single player, and co-op missions that allow it. Default: 1.
 ProducerRallyPoints = 1
 ; The rally key: one key, no modifier (Shift+key clears). Rebind it in Options > Input > RTS Actions. Default: V.
@@ -1428,6 +1442,12 @@ WeaponConvergence = 0
 ; EXU; native render effects/node slides do not.
 MuzzleFlash = 1
 MeshRecoil = 1
+; Optional key to trigger a pilot ODF's [PersonClass] inspectAnimation while standing
+; idle in first person (A-Z, 1-9, F1-F12; empty/off disables). Requires MeshRecoil = 1.
+WeaponInspectKey =
+; Optional key to manually reload a pilot weapon slot configured with weaponMaxAmmo<N>
+; and weaponReloadTime<N> (A-Z, 1-9, F1-F12; empty/off disables).
+WeaponReloadKey =
 PlayerReticleConvergence = 0
 ; Reticle search range in metres. Stock is 200; 500 lets the reticle pick up
 ; targets and ground further out. Set 200 for stock behaviour.
@@ -1533,8 +1553,8 @@ TurretAttackOrders = 1
 ; default. See openshim.ini.example.
 HowitzerAttackApproach = 0
 ; Units steer around cliffs as in 1.4, so large units no longer jam in the narrow
-; canyons of old maps. Single player only; off by default.
-LegacyCliffAvoidance = 0
+; canyons of old maps. Single player only; on by default.
+LegacyCliffAvoidance = 1
 ; AI attacks and dodges an enemy Daywrecker in flight or Comet it can see.
 ; Single player only; off by default. See openshim.ini.example.
 DaywreckerDefence = 0
