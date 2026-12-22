@@ -126,10 +126,10 @@ local function ReadConfigText(filename)
         if ok and fh then
             local readOk, content = pcall(function()
                 local data = nil
-                if type(fh.ReadAll) == "function" then
-                    data = fh:ReadAll()
-                elseif type(fh.Read) == "function" then
-                    data = fh:Read("*a")
+                -- Dump is bzfile's whole-file read. It has no ReadAll, and Read
+                -- takes a byte count, not "*a".
+                if type(fh.Dump) == "function" then
+                    data = fh:Dump()
                 end
                 if type(fh.Close) == "function" then
                     fh:Close()
