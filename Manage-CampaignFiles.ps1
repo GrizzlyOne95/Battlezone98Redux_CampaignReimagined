@@ -2893,6 +2893,9 @@ elseif ($args[0] -eq "-bless") {
 }
 elseif ($args[0] -eq "-verify") {
     if (-not (Invoke-VerifyInstall)) { exit 1 }
+    # The same check the Workshop build makes. Here too, so a manifest that does
+    # not match Bin\ fails before the release stress gate, not after it.
+    Assert-StagedShippingBinaries (Resolve-RuntimeModDir)
 }
 elseif ($args[0] -eq "-addon") {
     Sync-FromRuntime
