@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6647,
+  "count": 6670,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -21685,6 +21685,98 @@
     {
       "source": "OpenShimPayload\\ui\\osh_keys_center.png",
       "runtime": "OpenShimPayload\\ui\\osh_keys_center.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_ammo_bar.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_ammo_bar.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_hull_bar.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_hull_bar.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_0.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_0.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_1.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_1.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_2.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_2.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_3.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_3.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_4.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_4.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_5.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_5.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_6.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_6.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_7.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_7.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_8.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_8.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_9.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_9.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_alt.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_alt.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_spc.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_spc.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_key_tab.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_key_tab.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_radar_left.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_radar_left.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_status_left.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_status_left.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_status_right.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_status_right.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_weapon_any.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_weapon_any.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_weapon_c.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_weapon_c.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_weapon_m.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_weapon_m.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_weapon_r.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_weapon_r.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_l15_weapon_s.png",
+      "runtime": "OpenShimPayload\\ui\\osh_l15_weapon_s.png"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_lan_center.png",
