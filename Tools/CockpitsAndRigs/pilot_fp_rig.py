@@ -8,7 +8,8 @@ weapon rigs (shotguns, assault rifles, etc.):
 - Analytical 2-bone arm IK (zero bone stretch, minimal forearm twist) and
   finger-curl blending
 - Cumulative-blend (`ANIMBLEND_CUMULATIVE`) carrier skeleton builder:
-  `fp_carry` -> `fp_kick` -> (`<gun_root>` + `fp_arms_root`)
+  `fp_carry` -> `fp_proc_pivot` -> `fp_proc` -> `fp_kick` -> (`<gun_root>` + `fp_arms_root`)
+  (`fp_proc` belongs to OpenShim's procedural kick and run carry: no clip may key it)
 - `RigAnimator` for Ogre delta tracks with shortest-path hemisphere continuity
 - Connected-component gun mesh reskinning and 3P -> FP dual-arm extraction
 - Round-trip Ogre mesh/skeleton serialization and verification via `bzmodellibs`
@@ -319,6 +320,27 @@ def blend_fingers(
     return {fn: slerp_mat(f0[fn], f1[fn], k) for fn in f0}
 
 
+def _index_finger(
+    grip: dict[str, np.ndarray], curls: tuple[float, float, float], yaw_deg: float
+) -> dict[str, np.ndarray]:
+    index = finger_curl_deltas({"Finger1": curls})
+    index["Finger1"] = rot_axis_angle([0, 1, 0], yaw_deg) @ index["Finger1"]
+    return {**grip, **index}
+
+
+def straight_trigger_finger(
+    grip: dict[str, np.ndarray], curls: tuple[float, float, float], yaw_deg: float = 0.0
+) -> dict[str, np.ndarray]:
+    """The same hold with the index finger laid straight along the receiver."""
+    return _index_finger(grip, curls, yaw_deg)
+
+
+def off_trigger(grip: dict[str, np.ndarray], straight: dict[str, np.ndarray], k: float) -> dict[str, np.ndarray]:
+    """Index finger from the trigger (k=0) to straight (k=1), swinging out round the guard."""
+    clear = _index_finger(grip, (-5.0, 15.0, 10.0), 35.0)
+    return blend_fingers(grip, clear, k * 2.0) if k < 0.5 else blend_fingers(clear, straight, k * 2.0 - 1.0)
+
+
 # ---------------------------------------------------------------------------
 # Rig specification & carrier skeleton builder
 # ---------------------------------------------------------------------------
@@ -339,11 +361,19 @@ class PilotRigSpec:
     post_classify_island: Callable[[str, list[int], np.ndarray, Any], None] | None = None
     extra_submesh_bones: dict[int, str] = field(default_factory=dict)
     arm_submesh_index: int = 2
+    # Submeshes of the 3P mesh the arms come from, with the material each gets;
+    # they fill consecutive slots from arm_submesh_index. Empty: submesh 0 only.
+    arm_sources: tuple[tuple[int, str], ...] = ()
+    # Take the arm bones from this built FP skeleton instead of the source one
+    # (a pilot that borrows another pilot's gloves needs that pilot's fingers).
+    arm_skeleton: Path | None = None
     expected_submeshes: int = 3
     has_fingers: bool = True
     gun_part_parents: dict[str, str] = field(default_factory=dict)
     preserve_gun_child_bones: tuple[str, ...] = ()
     preserve_bone_names: frozenset[str] = frozenset()
+    # Right-hand grip in bind space. Set: adds `fp_proc` there, the ODF `motionBone`.
+    motion_pivot: tuple[float, float, float] | None = None
 
 
 def build_carrier_skeleton(
@@ -383,11 +413,17 @@ def build_carrier_skeleton(
     for rbone in spec.root_bones:
         copy_stock_bone(rbone, None)
 
-    # Carrier chain: fp_carry -> fp_kick -> (<gun_root> + fp_arms_root)
+    # Carrier chain: fp_carry -> [fp_proc_pivot -> fp_proc ->] fp_kick -> (<gun_root> + fp_arms_root)
     eye_q = Quaternion(1.0, 0.0, 0.0, 0.0)
     zero_v = np.zeros(3, dtype=np.float64)
     add_bone("fp_carry", None, zero_v, eye_q)
-    add_bone("fp_kick", "fp_carry", zero_v, eye_q)
+    if spec.motion_pivot is not None:
+        pivot = np.array(spec.motion_pivot, dtype=np.float64)
+        add_bone("fp_proc_pivot", "fp_carry", pivot, eye_q)
+        add_bone("fp_proc", "fp_proc_pivot", zero_v, eye_q)
+        add_bone("fp_kick", "fp_proc", -pivot, eye_q)
+    else:
+        add_bone("fp_kick", "fp_carry", zero_v, eye_q)
 
     # Gun root & muzzle hardpoints
     copy_stock_bone(spec.gun_root_bone, "fp_kick")
@@ -417,6 +453,10 @@ def build_carrier_skeleton(
     # Arms carrier & Bip01 L/R subtrees (exact stock bind world transforms)
     add_bone("fp_arms_root", "fp_kick", zero_v, eye_q)
 
+    if spec.arm_skeleton is not None:
+        with spec.arm_skeleton.open("rb") as fh:
+            src_skel = SkeletonSerializer(fh, ogre_space=True).read()
+        src_world = compute_bind_world_mats(src_skel)
     already_built = src_skel.bone_name_exists("fp_arms_root")
     for side in ("L", "R"):
         ua_name = f"Bip01_{side}_UpperArm"
@@ -444,6 +484,9 @@ def build_carrier_skeleton(
 
 
 class RigAnimator:
+    # Set by pilot_fp_clearance.animate_clear_of_gun while a rig is being built.
+    clearance = None
+
     def __init__(self, sk: Skeleton, bind_world: dict[str, np.ndarray]):
         self.sk = sk
         self.bind_world = bind_world
@@ -464,6 +507,22 @@ class RigAnimator:
             self.L2[side] = float(np.linalg.norm(p_h - p_fa))
 
     def arm_pose_deltas(
+        self,
+        side: str,
+        shoulder_pos: np.ndarray,
+        wrist_pos: np.ndarray,
+        R_hand: np.ndarray,
+        pole_dir: np.ndarray,
+        finger_deltas: dict[str, np.ndarray] | None = None,
+    ) -> dict[str, tuple[np.ndarray, Quaternion]]:
+        """Compute Ogre delta (trans, rot) for all bones of one arm, clear of the rifle."""
+        if self.clearance is not None:
+            wrist_pos, R_hand, finger_deltas = self.clearance.on_pose(
+                self, side, shoulder_pos, wrist_pos, R_hand, pole_dir, finger_deltas
+            )
+        return self.solve_arm(side, shoulder_pos, wrist_pos, R_hand, pole_dir, finger_deltas)
+
+    def solve_arm(
         self,
         side: str,
         shoulder_pos: np.ndarray,
@@ -515,7 +574,11 @@ class RigAnimator:
         name: str,
         duration: float,
         samples: list[tuple[float, dict[str, tuple[Any, ...]]]],
+        plays_on: dict[str, tuple[Any, ...]] | None = None,
     ) -> None:
+        """`plays_on`: the pose an additive clip is played over, for the clearance pass."""
+        if self.clearance is not None:
+            self.clearance.on_clip(samples, plays_on or {})
         anim = self.sk.create_animation(name, float(duration))
         bone_names = sorted({bn for _, pose in samples for bn in pose})
         for bn in bone_names:
@@ -550,6 +613,105 @@ class RigAnimator:
                         trans=Vector3(float(dp[0]), float(dp[1]), float(dp[2])),
                     )
             track.sort()
+
+
+def quat_mul(a: Quaternion, b: Quaternion) -> Quaternion:
+    return mat_to_quat(quat_to_mat(a) @ quat_to_mat(b))
+
+
+def relative_samples(samples, base_pose):
+    """Turn full-pose samples into deltas on top of `base_pose`.
+
+    Redux keeps `idle` enabled under an ODF-driven clip and the skeleton blends
+    cumulatively, so a clip that stores the whole pose applies the hold twice
+    (the hand leaves the rifle). Use for every standing clip that starts from idle.
+    """
+    out = []
+    for t, pose in samples:
+        rel = {}
+        for name, entry in pose.items():
+            base = base_pose.get(name)
+            if base is None:
+                rel[name] = entry
+                continue
+            dp = np.asarray(entry[0], dtype=np.float64) - np.asarray(base[0], dtype=np.float64)
+            dq = mat_to_quat(quat_to_mat(base[1]).T @ quat_to_mat(entry[1]))
+            if len(entry) >= 3 or len(base) >= 3:
+                one = np.ones(3, dtype=np.float64)
+                es = np.asarray(entry[2], dtype=np.float64) if len(entry) >= 3 else one
+                bs = np.asarray(base[2], dtype=np.float64) if len(base) >= 3 else one
+                rel[name] = (dp, dq, es / bs)
+            else:
+                rel[name] = (dp, dq)
+        out.append((t, rel))
+    return out
+
+
+def turn_about(pivot, offset, rot_deg) -> tuple[np.ndarray, Quaternion]:
+    """Bone delta (bone at the origin) that turns about `pivot`, then shifts by `offset`."""
+    p = np.asarray(pivot, dtype=np.float64)
+    R = rot_euler_xyz(*rot_deg)
+    return p - R @ p + np.asarray(offset, dtype=np.float64), mat_to_quat(R)
+
+
+def pivot_carry(idle_t, idle_rot_deg, offset, rot_deg, pivot):
+    """Carry offset that turns the gun about `pivot` instead of the pilot's feet.
+
+    Returns `carry_t` for base_hold_pose with `carry_rot_deg=rot_deg`: the pivot
+    stays where idle holds it, plus `offset`.
+    """
+    p = np.asarray(pivot, dtype=np.float64)
+    idle_rot = np.asarray(idle_rot_deg, dtype=np.float64)
+    R0 = rot_euler_xyz(*idle_rot)
+    R1 = rot_euler_xyz(*(idle_rot + np.asarray(rot_deg, dtype=np.float64)))
+    return (R0 - R1) @ p + np.asarray(offset, dtype=np.float64)
+
+
+def write_draw_clips(ra: "RigAnimator", pivot, action: dict[str, np.ndarray]) -> None:
+    """crDrawPlasma / crDrawSniper: the hands turn the rifle to change mode.
+
+    Both keys sit on fp_kick and the working part only, so they stack on idle
+    and on every run clip, and start and end at rest (no pop). `action` maps a
+    moving gun part to its full rearward travel.
+    """
+    eye_q = Quaternion(1.0, 0.0, 0.0, 0.0)
+    # (t, (left, up, forward) m, (pitch down, yaw, roll) deg, part travel 0..1)
+    clips = {
+        "crDrawPlasma": (0.42, [
+            (0.00, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0),
+            (0.08, (0.006, -0.026, -0.010), (3.5, 1.5, 8.0), 0.0),
+            (0.15, (0.010, -0.036, -0.022), (5.0, 2.5, 12.5), 1.0),
+            (0.21, (0.006, -0.026, -0.004), (2.0, 1.5, 9.0), 0.0),
+            (0.31, (-0.001, 0.005, 0.002), (-1.4, -0.4, -1.6), 0.0),
+            (0.42, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0),
+        ]),
+        "crDrawSniper": (0.56, [
+            (0.00, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0),
+            (0.10, (-0.004, 0.006, -0.018), (-3.0, -1.5, -8.0), 0.0),
+            (0.22, (-0.008, 0.012, -0.034), (-5.0, -3.0, -15.0), 0.0),
+            (0.30, (-0.007, 0.010, -0.032), (-4.6, -2.6, -14.0), 0.0),
+            (0.44, (0.001, -0.007, 0.003), (1.6, 0.5, 1.8), 0.0),
+            (0.56, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0),
+        ]),
+    }
+    for name, (duration, keys) in clips.items():
+        samples = []
+        # Resample with eased segments: Ogre blends keys linearly.
+        steps = int(round(duration * 60))
+        for i in range(steps + 1):
+            t = duration * i / steps
+            j = next(k for k in range(len(keys) - 1) if t <= keys[k + 1][0] + 1e-9)
+            a, b = keys[j], keys[j + 1]
+            k = smoothstep((t - a[0]) / (b[0] - a[0]))
+            off = lerp(np.array(a[1]), np.array(b[1]), k)
+            rot = lerp(np.array(a[2]), np.array(b[2]), k)
+            travel = a[3] + (b[3] - a[3]) * k
+            pose = {"fp_kick": turn_about(pivot, off, rot)}
+            if name == "crDrawPlasma":
+                for part, full in action.items():
+                    pose[part] = (np.asarray(full, dtype=np.float64) * travel, eye_q)
+            samples.append((t, pose))
+        ra.write_clip(name, duration, samples)
 
 
 def copy_preserved_bone_tracks(
@@ -693,8 +855,25 @@ def reskin_gun_submeshes(
 def rebuild_arms_submesh(
     fp_mesh, src_3p_mesh, name_to_handle: dict[str, int], spec: PilotRigSpec
 ) -> tuple[int, int]:
-    """Replace the FP arm submesh with both L and R arms extracted from the 3P pilot mesh."""
-    src_sm = list(src_3p_mesh.submeshes())[0]
+    """Replace the FP arm submeshes with both L and R arms extracted from the 3P pilot mesh."""
+    verts = tris = 0
+    for slot, (src_index, material) in enumerate(spec.arm_sources or ((0, spec.arm_material_name),)):
+        v, t = _extract_arms(fp_mesh, src_3p_mesh, name_to_handle, spec, src_index, spec.arm_submesh_index + slot, material)
+        verts += v
+        tris += t
+    return verts, tris
+
+
+def _extract_arms(
+    fp_mesh,
+    src_3p_mesh,
+    name_to_handle: dict[str, int],
+    spec: PilotRigSpec,
+    src_index: int,
+    dst_index: int,
+    material: str,
+) -> tuple[int, int]:
+    src_sm = list(src_3p_mesh.submeshes())[src_index]
     src_vd = src_sm.vertex_data
     src_idx = np.array(src_sm.get_index_array(), dtype=np.int32).reshape(-1, 3)
 
@@ -746,10 +925,10 @@ def rebuild_arms_submesh(
         new_vd.create_vertex_buffer(bytes(out), bind_idx, vs)
 
     subs = list(fp_mesh.submeshes())
-    while len(subs) <= spec.arm_submesh_index:
+    while len(subs) <= dst_index:
         subs.append(fp_mesh.create_submesh())
-    sm_arm = subs[spec.arm_submesh_index]
-    sm_arm.material_name = spec.arm_material_name
+    sm_arm = subs[dst_index]
+    sm_arm.material_name = material
     sm_arm.use_shared_vertices = False
     sm_arm.vertex_data = new_vd
     sm_arm.indices_32_bit = new_vcount > 65535

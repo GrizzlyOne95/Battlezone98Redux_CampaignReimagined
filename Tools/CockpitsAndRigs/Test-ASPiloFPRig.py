@@ -105,7 +105,7 @@ class ASPiloFPRigTests(unittest.TestCase):
         self.assertIsNotNone(gun)
         self.assertIsNotNone(arms_root)
 
-        self.assertEqual(fp_kick.parent.name, "fp_carry")
+        self.assertEqual(fp_kick.parent.name, "fp_proc")
         self.assertEqual(gun.parent.name, "fp_kick")
         self.assertEqual(arms_root.parent.name, "fp_kick")
 
@@ -195,8 +195,8 @@ class ASPiloFPRigTests(unittest.TestCase):
                     self.assertAlmostEqual(kfs[-1].translation.z, 0.0, places=4)
                 # Kick backward (-Z in fp_carry world space) and pitch up (-X)
                 kick_kfs = by_bone["fp_kick"].keyframe_list
-                self.assertLess(min(kf.translation.z for kf in kick_kfs), -0.02)
-                self.assertGreater(max_rotation_angle_deg(by_bone["fp_kick"]), 2.0)
+                self.assertLess(min(kf.translation.z for kf in kick_kfs), -0.010)  # KICK_SHARE of the full kick
+                self.assertGreater(max_rotation_angle_deg(by_bone["fp_kick"]), 0.7)
                 # Moving gun parts are children of asp21mg1 (-90 deg Y), so rearward
                 # along -Z_world is -X in parent space and sideways Z must stay 0.
                 self.assertLess(min(kf.translation.x for kf in by_bone["cr_barrel"].keyframe_list), -0.02)

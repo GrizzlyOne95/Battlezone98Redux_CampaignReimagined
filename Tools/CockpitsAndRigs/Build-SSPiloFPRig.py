@@ -1,17 +1,15 @@
-"""Build the CCA (Soviet) and CRA (Chinese) pilot first-person rigs
-(`sspilo_fp.mesh`/`skeleton` and `cspilo_fp.mesh`/`skeleton`).
+"""Build the CCA (Soviet) pilot first-person rig (`sspilo_fp.mesh`/`skeleton`).
 
-Both factions share the heavy armored pulse-rifle silhouette and 3P gauntlet arm
-proportions (no individual finger bones). This modular builder uses `pilot_fp_rig`
-to:
-- Add both L and R armored arms extracted from `sspilo.mesh` / `cspilo.mesh`
-  (`sspilo2` / `cspilo2` cockpit materials, zero new material files).
-- Split the rifle into moving-part bones (`cr_barrel`, `cr_muzzle`, `cr_scope`)
-  under `fp_carry -> fp_kick -> (<prefix>21mg1 + fp_arms_root)`.
-- Preserve `sspilo_fp`'s 16 custom animated scope-shroud bones (`fa_sspCapRear`,
+The stock CCA hand is a mitt without finger bones, so this pilot borrows the
+Black Dog sleeve and five-finger glove (the CRA pilot wears the same glove),
+recoloured by Build-SSPiloArmTexture.py to the CCA suit's red. The builder:
+- Adds both arms from `bspilo.mesh`, with the finger bones of `bspilo_fp.skeleton`.
+- Splits the rifle into moving-part bones (`cr_barrel`, `cr_muzzle`, `cr_scope`)
+  under `fp_carry -> fp_kick -> (ssp21mg1 + fp_arms_root)`.
+- Preserves the 16 custom animated scope-shroud bones (`fa_sspCapRear`,
   `fa_sspCapFront`, `fa_sspFin00..11`, `fa_sspObjective`, `fa_sspLens`) and their
   `stand2Kneel` / `fireRecoilSniper` / `kneel2stand` keyframe tracks.
-- Author all stock pilot FSM clips + additive `crRecoilPlasma`, `crRecoilSniper`,
+- Authors all stock pilot FSM clips + additive `crRecoilPlasma`, `crRecoilSniper`,
   `crSniperEmpty` (muzzle emitter locked rearward), and full-body `inspect`.
 
 Idempotent: re-running on its own output produces byte-identical binaries.
@@ -19,7 +17,6 @@ Idempotent: re-running on its own output produces byte-identical binaries.
 
 from __future__ import annotations
 
-import argparse
 import math
 import sys
 from pathlib import Path
@@ -30,7 +27,11 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+from pilot_fp_clearance import animate_clear_of_gun  # noqa: E402
 from pilot_fp_rig import (  # noqa: E402
+    pivot_carry,
+    relative_samples,
+    write_draw_clips,
     MeshSerializer,
     PilotRigSpec,
     Quaternion,
@@ -40,6 +41,7 @@ from pilot_fp_rig import (  # noqa: E402
     SkeletonSerializer,
     build_carrier_skeleton,
     copy_preserved_bone_tracks,
+    finger_curl_deltas,
     lerp,
     make_hand_frame,
     mat_to_quat,
@@ -54,28 +56,17 @@ from pilot_fp_rig import (  # noqa: E402
 
 MODEL_FIXES = ROOT / "Assets" / "ModelFixes"
 
-# Verified 3P dominant-bone handle maps for sspilo.mesh and cspilo.mesh
-STOCK_SSPILO_3P_ARM_HANDLES = {
-    13: "Bip01_L_Clavicle",
-    14: "Bip01_L_UpperArm",
-    15: "Bip01_L_Forearm",
-    16: "Bip01_L_Hand",
-    17: "Bip01_R_Clavicle",
-    18: "Bip01_R_UpperArm",
-    19: "Bip01_R_Forearm",
-    20: "Bip01_R_Hand",
-}
+# Bip01 handles of bspilo.mesh, whose arms this pilot wears
+def _arm_handles() -> dict[int, str]:
+    handles = {}
+    for side, first in (("L", 7), ("R", 31)):
+        for i, part in enumerate(("Clavicle", "UpperArm", "Forearm", "Hand")):
+            handles[first + i] = f"Bip01_{side}_{part}"
+        for finger in range(5):
+            for joint, suffix in enumerate(("", "1", "2")):
+                handles[first + 4 + 4 * finger + joint] = f"Bip01_{side}_Finger{finger}{suffix}"
+    return handles
 
-STOCK_CSPILO_3P_ARM_HANDLES = {
-    11: "Bip01_L_Clavicle",
-    12: "Bip01_L_UpperArm",
-    13: "Bip01_L_Forearm",
-    14: "Bip01_L_Hand",
-    15: "Bip01_R_Clavicle",
-    16: "Bip01_R_UpperArm",
-    17: "Bip01_R_Forearm",
-    18: "Bip01_R_Hand",
-}
 
 SSP_SCOPE_SHROUD_BONES = (
     "fa_sspCapRear",
@@ -96,7 +87,7 @@ SSP_SCOPE_SHROUD_BONES = (
     "fa_sspLens",
 )
 
-# Moving gun-part pivots (Ogre world space at bind pose, shared by sspilo_fp & cspilo_fp)
+# Moving gun-part pivots (Ogre world space at bind pose, sspilo_fp)
 GUN_PART_PIVOTS = {
     "cr_barrel": np.array([-0.3750, 1.3800, 0.3600], dtype=np.float64),
     "cr_muzzle": np.array([-0.3750, 1.4040, 1.1010], dtype=np.float64),
@@ -127,50 +118,65 @@ SSPILO_RIG_SPEC = PilotRigSpec(
     gun_root_bone="ssp21mg1",
     muzzle_bones=("ssp11GC1",),
     gun_part_pivots=GUN_PART_PIVOTS,
-    arm_material_name="sspilo2",
-    stock_arm_handles=STOCK_SSPILO_3P_ARM_HANDLES,
+    arm_material_name="cr_sspilo_arm_fp",
+    stock_arm_handles=_arm_handles(),
+    arm_skeleton=MODEL_FIXES / "bspilo_fp.skeleton",
     classify_gun_island=make_gun_classifier("ssp21mg1"),
     extra_submesh_bones={1: "__PRESERVE__", 2: "__PRESERVE__"},
     arm_submesh_index=3,
+    motion_pivot=(-0.435, 1.240, 0.040),
     expected_submeshes=4,
-    has_fingers=False,
     preserve_gun_child_bones=SSP_SCOPE_SHROUD_BONES,
     preserve_bone_names=frozenset(SSP_SCOPE_SHROUD_BONES),
 )
 
-CSPILO_RIG_SPEC = PilotRigSpec(
-    skeleton_name="cspilo_fp.skeleton",
-    root_bones=("csp11ctr", "csp11POV"),
-    gun_root_bone="csp21mg1",
-    muzzle_bones=("csp11GC1",),
-    gun_part_pivots=GUN_PART_PIVOTS,
-    arm_material_name="cspilo2",
-    stock_arm_handles=STOCK_CSPILO_3P_ARM_HANDLES,
-    classify_gun_island=make_gun_classifier("csp21mg1"),
-    extra_submesh_bones={1: "cr_scope"},
-    arm_submesh_index=2,
-    expected_submeshes=3,
-    has_fingers=False,
-)
-
-# Hand grip pose definitions for CCA/CRA heavy pulse rifle (x~-0.375, y~1.14..1.55, z~-0.24..1.13)
+# Hand grip pose definitions for the CCA heavy pulse rifle (x~-0.375, y~1.14..1.55, z~-0.24..1.13)
 # Shoulders stay behind the POV camera ([-0.209, 1.855, -0.290]) so seams are never visible.
 R_SHOULDER_BASE = np.array([-0.680, 1.460, -0.580], dtype=np.float64)
 R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
-R_WRIST_GRIP = np.array([-0.435, 1.240, 0.040], dtype=np.float64)
+# This rifle is a solid wedge without a pistol grip, so the right hand lies along
+# its far side, fingertips under the edge. Both hands were fitted by measuring how
+# deep the glove sits in the rifle.
+# Hand holds fitted to the rifle: no glove vertex inside it, every finger touching.
+R_WRIST_GRIP = np.array([-0.4966, 1.3419, 0.0356], dtype=np.float64)
+# Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
+# rest, different for every shot.
+KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
-    finger_dir=np.array([0.08, 0.14, 0.98], dtype=np.float64),
-    palm_normal=np.array([0.96, 0.18, -0.10], dtype=np.float64),
+    finger_dir=np.array([-0.0562, -0.2985, 0.9527], dtype=np.float64),
+    palm_normal=np.array([0.9854, -0.1699, 0.0049], dtype=np.float64),
+)
+R_FINGERS_GRIP = finger_curl_deltas(
+    {
+        "Finger0": (1.2, -0.1, 17.8),
+        "Finger1": (7.5, 12.6, 12.2),
+        "Finger2": (4.4, 16.1, 12.6),
+        "Finger3": (7.5, 24.7, 21.6),
+        "Finger4": (15.7, 24.7, 17.1),
+    },
+    thumb_yaw_deg=24.6,
+    thumb_pitch_deg=-8.0,
 )
 
 L_SHOULDER_BASE = np.array([0.140, 1.440, -0.440], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
-L_WRIST_FOREND = np.array([-0.305, 1.255, 0.440], dtype=np.float64)
+L_WRIST_FOREND = np.array([-0.2695, 1.1969, 0.4149], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.72, 0.24, 0.65], dtype=np.float64),
-    palm_normal=np.array([-0.26, 0.94, -0.22], dtype=np.float64),
+    finger_dir=np.array([-0.9304, 0.0899, 0.3553], dtype=np.float64),
+    palm_normal=np.array([-0.0736, 0.9039, -0.4214], dtype=np.float64),
+)
+L_FINGERS_FOREND = finger_curl_deltas(
+    {
+        "Finger0": (-25.7, 4.8, 4.9),
+        "Finger1": (19.7, 41.8, 34.7),
+        "Finger2": (30.4, 36.3, 29.8),
+        "Finger3": (35.8, 39.5, 27.8),
+        "Finger4": (31.9, 41.7, 33.1),
+    },
+    thumb_yaw_deg=4.4,
+    thumb_pitch_deg=-15.6,
 )
 
 L_WRIST_INSPECT_DROP = np.array([0.090, 0.920, -0.020], dtype=np.float64)
@@ -197,8 +203,8 @@ def add_all_animations(
     def part_trans(tx_w: float, ty_w: float, tz_w: float) -> np.ndarray:
         return R_gun.T @ np.array([tx_w, ty_w, tz_w], dtype=np.float64)
 
-    r_grip_deltas = ra.arm_pose_deltas("R", R_SHOULDER_BASE, R_WRIST_GRIP, R_HAND_GRIP, R_POLE_BASE)
-    l_forend_deltas = ra.arm_pose_deltas("L", L_SHOULDER_BASE, L_WRIST_FOREND, L_HAND_FOREND, L_POLE_BASE)
+    r_grip_deltas = ra.arm_pose_deltas("R", R_SHOULDER_BASE, R_WRIST_GRIP, R_HAND_GRIP, R_POLE_BASE, R_FINGERS_GRIP)
+    l_forend_deltas = ra.arm_pose_deltas("L", L_SHOULDER_BASE, L_WRIST_FOREND, L_HAND_FOREND, L_POLE_BASE, L_FINGERS_FOREND)
 
     # Lower-right hip carry vs calibrated stock sniper alignment
     IDLE_CARRY_T = np.array([-0.045, 0.035, 0.155], dtype=np.float64)
@@ -234,7 +240,7 @@ def add_all_animations(
         pose["cr_scope"] = (R_gun.T @ scope_t, eye_q)
         return pose
 
-    # 1. idle + Take_001 (1.5s matches stock sspilo/cspilo duration)
+    # 1. idle + Take_001 (1.5s matches stock sspilo duration)
     idle_samples = []
     for i in range(9):
         u = i / 8.0
@@ -315,13 +321,13 @@ def add_all_animations(
             ph = 2.0 * math.pi * u
             s1, c1 = math.sin(ph), math.cos(ph)
             s2, c2 = math.sin(2.0 * ph), math.cos(2.0 * ph)
-            tx = base_t[0] + amp_x * s1
+            tx = base_t[0] + 1.6 * amp_x * s1
             ty = base_t[1] + amp_y * (1.0 - c2) * 0.5 - amp_y * 0.5
             tz = base_t[2] + amp_z * s2
             rx = base_rot[0] + sway_rot[0] * s2
             ry = base_rot[1] + sway_rot[1] * s1
             rz = base_rot[2] + sway_rot[2] * s1 + 0.4 * sway_rot[2] * (c1 - 1.0)
-            samples.append((u * dur, base_hold_pose(carry_t=np.array([tx, ty, tz]), carry_rot_deg=(rx, ry, rz))))
+            samples.append((u * dur, base_hold_pose(carry_t=pivot_carry(IDLE_CARRY_T, IDLE_CARRY_ROT, (tx, ty, tz), (rx, ry, rz), R_WRIST_GRIP), carry_rot_deg=(rx, ry, rz))))
         ra.write_clip(name, dur, samples)
 
     make_locomotion("runForward", 0.8, 0.020, 0.018, 0.009, (0.005, -0.009, -0.007), (3.0, 2.8, -2.2), (1.6, 2.0, 2.8))
@@ -397,6 +403,7 @@ def add_all_animations(
     ]
     plasma_samples = []
     for t, kz, ky, pitch, bz, brx, bry, brz, mz in plasma_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         plasma_samples.append(
             (
                 t,
@@ -420,6 +427,7 @@ def add_all_animations(
     ]
     sniper_samples = []
     for t, kz, ky, pitch, bz, brx, bry, brz, mz, sz in sniper_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         sniper_samples.append(
             (
                 t,
@@ -492,8 +500,8 @@ def add_all_animations(
 
         R_c = rot_euler_xyz(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2]))
         carry_t = pivot_p - R_c @ GUN_PIVOT
-        l_deltas = ra.arm_pose_deltas("L", R_c.T @ (L_SHOULDER_WORLD - carry_t), l_w, l_R, R_c.T @ L_POLE_WORLD)
-        r_deltas = ra.arm_pose_deltas("R", R_c.T @ (R_SHOULDER_WORLD - carry_t), R_WRIST_GRIP, R_HAND_GRIP, R_c.T @ R_POLE_WORLD)
+        l_deltas = ra.arm_pose_deltas("L", R_c.T @ (L_SHOULDER_WORLD - carry_t), l_w, l_R, R_c.T @ L_POLE_WORLD, L_FINGERS_FOREND)
+        r_deltas = ra.arm_pose_deltas("R", R_c.T @ (R_SHOULDER_WORLD - carry_t), R_WRIST_GRIP, R_HAND_GRIP, R_c.T @ R_POLE_WORLD, R_FINGERS_GRIP)
         inspect_samples.append(
             (
                 t,
@@ -506,45 +514,43 @@ def add_all_animations(
                 ),
             )
         )
-    ra.write_clip("inspect", inspect_dur, inspect_samples)
+    # Redux leaves idle playing underneath, so store the difference from it.
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()), base_hold_pose())
+
+    # Weapon switch: starts and ends at rest, stacks on idle and the run clips
+    write_draw_clips(ra, R_WRIST_GRIP, {"cr_muzzle": part_trans(0.0, 0.0, -0.045)})
 
 
-def build_pilot(prefix: str, spec: PilotRigSpec) -> None:
-    fp_mesh_path = MODEL_FIXES / f"{prefix}_fp.mesh"
-    fp_skel_path = MODEL_FIXES / f"{prefix}_fp.skeleton"
-    tp_mesh_path = MODEL_FIXES / f"{prefix}.mesh"
+def main() -> None:
+    fp_mesh_path = MODEL_FIXES / "sspilo_fp.mesh"
+    fp_skel_path = MODEL_FIXES / "sspilo_fp.skeleton"
+    spec = SSPILO_RIG_SPEC
 
     with fp_skel_path.open("rb") as fh:
         src_skel = SkeletonSerializer(fh, ogre_space=True).read()
     with fp_mesh_path.open("rb") as fh:
         fp_mesh = MeshSerializer(fh, ogre_space=True).read()
-    with tp_mesh_path.open("rb") as fh:
-        src_3p_mesh = MeshSerializer(fh, ogre_space=True).read()
+    with (MODEL_FIXES / "bspilo.mesh").open("rb") as fh:
+        arm_mesh = MeshSerializer(fh, ogre_space=True).read()
 
     src_handle_to_name = {b.handle: b.name for b in src_skel.bones()}
-    new_skel, name_to_handle, bind_world = build_carrier_skeleton(src_skel, spec)
-    add_all_animations(new_skel, src_skel, bind_world, spec)
-    new_skel.verify()
-
+    _, name_to_handle, _ = build_carrier_skeleton(src_skel, spec)
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, spec, src_handle_to_name=src_handle_to_name)
-    arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, src_3p_mesh, name_to_handle, spec)
+    arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, arm_mesh, name_to_handle, spec)
+    new_skel, _, _ = animate_clear_of_gun(
+        lambda sk, bind_world: add_all_animations(sk, src_skel, bind_world, spec),
+        lambda: build_carrier_skeleton(src_skel, spec),
+        fp_mesh,
+        spec,
+    )
+    new_skel.verify()
     chk_sk, _ = write_and_verify_rig(fp_mesh_path, fp_skel_path, fp_mesh, new_skel, spec)
 
     print(
-        f"Built {prefix}_fp.skeleton: blendmode={chk_sk.blendmode}, "
+        f"Built sspilo_fp.skeleton: blendmode={chk_sk.blendmode}, "
         f"bones={len(list(chk_sk.bones()))}, anims={len(chk_sk.animation_map)}"
     )
-    print(f"Built {prefix}_fp.mesh: gun parts={part_counts}, arms={arm_verts} verts / {arm_tris} tris")
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Build CCA/CRA pilot FP rigs")
-    parser.add_argument("--pilot", choices=("sspilo", "cspilo", "all"), default="all")
-    args = parser.parse_args()
-    if args.pilot in ("sspilo", "all"):
-        build_pilot("sspilo", SSPILO_RIG_SPEC)
-    if args.pilot in ("cspilo", "all"):
-        build_pilot("cspilo", CSPILO_RIG_SPEC)
+    print(f"Built sspilo_fp.mesh: gun parts={part_counts}, arms={arm_verts} verts / {arm_tris} tris")
 
 
 if __name__ == "__main__":

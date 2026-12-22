@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import math
+import re
 import sys
 import unittest
 from collections import defaultdict
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
@@ -16,8 +19,10 @@ import bzmodellibs  # noqa: E402
 
 MeshSerializer = bzmodellibs.ogremesh_serializer.MeshSerializer
 SkeletonSerializer = bzmodellibs.ogreskeleton_serializer.SkeletonSerializer
+from bzrmodelporter.spacial import Quaternion, Vector3  # noqa: E402
 
 MODEL_FIXES = ROOT / "Assets" / "ModelFixes"
+PROTOTYPES = ROOT / "References" / "PilotPrototypes"
 
 COMMON_CLIPS = (
     "idle",
@@ -70,7 +75,7 @@ class PilotFPRolloutTests(unittest.TestCase):
         skel, mesh, h2n = self.rigs["bspilo"]
         skel.verify()
         self.assertEqual(skel.blendmode, 1, "bspilo_fp.skeleton must use ANIMBLEND_CUMULATIVE")
-        self.assertEqual(skel.get_bone_by_name("fp_kick").parent.name, "fp_carry")
+        self.assertEqual(skel.get_bone_by_name("fp_kick").parent.name, "fp_proc")
         self.assertEqual(skel.get_bone_by_name("bsp21mg1").parent.name, "fp_kick")
         self.assertEqual(skel.get_bone_by_name("fp_arms_root").parent.name, "fp_kick")
         self.assertEqual(skel.get_bone_by_name("cr_laser").parent.name, "cr_barrel")
@@ -125,8 +130,8 @@ class PilotFPRolloutTests(unittest.TestCase):
         # 3. Additive plasma & sniper recoil impulses + empty bolt/lever lock
         for clip in ("crRecoilPlasma", "crRecoilSniper"):
             by_b = {t.target_bone.name: t for t in skel.animation_map[clip].tracks()}
-            self.assertLess(min(kf.translation.z for kf in by_b["fp_kick"].keyframe_list), -0.02)
-            self.assertGreater(max_rotation_angle_deg(by_b["fp_kick"]), 1.8)
+            self.assertLess(min(kf.translation.z for kf in by_b["fp_kick"].keyframe_list), -0.010)  # KICK_SHARE of the full kick
+            self.assertGreater(max_rotation_angle_deg(by_b["fp_kick"]), 0.7)
             for req in ("cr_barrel", "cr_bolt", "fa_bspLever", "cr_trigger", "Bip01_R_Finger11"):
                 self.assertIn(req, by_b, f"bspilo_fp {clip} missing {req}")
         self.assertIn("Bip01_L_Hand", {t.target_bone.name for t in skel.animation_map["crRecoilSniper"].tracks()})
@@ -153,17 +158,16 @@ class PilotFPRolloutTests(unittest.TestCase):
             "bspilo_fp inspect should perform a visible bolt press-check",
         )
 
-    def test_sspilo_and_cspilo_hierarchy_arms_and_clips(self) -> None:
+    def test_sspilo_hierarchy_arms_and_clips(self) -> None:
         for prefix, expected_subs, expected_mats in (
-            ("sspilo", 4, ["sspilo2", "scope", "sspilo2", "sspilo2"]),
-            ("cspilo", 3, ["cspilo2", "scope", "cspilo2"]),
+            ("sspilo", 4, ["sspilo2", "scope", "sspilo2", "cr_sspilo_arm_fp"]),
         ):
             with self.subTest(pilot=prefix):
                 skel, mesh, h2n = self.rigs[prefix]
                 skel.verify()
                 self.assertEqual(skel.blendmode, 1)
                 gun_root = f"{prefix[:3]}21mg1"
-                self.assertEqual(skel.get_bone_by_name("fp_kick").parent.name, "fp_carry")
+                self.assertEqual(skel.get_bone_by_name("fp_kick").parent.name, "fp_proc")
                 self.assertEqual(skel.get_bone_by_name(gun_root).parent.name, "fp_kick")
                 self.assertEqual(skel.get_bone_by_name("fp_arms_root").parent.name, "fp_kick")
                 for part in ("cr_barrel", "cr_muzzle", "cr_scope"):
@@ -194,8 +198,8 @@ class PilotFPRolloutTests(unittest.TestCase):
                 # Recoil kicks backward (-Z) and pitches up (-X)
                 for clip in ("crRecoilPlasma", "crRecoilSniper"):
                     kick = {t.target_bone.name: t for t in skel.animation_map[clip].tracks()}["fp_kick"]
-                    self.assertLess(min(kf.translation.z for kf in kick.keyframe_list), -0.02)
-                    self.assertGreater(max_rotation_angle_deg(kick), 2.0)
+                    self.assertLess(min(kf.translation.z for kf in kick.keyframe_list), -0.010)  # KICK_SHARE of the full kick
+                    self.assertGreater(max_rotation_angle_deg(kick), 0.7)
 
                 # sspilo preserves its 16 custom animated scope shroud tracks in stand2Kneel
                 if prefix == "sspilo":
@@ -204,6 +208,52 @@ class PilotFPRolloutTests(unittest.TestCase):
                     self.assertIn("fa_sspCapFront", s2k_bones)
                     self.assertIn("fa_sspFin00", s2k_bones)
                     self.assertIn("fa_sspObjective", s2k_bones)
+
+    def test_sspilo_and_cspilo_have_fingers(self) -> None:
+        for prefix, arm_subs in (("sspilo", [3]), ("cspilo", [2])):
+            with self.subTest(pilot=prefix):
+                skel, mesh, h2n = self.rigs[prefix]
+                subs = list(mesh.submeshes())
+                weighted = {h2n[ba.bone_index] for i in arm_subs for ba in subs[i].bone_assignments()}
+                idle = {t.target_bone.name for t in skel.animation_map["idle"].tracks()}
+                for side in ("L", "R"):
+                    for finger in range(5):
+                        self.assertIn(f"Bip01_{side}_Finger{finger}1", weighted)
+                        self.assertIn(f"Bip01_{side}_Finger{finger}1", idle)
+
+    def test_cspilo_rifle_handle_and_scope(self) -> None:
+        skel, mesh, h2n = self.rigs["cspilo"]
+        self.assertEqual(skel.blendmode, 1)
+        self.assertEqual(skel.get_bone_by_name("csp21mg1").parent.name, "fp_kick")
+        subs = list(mesh.submeshes())
+        self.assertEqual(
+            [sm.material_name for sm in subs],
+            ["cra_pilot_gun", "scope", "cra_pilot_body_fp", "cra_pilot_limbs_fp"],
+        )
+        gun = {h2n[ba.bone_index] for ba in subs[0].bone_assignments()}
+        self.assertEqual(gun, {"csp21mg1", "cr_barrel", "cr_bolt", "cr_scope", "cr_trigger", "fa_bspLever"})
+        for clip in COMMON_CLIPS + ("idleEject",):
+            self.assertIn(clip, skel.animation_map, f"cspilo_fp missing clip {clip}")
+        s2k = {t.target_bone.name: t for t in skel.animation_map["stand2Kneel"].tracks()}
+
+        def travel(name):
+            kfs = s2k[name].keyframe_list if name in s2k else []
+            return max((math.sqrt(k.translation.x**2 + k.translation.y**2 + k.translation.z**2) for k in kfs), default=0.0)
+
+        self.assertGreater(travel("fa_bspLever"), 0.06, "the charging handle is racked")
+        # Sliding the scope forward puts the lens behind the rifle's mount.
+        self.assertLess(travel("cr_scope"), 1e-6)
+
+    def test_new_pilot_materials_exist(self) -> None:
+        defined = set()
+        for path in (ROOT / "Materials").glob("*.material"):
+            defined |= set(re.findall(r"^material\s+(\S+)", path.read_text(encoding="utf-8", errors="replace"), re.M))
+        for name in ("cspilo.mesh", "cspilo_fp.mesh", "sspilo_fp.mesh"):
+            with (MODEL_FIXES / name).open("rb") as fh:
+                for sm in MeshSerializer(fh, ogre_space=True).read().submeshes():
+                    if sm.material_name != "scope":  # the engine creates this one
+                        self.assertIn(sm.material_name, defined, name)
+        self.assertTrue({"cra_pilot_body_tm", "cra_pilot_limbs_tm"} <= defined)
 
     def test_pilot_user_odfs_wired(self) -> None:
         for odf_name in (
@@ -227,6 +277,123 @@ class PilotFPRolloutTests(unittest.TestCase):
                 self.assertIn("recoilCockpit2 = 1", person)
                 self.assertIn('emptyAnimation2 = "crSniperEmpty"', person)
                 self.assertIn('inspectAnimation = "inspect"', person)
+
+    def test_motion_bone_draw_clips_and_stacking(self) -> None:
+        """What the game plays is idle or a run clip plus our clip, never our clip alone."""
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with self.subTest(pilot=prefix):
+                with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                    skel = SkeletonSerializer(fh, ogre_space=True).read()
+                chain = []
+                bone = skel.get_bone_by_name("fp_kick")
+                while bone is not None:
+                    chain.append(bone.name)
+                    bone = bone.parent
+                self.assertEqual(chain, ["fp_kick", "fp_proc", "fp_proc_pivot", "fp_carry"])
+                rest = skel.get_bone_by_name("fp_proc")
+                self.assertEqual((rest.position.x, rest.position.y, rest.position.z), (0.0, 0.0, 0.0))
+                keyed = {n: {t.target_bone.name for t in a.tracks()} for n, a in skel.animation_map.items()}
+                for name, bones in keyed.items():
+                    self.assertFalse({"fp_proc", "fp_proc_pivot"} & bones, f"{name} keys the procedural bone")
+                for name in ("crDrawPlasma", "crDrawSniper"):
+                    for run in ("idle", "runForward", "runBackward", "runLeft", "runRight"):
+                        self.assertFalse(keyed[name] & keyed[run], f"{name} and {run} key the same bone")
+                # Overlays start and end adding nothing: no pop, and no pose applied twice over idle.
+                for name in ("crDrawPlasma", "crDrawSniper", "inspect"):
+                    for track in skel.animation_map[name].tracks():
+                        for kf in (track.keyframe_list[0], track.keyframe_list[-1]):
+                            t = kf.translation
+                            self.assertLess(math.hypot(t.x, t.y, t.z), 1e-3, f"{name} {track.target_bone.name}")
+                            self.assertGreater(abs(kf.rotation.w), 0.9999, f"{name} {track.target_bone.name}")
+
+    def test_right_hand_keeps_the_grip(self) -> None:
+        """No clip may move the right hand or its fingers off the pistol grip."""
+
+        def place(q, t):
+            w, x, y, z = q.w, q.x, q.y, q.z
+            return np.array(
+                [
+                    [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), t.x],
+                    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), t.y],
+                    [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), t.z],
+                    [0.0, 0.0, 0.0, 1.0],
+                ]
+            )
+
+        def halfway(a, b):
+            qa, qb = (np.array([k.rotation.w, k.rotation.x, k.rotation.y, k.rotation.z]) for k in (a, b))
+            q = qa + (qb if qa @ qb >= 0.0 else -qb)
+            t = (np.array([a.translation.x, a.translation.y, a.translation.z])
+                 + np.array([b.translation.x, b.translation.y, b.translation.z])) / 2.0
+            return place(Quaternion(*(q / np.linalg.norm(q))), Vector3(*t))
+
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            hand = [b.name for b in skel.bones() if re.match(r"Bip01_R_(Hand|Finger)", b.name)]
+            self.assertGreaterEqual(len(hand), 6, prefix)
+
+            def on_rifle(layers):
+                """Right-hand bones in the rifle's space for (clip, key) layers; key 1.5 is halfway."""
+                world = {}
+
+                def solve(bone):
+                    if bone.name not in world:
+                        m = place(bone.orientation, bone.position)
+                        for tracks, i in layers:
+                            if bone.name in tracks:
+                                kfs = tracks[bone.name]
+                                step = place(kfs[0].rotation, kfs[0].translation)
+                                if len(kfs) > 1:
+                                    a, b = kfs[math.floor(i)], kfs[math.ceil(i)]
+                                    step = halfway(a, b)
+                                m[:3, 3] += step[:3, 3]
+                                m[:3, :3] = m[:3, :3] @ step[:3, :3]
+                        world[bone.name] = solve(bone.parent) @ m if bone.parent else m
+                    return world[bone.name]
+
+                rifle = np.linalg.inv(solve(skel.get_bone_by_name(f"{prefix[:1]}sp21mg1")))
+                return np.array([rifle @ solve(skel.get_bone_by_name(n)) for n in hand])
+
+            keys = {
+                n: {t.target_bone.name: t.keyframe_list for t in a.tracks()} for n, a in skel.animation_map.items()
+            }
+            rest = on_rifle([(keys["idle"], 0)])
+            for name, tracks in keys.items():
+                overlay = name.startswith("cr") or name == "inspect"
+                arm = [len(k) for b, k in tracks.items() if b.startswith("Bip01_R_")]
+                for i in np.arange(0.0, max(arm, default=0) - 0.5, 0.5):
+                    pose = on_rifle([(keys["idle"], 0)] * overlay + [(tracks, i)])
+                    # The trigger finger pulls the trigger when a shot is fired and lies straight in inspect.
+                    held = [not (name.startswith(("crRecoil", "inspect")) and "Finger1" in n) for n in hand]
+                    with self.subTest(pilot=prefix, clip=name, key=i):
+                        self.assertLess(np.abs(pose[held, :3, 3] - rest[held, :3, 3]).max(), 0.004)
+                        self.assertLess(np.abs(pose[held, :3, :3] - rest[held, :3, :3]).max(), 0.04)
+
+    def test_pilot_motion_keys_and_sound_timing(self) -> None:
+        clips = {"recoilSound2": "crRecoilSniper", "drawSound1": "crDrawPlasma",
+                 "drawSound2": "crDrawSniper", "inspectSound": "inspect"}
+        seen = 0
+        for path in sorted((ROOT / "ODF").glob("??user*.odf")):
+            text = path.read_text(encoding="latin-1")
+            if "PILOT SNIPER PRESENTATION" not in text:
+                continue
+            seen += 1
+            with self.subTest(odf=path.name):
+                keys = dict(re.findall(r'^(\w+)\s*=\s*"?([^"\r\n]*)"?', text.split("[PersonClass]", 1)[1], re.M))
+                self.assertEqual(keys["motionBone"], "fp_proc")
+                self.assertEqual(keys["drawAnimation1"], "crDrawPlasma")
+                self.assertEqual(keys["drawAnimation2"], "crDrawSniper")
+                self.assertEqual(len(keys["moveOffset"].split()), 3)
+                for slot in "12":
+                    self.assertEqual(len(keys["kickMotion" + slot].split()), 5)
+                with (MODEL_FIXES / f"{path.name[:2]}pilo_fp.skeleton").open("rb") as fh:
+                    skel = SkeletonSerializer(fh, ogre_space=True).read()
+                for key, clip in clips.items():
+                    for cue in filter(None, keys.get(key, "").split(",")):
+                        delay = float((cue.split() + ["0"])[1])
+                        self.assertLess(delay, skel.animation_map[clip].duration, f"{key} starts after {clip} ends")
+        self.assertEqual(seen, 10)
 
     def test_nsdf_custom_prototypes_shotgun_and_rifle(self) -> None:
         base_fsm = (
@@ -289,9 +456,9 @@ class PilotFPRolloutTests(unittest.TestCase):
         )
         for prefix, odf_name, front_bone, custom_clips, odf_needles in cases:
             with self.subTest(prototype=prefix):
-                with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                with (PROTOTYPES / f"{prefix}_fp.skeleton").open("rb") as fh:
                     skel = SkeletonSerializer(fh, ogre_space=True).read()
-                with (MODEL_FIXES / f"{prefix}_fp.mesh").open("rb") as fh:
+                with (PROTOTYPES / f"{prefix}_fp.mesh").open("rb") as fh:
                     mesh = MeshSerializer(fh, ogre_space=True).read()
                 skel.verify()
                 self.assertEqual(skel.blendmode, 1)
@@ -327,7 +494,7 @@ class PilotFPRolloutTests(unittest.TestCase):
                 self.assertIn("Bip01_L_Hand", rel_bones)
 
                 # Verify prototype ODF keys
-                text = (ROOT / "ODF" / odf_name).read_text(encoding="utf-8", errors="replace")
+                text = (PROTOTYPES / odf_name).read_text(encoding="utf-8", errors="replace")
                 person = text.split("[PersonClass]", 1)[1]
                 for needle in odf_needles:
                     self.assertIn(needle, person)

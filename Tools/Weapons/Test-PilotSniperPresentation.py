@@ -7,6 +7,7 @@ snipe-mode idle pose and must keep its full-body tracks (BZR #1292).
 from __future__ import annotations
 
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -79,11 +80,17 @@ class PilotSniperPresentationTests(unittest.TestCase):
                     self.assertAlmostEqual(kfs[0].translation.z, 0.0, places=4)
                     self.assertAlmostEqual(kfs[-1].time, anim.duration, places=4)
                     self.assertAlmostEqual(kfs[-1].translation.z, 0.0, places=4)
-                    self.assertLess(min(kf.translation.z for kf in kfs), -0.02)
-                    self.assertGreater(
-                        max(abs(kf.rotation.x) for kf in kfs),
-                        math.sin(math.radians(1.0)),
-                    )
+                    # The clip keeps a small share of the kick; OpenShim's per-shot
+                    # kickMotion2 (metres back, up, then degrees pitch) supplies the rest.
+                    odf = (ROOT / "ODF" / f"{filename[:2]}user.odf").read_text(encoding="utf-8", errors="replace")
+                    motion = re.search(r'(?mi)^\s*kickMotion2\s*=\s*"([^"]+)"', odf)
+                    self.assertIsNotNone(motion, f"{filename}: pilot ODF has no kickMotion2")
+                    clip_back = -min(kf.translation.z for kf in kfs)
+                    self.assertGreater(clip_back, 0.01, f"{filename}: no visible kick without OpenShim")
+                    self.assertGreater(clip_back + float(motion[1].split()[0]), 0.05)
+                    clip_pitch = 2 * math.degrees(math.asin(max(abs(kf.rotation.x) for kf in kfs)))
+                    self.assertGreater(clip_pitch, 1.0, f"{filename}: no visible muzzle rise without OpenShim")
+                    self.assertGreater(clip_pitch + float(motion[1].split()[2]), 4.0)
                     continue
 
                 with path.open("rb") as fh:

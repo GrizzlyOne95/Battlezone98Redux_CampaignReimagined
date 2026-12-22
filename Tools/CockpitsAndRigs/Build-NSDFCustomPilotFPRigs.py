@@ -49,6 +49,8 @@ from pilot_fp_rig import (  # noqa: E402
 )
 
 MODEL_FIXES = ROOT / "Assets" / "ModelFixes"
+# Not shipped: no mission uses these rigs yet. See References/PilotPrototypes/README.md.
+PROTOTYPES = ROOT / "References" / "PilotPrototypes"
 SRC_ASPILO_FP_MESH = MODEL_FIXES / "aspilo_fp.mesh"
 SRC_ASPILO_FP_SKEL = MODEL_FIXES / "aspilo_fp.skeleton"
 SRC_ASPILO_3P_MESH = MODEL_FIXES / "aspilo.mesh"
@@ -841,8 +843,8 @@ def build_variant(variant: str) -> None:
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, spec)
     arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, src_3p_mesh, name_to_handle, spec)
 
-    out_mesh = MODEL_FIXES / f"{out_stem}.mesh"
-    out_skel = MODEL_FIXES / f"{out_stem}.skeleton"
+    out_mesh = PROTOTYPES / f"{out_stem}.mesh"
+    out_skel = PROTOTYPES / f"{out_stem}.skeleton"
     chk_sk, _ = write_and_verify_rig(out_mesh, out_skel, fp_mesh, new_skel, spec)
     print(
         f"Built {out_stem}: blendmode={chk_sk.blendmode}, bones={len(list(chk_sk.bones()))}, "

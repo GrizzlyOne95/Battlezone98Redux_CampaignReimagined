@@ -43,8 +43,104 @@ material cspilo_cockpit : CR_BZBaseCockpit
 	set $shininess "127"
 }
 
+// CRA Pilot Redux (Workshop 3808504480): the cspilo model and its first-person rifle and gloves.
+// The cspilo* materials above still serve the stock-layout gibs and cockpit.
+// Body: stock Black Dog pilot atlas re-painted in CRA camo (legs/forearms removed: replaced by
+// cra_pilot_limbs). Normal/spec/emissive are the stock bdspilo maps.
+material cra_pilot_body : CR_BZBase
+{
+	set_texture_alias DiffuseMap cra_pilot_D.dds
+	set_texture_alias NormalMap bdspilo_n.dds
+	set_texture_alias SpecularMap bdspilo_S.dds
+	set_texture_alias EmissiveMap bdspilo_E.dds
 
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
 
+// Armoured legs (sole to hip) and forearms, one skinned shell each, plus pouches, knee hinges,
+// wrist unit and keypad. Detail (rivets, plate edges, straps) is projected from the high model.
+material cra_pilot_limbs : CR_BZBase
+{
+	set_texture_alias DiffuseMap cra_limbs_D.dds
+	set_texture_alias NormalMap cra_limbs_N.dds
+	set_texture_alias SpecularMap cra_limbs_S.dds
+	set_texture_alias EmissiveMap cra_limbs_E.dds
 
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
 
+// CRA gear (low): exhaust stack + cell housing, hose, pauldrons, helmet antenna, flag and star.
+material cra_pilot_gear : CR_BZBase
+{
+	set_texture_alias DiffuseMap cra_gearlo_D.dds
+	set_texture_alias NormalMap cra_gearlo_N.dds
+	set_texture_alias SpecularMap cra_gearlo_S.dds
+	set_texture_alias EmissiveMap cra_gearlo_E.dds
 
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
+
+// CRA rifle, third person (low, 1024 atlas projected from the first-person rifle).
+material cra_pilot_gun3p : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap cra_gun3p_D.dds
+	set_texture_alias NormalMap cra_gun3p_N.dds
+	set_texture_alias SpecularMap cra_gun3p_S.dds
+	set_texture_alias EmissiveMap cra_gun3p_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
+
+// CRA rifle, first person (cspilo_fp.mesh, full detail), same pass setup as stock aspilo2/bspilo2.
+material cra_pilot_gun : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap cra_gun_D.dds
+	set_texture_alias NormalMap cra_gun_N.dds
+	set_texture_alias SpecularMap cra_gun_S.dds
+	set_texture_alias EmissiveMap cra_gun_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
+
+// First-person gloves + armoured forearm (cspilo_fp.mesh).
+// Same maps as the 3rd-person body/limbs, drawn in the cockpit pass like the first-person rifle.
+material cra_pilot_body_fp : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap cra_pilot_D.dds
+	set_texture_alias NormalMap bdspilo_n.dds
+	set_texture_alias SpecularMap bdspilo_S.dds
+	set_texture_alias EmissiveMap bdspilo_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}
+
+material cra_pilot_limbs_fp : CR_BZBaseCockpit
+{
+	set_texture_alias DiffuseMap cra_limbs_D.dds
+	set_texture_alias NormalMap cra_limbs_N.dds
+	set_texture_alias SpecularMap cra_limbs_S.dds
+	set_texture_alias EmissiveMap cra_limbs_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+}

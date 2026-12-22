@@ -79,16 +79,31 @@ Retiming a clip means retiming its cues.
 ### Phase 4 — Rollout to the 4 Stock Redone Pilots (`Campaign-Reimagined`)
 | Pilot | Base / FP Mesh | User ODFs | Rig Builder | Recoil | Empty | Inspect | Live Verified |
 |---|---|---|---|---|---|---|---|
-| NSDF | `aspilo` / `aspilo_fp` | `asuser`, `asusera` | `Build-ASPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Recoil verified; empty/inspect pending |
-| Black Dog | `bspilo` / `bspilo_fp` | `bsuser` | `Build-BSPiloFPRig.py` (unique spec-ops suite + `cr_laser`) | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (2-hand laser/bolt `inspect`) | Pending |
-| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SovietChinesePiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
-| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-SovietChinesePiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | Pending |
+| NSDF | `aspilo` / `aspilo_fp` | `asuser`, `asusera` | `Build-ASPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| Black Dog | `bspilo` / `bspilo_fp` | `bsuser` | `Build-BSPiloFPRig.py` (unique spec-ops suite + `cr_laser`) | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (2-hand laser/bolt `inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| CCA (Soviet) | `sspilo` / `sspilo_fp` | `ssuser`, `ssusera..c` | `Build-SSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+| CRA (Chinese) | `cspilo` / `cspilo_fp` | `csuser`, `csusera..b` | `Build-CSPiloFPRig.py` | Done (`crRecoilPlasma`, `crRecoilSniper`) | Done (`crSniperEmpty`) | Done (`inspect`) | 2026-12-21 (GOG, DX11): fire, run, sniper crouch, inspect clip; Inspect key and empty clip not tested live |
+
+The CRA pilot is the CRA Pilot Redux mod (Workshop 3808504480): body, rifle,
+gloves and textures. Its rifle shares the Black Dog rifle's frame, so
+`Build-CSPiloFPRig.py` runs the Black Dog clips with this rifle's hand holds and
+charging handle. The CCA pilot wears the Black Dog sleeve and glove, recoloured
+by `Build-SSPiloArmTexture.py`, because the stock CCA hand has no finger bones.
+The body keeps the Black Dog texture layout, so co-op team paint reuses that mask.
 
 ### Phase 5 — Future Custom Pilot Gun Rigs (`Campaign-Reimagined`)
 Once Phases 1–4 are complete, custom pilot loadouts (e.g. NSDF pilot shotgun with shell-by-shell reload, NSDF assault rifle with magazine pool) need only:
 1. A rig spec module calling `pilot_fp_rig.py` to emit `<rig>_fp.mesh` + `<rig>_fp.skeleton`
 2. A `[PersonClass]` ODF pointing `baseName` at the rig and declaring `recoilAnimation<N>`, `emptyAnimation<N>`, `reloadAnimation<N>`, `inspectAnimation`, and `weaponMaxAmmo<N>` / `weaponReloadMode<N>`
 3. Shipping lock bless (`Manage-CampaignFiles.ps1 -bless`)
+
+### Motion pass (2026-12-21)
+- [x] `fp_proc` bone at the right hand on all 4 rigs, driven by OpenShim (`motionBone`, `kickMotion<N>`, `moveOffset`); no clip may key it. Recoil clips keep 40% of the kick (`KICK_SHARE`)
+- [x] Run and strafe clips turn about the right hand instead of the feet
+- [x] `crDrawPlasma` / `crDrawSniper` on all 4 rigs
+- [x] `inspect` stored relative to idle: it applied the hold pose twice in game, so the hands left the rifle. Render overlays stacked (`bzfp.inspect --clips idle+inspect`), never alone
+- [x] Shotgun and rifle prototypes moved to `References/PilotPrototypes` (not shipped)
+- [x] Hand holds fitted to each rifle (palm, every finger and sleeve cuff touching or clear), and every clip steered clear of the rifle by `pilot_fp_clearance.py`. A builder stops if a hand stays more than 4 mm inside the rifle. Needs scipy, takes 5 to 10 minutes per rig. A new glove or rifle mesh needs its hold fitted again
 
 - [x] Prototype 1: NSDF Pilot Shotgun rig (`aspilosg_fp.{mesh,skeleton}` + `ODF/asusersg.odf`, `weaponReloadMode1 = "shell"`, pump-action `crRecoilShotgun` / `crReloadShotgunShell` / `crShotgunEmpty` / `crDrawShotgun` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`
 - [x] Prototype 2: NSDF Pilot Rifle rig (`aspiloar_fp.{mesh,skeleton}` + `ODF/asuserar.odf`, `weaponReloadMode1 = "magazine"`, charging-handle `crReloadRifleMag` / `crRecoilRifle` / `crRifleEmpty` / `crDrawRifle` / `inspect`) via `Tools/CockpitsAndRigs/Build-NSDFCustomPilotFPRigs.py`

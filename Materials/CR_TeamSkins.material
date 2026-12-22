@@ -913,6 +913,32 @@ material cspilo_tm : CR_BZBase
 	set_texture_alias TeamMask crteam_cspilo_d.dds
 }
 
+material cra_pilot_body_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap cra_pilot_D.dds
+	set_texture_alias NormalMap bdspilo_n.dds
+	set_texture_alias SpecularMap bdspilo_S.dds
+	set_texture_alias EmissiveMap bdspilo_E.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set_texture_alias TeamMask crteam_cra_pilot_d.dds
+}
+
+material cra_pilot_limbs_tm : CR_BZBase
+{
+	set_texture_alias DiffuseMap cra_limbs_D.dds
+	set_texture_alias NormalMap cra_limbs_N.dds
+	set_texture_alias SpecularMap cra_limbs_S.dds
+	set_texture_alias EmissiveMap cra_limbs_E.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".7 .7 .7"
+	set $shininess "127"
+	set_texture_alias TeamMask crteam_cra_limbs_d.dds
+}
+
 material cvapc_tm : CR_BZBase
 {
 	set_texture_alias DiffuseMap cvapc_d.dds

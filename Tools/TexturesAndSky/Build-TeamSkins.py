@@ -41,9 +41,11 @@ GOG_GAME = r"C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux"
 MASK_SIZE = 512
 OUT_MATERIAL = os.path.join("Materials", "CR_TeamSkins.material")
 CAMO = os.path.join(ROOT, "Tools", "Assets", "cr_team_camo.png")
+# The CRA pilot's body keeps the Black Dog atlas, so its mask too; its limbs are picked by hue.
 # Pilot suits: hand-drawn weights (visor, pack, gloves and insignia left out), from
 # OpenShim's scripts/build_sp_paint_pilot_masks.py. Hue cannot tell a suit from its gear.
-PILOTS = {"aspilo1": "aspilo", "bspilo1": "bdspilo", "sspilo": "sspilo", "cspilo": "cspilo"}
+PILOTS = {"aspilo1": "aspilo", "bspilo1": "bdspilo", "sspilo": "sspilo", "cspilo": "cspilo",
+          "cra_pilot_body": "bdspilo", "cra_pilot_limbs": "cv"}
 PREFIXES = ("av", "bv", "sv", "cv")
 
 
@@ -106,7 +108,7 @@ def paint_weight(a, hull=None):
 
 
 def make_mask(diffuse_path, prefix, emissive_path):
-    if prefix in PILOTS.values():
+    if prefix in PILOTS.values() and prefix not in PREFIXES:
         return Image.open(os.path.join(ROOT, "Tools", "Assets", "cr_pilot_mask_%s.png" % prefix)).convert("L")
     src = Image.open(diffuse_path).convert("RGB").resize((MASK_SIZE * 2, MASK_SIZE * 2), Image.Resampling.LANCZOS)
     # Hulls are low-saturation (s ~0.1): DXT noise and weathering make per-pixel hue

@@ -18,7 +18,7 @@ animation suite:
   reverses on `kneel2stand` (palm-slap lever stow -> dial/laser disarm).
 - Tight spec-ops additive `crRecoilPlasma`, fast-cycle `crRecoilSniper`, and
   bolt-locked `crSniperEmpty` (never touching `fp_carry`).
-- Unique two-handed tactical `inspect` with strict trigger discipline: cants
+- Unique two-handed tactical `inspect`, right hand on the grip, trigger finger straight: cants
   inboard to check `cr_dial` and briefly test-pulse `cr_laser`, rolls outboard
   to inspect the receiver/scope, and performs a tactile `fa_bspLever`/`cr_bolt`
   press-check before returning to ready.
@@ -39,7 +39,11 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
+from pilot_fp_clearance import animate_clear_of_gun  # noqa: E402
 from pilot_fp_rig import (  # noqa: E402
+    pivot_carry,
+    relative_samples,
+    write_draw_clips,
     MeshSerializer,
     PilotRigSpec,
     Quaternion,
@@ -50,6 +54,8 @@ from pilot_fp_rig import (  # noqa: E402
     blend_fingers,
     build_carrier_skeleton,
     finger_curl_deltas,
+    off_trigger,
+    straight_trigger_finger,
     lerp,
     make_hand_frame,
     mat_to_quat,
@@ -156,54 +162,49 @@ def classify_gun_island(mn: np.ndarray, mx: np.ndarray, tcount: int) -> str:
 # Hand grip pose definitions (identical rifle ergonomics to aspilo_fp)
 R_SHOULDER_BASE = np.array([-0.550, 1.240, -0.320], dtype=np.float64)
 R_POLE_BASE = np.array([-0.75, -0.65, -0.15], dtype=np.float64)
-R_WRIST_GRIP = np.array([-0.336, 1.182, 0.048], dtype=np.float64)
+# Hand holds fitted to the rifle: no glove vertex inside it, every finger touching.
+R_WRIST_GRIP = np.array([-0.3671, 1.1571, 0.0672], dtype=np.float64)
+# Share of the kick kept in the recoil clips. The ODF kickMotion<N> supplies the
+# rest, different for every shot.
+KICK_SHARE = 0.4
 R_HAND_GRIP = make_hand_frame(
     "R",
-    finger_dir=np.array([0.08, 0.16, 0.98], dtype=np.float64),
-    palm_normal=np.array([0.98, 0.12, -0.10], dtype=np.float64),
+    finger_dir=np.array([0.1660, 0.1678, 0.9717], dtype=np.float64),
+    palm_normal=np.array([0.9702, 0.1487, -0.1914], dtype=np.float64),
 )
 R_FINGERS_GRIP = finger_curl_deltas(
     {
-        "Finger0": (40.0, 28.0, 18.0),
-        "Finger1": (10.0, 34.0, 32.0),
-        "Finger2": (38.0, 66.0, 48.0),
-        "Finger3": (42.0, 70.0, 50.0),
-        "Finger4": (44.0, 72.0, 52.0),
+        "Finger0": (-8.6, 6.7, 6.7),
+        "Finger1": (13.8, 43.4, 29.9),
+        "Finger2": (34.6, 47.4, 40.5),
+        "Finger3": (32.6, 51.2, 45.7),
+        "Finger4": (34.2, 50.6, 48.7),
     },
-    thumb_yaw_deg=8.0,
-    thumb_pitch_deg=18.0,
+    thumb_yaw_deg=28.7,
+    thumb_pitch_deg=-4.6,
 )
-R_FINGERS_INSPECT = finger_curl_deltas(
-    {
-        "Finger0": (40.0, 28.0, 18.0),
-        "Finger1": (-4.0, 4.0, 2.0),
-        "Finger2": (38.0, 66.0, 48.0),
-        "Finger3": (42.0, 70.0, 50.0),
-        "Finger4": (44.0, 72.0, 52.0),
-    },
-    thumb_yaw_deg=8.0,
-    thumb_pitch_deg=18.0,
-)
+# Weapon inspect: same hold, trigger finger straight along the receiver.
+R_FINGERS_INSPECT = straight_trigger_finger(R_FINGERS_GRIP, (-14.1, 2.2, 1.8), yaw_deg=-0.9)
 
 L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
 # Slightly more forward tactical C-clamp forend grip for Black Dog
-L_WRIST_FOREND = np.array([-0.218, 1.202, 0.392], dtype=np.float64)
+L_WRIST_FOREND = np.array([-0.2103, 1.1881, 0.4171], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
     "L",
-    finger_dir=np.array([-0.74, 0.30, 0.60], dtype=np.float64),
-    palm_normal=np.array([-0.34, 0.92, -0.19], dtype=np.float64),
+    finger_dir=np.array([-0.8827, 0.1610, 0.4415], dtype=np.float64),
+    palm_normal=np.array([0.0151, 0.9487, -0.3157], dtype=np.float64),
 )
 L_FINGERS_FOREND = finger_curl_deltas(
     {
-        "Finger0": (14.0, 12.0, 8.0),
-        "Finger1": (40.0, 54.0, 40.0),
-        "Finger2": (44.0, 58.0, 42.0),
-        "Finger3": (46.0, 60.0, 44.0),
-        "Finger4": (48.0, 60.0, 44.0),
+        "Finger0": (-24.5, 2.3, 5.7),
+        "Finger1": (33.9, 62.1, 37.2),
+        "Finger2": (42.5, 63.7, 33.6),
+        "Finger3": (46.7, 58.3, 34.7),
+        "Finger4": (47.8, 60.4, 38.2),
     },
-    thumb_yaw_deg=26.0,
-    thumb_pitch_deg=-18.0,
+    thumb_yaw_deg=6.3,
+    thumb_pitch_deg=-27.5,
 )
 
 # Left hand pose for thumb-flicking the mode/laser dial (cr_dial at [-0.250, 1.335, 0.123])
@@ -301,7 +302,13 @@ L_HAND_INSPECT_DROP = make_hand_frame(
     palm_normal=np.array([-0.94, 0.12, -0.32], dtype=np.float64),
 )
 
+# Build-CSPiloFPRig.py reuses these animations: it replaces this module's
+# constants with the CRA rifle's before calling add_all_animations.
+POV_BONE = "bsp11POV"
+GUN_ROOT_BONE = "bsp21mg1"
+
 LEVER_TARGET_LEN = 0.120
+SNIPE_SCOPE_T = np.array([0.0, 0.008, 0.008], dtype=np.float64)
 LEVER_STOW_X = -0.056
 LEVER_OUT_X = 0.012
 LEVER_FWD_Z = 0.056
@@ -355,6 +362,7 @@ BSPILO_RIG_SPEC = PilotRigSpec(
     post_classify_island=_scale_lever_island,
     extra_submesh_bones={1: "cr_scope", 3: "cr_laser"},
     arm_submesh_index=2,
+    motion_pivot=(-0.336, 1.182, 0.048),
     expected_submeshes=4,
 )
 
@@ -367,7 +375,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ra = RigAnimator(sk, bind_world)
     zero = np.zeros(3, dtype=np.float64)
     eye_q = Quaternion(1.0, 0.0, 0.0, 0.0)
-    R_gun = bind_world["bsp21mg1"][:3, :3]
+    R_gun = bind_world[GUN_ROOT_BONE][:3, :3]
 
     def part_trans(tx_w: float, ty_w: float, tz_w: float) -> np.ndarray:
         return R_gun.T @ np.array([tx_w, ty_w, tz_w], dtype=np.float64)
@@ -416,7 +424,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             else np.array([LEVER_STOW_X, 0.0, LEVER_FWD_Z], dtype=np.float64)
         )
         pose["fp_carry"] = (ct, mat_to_quat(rot_euler_xyz(*cr)))
-        pose["bsp11POV"] = (np.array([0.0, pov_dy, 0.0], dtype=np.float64), eye_q)
+        pose[POV_BONE] = (np.array([0.0, pov_dy, 0.0], dtype=np.float64), eye_q)
         pose["fa_bspLever"] = (part_trans(float(lt[0]), float(lt[1]), float(lt[2])), eye_q)
         pose["cr_dial"] = (zero, mat_to_quat(rot_axis_angle([1, 0, 0], dial_deg)))
         pose["cr_scope"] = (R_gun.T @ scope_t, eye_q)
@@ -450,7 +458,6 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     SNIPE_CARRY_ROT = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     SNIPE_POV_DY = 0.021
     SNIPE_DIAL_DEG = 90.0
-    SNIPE_SCOPE_T = np.array([0.0, 0.008, 0.008], dtype=np.float64)
     LASER_ON_SCALE = 1000.0
 
     # Spec-ops canted mid-transition pose (rolls inward so dial, lever & laser read clearly)
@@ -691,13 +698,13 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             ph = 2.0 * math.pi * u
             s1, c1 = math.sin(ph), math.cos(ph)
             s2, c2 = math.sin(2.0 * ph), math.cos(2.0 * ph)
-            tx = base_t[0] + amp_x * s1
+            tx = base_t[0] + 1.6 * amp_x * s1
             ty = base_t[1] + amp_y * (1.0 - c2) * 0.5 - amp_y * 0.5
             tz = base_t[2] + amp_z * s2
             rx = base_rot[0] + sway_rot[0] * s2
             ry = base_rot[1] + sway_rot[1] * s1
             rz = base_rot[2] + sway_rot[2] * s1 + 0.35 * sway_rot[2] * (c1 - 1.0)
-            samples.append((u * dur, base_hold_pose(carry_t=np.array([tx, ty, tz]), carry_rot_deg=(rx, ry, rz))))
+            samples.append((u * dur, base_hold_pose(carry_t=pivot_carry(IDLE_CARRY_T, IDLE_CARRY_ROT, (tx, ty, tz), (rx, ry, rz), R_WRIST_GRIP), carry_rot_deg=(rx, ry, rz))))
         ra.write_clip(name, dur, samples)
 
     make_locomotion("runForward", 0.8333, 0.018, 0.014, 0.008, (0.018, -0.022, -0.014), (5.8, 7.5, -9.5), (1.4, 1.8, 2.4))
@@ -787,6 +794,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     ]
     plasma_samples = []
     for t, kz, ky, pitch, roll, bz, brx, bry, brz, boltz, lz, trig, fdeg in plasma_kfs:
+        kz, ky, pitch = KICK_SHARE * kz, KICK_SHARE * ky, KICK_SHARE * pitch
         plasma_samples.append(
             (
                 t,
@@ -820,13 +828,13 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     for t in sniper_times:
         if t <= 0.050:
             k = smoothstep(t / 0.050)
-            kz, ky, pitch = -0.039 * k, 0.008 * k, 3.2 * k
+            kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.039, 0.008, 3.2))
             bz, boltz, sz = -0.029 * k, -0.052 * k, -0.0035 * k
             trig, fdeg = 22.0 * k, 14.0 * k
             kick_roll = 1.2 * k
         elif t <= 0.195:
             k = 1.0 - smoothstep((t - 0.050) / 0.145)
-            kz, ky, pitch = -0.039 * k, 0.008 * k, 3.2 * k
+            kz, ky, pitch = (KICK_SHARE * k * v for v in (-0.039, 0.008, 3.2))
             bz, boltz, sz = -0.029 * k, -0.052 * k, -0.0035 * k
             trig, fdeg = 22.0 * k * k, 14.0 * k * k
             kick_roll = 1.2 * k
@@ -895,7 +903,8 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         }
         pose_add.update(additive_l_arm_deltas(l_target))
         sniper_samples.append((t, pose_add))
-    ra.write_clip("crRecoilSniper", sniper_dur, sniper_samples)
+    kneel_lever = {"fa_bspLever": (part_trans(LEVER_OUT_X, 0.0, LEVER_REAR_Z), eye_q)}
+    ra.write_clip("crRecoilSniper", sniper_dur, sniper_samples, kneel_lever)
 
     # 6. Out-of-ammo additive hold clip: lever forward + bolt locked visibly back
     empty_pose = {
@@ -909,7 +918,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     #    Phase 2 (0.55-1.35): Left hand checks barrel laser module & pulses laser beam ON/OFF
     #    Phase 3 (1.35-2.25): Roll smoothly to outboard right-side profile & scope inspection
     #    Phase 4 (2.25-2.95): Level & perform a quick tactile fa_bspLever + cr_bolt press-check
-    #    Phase 5 (2.95-3.60): Return to Black Dog tactical ready stance (strict trigger discipline throughout)
+    #    Phase 5 (2.95-3.60): Return to Black Dog tactical ready stance (right hand keeps the grip, trigger finger straight)
     GUN_PIVOT = np.array([-0.282, 1.330, 0.240], dtype=np.float64)
     R_IDLE_CARRY = rot_euler_xyz(*IDLE_CARRY_ROT)
     P_IDLE_PIVOT = IDLE_CARRY_T + R_IDLE_CARRY @ GUN_PIVOT
@@ -926,7 +935,7 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
     INSPECT_CHECK_ROT = np.array([-3.0, 10.0, -10.0], dtype=np.float64)
 
     inspect_dur = 3.6
-    n_insp = 61
+    n_insp = 121  # the rolls are fast: at half this rate the grip hand sags 9 mm between keys
     inspect_samples = []
     for i in range(n_insp):
         t = i / (n_insp - 1) * inspect_dur
@@ -940,13 +949,11 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             pivot_p = lerp(P_IDLE_PIVOT, INSPECT_INBOARD_P, k)
             carry_rot = lerp(IDLE_CARRY_ROT, INSPECT_INBOARD_ROT, k)
             l_w, l_R, l_f = L_WRIST_FOREND, L_HAND_FOREND, L_FINGERS_FOREND
-            r_f = blend_fingers(R_FINGERS_GRIP, R_FINGERS_INSPECT, min(1.0, k * 1.6))
         elif t < 1.35:
             u = (t - 0.55) / 0.80
             sway = math.sin(math.pi * u)
             pivot_p = INSPECT_INBOARD_P + np.array([0.005 * sway, 0.006 * sway, 0.004 * sway])
             carry_rot = INSPECT_INBOARD_ROT + np.array([-1.2 * sway, 3.0 * sway, 4.0 * sway])
-            r_f = R_FINGERS_INSPECT
             if u < 0.30:
                 k = smoothstep(u / 0.30)
                 arc = math.sin(math.pi * k)
@@ -985,17 +992,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             l_w = lerp(L_WRIST_FOREND, L_WRIST_INSPECT_DROP, k) + np.array([0.045 * arc, -0.055 * arc, -0.030 * arc])
             l_R = slerp_mat(L_HAND_FOREND, L_HAND_INSPECT_DROP, k)
             l_f = blend_fingers(L_FINGERS_FOREND, L_FINGERS_OPEN, k)
-            r_f = R_FINGERS_INSPECT
         elif t < 2.25:
             u = (t - 1.85) / 0.40
             sway = math.sin(math.pi * u)
             pivot_p = INSPECT_OUTBOARD_P + np.array([0.004 * sway, 0.005 * sway, 0.003 * sway])
             carry_rot = INSPECT_OUTBOARD_ROT + np.array([-1.4 * sway, -3.0 * sway, -4.0 * sway])
             l_w, l_R, l_f = L_WRIST_INSPECT_DROP, L_HAND_INSPECT_DROP, L_FINGERS_OPEN
-            r_f = R_FINGERS_INSPECT
         elif t < 2.95:
             u = (t - 2.25) / 0.70
-            r_f = R_FINGERS_INSPECT
             if u < 0.38:
                 k = smoothstep(u / 0.38)
                 arc = math.sin(math.pi * k)
@@ -1028,11 +1032,12 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             pivot_p = lerp(INSPECT_CHECK_P, P_IDLE_PIVOT, k)
             carry_rot = lerp(INSPECT_CHECK_ROT, IDLE_CARRY_ROT, k)
             l_w, l_R, l_f = L_WRIST_FOREND, L_HAND_FOREND, L_FINGERS_FOREND
-            r_f = blend_fingers(R_FINGERS_INSPECT, R_FINGERS_GRIP, k)
 
         R_c = rot_euler_xyz(float(carry_rot[0]), float(carry_rot[1]), float(carry_rot[2]))
         carry_t = pivot_p - R_c @ GUN_PIVOT
         l_deltas = ra.arm_pose_deltas("L", R_c.T @ (L_SHOULDER_WORLD - carry_t), l_w, l_R, R_c.T @ L_POLE_WORLD, l_f)
+        off = min(smoothstep(t / 0.45), smoothstep((inspect_dur - t) / 0.45))
+        r_f = off_trigger(R_FINGERS_GRIP, R_FINGERS_INSPECT, off)
         r_deltas = ra.arm_pose_deltas("R", R_c.T @ (R_SHOULDER_WORLD - carry_t), R_WRIST_GRIP, R_HAND_GRIP, R_c.T @ R_POLE_WORLD, r_f)
         inspect_samples.append(
             (
@@ -1050,7 +1055,11 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
                 ),
             )
         )
-    ra.write_clip("inspect", inspect_dur, inspect_samples)
+    # Redux leaves idle playing underneath, so store the difference from it.
+    ra.write_clip("inspect", inspect_dur, relative_samples(inspect_samples, base_hold_pose()), base_hold_pose())
+
+    # Weapon switch: starts and ends at rest, stacks on idle and the run clips
+    write_draw_clips(ra, R_WRIST_GRIP, {"cr_bolt": part_trans(0.0, 0.0, -0.055)})
 
 
 def build() -> None:
@@ -1061,12 +1070,13 @@ def build() -> None:
     with BSPILO_3P_MESH.open("rb") as fh:
         src_3p_mesh = MeshSerializer(fh, ogre_space=True).read()
 
-    new_skel, name_to_handle, bind_world = build_skeleton(src_skel)
-    add_all_animations(new_skel, bind_world)
-    new_skel.verify()
-
+    _, name_to_handle, _ = build_skeleton(src_skel)
     part_counts = reskin_gun_submeshes(fp_mesh, name_to_handle, BSPILO_RIG_SPEC)
     arm_verts, arm_tris = rebuild_arms_submesh(fp_mesh, src_3p_mesh, name_to_handle, BSPILO_RIG_SPEC)
+    new_skel, _, _ = animate_clear_of_gun(
+        add_all_animations, lambda: build_skeleton(src_skel), fp_mesh, BSPILO_RIG_SPEC
+    )
+    new_skel.verify()
     chk_sk, _ = write_and_verify_rig(BSPILO_FP_MESH, BSPILO_FP_SKEL, fp_mesh, new_skel, BSPILO_RIG_SPEC)
 
     print(

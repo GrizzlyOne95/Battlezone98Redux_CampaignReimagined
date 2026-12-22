@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6632,
+  "count": 6647,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -649,22 +649,6 @@
     {
       "source": "Assets\\ModelFixes\\aspilo_fp.skeleton",
       "runtime": "aspilo_fp.skeleton"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspiloar_fp.mesh",
-      "runtime": "aspiloar_fp.mesh"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspiloar_fp.skeleton",
-      "runtime": "aspiloar_fp.skeleton"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspilosg_fp.mesh",
-      "runtime": "aspilosg_fp.mesh"
-    },
-    {
-      "source": "Assets\\ModelFixes\\aspilosg_fp.skeleton",
-      "runtime": "aspilosg_fp.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\avapc.mesh",
@@ -1653,6 +1637,10 @@
     {
       "source": "Assets\\ModelFixes\\cspilo.mesh",
       "runtime": "cspilo.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cspilo.skeleton",
+      "runtime": "cspilo.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cspilo_fp.mesh",
@@ -6967,6 +6955,10 @@
       "runtime": "cr_spore.dds"
     },
     {
+      "source": "Assets\\Textures\\cr_sspilo_arm_D.dds",
+      "runtime": "cr_sspilo_arm_D.dds"
+    },
+    {
       "source": "Assets\\Textures\\cr_team_off.dds",
       "runtime": "cr_team_off.dds"
     },
@@ -7037,6 +7029,74 @@
     {
       "source": "Assets\\Textures\\cr_xpl_wisp.dds",
       "runtime": "cr_xpl_wisp.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gearlo_D.dds",
+      "runtime": "cra_gearlo_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gearlo_E.dds",
+      "runtime": "cra_gearlo_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gearlo_N.dds",
+      "runtime": "cra_gearlo_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gearlo_S.dds",
+      "runtime": "cra_gearlo_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun3p_D.dds",
+      "runtime": "cra_gun3p_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun3p_E.dds",
+      "runtime": "cra_gun3p_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun3p_N.dds",
+      "runtime": "cra_gun3p_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun3p_S.dds",
+      "runtime": "cra_gun3p_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun_D.dds",
+      "runtime": "cra_gun_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun_E.dds",
+      "runtime": "cra_gun_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun_N.dds",
+      "runtime": "cra_gun_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_gun_S.dds",
+      "runtime": "cra_gun_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_limbs_D.dds",
+      "runtime": "cra_limbs_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_limbs_E.dds",
+      "runtime": "cra_limbs_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_limbs_N.dds",
+      "runtime": "cra_limbs_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_limbs_S.dds",
+      "runtime": "cra_limbs_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cra_pilot_D.dds",
+      "runtime": "cra_pilot_D.dds"
     },
     {
       "source": "Assets\\Textures\\cramns_ACT.dds",
@@ -7749,6 +7809,14 @@
     {
       "source": "Assets\\Textures\\crteam_bvwalk_d.dds",
       "runtime": "crteam_bvwalk_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crteam_cra_limbs_d.dds",
+      "runtime": "crteam_cra_limbs_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\crteam_cra_pilot_d.dds",
+      "runtime": "crteam_cra_pilot_d.dds"
     },
     {
       "source": "Assets\\Textures\\crteam_cspilo_d.dds",
@@ -16381,14 +16449,6 @@
     {
       "source": "ODF\\asusera.odf",
       "runtime": "asusera.odf"
-    },
-    {
-      "source": "ODF\\asuserar.odf",
-      "runtime": "asuserar.odf"
-    },
-    {
-      "source": "ODF\\asusersg.odf",
-      "runtime": "asusersg.odf"
     },
     {
       "source": "ODF\\avapc.odf",

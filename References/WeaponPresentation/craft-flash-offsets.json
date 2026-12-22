@@ -84,32 +84,6 @@
         }
       }
     },
-    "asuserar": {
-      "model": "aspiloar",
-      "slots": {
-        "1": {
-          "weapon": "aprifle",
-          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
-        },
-        "2": {
-          "weapon": "gsnipe",
-          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
-        }
-      }
-    },
-    "asusersg": {
-      "model": "aspilosg",
-      "slots": {
-        "1": {
-          "weapon": "aprifle",
-          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
-        },
-        "2": {
-          "weapon": "gsnipe",
-          "skip": "no [CraftClass] section (OpenShim reads flashOffset<N> there only)"
-        }
-      }
-    },
     "avarmp": {
       "model": "avartl",
       "slots": {
