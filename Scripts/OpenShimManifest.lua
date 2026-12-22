@@ -9,9 +9,9 @@ return {
     payloads = {
         winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "627e02cefe3c9d7ac1265dcc98852e15d1ecb6b4149543b39dc9c17506ea731a", size = 331776, version = "1.0.0.97", architecture = "x86" },
         loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "a32f06156dbd1a17ad48f37f418ef74f022b6c7a0602925f49b721d3839a7ac1", size = 162816, version = "1.0.0.97", architecture = "x86" },
-        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "068385779d1be1a8480f9f1e00cce0aa26cfbe072ffe14345f3dbf09afde1607", size = 11424768, version = "1.0.0.97", architecture = "x86" },
+        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "7485ff6192fb039d1b244011f566104b259105cc357f116f76ead28949d9e4b9", size = 11425792, version = "1.0.0.97", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
-        patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "6a303075a75560549792b5541c1509430df5e00b907a24b412d2ccd63dac5c7e", size = 873115 },
+        patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "04095ac65359c49e5df9ad865cb99750b51d505a3e8f01df0e4a649d278a9c45", size = 873796 },
         playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "f63200f23ce0857db3ebcea515b44751dbfa400742b21b97f80bcde30806496a", size = 93386, overwrite = false },
         assetManifest = { source = "OpenShimAssets.ini.payload", destination = "openshim\\OpenShimAssets.ini", sha256 = "f60b0e8d8be42ad7a157588f165b19d0c9634c14f58e660a28a816a0628aff75", size = 1278 },
         earlyAddresses = { source = "openshim_early_addresses.ini.payload", destination = "openshim\\early_addresses.ini", sha256 = "9a0ef4ecb92c7da464eb622b48705d6fd3175762e72b7ff55efca1c3bbd2b3d3", size = 1315 },
