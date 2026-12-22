@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Re-pinned OpenShim to 1.0.0.97 (0a3e2941e) and EXU to main (8c67416). This also brings in everything from OpenShim 1.0.0.96; the last Workshop build had 1.0.0.95.
+- Fixed crashes: after loading a save on some Instant Action maps, when an AI follower has no weapon, when a scavenger with nowhere to go meets an enemy, and with more than 32 objective markers.
+- Restart keeps your campaign, and the AutoSave and QuickSave load buttons open the right one. The DX11 picture is no longer stretched after Alt-Tab. The sun is no longer deleted and rebuilt during fights.
+- Co-op: everyone sees each player's own ship and pilot paint, build effects on the host's Recyclers and Factories, and deployed turrets that hold still. Lobby Player Lives applies to every player.
+- New OpenShim options, most of them off by default: Ship Customization, a 1.5 style HUD, Photo Mode, subtitles and other accessibility settings, graphics presets, HDR output and TAA, controller settings, and an extended unit and building cap.
 - Combat Training: the prompts name your own keys if you changed the controls. They always named the default keys.
 
 ## 2026-12-21
