@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+
+- Combat Training: the prompts name your own keys if you changed the controls. They always named the default keys.
+
 ## 2026-12-21
 
 - The stairs inside the Hephaestus transport are solid: pilots can walk up them to the cockpit instead of sinking in and getting stuck. The floor now continues past both sides of the stairs, where there was a pit. The doorway into the cockpit no longer catches pilots who are slightly off centre.

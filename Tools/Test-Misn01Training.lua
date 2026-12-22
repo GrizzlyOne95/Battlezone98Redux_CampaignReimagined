@@ -167,7 +167,7 @@ local function runTest(customKeys)
     _G.FailMission = function() failedMission = true end
     _G.SucceedMission = function() succeededMission = true end
     _G.GetIndependence = function() guardLoad("GetIndependence"); return 1 end
-    _G.UseItem = function(name)
+    local function gameRootFile(name)
         if name == "input.map" and customKeys then
             return [[
 turbo {
@@ -191,6 +191,8 @@ menu_press {
         end
         return nil
     end
+    -- The key maps live in the game root, which UseItem does not search.
+    _G.UseItem = function() return nil end
 
     -- Stub package.loaded modules
     package.loaded["crreqfix"] = { Initialize = function() end }
@@ -200,7 +202,22 @@ menu_press {
         GetRadarState = function() return radarState end,
         GetGameKey = function() return false end,
     }
-    package.loaded["bzfile"] = {}
+    -- Same handle methods as the native module: Dump reads a whole file, Read
+    -- takes a byte count, and there is no ReadAll.
+    package.loaded["bzfile"] = {
+        Open = function(name)
+            local content = gameRootFile(name)
+            if not content then return nil, "could not open file" end
+            return {
+                Read = function(_, count)
+                    assert(count == nil or type(count) == "number", "number expected")
+                    return content:sub(1, count or 1)
+                end,
+                Dump = function() return content end,
+                Close = function() end,
+            }
+        end,
+    }
     package.loaded["DiffUtils"] = {
         SetupTeams = function() end,
         Get = function() return { index = 1 } end,
