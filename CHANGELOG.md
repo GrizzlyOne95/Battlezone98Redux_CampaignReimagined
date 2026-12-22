@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- The stairs inside the Hephaestus transport are solid: pilots can walk up them to the cockpit instead of sinking in and getting stuck. The floor now continues past both sides of the stairs, where there was a pit. The doorway into the cockpit no longer catches pilots who are slightly off centre.
 - Pilots have weapon handling sounds in first person: switching to the plasma or sniper rifle, working the sniper's charging handle after a shot (NSDF and Black Dog), and inspecting the weapon (needs the matching OpenShim).
 - Pilot rifles kick differently on every shot, ride lower while you run, and turn in the hands when you switch weapon. Running and strafing no longer swing the rifle across the view (needs the matching OpenShim).
 - Pilots grip their rifles properly: fingers close around the pistol grip and handguard, and hands no longer pass through the rifle when they work the charging handle, switch weapon, kneel or inspect.

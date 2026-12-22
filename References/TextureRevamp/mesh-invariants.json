@@ -377,18 +377,18 @@
         }
       },
       {
-        "vertices": 7295,
-        "indices": "21db76cb028b329a34c3882d1695ba628c697753e7f923744a0b36c8c38d30a7",
+        "vertices": 7319,
+        "indices": "a1998aeba0934ce8e6769bd71ba64e23facef737bdb70521bb683c385c6c91ff",
         "attributes": {
-          "1:0:2": "8c1c785bc11c74288f192d89fe801d0a711091aad9085848cf2182beb3752cef",
-          "4:0:2": "db93aa90f254ce75953d122b447605b41cd1c4283f5e14f41403975b451773f0",
-          "5:0:4": "c5a772fc846a8658ee6ff7dc3204a3b73ed2ee5ba7427f4f09e466479ace13dc",
+          "1:0:2": "97da99f95f959522da72281c39792640acbf05546d6c2de9e35a2bbdb8940317",
+          "4:0:2": "224253c77e6f6b3899cb9e907798db23b70e584c748b09382081fe81aac90f65",
+          "5:0:4": "d062822cde77f74da7fb70ee289433b937812432c19ef6ec6451620cf96ac4f8",
           "7:0:1": null,
           "9:0:2": null
         },
         "bones": {
-          "count": 7295,
-          "sha256": "0c2cb25dc642802538f66772a3338b25030d2cd07847eff516caf2f45ca5df4a"
+          "count": 7319,
+          "sha256": "9ef3e24ef72dba8c72b2673780d72d212d3b62b5da3321edf4fd2eb068f7bfc6"
         }
       },
       {
