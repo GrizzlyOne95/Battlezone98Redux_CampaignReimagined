@@ -2223,3 +2223,19 @@ to the ordinary GOG development mod.
   - At `OPENSHIM_FRAME_CAPTURE_STEP_MS=50` the capture index is about 20*T+40 (T = mission
     seconds).
   - Newly built gun towers take up to about 20 s to start firing.
+
+### Walkable interiors: winding per piece and door width (2026-12-21)
+
+- The Hephaestus staircase was wound inside out in both `ohp11bda.geo` and `obheph.mesh` while
+  the hull around it was correct. Redux collision faces are one-sided, so pilots walked into the
+  stairs and wedged under the deck. #292 checked the signed volume of the whole file, and a
+  144-face piece (+12 m^3) does not show in a -466 m^3 hull. Check each closed connected piece:
+  ISDF Chronicles `tools/geowinding.py` reports them as `PART`.
+- GEO faces need inward cross-product normals (negative volume); Ogre mesh faces are the
+  opposite. The GEO loader rebuilds the plane from vertex order, so a correct stored plane
+  proves nothing.
+- A pilot on foot needs about 0.56 m each side. The 1.30 m cockpit doorway let only a pilot
+  within about 9 cm of its centre through. Its collision is now 2.0 m wide (GEO only: bulkhead,
+  jambs and the open doors `ohp11cl1`/`ohp11cr1`); the visible doorway is unchanged.
+- Pilots climb the 0.178 m risers without a hidden ramp.
+- Test a walkway by walking it off centre as well as on centre.
