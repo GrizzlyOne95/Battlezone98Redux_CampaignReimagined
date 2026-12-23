@@ -8,7 +8,7 @@
     "nativeSha256": "90a4a80fa6089ef4826a786a4b368508ab70b285df75c7ac9436cc43662b1185"
   },
   "outputs": {
-    "Assets/ModelFixes/svartl_c.mesh": "e652625f0eda14fb57d5a1c4688529bf7cec7e6dcb407c62b8fe37d5eec8c639",
+    "Assets/ModelFixes/svartl_c.mesh": "8e6d52b7abe11ffb570f343207c0e99891a6804ba62f34e9bed4689ecb89ae40",
     "Materials/CR_svartl_cockpit.material": "a6ad88ecfac6c932c6810ff17eabc6589bfd5535acc913309ca62daa17ff3842"
   },
   "alignment": {
@@ -153,8 +153,8 @@
         1.0
       ]
     ],
-    "shell": "sar11POV",
-    "shellHandle": 13,
+    "shell": "SAR11STE",
+    "shellHandle": 12,
     "layout": {
       "width": 0.78,
       "lip": -0.48,
@@ -457,7 +457,7 @@
       0.7276696909373338,
       1.40277184131673
     ],
-    "bone": "sar11POV",
+    "bone": "SAR11STE",
     "vertices": 614,
     "triangles": 1108
   },

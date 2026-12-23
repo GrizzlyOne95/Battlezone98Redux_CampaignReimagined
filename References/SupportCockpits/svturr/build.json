@@ -8,8 +8,7 @@
     "nativeSha256": "b155428da287614a11f5f207733b9f053619bc30b03aac9e78d44bc99d2cbd10"
   },
   "outputs": {
-    "Assets/ModelFixes/svturr_c.mesh": "35ae7bae3e9e5bf2a492104a89f832d2a290680853964d9948b39f05b8f9f83f",
-    "Materials/CR_svturr_cockpit.material": "e16da61aff9551e99c4097a2acbc3051fa49b1c4cbc4b84a62e49e16dcd106bc"
+    "Assets/ModelFixes/svturr_c.mesh": "8b064665d9b1c1a4e56c8ba8c8c689d3e4aafdb8d6fc1ba74b8817107578cdef"
   },
   "alignment": {
     "liveParts": {
@@ -181,8 +180,8 @@
         1.0
       ]
     ],
-    "shell": "STU21tx1",
-    "shellHandle": 12,
+    "shell": "STU11fld",
+    "shellHandle": 19,
     "layout": {
       "width": 0.62,
       "lip": -0.46,
@@ -409,7 +408,7 @@
       0.595938290096425,
       1.111870942980583
     ],
-    "bone": "STU21tx1",
+    "bone": "STU11fld",
     "vertices": 659,
     "triangles": 1196
   },

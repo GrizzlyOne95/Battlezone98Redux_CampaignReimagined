@@ -36,6 +36,7 @@ def unit(base):
         check(np.allclose(w[eye.handle][0], meta['povPosition']) and eye.name == meta['pov'] and shell.handle == meta['shellHandle'], 'stock eye and shell bone')
         rig = weaponrigs.read_skeleton((ROOT / 'Assets/Models' / mesh.skeleton_name).read_bytes()); vdf = next((p for p in (ROOT / 'Assets/ModelFixes' / (base + '.vdf'), ROOT / 'Assets/Models' / (base + '.vdf')) if p.exists()), None)
         parts = cp.live_parts(rig, cp.tank.legacy.read_vdf(vdf), eye.name, shell.name) if vdf else meta['liveParts']      # units on the stock VDF: as recorded at build time
+        check(not cp.rides_eye(rig, eye.name, shell.name), 'the cabin does not hang on the camera bone')
         for pose, (turn, drift) in cp.live_seat(rig, parts, eye.name, shell.name).items(): check(turn < 1 and drift < .03, f'{pose}: in play the cabin is turned {turn:.0f} degrees and {drift:.2f} m off the eye')
     origin, R = np.array(meta['povPosition']), np.eye(3); helpers = weaponrigs.rig_helper_handles(mesh)
     kit = cp.MATERIAL[cfg['faction']]; names = [m.material_name for m in mesh.submesh_list]; check(names == [kit] + list(meta['hullMaterials']) + ['CRWX_CockpitGlass'], 'material batches ' + str(names))
