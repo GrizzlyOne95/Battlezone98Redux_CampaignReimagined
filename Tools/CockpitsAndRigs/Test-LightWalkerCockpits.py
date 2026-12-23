@@ -105,10 +105,9 @@ for base,cfg in cp.CONFIG.items():
         face_names=np.array(face_labels);exterior_first=int(np.flatnonzero(labels=='CRV/'+base+'HeadHull')[0]);part_hits={name:int((visible&(face_names[np.clip(hit-exterior_first,0,len(face_names)-1)]==name)).sum()) for name in sorted(set(face_names))}
         for name,hits in part_hits.items():
             if name!='chin':check(hits>0,'intended original surface visible through complete cockpit '+base+' '+name)
-    # At this eye the lower helmet is an inward-facing armor back, not proof
-    # of visible original outer skin. Keep that cap claim separate and ensure
-    # it never hides an instrument (checked independently below).
-    if base!='cvltnk':check((np.isfinite(dist)&(labels[np.maximum(hit,0)]=='CRV/'+base+'SectionBacks')).any(),'closed inner head armor visible, not counted as source skin '+base)
+    if base!='cvltnk':
+        # The chin's cut back once stood 3 cm inside the front wall and showed as a smeared panel between the consoles.
+        yaw,pitch=np.meshgrid(np.arange(-60,61),np.arange(-60,0));low,face=cast(yaw.ravel(),pitch.ravel());check(not (np.isfinite(low)&(labels[np.maximum(face,0)]=='CRV/'+base+'SectionBacks')).any(),'no cut back shows inside the cabin '+base)
     kit=kitchecks.is_kit(cfg['material'])
     if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
     for panel in meta['panels'] if kit else []:

@@ -2,7 +2,7 @@
 
 The end of `misn03` closes on the NSDF transport lifting off the launch pad.
 The older ending (`misn0316`, the camera path, the in-base tank attack with
-`misn0317`/`misn0318`, the `abwpow` shot and the six-second close) is unchanged.
+`misn0317`/`misn0318`, the last building shot (`abspow`; stock used the wind generator `abwpow`) and the six-second close) is unchanged.
 Where it used to call `CameraFinish()` and `SucceedMission(0.1,"misn03w1.des")`
 it now rolls the launch first, then ends the same way.
 

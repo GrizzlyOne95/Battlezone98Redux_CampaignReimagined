@@ -747,7 +747,7 @@ local function InitMoonWeather()
     local authority = (not net) or CRCoop.IsAuthority()
     Environment.Init({ lightingMode = "subtle", nativeBaseline = true,
         subtlePeriod = 3600, subtleDimming = 0.06, subtleSunAngle = 4 })
-    Environment.BindWeatherSensors("Moon", CRMoonWeather)
+    -- No weather sensors here: dust and glow on an airless Moon must not cut radar.
     CRMoonWeather.Init({
         authority = authority,
         seed = M.moonSeed, -- nil: the leader/offline picks one, guests wait for the host's state
