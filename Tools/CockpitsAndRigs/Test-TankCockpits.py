@@ -8,6 +8,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import tankcockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/TankCockpits';checks=0
 def check(ok,message):
@@ -31,7 +32,9 @@ for faction,cfg in cp.CONFIG.items():
     if faction=='cca': # only off-centre eye; mirroring is invisible at x=0
       cabin=next(cp.shared.values(sub.vertex_data,cp.shared.om.VES.POSITION) for sub in mesh.submesh_list if sub.material_name==cfg['material'])
       check(abs(cabin[:,0].mean()-origin[0])<.05,'deck hatch centred on the raw-X eye, not mirrored')
-    check(len(mesh.submesh_list)==5,'bounded material batch count (cca carries a kit panel submesh in place of a stock one)')
+    check(len(mesh.submesh_list)==(4 if faction=='cca' else 5),'bounded material batch count (the CZar is all kit, the others keep a stock shell batch)')
+    kitsub=next((x for x in mesh.submesh_list if kitchecks.is_kit(x.material_name)),None);check((kitsub is not None)==(faction in ('nsdf','cca')),'NSDF and CCA cabins use their modelled kit')
+    if kitsub is not None:report[faction+'Kit']=kitchecks.parts(check,kitsub,faction)
     opaque=[];ranges={};cursor=0
     for sub in mesh.submesh_list:
         vd=sub.vertex_data;p=cp.shared.values(vd,cp.shared.om.VES.POSITION);n=cp.shared.values(vd,cp.shared.om.VES.NORMAL);uv=cp.shared.values(vd,cp.shared.om.VES.TEXTURE_COORDINATES);t=cp.shared.values(vd,cp.shared.om.VES.TANGENT)
@@ -124,8 +127,7 @@ for faction,cfg in cp.CONFIG.items():
         for pitch in range(-28,-19):
             dist,hit=cast(np.arange(-20,21),pitch);hullhits+=int(((hit>=hlo)&(hit<hhi)&np.isfinite(dist)).sum())
         check(hullhits>280,'real deck nose visible ahead of the hatch')
-        plo,phi=ranges[cp.CONFIG['cca']['kit']['material']]
-        check(all(clo<=h<chi or plo<=h<phi for h in cast(np.array([-8,-3,3,8]),-40)[1]),'hatch console (shell or its kit cassettes) fills the down-look')
+        check(all(clo<=h<chi for h in cast(np.array([-8,-3,3,8]),-40)[1]),'hatch console (shell or its kit cassettes) fills the down-look')
         above=[(pitch,int(y)) for pitch in range(-24,1,3) for y,h in zip(np.arange(-30,31,5),cast(np.arange(-30,31,5),pitch)[1]) if clo<=h<chi]
         check(not above,'hatch coaming stays below the forward sightline (no cabin geometry above -24 deg within 30 deg of ahead; the lip grazes -26 at the sides)')
     gunhits=0;lo,hi=ranges[gunsub.material_name]

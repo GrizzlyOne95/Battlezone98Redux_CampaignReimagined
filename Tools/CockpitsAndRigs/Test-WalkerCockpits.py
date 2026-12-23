@@ -9,6 +9,7 @@ import walkercockpits as cp
 import walkerpose
 import weaponrigs
 import cockpitglass as cg
+import kitchecks
 
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/WalkerCockpits';checks=0
 members={x['source'].replace('\\','/'):x['runtime'] for x in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
@@ -117,7 +118,9 @@ for base,cfg in cp.CONFIG.items():
     check((xs<160).any() and (xs>=160).any(),'both forward cannon edges visible')
     check(((xs<32)|(xs>=288)).all(),'forward cannon slivers confined to outer ten percent on each side')
     hp=data(mesh.submesh_list[0])[:,:3];huv=data(mesh.submesh_list[0])[:,6:8]
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cfg['material'])
+    if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0]
         check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'rectangular inserts, no sheared dials')
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'artwork proportions retained')

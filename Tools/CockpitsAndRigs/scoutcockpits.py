@@ -11,7 +11,7 @@ CHARTS={'console':(.02,.02,.98,.34),'switch':(.02,.38,.48,.64),
         'service':(.52,.38,.98,.64),'armor':(.02,.68,.48,.98),
         'frame':(.52,.68,.98,.80),'trim':(.52,.84,.98,.98)}
 CONFIG={
-    'nsdf':dict(base='avfigh',shell='ara21bda',material='CRV/NSDFScoutCockpit',nose='CRV/NSDFScoutNose',stem='crvascp',noseBone=2,cockpitBatch=2,front=1.03,eye=[-.004399999976158142,1.467507004737854,.7488619983196259]),
+    'nsdf':dict(base='avfigh',shell='ara21bda',material='CRV/NSDFCockpitKit',nose='CRV/NSDFScoutNose',stem='crvascp',noseBone=2,cockpitBatch=2,front=1.03,eye=[-.004399999976158142,1.467507004737854,.7488619983196259]),
     'bdog':dict(base='bvraz',shell='bra21bda',material='CRV/BDogScoutCockpit',nose='CRV/BDogScoutNose',stem='crvbscp',noseBone=1,cockpitBatch=1,front=.91,eye=[-.004399999976158142,1.467507004737854,.8566620051860809])}
 
 # Nose roll at full strafe in the normal mode: rollStrafRotator[0]=0.1 (all_decompiled.c:194995),
@@ -60,12 +60,17 @@ def bones(parts,cfg,shell,meta):
 FRONT_LIMIT=1.049
 
 def geometry(source,skeleton_path,faction):
-    cfg=CONFIG[faction];skeleton,world,eye,shell=shared.rig(skeleton_path,cfg['shell']);origin,R=world[eye.handle];rows=[];indices=[]
+    cfg=CONFIG[faction];skeleton,world,eye,shell=shared.rig(skeleton_path,cfg['shell']);origin,R=world[eye.handle];rows=[];indices=[];CHARTS=globals()['CHARTS'];kit=None
+    if 'Kit' in cfg['material']:kit=__import__('kithardware').KitHardware(cfg['base'],cfg['material'],origin,R,CHARTS);rows,indices=kit.rows,kit.ix;CHARTS=kit.sweep_charts()
     # The tub front sits just behind this faction's native nose root (Black Dog's
     # starts 0.12 m nearer the eye), so the forward half is scaled in depth to it.
     k=(cfg['front']-.17)/(1.03-.17)
+    def fit(points):
+        p=np.array(points,float);p[:,2]=np.minimum(p[:,2],FRONT_LIMIT);p[:,2]=np.where(p[:,2]>.17,.17+(p[:,2]-.17)*k,p[:,2]);return p
     def face(points,chart='trim',hint=None,uvs=None):
-        p=np.array(points,float);p[:,2]=np.minimum(p[:,2],FRONT_LIMIT);p[:,2]=np.where(p[:,2]>.17,.17+(p[:,2]-.17)*k,p[:,2]);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
+        p=fit(points)
+        if kit:return kit.face(p,chart,hint,uvs)
+        normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
         hint=-p.mean(0) if hint is None else np.asarray(hint,float)
         if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
         if uvs is None:
@@ -88,24 +93,32 @@ def geometry(source,skeleton_path,faction):
     frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
     node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
     for i in (0,3,4,5,7,8):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    sides=[]
     for sign in (-1,1):
         frames.sweep(face,CHARTS,[frames.inset(node(4 if sign>0 else 8),(sign*.78,.20,-.57)),(sign*.78,.20,-.57)],.044,.050,fillet=0)
         frames.sweep(face,CHARTS,[frames.inset(node(5 if sign>0 else 7),(sign*.52,.59,-.57)),(sign*.52,.59,-.57)],.032,.042,fillet=0)
         frames.sweep(face,CHARTS,[frames.inset(node(3 if sign>0 else 0),(sign*.78,-.36,-.57)),(sign*.78,-.36,-.57)],.050,.052,fillet=0)
         face([(sign*.65,-.42,1.02),(sign*.76,-.38,-.49),(sign*.81,-.77,-.43),(sign*.71,-.77,.96)],'armor')
-        face([(sign*.48,-.53,.87),(sign*.70,-.49,.17),(sign*.68,-.77,-.03),(sign*.44,-.82,.66)],'switch' if sign>0 else 'service')
+        side=[(sign*.48,-.53,.87),(sign*.70,-.49,.17),(sign*.68,-.77,-.03),(sign*.44,-.82,.66)]
+        if kit:sides.append(fit(side));continue
+        face(side,'switch' if sign>0 else 'service')
         frames.sweep(face,CHARTS,[(sign*.51,-.51,.89),(sign*.73,-.47,.18)],.026,.032,fillet=0)
     # Low squat mechanical console, not a glass instrument wall, kept under the
     # sill notch. Lower center spine echoes the stock Razor's controls.
     dash=[(-.51,-.62,1.00),(.51,-.62,1.00),(.46,-.84,.80),(-.46,-.84,.80)]
-    x0,y0,x1,y1=CHARTS['console'];face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    frames.sweep(face,CHARTS,dash,.025,.034,closed=True,fillet=.04)
+    if not kit:
+        x0,y0,x1,y1=CHARTS['console'];face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
+        frames.sweep(face,CHARTS,dash,.025,.034,closed=True,fillet=.04)
     keel=[(-.14,-.85,.79),(.14,-.85,.79),(.12,-1.01,.12),(-.12,-1.01,.12)]
-    x0,y0,x1,y1=CHARTS['service'];face(keel,'service',uvs=[(x0,y0),(x0,y1),(x1,y1),(x1,y0)])
-    for i in (1,3):frames.sweep(face,CHARTS,[keel[i],keel[(i+1)%4]],.025,.030,fillet=0)
+    if kit:
+        for housing,chart in ((fit(dash),'console'),(fit(keel),'service'),(sides[0],'service'),(sides[1],'switch')):kit.cassette(housing,chart,.025)
+    else:
+        x0,y0,x1,y1=CHARTS['service'];face(keel,'service',uvs=[(x0,y0),(x0,y1),(x1,y1),(x1,y0)])
+        for i in (1,3):frames.sweep(face,CHARTS,[keel[i],keel[(i+1)%4]],.025,.030,fillet=0)
     # One closed tub with a single intentional window, split into ~0.4 m armour
     # panels: worn faction-paint side walls over a charcoal floor and chamfers.
     shell_start=len(indices);rings=[]
+    if kit:kit.lining=True
     section=[(-.57,.78,-.36),(.17,.73,-.38),(1.03,.65,-.40)]
     for z in (-.57,-.20,.17,.60,1.03):
         w=np.interp(z,[s[0] for s in section],[s[1] for s in section]);lip=np.interp(z,[s[0] for s in section],[s[2] for s in section])
@@ -157,6 +170,10 @@ def geometry(source,skeleton_path,faction):
     cap_start=len(rows);x0,y0,x1,y1=CHARTS['armor']
     for x,y in hull:rows.append([*(origin+R@np.array([x,y,zmin-.008])),*(R@np.array([0.,0,-1])),x0+(x1-x0)*(x-lo[0])/(hi[0]-lo[0]),y0+(y1-y0)*(y-lo[1])/(hi[1]-lo[1])])
     for i in range(1,len(hull)-1):indices.extend([cap_start,cap_start+i+1,cap_start+i])
-    parts={cfg['material']:(np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2')),cfg['nose']:parts[cfg['nose']]}
-    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,noseTriangles=len(selected),noseBone=cfg['noseBone'],noseSourceIndices=np.flatnonzero(keep).tolist(),nosePlacement='native',noseSkin=cfg['noseBone'],tubFront=cfg['front'],noseClearZ=nose_clear_z,noseCap=dict(firstVertex=cap_start,vertices=len(hull),triangles=len(hull)-2),rim=np.array(rim).tolist(),innerShell=dict(triangles=len(tris),boundaryEdges=len(boundary),boundaryLoops=1))
+    cap_triangles=len(hull)-2
+    if kit:kit.lining=False;before=sum(map(len,kit.kit.P));kit.kit.tiled([(x,y,zmin-.008) for x,y in hull],'teal',[0,0,-1])
+    parts={cfg['material']:kit.part() if kit else (np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2')),cfg['nose']:parts[cfg['nose']]}
+    if kit:  # the plate is laid as tiles: count the finished ones, last in the index list
+        d,ix=parts[cfg['material']];q=((d[:,:3]-origin)@R)[ix.reshape(-1,3)];flat=(abs(q[:,:,2]-(zmin-.008))<1e-5).all(1);cap_triangles=int(flat.sum());assert flat[-cap_triangles:].all()
+    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,noseTriangles=len(selected),noseBone=cfg['noseBone'],noseSourceIndices=np.flatnonzero(keep).tolist(),nosePlacement='native',noseSkin=cfg['noseBone'],tubFront=cfg['front'],noseClearZ=nose_clear_z,noseCap=dict(firstVertex=cap_start,vertices=len(hull),triangles=cap_triangles),rim=np.array(rim).tolist(),innerShell=dict(triangles=len(tris),boundaryEdges=len(boundary),boundaryLoops=1))
     return parts,skeleton,world,eye,shell,meta

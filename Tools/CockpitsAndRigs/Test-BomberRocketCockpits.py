@@ -7,6 +7,7 @@ import hashlib,json,sys
 import numpy as np
 import bomberrocketcockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/BomberRocketCockpits';checks=0;report=[]
 
@@ -37,7 +38,7 @@ for base,cfg in cp.CONFIG.items():
     STAGE=not weaponrigs.is_rigged(source)  # Source-reproduction checks need the pre-rig stage; they only run for units the weapon rig left untouched.
     check([sub.material_name for sub in mesh.submesh_list]==[cfg['material']]+([cp.SV_STRUCTURE] if base=='svhraz' else [])+['CRV/'+base+'Exterior','CRWX_CockpitGlass'],'deliberate faction batches '+base)
     cabin=cp.shared.values(mesh.submesh_list[0].vertex_data,cp.shared.om.VES.POSITION)
-    check(abs(cabin[:,0].mean()-origin[0])<.05,'cabin centred on the raw-X eye, not mirrored '+base)
+    check(abs((cabin[:,0].min()+cabin[:,0].max())/2-origin[0])<.05,'cabin centred on the raw-X eye, not mirrored '+base)
     triangles=[];labels=[]
     for sub in mesh.submesh_list:
         d=values(sub);p,n,uv,t=d[:,:3],d[:,3:6],d[:,6:8],d[:,8:11];assign=list(sub.bone_assignments());tri=p[sub.index_array.reshape(-1,3)]
@@ -81,7 +82,9 @@ for base,cfg in cp.CONFIG.items():
         material=(ROOT/'Materials/CR_svhraz_cockpit.material').read_text();structure=material.split('material '+cp.SV_STRUCTURE)[1]
         check('DiffuseMap svhraz_d.dds' in structure and 'EmissiveMap capblack_E.dds' in structure,'actual bomber red armor, explicitly nonemissive structure')
         check(len(batches[cp.SV_STRUCTURE])>0 and len(batches[cfg['material']])>0,'separate red structure and untouched cream instruments')
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cfg['material'])
+    if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0];check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'rectangular unsheared instrument inset '+base)
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'original artwork aspect '+base)
         chart=cp.SV_RED[panel['chart']] if base=='svhraz' and panel['chart'] in cp.SV_RED else charts[panel['chart']];x0,y0,x1,y1=chart

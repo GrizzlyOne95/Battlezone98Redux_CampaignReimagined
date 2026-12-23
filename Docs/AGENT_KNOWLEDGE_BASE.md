@@ -1269,7 +1269,13 @@ Light/walker pass (`References/LightWalkerCockpits/README.md`, 2026-10-23):
 `cvltnk` cannon and bow are separate welded islands in the same source body
 batch. Section them separately; cuts farther back in the original open bow
 must fail closed. Connect the cropped cannon to an actual overhead housing.
-`cvwalk_c` / `svwalk_c` keep their fixed-table selection and original rigs;
+`cvwalk_c` / `svwalk_c` keep their fixed-table selection. Since 2026-12-23 their
+`*21hed` shell is a child of the eye bone at identity: the cabin then follows the
+camera in any pose. As siblings they drew about 32 degrees off, live only.
+The toolkit skeleton reader negates X of positions AND quaternions, which inverts
+bind rotations: use `walkerpose.world(raw=True)`. An offline preview that shares
+the builder's pose code cannot catch such an error; look once in the game.
+When building on other rigs,
 derive the FULL native parent chain, not just the POV's own local rotation.
 Author around that eye, then inverse-compensate geometry AND weather glass
 into each original driver's bind coordinates. This avoids double-applying

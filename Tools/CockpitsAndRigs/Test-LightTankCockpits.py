@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 import lighttankcockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/LightTankCockpits';checks=0
 members={x['source'].replace('\\','/'):x['runtime'] for x in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
@@ -106,7 +107,9 @@ for base,cfg in cp.CONFIG.items():
         check(new>=old-.005,'no peripheral visibility regression '+side)
     check(metrics['both']['afterOpen']>metrics['both']['beforeOpen']+.12,'meaningful measured peripheral opening, same eye and rays')
     hp=cp.shared.values(mesh.submesh_list[0].vertex_data,cp.shared.om.VES.POSITION);huv=cp.shared.values(mesh.submesh_list[0].vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES)
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cp.CONFIG[base]['material'])
+    if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0]
         check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'orthogonal rectangular insert, no dial shear')
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'original pre-repack artwork proportions')
