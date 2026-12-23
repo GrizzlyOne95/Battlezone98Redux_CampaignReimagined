@@ -8,11 +8,43 @@
     "nativeSha256": "8841d4f045d68513ac7e64fbdbe3e853bdbefbbc5bdd89859f98e794fee1f559"
   },
   "outputs": {
-    "Assets/Models/svhaul_cockpit.mesh": "6e0e0aff3a6a84ac595aef29fb183a67c61cfbb9900c0bcfad68c2c25fc97fa8",
+    "Assets/Models/svhaul_cockpit.mesh": "3281d9631d20b58cc036b16ca50b971c32406b8d454fe6236f142445bb7e9200",
     "Assets/Models/svhaul_cockpit.skeleton": "8303d755e1c8474f962e95c3535b697ef41e44859d2f6f3b9339085f1a40e8e6",
     "Materials/CR_svhaul_cockpit.material": "9f02e7d85edbc0546367b4723c4aaac980fc8dd85b6a6232362027cdc257ba75"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "sha11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.477613,
+          0.187407
+        ],
+        "sha11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.272143,
+          -8.5e-05
+        ]
+      }
+    },
     "pov": "sha11pov",
     "povPosition": [
       0.0,
@@ -36,8 +68,8 @@
         1.0
       ]
     ],
-    "shell": "sha21bda",
-    "shellHandle": 10,
+    "shell": "sha11bda",
+    "shellHandle": 1,
     "layout": {
       "width": 0.8,
       "lip": -0.54,

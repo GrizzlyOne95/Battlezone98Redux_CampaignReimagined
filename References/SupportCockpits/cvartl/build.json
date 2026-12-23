@@ -5,14 +5,46 @@
     "exteriorSha256": "1bb028543ff50f09c0d220b1adb1d2e684ff70d053479a23d4808a2a6c7cd907",
     "bodySkeletonSha256": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
     "rigSha256": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
-    "nativeSha256": "6ba0b86a03a0cfefb4011e617e6d8829d1313c4c329d5f3f003451ad656e3341"
+    "nativeSha256": "c9151fae9d39483559565dcecc0a66c850f2e877f982dadffff1c2acd01bacb4"
   },
   "outputs": {
     "Assets/Models/cvartl_cockpit.mesh": "c12ddc6573a4029b62c61763fcac62b296240c0a82335990b389eb0370f803f9",
-    "Assets/Models/cvartl_cockpit.skeleton": "77b6a35aabecf955cb435e231ab34b146c52990c404d7da9e00821dcd5764304",
+    "Assets/Models/cvartl_cockpit.skeleton": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
     "Materials/CR_cvartl_cockpit.material": "fa2542f30fdeef7df04649eaa09e49ced6381a746efea3d7d4bfd4099c34c6c1"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "CAR11POV": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          3.206889,
+          1.829895
+        ],
+        "CAR11TY1": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
     "pov": "CAR11POV",
     "povPosition": [
       0.0,

@@ -14,6 +14,8 @@ import combatcockpits as hardware
 import tankcockpits as tank
 import kithardware
 import cockpitglass as cg
+import eyeoverrides
+import weaponrigs
 
 MATERIAL = dict(nsdf='CRV/NSDFCockpitKit', cca='CRV/CCACockpitKit', cra='CRV/CRACockpitKit', bdog='CRV/BlackDogCockpitKit')
 TABLE = ('avartl', 'bvartl', 'svartl', 'avturr', 'svturr', 'bvturr')      # the engine draws <base>_c.mesh for these
@@ -112,7 +114,7 @@ CONFIG = {
     'svrckt': unit(C, 'TUSKER', 'RRMS', prow, (.80, -.44, 1.10, .48, .40, .88, 23), [wide(('scope', 'weapons', 'status', 'press'), w=.54, y=-.46, z=1.04), wing(('engine', 'volts'), ('fuses', 'radio')), keel(('nameplate',))], nobones=('srt11bda',)),
     # howitzers: tall gun-layer's glass, sight and range instruments first
     'avartl': unit(N, 'HOWITZER', 'MMMM', bay, (.80, -.50, 1.05, .54, .62, .92, 24), [wide(('weapons', 'scope', 'nameplate', 'systems'), w=.60, y=-.53, z=1.00), wing(('engine', 'fuses'), ('radio', 'volts')), keel(('caps',))], nobones=('aar11ty1',)),
-    'svartl': unit(C, 'HOWITZER', 'M', vee, (.78, -.48, 1.15, .58, .60, .62, 0), [pair(('weapons', 'press'), ('scope', 'nameplate'), x0=.10, x1=.44, y=-.52, z=1.06), wing(('engine', 'volts'), ('status', 'radio')), keel(('caps',))], nobones=('sar11ty1',)),
+    'svartl': unit(C, 'HOWITZER', 'M', vee, (.78, -.48, 1.15, .58, .60, .62, 0), [pair(('weapons', 'press'), ('scope', 'nameplate'), x0=.10, x1=.44, y=-.52, z=1.06), wing(('engine', 'volts'), ('status', 'radio')), keel(('caps',))], nobones=('sar11ty1',), shell='sar11POV'),
     'cvartl': unit(R, 'HOWITZER', 'M', visor, (.84, -.46, 1.12, .48, .56, 1.00, 19), [wide(('weapons', 'scope', 'nameplate', 'crt'), w=.52, y=-.48, z=1.05), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.82), keel(('caps',))]),
     'bvartl': unit(B, 'HOWITZER', 'M', cage, (.82, -.50, 1.05, .52, .50, .92, 22), [pair(('scope', 'status'), ('weapons', 'nameplate'), x0=.16, x1=.66, y=-.53, z=1.02), wing(('engine', 'volts'), ('fuses', 'radio')), keel(('caps',))], nobones=('bar11ty1',)),
     # turrets: gunner's cage, compact boards
@@ -126,7 +128,7 @@ CONFIG = {
     'bvapc': unit(B, 'APC', '', bay, (.96, -.46, 1.12, .50, .80, .94, 22), [wide(('status', 'scope', 'nameplate', 'press'), w=.60, y=-.48, z=1.05), wing(('engine', 'volts'), ('radio', 'fuses'), w=.94), keel(('caps',))]),
     # tugs: low deck in view, load controls
     'avhaul': unit(N, 'TUG', '', cage, (.84, -.56, 1.02, .50, .50, .92, 22), [pair(('engine', 'nameplate'), ('scope', 'status'), x0=.12, x1=.64, y=-.59, z=.96), wing(('fuses', 'volts'), ('radio', 'press'), w=.82)]),
-    'svhaul': unit(C, 'TUG', '', bay, (.80, -.54, 1.04, .52, .64, .90, 23), [wide(('engine', 'scope', 'nameplate', 'press'), w=.54, y=-.57, z=.98), wing(('fuses', 'volts'), ('radio', 'status'), w=.78)], nobones=('sha11twr',)),
+    'svhaul': unit(C, 'TUG', '', bay, (.80, -.54, 1.04, .52, .64, .90, 23), [wide(('engine', 'scope', 'nameplate', 'press'), w=.54, y=-.57, z=.98), wing(('fuses', 'volts'), ('radio', 'status'), w=.78)], nobones=('sha11twr',), shell='sha11bda'),
     'cvhaul': unit(R, 'TUG', '', bubble, (.84, -.52, 1.06, .50, .42, .90, 23), [wide(('scope', 'status', 'nameplate', 'volts'), w=.52, y=-0.55, z=0.96), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.84), keel(('caps',))], nobones=('cox11bda',)),
     'bvhaul': unit(B, 'TUG', '', prow, (.82, -.56, .98, .50, .42, .84, 24), [wide(('engine', 'scope', 'nameplate', 'volts'), w=.52, y=-.59, z=.94), wing(('status', 'press'), ('radio', 'fuses'), w=.80)]),
     # minelayers
@@ -136,12 +138,12 @@ CONFIG = {
     'bvmine': unit(B, 'MINELAYER', 'S', vee, (.74, -.42, .86, .52, .56, .54, 0), [wide(('weapons', 'scope', 'nameplate'), w=.36, y=-0.45, z=0.80), wing(('engine', 'volts'), ('radio', 'status'), w=.74), keel(('caps',))], nobones=('bmi11bda',)),
     # scavengers
     'avscav': unit(N, 'SCAVENGER', '', visor, (.80, -.28, .62, .48, .42, .60, 20), [wide(('engine', 'scope', 'nameplate', 'systems'), w=.48, y=-0.31, z=0.56, y2=-0.57, z2=0.36), wing(('fuses', 'volts'), ('radio', 'louvre'), w=.78)]),
-    'svscav': unit(C, 'SCAVENGER', '', prow, (.80, -.50, 1.06, .48, .42, .88, 24), [pair(('scope', 'press'), ('status', 'nameplate'), x0=.08, x1=.52, y=-.53, z=1.02), wing(('engine', 'volts'), ('radio', 'fuses'), w=.78), keel(('caps',))], nobones=('ssc11bda',)),
+    'svscav': unit(C, 'SCAVENGER', '', prow, (.80, -.50, 1.06, .48, .42, .88, 24), [pair(('scope', 'press'), ('status', 'nameplate'), x0=.08, x1=.52, y=-.53, z=1.02), wing(('engine', 'volts'), ('radio', 'fuses'), w=.78), keel(('caps',))], nobones=('ssc11bda',), shell='SSC11BDA'),
     'cvscav': unit(R, 'SCAVENGER', '', vee, (.80, -.33, .66, .54, .62, .52, 0), [pair(('scope', 'nameplate'), ('status', 'volts'), x0=.08, x1=.42, y=-0.36, z=0.60, y2=-0.62, z2=0.40), wing(('engine', 'fuses'), ('radio', 'press'), w=.78)]),
     'bvscav': unit(B, 'SCAVENGER', '', bubble, (.80, -.28, .62, .50, .36, .58, 23), [wide(('scope', 'status', 'nameplate', 'volts'), w=.46, y=-0.31, z=0.56, y2=-0.57, z2=0.36), wing(('engine', 'press'), ('radio', 'louvre'), w=.78), keel(('caps',))]),
     # repair units
-    'avmru': unit(N, 'REPAIR', 'SS', bay, (.80, -.50, 1.06, .50, .66, .94, 22), [pair(('weapons', 'volts'), ('systems', 'nameplate'), x0=.12, x1=.60, y=-.53, z=1.00), wing(('engine', 'fuses'), ('radio', 'press'), w=.78), keel(('caps',))]),
-    'bvmru': unit(B, 'REPAIR', 'SS', cage, (.80, -.50, 1.06, .48, .48, .94, 21), [wide(('weapons', 'scope', 'nameplate', 'volts'), w=.54, y=-.53, z=1.00), wing(('engine', 'press'), ('radio', 'status'), w=.78)]),
+    'avmru': unit(N, 'REPAIR', 'SS', bay, (.80, -.50, 1.06, .50, .66, .94, 22), [pair(('weapons', 'volts'), ('systems', 'nameplate'), x0=.12, x1=.60, y=-.53, z=1.00), wing(('engine', 'fuses'), ('radio', 'press'), w=.78), keel(('caps',))], shell='bng11bda'),
+    'bvmru': unit(B, 'REPAIR', 'SS', cage, (.80, -.50, 1.06, .48, .48, .94, 21), [wide(('weapons', 'scope', 'nameplate', 'volts'), w=.54, y=-.53, z=1.00), wing(('engine', 'press'), ('radio', 'status'), w=.78)], shell='bng11bda'),
     # the Soviet Fury
     'svsav': unit(C, 'FURY', 'CR', vee, (.82, -.60, 1.10, .58, .56, .58, 0), [wide(('scope', 'weapons', 'nameplate'), w=.40, y=-0.62, z=0.96), wing(('engine', 'volts'), ('status', 'radio'), w=.82), keel(('press', 'press'))], drop=(((-20, -.6, -30), (20, 20, 30)),)),
 }
@@ -301,9 +303,52 @@ def hull_view(mesh, skeleton, eye, origin, R, moving, cabin_tris, box, cfg):
 
 
 # ---------------------------------------------------------------- one unit
+def _chain(skel, *names):
+    by = {b.handle: b for b in skel.bones}; out = {}
+    for b in map(skel.bone, names):
+        while b is not None: out[b.handle] = b; b = by.get(b.parent)
+    return by, out
+
+
+def live_parts(skel, vdf, *names):
+    """{pose: {bone: row-major rotation + position, skeleton axes}} for the VDF parts above the named bones: at rest, and at the end of the first sequence (deployed)"""
+    _, chain = _chain(skel, *names); mirror = np.diag([-1., 1, 1]); out = dict(rest={}, end={}); parts = {p.name: p for p in vdf.band(0)}; tracks = {t.name: t for t in vdf.tracks}
+    seq = next((s for s in vdf.sequences if s.length > 1), None); last = seq.start + seq.length - 1 if seq else 0
+    for b in chain.values():
+        if b.name not in parts: continue
+        m = parts[b.name].matrix; R, p = np.array(m[:9]).reshape(3, 3).T, np.array(m[9:]); out['rest'][b.name] = [*(mirror @ R @ mirror).ravel().tolist(), *(mirror @ p).tolist()]
+        t = tracks.get(b.name); key = lambda ks: min(ks, key=lambda k: abs(k[0] - last))[1]
+        if t and t.rotations: w, x, y, z = key(t.rotations); R = _rotation((-x, -y, -z, w))
+        if t and t.positions: p = np.array(key(t.positions))
+        out['end'][b.name] = [*(mirror @ R @ mirror).ravel().tolist(), *(mirror @ np.array(p)).tolist()]
+    out = {k: {n: [round(x, 6) + 0. for x in v] for n, v in d.items()} for k, d in out.items()}
+    return out if any(np.abs(np.subtract(v, out['rest'][n])).max() > 1e-4 for n, v in out['end'].items()) else dict(rest=out['rest'])
+
+
+def _rotation(q): return np.column_stack([weaponrigs.flash._rotate(q, e) for e in np.eye(3)])
+
+
+def live_seat(skel, parts, eye, shell):
+    """{pose: (degrees the shell is turned against the eye, eye's drift inside the cabin)} in play. The game gives a bone named like a VDF part that
+    part's rotation, and its position unless it is the POV, under the bone's own skeleton parent. Matched every live frame of 2026-12-23."""
+    by, chain = _chain(skel, eye, shell); E, S = skel.bone(eye).handle, skel.bone(shell).handle; bind = {}; out = {}
+    def world(b, pose, done):
+        if b.handle not in done:
+            R, p = _rotation(tuple(b.orientation)), np.array(b.position, float); m = pose.get(b.name)
+            if m: R, p = np.array(m[:9]).reshape(3, 3), p if b.handle == E else np.array(m[9:])
+            if b.parent in by: Q, o = world(by[b.parent], pose, done); R, p = Q @ R, o + Q @ p
+            done[b.handle] = (R, p)
+        return done[b.handle]
+    for h in chain.values(): world(h, {}, bind)
+    for name, pose in parts.items():
+        done = {}
+        for h in chain.values(): world(h, pose, done)
+        (Re, pe), (Rs, ps) = done[E], done[S]; D = Rs @ bind[S][0].T; cos = (np.trace(Re.T @ D) - 1) / 2       # the cabin is modelled level, on the vehicle's axes
+        out[name] = float(np.degrees(np.arccos(np.clip(cos, -1, 1)))), float(np.linalg.norm(D.T @ (pe - ps) + bind[S][1] - bind[E][1]))
+    return out
+
+
 def native_vdf(base, game, root):
-    """The engine looks along the vehicle's nose whatever the POV part's own turn (live 2026-12-23: avmru's eye is turned
-    180 degrees in VDF and skeleton and still looks ahead), so cabins use the vehicle axes round the eye's position."""
     raw = tank.legacy_port.AssetSource(folders=[root / 'Assets/ModelFixes', root / 'Assets/Models'], archives=[_Path(game) / 'bzone.zfs', _Path(game) / 'tro_cam.zfs'])(base + '.vdf'); assert raw, base + '.vdf'; return raw
 
 
@@ -325,7 +370,9 @@ def geometry(source, bodyskel, skelpath, base, game, root):
             b = named.get(n.lower()) or named.get((n[:3] + '2' + n[4:]).lower())
             assert b is not None, f'{base}: {n} is not in the cockpit rig'; return b.handle
         fixed = {n: (shell.handle if n not in audit['wholeParts'] else bone(n)) for n in set(names)}; handles[k] = np.array([fixed[n] for n in names])
-    meta = dict(pov=eye.name, povPosition=origin.tolist(), povBasis=R.tolist(), shell=shell.name, shellHandle=shell.handle, layout={k: cfg[k] for k in ('width', 'lip', 'front', 'roof', 'back', 'role')}, panels=h.panels, innerShell=topology, hull=audit, hullMaterials={hull_material(base, m): m for m in hull}, cabinTriangles=len(ix) // 3, dressed=h.dressed, plaque=cfg['plaque'], hardpoints=cfg['hard'], glassPolicy='cabin-only')
+    rig = weaponrigs.read_skeleton(eyeoverrides.patch_skeleton(base + ('_c' if base in TABLE else '_cockpit'), _Path(skelpath).read_bytes())); live = live_parts(rig, vdf, eye.name, shell.name)
+    for pose, (turn, drift) in live_seat(rig, live, eye.name, shell.name).items(): assert turn < 1 and drift < .03, f'{base} {pose}: in play the cabin is turned {turn:.0f} degrees and {drift:.2f} m off the eye'
+    meta = dict(liveParts=live, pov=eye.name, povPosition=origin.tolist(), povBasis=R.tolist(), shell=shell.name, shellHandle=shell.handle, layout={k: cfg[k] for k in ('width', 'lip', 'front', 'roof', 'back', 'role')}, panels=h.panels, innerShell=topology, hull=audit, hullMaterials={hull_material(base, m): m for m in hull}, cabinTriangles=len(ix) // 3, dressed=h.dressed, plaque=cfg['plaque'], hardpoints=cfg['hard'], glassPolicy='cabin-only')
     return parts, handles, s, w, eye, shell, meta, native
 
 

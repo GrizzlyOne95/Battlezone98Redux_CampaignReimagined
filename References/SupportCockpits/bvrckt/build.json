@@ -13,6 +13,38 @@
     "Materials/CR_bvrckt_cockpit.material": "0daed17ea981e1bd6b61061989fd32603ad3d77c284533ee85b2adac7a545a0a"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "brt11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.972388,
+          1.386482
+        ],
+        "brt11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.922983,
+          -0.354799
+        ]
+      }
+    },
     "pov": "brt11pov",
     "povPosition": [
       0.0,

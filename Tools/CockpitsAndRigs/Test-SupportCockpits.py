@@ -8,7 +8,6 @@ import json
 import numpy as np
 import supportcockpits as cp
 import cockpitglass as cg
-import eyeoverrides
 import kitchecks
 import weaponrigs
 ROOT = Path(__file__).resolve().parents[2]; REF = ROOT / 'References/SupportCockpits'
@@ -35,9 +34,9 @@ def unit(base):
         s, w, eye, shell = cp.shared.rig(ROOT / 'Assets/Models' / mesh.skeleton_name, meta['shell'])      # the rig this mesh loads, recoil variant included
         w = cp.tank.raw_world(w)
         check(np.allclose(w[eye.handle][0], meta['povPosition']) and eye.name == meta['pov'] and shell.handle == meta['shellHandle'], 'stock eye and shell bone')
-        if base in eyeoverrides.UPRIGHT: check(np.allclose(w[eye.handle][1], np.eye(3)), 'eye upright')
-        # the skeleton's own roll would turn the view over; its yaw does not matter
-        else: check(w[eye.handle][1][1, 1] > .9, 'eye not rolled')
+        rig = weaponrigs.read_skeleton((ROOT / 'Assets/Models' / mesh.skeleton_name).read_bytes()); vdf = next((p for p in (ROOT / 'Assets/ModelFixes' / (base + '.vdf'), ROOT / 'Assets/Models' / (base + '.vdf')) if p.exists()), None)
+        parts = cp.live_parts(rig, cp.tank.legacy.read_vdf(vdf), eye.name, shell.name) if vdf else meta['liveParts']      # units on the stock VDF: as recorded at build time
+        for pose, (turn, drift) in cp.live_seat(rig, parts, eye.name, shell.name).items(): check(turn < 1 and drift < .03, f'{pose}: in play the cabin is turned {turn:.0f} degrees and {drift:.2f} m off the eye')
     origin, R = np.array(meta['povPosition']), np.eye(3); helpers = weaponrigs.rig_helper_handles(mesh)
     kit = cp.MATERIAL[cfg['faction']]; names = [m.material_name for m in mesh.submesh_list]; check(names == [kit] + list(meta['hullMaterials']) + ['CRWX_CockpitGlass'], 'material batches ' + str(names))
     text = (ROOT / 'Materials' / ('CR_' + base + '_cockpit.material')).read_text(); check(all('material ' + m + ' : CR_BZBaseCockpit' in text for m in meta['hullMaterials']), 'hull materials defined')

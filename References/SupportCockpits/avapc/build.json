@@ -13,6 +13,38 @@
     "Materials/CR_avapc_cockpit.material": "e16da61aff9551e99c4097a2acbc3051fa49b1c4cbc4b84a62e49e16dcd106bc"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "AAP11POV": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.388513,
+          5.959878
+        ],
+        "AAP11BDA": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          2.704504,
+          0.0
+        ]
+      }
+    },
     "pov": "AAP11POV",
     "povPosition": [
       0.0,

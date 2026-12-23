@@ -13,6 +13,38 @@
     "Materials/CR_bvhaul_cockpit.material": "1ae5c9ca51ada021b67f2a68dad384b083cc3d5412285bc87852b31cf87a1c3d"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "bha11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.555468,
+          0.890694
+        ],
+        "bha11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.588285,
+          -0.982511
+        ]
+      }
+    },
     "pov": "bha11pov",
     "povPosition": [
       0.0,

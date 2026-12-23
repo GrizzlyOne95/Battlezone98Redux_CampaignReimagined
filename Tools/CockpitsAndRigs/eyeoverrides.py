@@ -2,6 +2,9 @@
 
 Redux takes the cockpit camera from the skeleton POV bone, verified live 2026-11-09: swapping
 only the VDF eyepoint left the view identical to stock, swapping only the skeletons moved it.
+That is the position only. A bone named like a VDF part takes that part's rotation, and its position too
+unless it is the POV (supportcockpits.live_seat; matched every live frame 2026-12-23), so the view's roll is
+the VDF POV part's: stock cvartl rolls it half a turn, and Build-UnitAnimSlots.py sets it upright.
 (1.5 reads the VDF eyepoint instead: Battlezone_Source BZ1/1.5/all_decompiled.c:152449.)
 The VDF eyepoint stays stock, so anything else that still reads it is unchanged; which Redux
 code that is (sniper zoom, AI sight) is UNVERIFIED. Every skeleton builder that reads a stock
@@ -25,24 +28,34 @@ EYES = {
     'svtank': ('SCZ11POV', (0.1360, 0.291, 2.472)),
 }
 
-# model -> POV bone that stock rolls half a turn, so the undeployed unit drives with the world upside down
-# (live on the shipped game 2026-12-23). A POV bone's yaw makes no difference to the view; its roll does.
-UPRIGHT = {'cvartl': 'CAR11POV'}
+
+# cockpit skeleton -> POV bone made level, its children kept in place. In play the bone takes the VDF part's
+# rotation, so a cabin under it turns by the difference (svturr by 90 degrees; the MRUs start 180 degrees out and
+# turn level once a sequence has run, so Build-UnitAnimSlots.py levels their VDF part as well).
+LEVEL = {'svturr_c': 'STU11POV', 'avmru_cockpit': 'bng11pov', 'bvmru_cockpit': 'bng11pov'}
 
 
-def patch_skeleton(model, raw):
-    """Stock skeleton bytes with the model's POV bone moved or set upright; unchanged bytes if no override."""
-    if model not in EYES and model not in UPRIGHT:
+def level_pov(raw, name):
+    skel = wr.read_skeleton(raw); bone = skel.bone(name); q = tuple(bone.orientation)
+    for b in skel.bones:
+        if b.parent == bone.handle:
+            b.position = wr.flash._rotate(q, b.position); b.orientation = wr.flash._quat_mul(q, b.orientation)
+    bone.orientation = (0.0, 0.0, 0.0, 1.0)
+    return wr.write_skeleton(skel)
+
+
+def patch_skeleton(stem, raw):
+    """Stock skeleton bytes with the model's POV bone moved or made level; unchanged bytes if no override."""
+    if stem in LEVEL:
+        raw = level_pov(raw, LEVEL[stem])
+    model = stem.split('_')[0]
+    if model not in EYES:
         return raw
-    name, pos = EYES.get(model) or (UPRIGHT[model], None)
+    name, pos = EYES[model]
     skel = wr.read_skeleton(raw)
     bone = skel.bone(name)
     assert bone is not None, (model, name)
     assert not [b for b in skel.bones if b.parent == bone.handle], (model, name, 'POV has children')
     assert not [t for a in skel.animations for t in a.tracks if t.bone == bone.handle], (model, name, 'POV is animated')
-    if pos is not None:
-        bone.position = tuple(pos)
-    if model in UPRIGHT:
-        assert not [b for b in skel.bones if b.handle == bone.parent and tuple(b.orientation) != (0., 0., 0., 1.)], (model, 'parent is turned')
-        bone.orientation = (0., 0., 0., 1.)
+    bone.position = tuple(pos)
     return wr.write_skeleton(skel)

@@ -29,7 +29,7 @@ def build(job):
     skel = Path(base_asset_path(src.model(base + '_c.skeleton')[0])) if base in cp.TABLE else bodyskel; name = base + ('_c' if base in cp.TABLE else '_cockpit') + '.skeleton'
     parts, handles, s, w, eye, shell, meta, native = cp.geometry(source, bodyskel, skel, base, Path(game), ROOT)
     raw, glass = cp.compile_mesh(parts, handles, s, w, eye, shell, base, meta, name); outputs = {}
-    files = [(mesh_path(base), raw)] + ([] if base in cp.TABLE else [(ROOT / 'Assets/Models' / name, eyeoverrides.patch_skeleton(base, skel.read_bytes()))])
+    files = [(mesh_path(base), raw)] + ([] if base in cp.TABLE else [(ROOT / 'Assets/Models' / name, eyeoverrides.patch_skeleton(Path(name).stem, skel.read_bytes()))])
     text = 'import * from "CR_BZBase.material"\n'
     for ours, theirs in meta['hullMaterials'].items():
         aliases = re.findall(r'set_texture_alias\s+(\S+)\s+(\S+)', scripts(game)[theirs.lower()]); assert dict(aliases).get('DiffuseMap'), theirs

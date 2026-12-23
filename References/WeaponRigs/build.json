@@ -5226,8 +5226,8 @@
           [
             0.0,
             0.0,
-            0.0,
-            1.0
+            1.0,
+            -1.6292068494294654e-07
           ]
         ],
         "HLGT0_ffffff": [
@@ -5379,7 +5379,7 @@
     ],
     "cockpit_source": {
       "mesh": "c12ddc6573a4029b62c61763fcac62b296240c0a82335990b389eb0370f803f9",
-      "skeleton": "77b6a35aabecf955cb435e231ab34b146c52990c404d7da9e00821dcd5764304",
+      "skeleton": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
       "bind_poses": {
         "CAR11TY1": [
           [
@@ -5546,8 +5546,8 @@
           [
             0.0,
             0.0,
-            0.0,
-            1.0
+            1.0,
+            -1.6292068494294654e-07
           ]
         ],
         "HLGT0_ffffff": [
@@ -5753,10 +5753,10 @@
       }
     },
     "outputs": {
-      "Assets/Models/cvartl_recoil.skeleton": "125ad305c10a1a4218e077eefe5c38bd8804cd3ef3e3917cbf6277e3edb1eb38",
+      "Assets/Models/cvartl_recoil.skeleton": "c98472c1c15c3c6082b605a163ece6848c8e35d9dd48ca7a62175de88a9b9e5b",
       "Assets/ModelFixes/cvartl.mesh": "da514217f380a1b66e8cc7a68175ef7fa516d52be52676b90629707c8ae5f1fc",
       "Assets/Models/cvartl_cockpit.mesh": "67ffe8c32ab7a4b6dde700522b1f79bf4bfaca3fb07547a2188e8eb35fa514f8",
-      "Assets/Models/cvartl_cockpit_recoil.skeleton": "d8e55a2db1fa611ee3f8d0cdd9388f8dc3730510e7b1b15770d8539af92071d8"
+      "Assets/Models/cvartl_cockpit_recoil.skeleton": "a7428edc1c112c64150f09f84835db1a3677e584a3560f12f0be5ad19e04d618"
     }
   },
   "cvfigh": {

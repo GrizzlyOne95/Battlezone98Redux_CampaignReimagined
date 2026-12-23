@@ -26,6 +26,7 @@ When the Redux models (mesh + skeleton) are available (--game, default the GOG i
 moving part must name a skeleton bone, with vertices unless it is a hardpoint (gs*/hp*). Static
 stock tracks without a bone (svrecy's gs1/gs2, the tugs' _COL) are only noted. Without the game
 files that check is skipped (CI has none).
+cvartl, avmru, bvmru: the camera part is level (it was rolled or turned half a turn, and the cabin with it).
 Flame parts: every class 75 part a References/NacelleJets/<unit>/build.json records is in the
 shipped VDF with its recorded parent and matrix, listed nacelles are class 67, and in any shipped
 VDF with a class 75 part every class 67 nacelle has its own class 75 child. A receipt's
@@ -432,6 +433,11 @@ def main():
             for x in A.audit_file(path, audit_args):
                 if x["looping"] and x["kind"] in A.BLOCKING:
                     err(name, "audit %s el%d %s frame %d %.3f %s" % (x["kind"], x["element"], x["part"], x["frame"], x["magnitude"], x["unit"]))
+
+    for path, part in ((os.path.join(FIXES, "cvartl.vdf"), "CAR11POV"), (os.path.join(ROOT, "Assets", "Models", "avmru.vdf"), "bng11pov"), (os.path.join(ROOT, "Assets", "Models", "bvmru.vdf"), "bng11pov")):
+        pov = [o for o in bzmodellibs.bwd2_serializer.VDFSerializer(io.BytesIO(open(path, "rb").read())).read().all_geo_objects(raw=True) if o.name == part]
+        if not pov or any(math.dist(o.transform.to_rufp_xyz()[:9], (1, 0, 0, 0, 1, 0, 0, 0, 1)) > 1e-6 for o in pov):
+            err(os.path.basename(path), "camera part %s is not level: the cabin would be drawn turned" % part)
 
     flame_files = check_flames(err)
     hardpoint_files = check_hardpoints(err)

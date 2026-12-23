@@ -8,11 +8,43 @@
     "nativeSha256": "3e0944a0bf87d5330ea641306217c0d94f0840c1a7ce8514adb4e8c5ca83c7b3"
   },
   "outputs": {
-    "Assets/Models/svscav_cockpit.mesh": "a9937cf2e6d14e86a3cdbb05264b5a10c90f14691f1f06c581c7616da87c615f",
+    "Assets/Models/svscav_cockpit.mesh": "18ed0ec06f82b8eda61ba178b024cb229066f14498b7db0592d02804c191239e",
     "Assets/Models/svscav_cockpit.skeleton": "ccab6a5d1df37c7cf994f0e8ccb7d8d3b2265a1832dbdc72cb842292c52396e9",
     "Materials/CR_svscav_cockpit.material": "e16da61aff9551e99c4097a2acbc3051fa49b1c4cbc4b84a62e49e16dcd106bc"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "SSC11POV": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.589283,
+          1.171385
+        ],
+        "SSC11BDA": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          6.012291,
+          -0.018736
+        ]
+      }
+    },
     "pov": "SSC11POV",
     "povPosition": [
       0.0,
@@ -36,8 +68,8 @@
         1.0
       ]
     ],
-    "shell": "SSC21bda",
-    "shellHandle": 10,
+    "shell": "SSC11BDA",
+    "shellHandle": 1,
     "layout": {
       "width": 0.8,
       "lip": -0.5,

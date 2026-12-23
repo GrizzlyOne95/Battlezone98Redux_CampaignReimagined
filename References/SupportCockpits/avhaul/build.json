@@ -13,6 +13,38 @@
     "Materials/CR_avhaul_cockpit.material": "83a8af444fb4437af23c332d13b1ead7083fbe14e5a29e05dcfd73b5b139783f"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "aha11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.555468,
+          0.890694
+        ],
+        "aha11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.588285,
+          -0.982511
+        ]
+      }
+    },
     "pov": "aha11pov",
     "povPosition": [
       0.0,

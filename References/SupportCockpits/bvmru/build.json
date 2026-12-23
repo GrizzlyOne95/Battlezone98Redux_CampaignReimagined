@@ -5,14 +5,76 @@
     "exteriorSha256": "93aebd86c7cdb7d856aa5c3af5d74b3b02ee77220989e5973ad8cb9af864c454",
     "bodySkeletonSha256": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
     "rigSha256": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
-    "nativeSha256": "6c843f9ab51daf77bdde7eea5341b01d9de435cddb9646dd5657017170fcb228"
+    "nativeSha256": "2174679bc632a113866e7c8b12683e20cdb4835e84ad111e0dd89339280c6524"
   },
   "outputs": {
-    "Assets/Models/bvmru_cockpit.mesh": "1ac74c788411c97597080c4a50114380e86bd12e4adb1c04e4079f39d6993ab0",
-    "Assets/Models/bvmru_cockpit.skeleton": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
+    "Assets/Models/bvmru_cockpit.mesh": "a3c1ca4b9d45c07425cfd73dab1c95bffe3945e907e48ad318cdbe61b4fd5239",
+    "Assets/Models/bvmru_cockpit.skeleton": "8f4f6eba618abe7f04ebf90e954e43dd6acccdfa2e037b619bfffcda43606028",
     "Materials/CR_bvmru_cockpit.material": "2625c5d98e2eabfabc285e1ed4ea90cd71ed97254c790cfe24d286542753b0ef"
   },
   "alignment": {
+    "liveParts": {
+      "rest": {
+        "bng11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.516574,
+          1.154248
+        ],
+        "bng11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.321827,
+          0.309113
+        ]
+      },
+      "end": {
+        "bng11pov": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.516574,
+          1.154248
+        ],
+        "bng11bda": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.621827,
+          0.309113
+        ]
+      }
+    },
     "pov": "bng11pov",
     "povPosition": [
       0.0,
@@ -36,8 +98,8 @@
         1.0
       ]
     ],
-    "shell": "bng21coc",
-    "shellHandle": 14,
+    "shell": "bng11bda",
+    "shellHandle": 0,
     "layout": {
       "width": 0.8,
       "lip": -0.5,

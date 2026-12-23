@@ -2286,7 +2286,8 @@ to the ordinary GOG development mod.
   `Tools/CockpitsAndRigs/supportcockpits.py`, notes in `References/SupportCockpits/README.md`.
 - The game looks along the vehicle's nose whatever the POV bone's yaw (`avmru`'s eye is turned
   180 degrees in VDF and skeleton and still looks ahead), but it does follow the bone's roll:
-  stock `cvartl` drove upside down until deployed. Build cabins on the vehicle axes round the
+  stock `cvartl` drove upside down until deployed. The roll comes from the VDF camera part
+  (`Build-UnitAnimSlots.py` ships it upright); turning the skeleton bone changes nothing. Build cabins on the vehicle axes round the
   eye's position, and check a new unit's POV for roll.
 - Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
   slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
