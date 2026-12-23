@@ -2279,3 +2279,21 @@ to the ordinary GOG development mod.
   `<unit>_recoil.skeleton` files with identical bones and clips under another serializer
   version. For a cockpit-only change, restore those files and their hashes in
   `References/WeaponRigs/build.json`.
+
+### Combat Training `crtrn01` replaces `crtut01` (2026-12-23)
+
+- `crtut01` shipped as Mission 1 without anyone playing it: its ships could not be boarded, its
+  objectives window was empty and its voice lines overlapped. **Do not list a mission in a menu
+  until a run in the real game has won it from start to finish.**
+- `BuildObject` puts a pilot in every craft it makes. Call `RemovePilot(h)` on a craft that the
+  player must board.
+- `AddObjective(name, color, seconds, text)`: without `text` the objectives window is empty.
+- A map outside the stock set needs an `.ini` next to it. Without one the game never opens the
+  folder and logs `Could not load "<map>.bzn"`, also when started from the command line.
+- `.gitattributes` treats `*.bzn` as text. List each binary BZN there as `binary`, or its bytes
+  change at commit.
+- `Tools/MissionTests/crtrn01_bot.lua` plays the mission by itself, both offline
+  (`Tools/Test-CrTrn01.lua`) and appended to a deployed copy of the script. It presses the real
+  command-menu keys (`exu.PressCommandMenuKey`), so a wrong key number in a lesson stops the run.
+- `Tools/MissionBuild/Build-TrainingMap.py` rebuilds the map from the stock tran03 and the CR
+  misn01 terrain, along with the marker table that the offline test reads.

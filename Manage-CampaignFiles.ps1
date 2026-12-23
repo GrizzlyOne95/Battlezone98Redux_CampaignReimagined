@@ -1673,6 +1673,7 @@ function Build-WorkshopContent {
         "OpenShimManifest.lua",
         "PersistentConfig.lua",
         "RuntimeEnhancements.lua",
+        "CRKeyNames.lua",
         "misn01cr.lua",
         "misn2bcr.lua",
         "misn2bcr.bzn",

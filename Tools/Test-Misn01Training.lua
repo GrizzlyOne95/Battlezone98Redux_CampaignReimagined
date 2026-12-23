@@ -7,6 +7,7 @@
 --   5. Mid-mission Save/Load round-trip with zero live AI calls during Load()
 
 local scriptPath = arg[1] or "Scripts/misn01cr.lua"
+package.path = "Scripts/?.lua;" .. package.path
 
 local function runTest(customKeys)
     local now = 0.0
@@ -129,6 +130,7 @@ local function runTest(customKeys)
         guardLoad("BuildObject")
         return makeObj(odf, team, pos, nil)
     end
+    _G.RemovePilot = function(h) objs[h].pilotRemoved = true end
     _G.RemoveObject = function(h)
         guardLoad("RemoveObject")
         if objs[h] then objs[h].alive = false end
@@ -195,6 +197,7 @@ menu_press {
     _G.UseItem = function() return nil end
 
     -- Stub package.loaded modules
+    package.loaded["CRKeyNames"] = nil -- reads the key maps of this run
     package.loaded["crreqfix"] = { Initialize = function() end }
     package.loaded["exu"] = {
         UpdateOrdnance = function() end,
@@ -361,6 +364,7 @@ menu_press {
     tick(0.5)
     hnd = _MISN01_TEST.GetHandles()
     assert(hnd.craft ~= scoutCraft and objs[hnd.craft].alive, "Craft should respawn when destroyed")
+    assert(objs[hnd.craft].pilotRemoved, "The replacement craft still has a pilot, so it cannot be boarded")
     scoutCraft = hnd.craft
 
     -- Stage 8: EJECT_AND_REENTER (already on foot; walk >= 4m then re-enter)

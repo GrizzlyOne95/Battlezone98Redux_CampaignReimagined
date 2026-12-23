@@ -1,4 +1,4 @@
-// Paintball-armed NSDF Training Drone (avtest-styled avfigh reskin for crtut01)
+// Paintball-armed NSDF Training Drone (avtest-styled avfigh reskin for crtrn01)
 [GameObjectClass]
 baseName = "avfigh"
 classLabel = "wingman"

@@ -101,11 +101,11 @@ Alpha=MOON.ALB
 MusicTrack=3
 
 [Size]
-MinX=2560
-MinZ=96000
-Width=3840
-Depth=3840
-Height=99.9
+MinX=0
+MinZ=99840
+Width=5120
+Depth=2560
+Height=0
 
 [TextureType0]
 FlatColor= 104
