@@ -39,7 +39,8 @@ def unit(base):
         for pose, (turn, drift) in cp.live_seat(rig, parts, eye.name, shell.name).items(): check(turn < 1 and drift < .03, f'{pose}: in play the cabin is turned {turn:.0f} degrees and {drift:.2f} m off the eye')
     origin, R = np.array(meta['povPosition']), np.eye(3); helpers = weaponrigs.rig_helper_handles(mesh)
     kit = cp.MATERIAL[cfg['faction']]; names = [m.material_name for m in mesh.submesh_list]; check(names == [kit] + list(meta['hullMaterials']) + ['CRWX_CockpitGlass'], 'material batches ' + str(names))
-    text = (ROOT / 'Materials' / ('CR_' + base + '_cockpit.material')).read_text(); check(all('material ' + m + ' : CR_BZBaseCockpit' in text for m in meta['hullMaterials']), 'hull materials defined')
+    script = ROOT / 'Materials' / ('CR_' + base + '_cockpit.material'); check(script.exists() == bool(meta['hullMaterials']), 'a material script only for a cabin that shows its hull')
+    text = script.read_text() if script.exists() else ''; check(all('material ' + m + ' : CR_BZBaseCockpit' in text for m in meta['hullMaterials']), 'hull materials defined')
     tris, labels = [], []
     for sub in mesh.submesh_list:
         d = values(sub); p, n, uv, t = d[:, :3], d[:, 3:6], d[:, 6:8], d[:, 8:11]; ix = sub.index_array.reshape(-1, 3); tri = p[ix]; assign = list(sub.bone_assignments()); name = sub.material_name
