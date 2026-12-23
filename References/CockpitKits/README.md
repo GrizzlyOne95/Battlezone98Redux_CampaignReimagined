@@ -1,7 +1,7 @@
 # NSDF and CCA cockpit kits
 
-Modelled, Substance-painted cockpit parts for the ten NSDF and CCA cabins. They
-replace the generated panel sheets (`crvatkp`, `crvstkp`, and the `crvascp` /
+Modelled, Substance-painted cockpit parts for eleven NSDF and CCA cabins. They
+replace the generated panel sheets (`crvatkp`, `crvstkp`, `crvarcp`, and the `crvascp` /
 `crvsmcp` uses in those cabins). No generated images; lettering is stencil-cut
 from the game's own font, and the badge is existing art.
 
@@ -13,8 +13,9 @@ from the game's own font, and the badge is existing art.
   shared test checks (panel fit, stretch, part scale).
 - NSDF: petrol metal, cyan displays. CCA: cream enamel and teal, analog dials,
   amber scope; the Flanker, light tank and Golem cabins use cream housings.
-- Cabins using a kit: `avfigh avhraz avltnk avtank avwalk svfigh svhraz svltnk
-  svtank svwalk`. `avrckt`, Black Dog and CRA cabins are unchanged.
+- Cabins using a kit: `avfigh avhraz avltnk avrckt avtank avwalk svfigh svhraz
+  svltnk svtank svwalk`. Black Dog and CRA cabins, and the stock-style howitzer
+  and turret cockpits, are unchanged.
 
 Gun arms on the Sasquatch and Black Dog walker are placed from the **stock**
 `avwalk.vdf`. CR's copy later moved the firing points to the exterior muzzle, and
