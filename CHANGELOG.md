@@ -13,6 +13,7 @@
 - The Io picture for Bring it Home is a new high-resolution render of the original scene, made with the Redux models.
 - The Moon picture in the NSDF campaign is redone the same way, with Redux APCs and soldiers.
 - Winning Close Target Wrecky, the first Black Dog mission, now shows a new picture: Black Dog Razors chasing Soviet troopers on Titan.
+- The victory picture for Punishing the Black Dogs is redone in high resolution with the Redux models: Soviet Razors, a tank and Furies over a fallen Black Dog flag.
 
 ## 2026-12-21
 
