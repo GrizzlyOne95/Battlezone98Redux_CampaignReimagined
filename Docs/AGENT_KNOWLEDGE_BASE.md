@@ -2279,3 +2279,34 @@ to the ordinary GOG development mod.
   `<unit>_recoil.skeleton` files with identical bones and clips under another serializer
   version. For a cockpit-only change, restore those files and their hashes in
   `References/WeaponRigs/build.json`.
+
+### Support-unit cabins (2026-12-23)
+
+- 28 support units have their own cabins from the same kits: one `CONFIG` line each in
+  `Tools/CockpitsAndRigs/supportcockpits.py`, notes in `References/SupportCockpits/README.md`.
+- Where a cabin really sits in play is not what the skeleton shows. A cockpit bone named exactly
+  like a VDF part takes that part's rotation and position (under the bone's own skeleton parent);
+  the POV bone takes the rotation but keeps its skeleton position; bones the VDF doesn't know
+  (`*21*` shells) keep the skeleton's values. If the shell doesn't hang on the eye's own chain, or
+  a bone is tilted differently in the two files, the cabin turns or drifts off the eye. Per-unit
+  findings: `STOCK_ASSET_CONTENT_FIXES.md` Issue #42.
+- `supportcockpits.live_seat` applies that rule at rest and at the end of the first sequence, and
+  the build refuses a cabin that turns 1 degree or drifts 3 cm. Fixes, in order of preference:
+  bind the shell to the eye's parent or another bone on its chain (`shell=` in `CONFIG`), never the
+  POV bone itself or a bone below it: aiming turns that bone with its pitch reversed, so the cabin
+  swings twice as far as the view, the wrong way (`rides_eye` refuses it). Then level the skeleton's POV bone
+  (`eyeoverrides.LEVEL`), or ship a level VDF camera part (`Build-UnitAnimSlots.py UPRIGHT_POV`).
+- Check both states live, and aim in both: a turret, howitzer or repair unit can be right undeployed
+  and wrong deployed, or the reverse, and a cabin that looks right straight ahead can still swing
+  wrong. `exu.SetPlayerInputs{pitch=1}` (then -1, `steer`, `fire`) every tick from the mission Lua
+  works in a background run. The frame and dash must move on screen exactly as far as the camera
+  turns against the hull (`exu.GetCameraTransformMatrix` against `GetTransform`), as in stock.
+  A repair unit only deploys by menu order with OpenShim's `MruGameplay` on, not from the cockpit (Lua
+  `Deploy` and the K key did nothing in the probe), so aim it undeployed.
+- Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
+  slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
+  booms, hoods) and leave the rest out by bone.
+- When a hood passes 5 to 15 cm under the eye, cutting it out of the cabin leaves a floating
+  strip. Pull the dash in and raise its lip to the hood's own sight line instead.
+- `Build-WeaponRigs.py` finds gun parts in a cabin by material name. A cabin whose hull
+  material has no "gun" or "exterior" in its name needs `cockpit_materials` on each channel.

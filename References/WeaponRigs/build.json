@@ -3769,9 +3769,179 @@
         ]
       }
     ],
-    "cockpit": [],
-    "cockpit_source": null,
-    "cockpit_kind": "in-mesh",
+    "cockpit": [
+      {
+        "hardpoints": [
+          "GR1"
+        ],
+        "triangles": 0,
+        "cap_triangles": 0,
+        "cockpit": true,
+        "helpers": []
+      },
+      {
+        "hardpoints": [
+          "GR2"
+        ],
+        "triangles": 0,
+        "cap_triangles": 0,
+        "cockpit": true,
+        "helpers": []
+      }
+    ],
+    "cockpit_source": {
+      "mesh": "cd597ab782dfe5e3e9e89072c9df5f57d0f0fc29755d3ca467d06c33347b4a33",
+      "skeleton": "c1f4c3f2c566cbcc21cc208590cc08b392a42ffeb6d11acca6b914a3051cf92c",
+      "bind_poses": {
+        "brt11bda": [
+          [
+            0.0,
+            0.9229829907417297,
+            -0.3547990024089813
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt1fna": [
+          [
+            0.0,
+            0.9229829907417297,
+            -0.6775690019130707
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11gm1": [
+          [
+            0.0016680000117048621,
+            1.532077968120575,
+            2.0651719868183136
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11gr1": [
+          [
+            -0.6030550003051758,
+            1.7270050048828125,
+            2.0544228851795197
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11gr2": [
+          [
+            0.6052320003509521,
+            1.7279499769210815,
+            2.0544228851795197
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11gs1": [
+          [
+            0.0016680000117048621,
+            1.7294989824295044,
+            2.0651719868183136
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11lgt": [
+          [
+            -1.3788260221481323,
+            0.9394239913672209,
+            -2.752684086561203
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11nrl": [
+          [
+            1.6057779788970947,
+            1.136585995554924,
+            -3.45256707072258
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11nrr": [
+          [
+            -1.6057779788970947,
+            1.136585995554924,
+            -3.45256707072258
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt11pov": [
+          [
+            0.0,
+            1.8953710198402405,
+            1.0316829979419708
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "brt21bda": [
+          [
+            0.0,
+            0.9229819774627686,
+            -0.3547990024089813
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "animations": {
+        "Take_001": "1f7cd840bd6f403db74183f61a47ae789fd397d1554c8d216ae1a85e01fae21c"
+      }
+    },
+    "cockpit_kind": "separate",
     "bindings": {
       "GR1": {
         "animation": "cr_fire_1",
@@ -3860,7 +4030,9 @@
     },
     "outputs": {
       "Assets/Models/bvrckt_recoil.skeleton": "ee191994e716d7fed8354bfc9144a163a7b499ee2cde945429903bc1103e7d09",
-      "Assets/ModelFixes/bvrckt.mesh": "1e30f5a1b04b01ee160ec81d1312c13c9536c4f439a052551f71113122c7d386"
+      "Assets/ModelFixes/bvrckt.mesh": "1e30f5a1b04b01ee160ec81d1312c13c9536c4f439a052551f71113122c7d386",
+      "Assets/Models/bvrckt_cockpit.mesh": "1a2e66958117ca4a5faed9480d451dcd981f121b5e6edb8f86a73c17fe8492eb",
+      "Assets/Models/bvrckt_cockpit_recoil.skeleton": "f8b9394ed15ef46c70caebfa91d12e748f114a8710213d30ab69b1b4a2c20433"
     }
   },
   "bvwalk": {
@@ -5147,9 +5319,269 @@
         ]
       }
     ],
-    "cockpit": [],
-    "cockpit_source": null,
-    "cockpit_kind": "in-mesh",
+    "cockpit": [
+      {
+        "hardpoints": [
+          "GM1"
+        ],
+        "triangles": 192,
+        "cap_triangles": 84,
+        "cockpit": true,
+        "helpers": [
+          {
+            "bone": "crgun_1_3",
+            "parent": "CAR11TX1"
+          }
+        ]
+      },
+      {
+        "hardpoints": [
+          "GM2"
+        ],
+        "triangles": 180,
+        "cap_triangles": 78,
+        "cockpit": true,
+        "helpers": [
+          {
+            "bone": "crgun_2_3",
+            "parent": "CAR11TX1"
+          }
+        ]
+      },
+      {
+        "hardpoints": [
+          "GM3"
+        ],
+        "triangles": 186,
+        "cap_triangles": 80,
+        "cockpit": true,
+        "helpers": [
+          {
+            "bone": "crgun_3_3",
+            "parent": "CAR11TX1"
+          }
+        ]
+      },
+      {
+        "hardpoints": [
+          "GM4"
+        ],
+        "triangles": 189,
+        "cap_triangles": 75,
+        "cockpit": true,
+        "helpers": [
+          {
+            "bone": "crgun_4_3",
+            "parent": "CAR11TX1"
+          }
+        ]
+      }
+    ],
+    "cockpit_source": {
+      "mesh": "c12ddc6573a4029b62c61763fcac62b296240c0a82335990b389eb0370f803f9",
+      "skeleton": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
+      "bind_poses": {
+        "CAR11TY1": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11DUL": [
+          [
+            0.8229889869689941,
+            0.037709999829530716,
+            -3.252760887145996
+          ],
+          [
+            -0.7071066498756409,
+            0.0,
+            0.0,
+            0.70710688829422
+          ]
+        ],
+        "CAR11DUR": [
+          [
+            -0.8229889869689941,
+            0.037709999829530716,
+            -3.252760887145996
+          ],
+          [
+            -0.0,
+            0.7071067690849304,
+            -0.7071067690849304,
+            -1.6292062809952768e-07
+          ]
+        ],
+        "CAR11TX1": [
+          [
+            0.0,
+            3.3892641067504883,
+            -0.805001974105835
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11GM1": [
+          [
+            2.3388381004333496,
+            3.7751950919628143,
+            3.377843141555786
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11GM2": [
+          [
+            2.8762929439544678,
+            3.3299761079251766,
+            3.377843141555786
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11GM3": [
+          [
+            -2.8762929439544678,
+            3.3299761079251766,
+            3.377843141555786
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11GM4": [
+          [
+            -2.3388381004333496,
+            3.7751950919628143,
+            3.377843141555786
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11NFL": [
+          [
+            2.5021560192108154,
+            1.2824889421463013,
+            1.4827970266342163
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11NFR": [
+          [
+            -2.5021560192108154,
+            1.2824889421463013,
+            1.4827970266342163
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11NRL": [
+          [
+            0.8042259812355042,
+            1.4014159440994263,
+            -1.1101980209350586
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11NRR": [
+          [
+            -0.8042259812355042,
+            1.4014159440994263,
+            -1.1101980209350586
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR11POV": [
+          [
+            0.0,
+            3.206890106201172,
+            1.82989501953125
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -1.6292068494294654e-07
+          ]
+        ],
+        "HLGT0_ffffff": [
+          [
+            -0.2839969992637634,
+            2.9262170791625977,
+            -0.23805899918079376
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "CAR21TY1": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "animations": {
+        "Take_001": "afaf2a519d0365c398112fe3b0e9b41fdb49732f4f257ff10862c9ee43f833f4"
+      }
+    },
+    "cockpit_kind": "separate",
     "bindings": {
       "GM1": {
         "animation": "cr_fire_1",
@@ -5322,7 +5754,9 @@
     },
     "outputs": {
       "Assets/Models/cvartl_recoil.skeleton": "c98472c1c15c3c6082b605a163ece6848c8e35d9dd48ca7a62175de88a9b9e5b",
-      "Assets/ModelFixes/cvartl.mesh": "da514217f380a1b66e8cc7a68175ef7fa516d52be52676b90629707c8ae5f1fc"
+      "Assets/ModelFixes/cvartl.mesh": "da514217f380a1b66e8cc7a68175ef7fa516d52be52676b90629707c8ae5f1fc",
+      "Assets/Models/cvartl_cockpit.mesh": "67ffe8c32ab7a4b6dde700522b1f79bf4bfaca3fb07547a2188e8eb35fa514f8",
+      "Assets/Models/cvartl_cockpit_recoil.skeleton": "a7428edc1c112c64150f09f84835db1a3677e584a3560f12f0be5ad19e04d618"
     }
   },
   "cvfigh": {
@@ -9107,19 +9541,14 @@
         "hardpoints": [
           "GM1"
         ],
-        "triangles": 148,
-        "cap_triangles": 50,
+        "triangles": 0,
+        "cap_triangles": 0,
         "cockpit": true,
-        "helpers": [
-          {
-            "bone": "crgun_1_5",
-            "parent": "sar11bgb"
-          }
-        ]
+        "helpers": []
       }
     ],
     "cockpit_source": {
-      "mesh": "10fcc490049ff018e226b5546527f411bef8ac452ed129579da9d57a63fddd5b",
+      "mesh": "8e6d52b7abe11ffb570f343207c0e99891a6804ba62f34e9bed4689ecb89ae40",
       "skeleton": "1ffbfc789ec605bf6fa4c54b25943ee26c10c9279a959b4e18df07c9e697b404",
       "bind_poses": {
         "svartl": [
@@ -9448,8 +9877,8 @@
     "outputs": {
       "Assets/Models/svartl_recoil.skeleton": "de6888698169a4f6766e983cf2790b93224ef31e453132f09cfc31cc017ed72c",
       "Assets/ModelFixes/svartl.mesh": "b848704741c6e3f57067761c215aa782d1bd96fdcbd1c3ea8c28ea25ac68a083",
-      "Assets/ModelFixes/svartl_c.mesh": "8c32f20ff5c4e76b2821948ad4a77079debf771745dff2ddb6808637bc584372",
-      "Assets/Models/svartl_cockpit_recoil.skeleton": "422399fca6520df4fdcf435bc5f4cc1c92dbfa4f360067c1ebc8c42ddb8cb1cb"
+      "Assets/ModelFixes/svartl_c.mesh": "05350f08f9ac0134bc5443bd36e44ab2be61ad3239e15ed42101759b7ba509b6",
+      "Assets/Models/svartl_cockpit_recoil.skeleton": "a2948bc042b62d512bade3296f24d103428862c93b7064cb502d704c0cbad08a"
     }
   },
   "svfigh": {
@@ -11551,9 +11980,218 @@
         ]
       }
     ],
-    "cockpit": [],
-    "cockpit_source": null,
-    "cockpit_kind": "in-mesh",
+    "cockpit": [
+      {
+        "hardpoints": [
+          "GR1"
+        ],
+        "triangles": 0,
+        "cap_triangles": 0,
+        "cockpit": true,
+        "helpers": []
+      },
+      {
+        "hardpoints": [
+          "GR2"
+        ],
+        "triangles": 0,
+        "cap_triangles": 0,
+        "cockpit": true,
+        "helpers": []
+      }
+    ],
+    "cockpit_source": {
+      "mesh": "36f6fa5df7f2ab18194530e6bdc4354508a1639304626bbb4f2ae2dc2e6433f3",
+      "skeleton": "9f0bf082fd4b1028417961afdcc417731927f88a7c4d859c326193569cc49b59",
+      "bind_poses": {
+        "srt11bda": [
+          [
+            0.0,
+            1.7243800163269043,
+            -0.22098800539970398
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11Gm1": [
+          [
+            0.0016449999529868364,
+            3.019268035888672,
+            1.9334490597248077
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11GR1": [
+          [
+            -0.7150930166244507,
+            1.987030029296875,
+            2.7153959572315216
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11Gr2": [
+          [
+            0.714900016784668,
+            1.9857510030269623,
+            2.71609690785408
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11GS1": [
+          [
+            -1.4000000192027073e-05,
+            1.5225110203027725,
+            3.0546050369739532
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11LGT": [
+          [
+            -0.004089000169187784,
+            1.0064400434494019,
+            -0.22098800539970398
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11ror": [
+          [
+            -9.999999974752427e-07,
+            1.014851987361908,
+            -4.828013151884079
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11nrl": [
+          [
+            1.9250030054321314,
+            1.0148509873619105,
+            -5.1394361555576324
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11nrr": [
+          [
+            -1.9250059591064428,
+            1.0148509873619105,
+            -5.1394361555576324
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt11POV": [
+          [
+            0.0,
+            1.0446979999542236,
+            2.601139098405838
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "HLGT0_ffffff": [
+          [
+            0.0,
+            2.621378004550934,
+            3.6328790485858917
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "srt21bda": [
+          [
+            0.0,
+            1.7354480028152466,
+            -0.22060200572013855
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "LGT1_980000": [
+          [
+            0.490664005279541,
+            0.8491600155830383,
+            3.3205008804798126
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "LGT2_980000": [
+          [
+            -0.49396300315856934,
+            0.8491600155830383,
+            3.3205008804798126
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "animations": {
+        "Take_001": "26850e0a643ef1ad7a3c2ef22b58451eb1c25d287ed1509cf835eee13d3b5db6"
+      }
+    },
+    "cockpit_kind": "separate",
     "bindings": {
       "GR1": {
         "animation": "cr_fire_1",
@@ -11642,7 +12280,9 @@
     },
     "outputs": {
       "Assets/Models/svrckt_recoil.skeleton": "c31ddc9f4f6098b01a750d10ef07785d7231e1d26c8d7b7ccfa073ff6e195c0f",
-      "Assets/ModelFixes/svrckt.mesh": "a929d88a879a6090cce2ed4cc80bfc5f735a5fcfdace5f21c268ccf40275e666"
+      "Assets/ModelFixes/svrckt.mesh": "a929d88a879a6090cce2ed4cc80bfc5f735a5fcfdace5f21c268ccf40275e666",
+      "Assets/Models/svrckt_cockpit.mesh": "8d719e3323809f2a0bf88c12adff40ee218d82e410911c32d5ca4562430576c7",
+      "Assets/Models/svrckt_cockpit_recoil.skeleton": "7269cf441d76c1e67232b23d8e3558faab40caa27ea4e8034de1aa1f86658aa2"
     },
     "hardpoints": {
       "srt11GR1": {
@@ -12893,7 +13533,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "1e665e78338e8b4e8c2bb5dbb3c7ea306a17af450a154be03aff228a1f82331e",
+      "mesh": "8b064665d9b1c1a4e56c8ba8c8c689d3e4aafdb8d6fc1ba74b8817107578cdef",
       "skeleton": "c8f346d169368f26b3964bcae8cebb4359c1657922f1eed1626eb8774fca50e2",
       "bind_poses": {
         "svturr": [
@@ -13046,49 +13686,49 @@
             -0.04885502703837119
           ],
           [
-            -0.7071081399917603,
             0.0,
             0.0,
-            0.7071054577827454
+            0.0,
+            1.0
           ]
         ],
         "STU21tx1": [
           [
             0.40934594348073006,
-            4.864077097391921,
-            -0.17606766527375195
+            4.864077092148364,
+            -0.17606767066172324
           ],
           [
             -4.214676962988051e-08,
             0.0,
             0.0,
-            1.0000000079218232
+            1.0
           ]
         ],
         "LGT1_980000": [
           [
             0.03840594366192818,
-            5.780062072519869,
-            -0.3312947479670886
+            5.780062067276312,
+            -0.3312947533550592
           ],
           [
-            -0.6973217487038379,
+            -0.6973217431797786,
             0.0,
             0.0,
-            0.7167582274783602
+            0.716758221800328
           ]
         ],
         "LGT2_980000": [
           [
             0.7802459485828876,
-            5.780062072519869,
-            -0.3312947479670886
+            5.780062067276312,
+            -0.3312947533550592
           ],
           [
-            -0.6973217487038379,
+            -0.6973217431797786,
             0.0,
             0.0,
-            0.7167582274783602
+            0.716758221800328
           ]
         ],
         "STU11LEG": [
@@ -13291,8 +13931,8 @@
     "outputs": {
       "Assets/Models/svturr_recoil.skeleton": "6f8ea4aa119e4945172e8a97080e97513d60eaaeb0aff7c60ef4d2450f905e80",
       "Assets/ModelFixes/svturr.mesh": "230a5d00573fc9adef01bab56b0058591851beaaf5819cf83839a1beaba2c6b4",
-      "Assets/ModelFixes/svturr_c.mesh": "0196dcfff6b6cef3b07c58a4b0c61d2856ca62cd7c9b953869bb943dfcc42500",
-      "Assets/Models/svturr_cockpit_recoil.skeleton": "ae3b6ac5f153f3539564e461bbbb459fd8c4ce90ada10e0420251922a468d924"
+      "Assets/ModelFixes/svturr_c.mesh": "6bf6f9d89923f1249eebe0bfc89a43224d6024a4a34352ba9796f5f37a224de3",
+      "Assets/Models/svturr_cockpit_recoil.skeleton": "203df9d253b83796f7acf8106275bccbec9fc999c0a941833445e54e71ad2b01"
     },
     "hardpoints": {
       "STU11GC3": {

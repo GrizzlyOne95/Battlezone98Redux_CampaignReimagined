@@ -161,13 +161,17 @@ def dress(kit, walls, size=1.):
     """hull markings and small fittings for whatever wall the pilot can still see bare: a hazard rail under each side sill, the insignia hatch, stencil plates and a grab handle per side, or one hatch ahead.
     The eye is the origin; a spot counts only when straight lines from it reach the whole item past everything built so far. Returns what was fitted."""
     def scan(): T = np.concatenate([np.asarray(q, float).reshape(-1, 3, 3) for q in kit.P]); e1 = T[:, 1] - T[:, 0]; return e1, T[:, 2] - T[:, 0], -T[:, 0], np.cross(-T[:, 0], e1)
-    rays0 = [scan()]; done, rails = [], []
+    rays0 = [scan()]; hot, done, rails = [], [], []      # new geometry is appended, so the indices in hot stay good
 
     def seen(points):
-        e1, e2, s, qv = rays0[0]
-        for d in points:
+        def hit(d, e1, e2, s, qv):
             h = np.cross(d, e2); a = (e1 * h).sum(1); ok = abs(a) > 1e-12; f = np.where(ok, 1 / np.where(ok, a, 1), 0); u = f * (s * h).sum(1); v = f * (qv @ d); t = f * (e2 * qv).sum(1)
-            if (ok & (u > 0) & (v > 0) & (u + v < 1) & (t > 1e-3) & (t < .985)).any(): return False
+            return ok & (u > 0) & (v > 0) & (u + v < 1) & (t > 1e-3) & (t < .985)
+        near = [q[hot] for q in rays0[0]]      # what blocked the last spots mostly blocks the next one too
+        if hot and any(hit(d, *near).any() for d in points): return False
+        for d in points:
+            m = np.flatnonzero(hit(d, *rays0[0]))
+            if len(m): hot.extend(int(i) for i in m if i not in hot); del hot[:-60]; return False
         return True
     along = lambda bar, r: [bar[np.argmin(bar @ r)] + (bar[np.argmax(bar @ r)] - bar[np.argmin(bar @ r)]) * i / 40 for i in range(41)]
     for w in walls:
@@ -188,18 +192,20 @@ def dress(kit, walls, size=1.):
             for i, w in enumerate(walls):
                 lo, hi = w['q'].min(0) + (hw, hh), w['q'].max(0) - (hw, hh)
                 if not w['convex'] or (lo > hi).any() or (name == 'hatch' and w.get('hatch')): continue
-                for x in np.arange(lo[0], hi[0] + 1e-9, .02):
-                    for y in np.arange(lo[1], hi[1] + 1e-9, .02):
-                        cs = g + (x, y)
-                        if ((cs[:, None] - w['q'][None]) * w['m'][None]).sum(2).min() < .012: continue
-                        at = w['c'] + w['r'] * x + w['up'] * y; d = np.linalg.norm(at); face = -(at @ w['n']) / d
-                        if at[2] < .08 or (side and at[0] * side < .12 * size) or (not side and abs(at[0]) > .10 * size) or face < .30 or at[1] / d < -.80: continue
-                        if any(y + hh > b[1] - .006 if isinstance(b[0], str) else np.linalg.norm(at - b[0]) < b[1] + np.hypot(hw, hh) * .85 for b in w['busy']): continue
-                        if len(P) and ((abs((P - at) @ w['r']) < hw + .01) & (abs((P - at) @ w['up']) < hh + .036) & (abs((P - at) @ w['n']) < .04)).any(): continue
-                        ahead_ = at / d; h = ck.unit(np.cross([0, 1., 0], ahead_)); v = np.cross(ahead_, h)
-                        if abs(w['r'] @ v) > .5 * abs(w['r'] @ h): continue      # would read tilted more than 27 degrees
-                        full = np.array([w['c'] + w['r'] * a + w['up'] * b for a, b in cs]); ahead = full @ [0, -.5, .866]; view = (ahead > .05).all() and (abs(full[:, 0]) < .72 * ahead).all() and (abs(full @ [0, .866, .5]) < .42 * ahead).all()
-                        spots.append((face * k * k / d ** 2 * (4. if view else 1.), i, k, at, full))
+                xs, ys = np.arange(lo[0], hi[0] + 1e-9, .02), np.arange(lo[1], hi[1] + 1e-9, .02); X, Y = (v.ravel() for v in np.meshgrid(xs, ys, indexing='ij'))
+                A = w['c'] + X[:, None] * w['r'] + Y[:, None] * w['up']; D = np.linalg.norm(A, axis=1); e_ = 1e-9      # the cheap tests for the whole grid first, a hair loose; the exact ones follow
+                ok = (A[:, 2] > .08 - e_) & (-(A @ w['n']) / D > .30 - e_) & (A[:, 1] / D > -.80 - e_) & ((A[:, 0] * side > .12 * size - e_) if side else (abs(A[:, 0]) < .10 * size + e_))
+                for x, y in zip(X[ok], Y[ok]):
+                    cs = g + (x, y)
+                    if ((cs[:, None] - w['q'][None]) * w['m'][None]).sum(2).min() < .012: continue
+                    at = w['c'] + w['r'] * x + w['up'] * y; d = np.linalg.norm(at); face = -(at @ w['n']) / d
+                    if at[2] < .08 or (side and at[0] * side < .12 * size) or (not side and abs(at[0]) > .10 * size) or face < .30 or at[1] / d < -.80: continue
+                    if any(y + hh > b[1] - .006 if isinstance(b[0], str) else np.linalg.norm(at - b[0]) < b[1] + np.hypot(hw, hh) * .85 for b in w['busy']): continue
+                    if len(P) and ((abs((P - at) @ w['r']) < hw + .01) & (abs((P - at) @ w['up']) < hh + .036) & (abs((P - at) @ w['n']) < .04)).any(): continue
+                    ahead_ = at / d; h = ck.unit(np.cross([0, 1., 0], ahead_)); v = np.cross(ahead_, h)
+                    if abs(w['r'] @ v) > .5 * abs(w['r'] @ h): continue      # would read tilted more than 27 degrees
+                    full = np.array([w['c'] + w['r'] * a + w['up'] * b for a, b in cs]); ahead = full @ [0, -.5, .866]; view = (ahead > .05).all() and (abs(full[:, 0]) < .72 * ahead).all() and (abs(full @ [0, .866, .5]) < .42 * ahead).all()
+                    spots.append((face * k * k / d ** 2 * (4. if view else 1.), i, k, at, full))
         for score, i, k, at, full in sorted(spots, key=lambda q: (-round(q[0], 6), q[1], tuple(np.round(q[3], 5)))):
             if not seen(full): continue
             w = walls[i]; w['busy'].append((at, np.hypot(W, H) * k * .000425)); b = kit.board(at, w['n'], w['up'], k); (b.grab(0, 0) if name == 'grab' else b.put(name)); done.append(name); w['hatch'] = w.get('hatch') or name == 'hatch'; rays0[0] = scan(); return True

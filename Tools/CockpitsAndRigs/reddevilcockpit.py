@@ -145,10 +145,10 @@ def mesh_bytes(parts,skeleton,world,eye,shell,skeleton_name='bvrdev_cockpit.skel
     fit_parts=parts if glass_parts is None else glass_parts
     adapter=SimpleNamespace(submeshes=[dict(positions=d[:,:3],tris=i.reshape(-1,3),bones=np.full(len(d),shell.handle),material=name) for name,(d,i) in fit_parts.items()])
     skel=SimpleNamespace(names={b.handle:b.name for b in skeleton.bones()},world=world,parent={b.handle:b.parent.handle for b in skeleton.bones() if b.parent is not None})
-    fit=cg.make_glass(adapter,skel,{})
+    fit=cg.make_glass(adapter,skel,{},force_whole=not cg.is_cockpit_bone(shell.name))  # a cabin may ride the eye's own bone
     if glass_limit is not None:fit.positions=glass_limit(fit.positions)
     glass=np.column_stack([fit.positions,fit.normals,fit.uvs]).astype('<f4');add('CRWX_CockpitGlass',glass,fit.tris.reshape(-1))
     points=np.concatenate([d[:,:3] for d,i in parts.values()]+[fit.positions]);lo=points.min(0);hi=points.max(0)
     mesh.aabb=om.AxisAlignedBoundingBox(*lo,*hi);mesh.bound_radius=float(np.linalg.norm(points,axis=1).max())
     out=io.BytesIO();oms.MeshSerializer(out).write(mesh)
-    return out.getvalue(),dict(openFraction=fit.open_frac,depth=list(fit.depth),bone=fit.bone_name,vertices=len(glass),triangles=len(fit.tris))
+    return out.getvalue(),dict(openFraction=fit.open_frac,depth=list(fit.depth),bone=fit.bone_name if cg.is_cockpit_bone(shell.name) else shell.name,vertices=len(glass),triangles=len(fit.tris))

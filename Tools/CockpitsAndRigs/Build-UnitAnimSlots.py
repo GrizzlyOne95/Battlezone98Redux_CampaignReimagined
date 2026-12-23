@@ -71,6 +71,8 @@ Edits:
   svturr         fold helper (Issue #42): GEO STU11fld under STU11ty1 with tx1's rest record
                  and deploy track, class 60, listed before STU11POV, which moves under it, so
                  the deployed eye follows the fold but not the tx1 pitch servo.
+  cvartl         camera part CAR11POV set upright. Stock rolls it half a turn, and the game takes
+                 the view's roll from the VDF, so an undeployed player drove upside down.
   hardpoints     every unit with a References/Hardpoints/<unit>.json gets its weapon
                  hardpoints (class 71-74) moved, re-parented or added with the recorded parent
                  and local matrix. Weapons find a hardpoint by name[5:8], depth-first, and a
@@ -630,6 +632,21 @@ BUILDS = {
 }
 
 
+# file: camera part stock rolls half a turn. Position stays; only the orientation becomes identity.
+UPRIGHT_POV = {"cvartl.vdf": "CAR11POV", "avmru.vdf": "bng11pov", "bvmru.vdf": "bng11pov"}
+# CR's own VDFs outside Assets/ModelFixes: the revision the camera edit starts from.
+OWN_VDFS = {n: "fb01a415:Assets/Models/" + n for n in ("avmru.vdf", "bvmru.vdf")}
+
+
+def set_pov_upright(bwd, part):
+    found = [o for o in bwd.all_geo_objects(raw=True) if o.name == part]
+    if not found:
+        raise ValueError("no camera part %r" % part)
+    for o in found:
+        place = o.transform.to_rufp_xyz()[9:]
+        o.transform = BWD2.Transform(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, *place)
+
+
 DEFAULT_GAME = r"C:\Program Files (x86)\GOG Galaxy\Games\Battlezone 98 Redux"
 
 
@@ -915,6 +932,8 @@ def source_vdf(stock_dir, name):
     """The VDF a build starts from: the stock one, or for a CR-original model (no stock file,
     e.g. crfraz) CR's own file at its hardpoint receipt's CR@<rev> base. A receipt's optional
     `source` (CR@<rev>) overrides the stock file: bvwalk ships CR's copy of the avwalk VDF."""
+    if name in OWN_VDFS:
+        return git_blob(*OWN_VDFS[name].split(":", 1))
     r = hardpoint_receipt(os.path.splitext(name)[0])
     if r and r.get("source", "").startswith("CR@"):
         return git_blob(r["source"][3:], "Assets/ModelFixes/" + name)
@@ -941,18 +960,23 @@ def build(stock_dir, name, game=DEFAULT_GAME):
     unit = os.path.splitext(name)[0]
     flames, hardpoints = flame_receipt(unit), hardpoint_receipt(unit)
     if name not in BUILDS:
-        if flames is None and hardpoints is None:
+        if flames is None and hardpoints is None and name not in UPRIGHT_POV:
             raise SystemExit(f"{name}: no BUILDS entry, NacelleJets flame receipt or Hardpoints receipt")
         # Receipt parts only: no Model (it would add an empty ANIM chunk to a VDF without one);
         # rest-only hardpoint tracks are edited in place.
         bwd = SER.VDFSerializer(io.BytesIO(source_vdf(stock_dir, name))).read()
+        if name in UPRIGHT_POV:
+            set_pov_upright(bwd, UPRIGHT_POV[name])
         if flames:
             apply_flames(bwd, flames, name)
         if hardpoints:
             apply_hardpoints(bwd, hardpoints, name)
         out = io.BytesIO()
         SER.VDFSerializer(out).write(bwd)
-        return out.getvalue()
+        data, raw = out.getvalue(), source_vdf(stock_dir, name)
+        if name in OWN_VDFS and raw[-28:-24] == b"SCPS":  # avmru's empty SCPS block before the last EXIT, which the serializer drops
+            data = data[:-8] + raw[-28:]
+        return data
     m = Model(os.path.join(stock_dir, name))
     BUILDS[name](m)
     if flames:
@@ -972,9 +996,9 @@ def main():
     ap.add_argument("only", nargs="*", help="build only these files")
     args = ap.parse_args()
     bad = 0
-    for name in args.only or sorted(set(BUILDS) | flame_builds() | hardpoint_builds()) + sorted(SKELETONS):
+    for name in args.only or sorted(set(BUILDS) | set(UPRIGHT_POV) | flame_builds() | hardpoint_builds()) + sorted(SKELETONS):
         data = build(args.stock_dir, name, args.game)
-        out = os.path.join(OUT, name)
+        out = os.path.join(ROOT, *OWN_VDFS[name].split(":")[1].split("/")) if name in OWN_VDFS else os.path.join(OUT, name)
         if args.check:
             same = os.path.exists(out) and open(out, "rb").read() == data
             print(("ok      " if same else "DIFFERS ") + name)

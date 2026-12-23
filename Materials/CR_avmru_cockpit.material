@@ -1,0 +1,9 @@
+import * from "CR_BZBase.material"
+
+material CRV/avmru_avmru_BZBase_bvmru : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap avmru_BVMRU_BaseMap_sRGB.dds
+    set_texture_alias NormalMap avmru_BVMRU_Normal_Raw.dds
+    set_texture_alias SpecularMap avmru_BVMRU_Specular_sRGB.dds
+    set_texture_alias EmissiveMap avmru_BVMRU_Emissive_sRGB.dds
+}
