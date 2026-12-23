@@ -9548,7 +9548,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "e652625f0eda14fb57d5a1c4688529bf7cec7e6dcb407c62b8fe37d5eec8c639",
+      "mesh": "8e6d52b7abe11ffb570f343207c0e99891a6804ba62f34e9bed4689ecb89ae40",
       "skeleton": "1ffbfc789ec605bf6fa4c54b25943ee26c10c9279a959b4e18df07c9e697b404",
       "bind_poses": {
         "svartl": [
@@ -9877,7 +9877,7 @@
     "outputs": {
       "Assets/Models/svartl_recoil.skeleton": "de6888698169a4f6766e983cf2790b93224ef31e453132f09cfc31cc017ed72c",
       "Assets/ModelFixes/svartl.mesh": "b848704741c6e3f57067761c215aa782d1bd96fdcbd1c3ea8c28ea25ac68a083",
-      "Assets/ModelFixes/svartl_c.mesh": "d0348d2ee9720430cd6420e536f53f60296473ca3d4619cf4ac378443121eb75",
+      "Assets/ModelFixes/svartl_c.mesh": "05350f08f9ac0134bc5443bd36e44ab2be61ad3239e15ed42101759b7ba509b6",
       "Assets/Models/svartl_cockpit_recoil.skeleton": "a2948bc042b62d512bade3296f24d103428862c93b7064cb502d704c0cbad08a"
     }
   },
@@ -13533,7 +13533,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "35ae7bae3e9e5bf2a492104a89f832d2a290680853964d9948b39f05b8f9f83f",
+      "mesh": "8b064665d9b1c1a4e56c8ba8c8c689d3e4aafdb8d6fc1ba74b8817107578cdef",
       "skeleton": "c8f346d169368f26b3964bcae8cebb4359c1657922f1eed1626eb8774fca50e2",
       "bind_poses": {
         "svturr": [
@@ -13931,7 +13931,7 @@
     "outputs": {
       "Assets/Models/svturr_recoil.skeleton": "6f8ea4aa119e4945172e8a97080e97513d60eaaeb0aff7c60ef4d2450f905e80",
       "Assets/ModelFixes/svturr.mesh": "230a5d00573fc9adef01bab56b0058591851beaaf5819cf83839a1beaba2c6b4",
-      "Assets/ModelFixes/svturr_c.mesh": "8c5f099c567ebb7cb7a8c85566b8d7b442bbcfc0b60bf9ae4ce54a652e4621b8",
+      "Assets/ModelFixes/svturr_c.mesh": "6bf6f9d89923f1249eebe0bfc89a43224d6024a4a34352ba9796f5f37a224de3",
       "Assets/Models/svturr_cockpit_recoil.skeleton": "203df9d253b83796f7acf8106275bccbec9fc999c0a941833445e54e71ad2b01"
     },
     "hardpoints": {

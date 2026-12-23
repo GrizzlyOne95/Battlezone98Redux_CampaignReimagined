@@ -9,8 +9,7 @@
   },
   "outputs": {
     "Assets/Models/cvhaul_cockpit.mesh": "933a759a5ecf97557628fdf43395c1c7f5892017daf8a6ec68738201a749991b",
-    "Assets/Models/cvhaul_cockpit.skeleton": "143fc346a8fff031445fb1ccbb41ca14eb784fe6031e17f148add2e586b192cf",
-    "Materials/CR_cvhaul_cockpit.material": "e16da61aff9551e99c4097a2acbc3051fa49b1c4cbc4b84a62e49e16dcd106bc"
+    "Assets/Models/cvhaul_cockpit.skeleton": "143fc346a8fff031445fb1ccbb41ca14eb784fe6031e17f148add2e586b192cf"
   },
   "alignment": {
     "liveParts": {

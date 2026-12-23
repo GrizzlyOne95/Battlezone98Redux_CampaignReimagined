@@ -9,8 +9,7 @@
   },
   "outputs": {
     "Assets/Models/bvmine_cockpit.mesh": "9cef9908958250bae7fe73a3f638e2c56e6916afb86d883093d36bde991e55f0",
-    "Assets/Models/bvmine_cockpit.skeleton": "b3f6b638d23df13e9be032702135bf6c7328d44726bf732075e305472317b115",
-    "Materials/CR_bvmine_cockpit.material": "e16da61aff9551e99c4097a2acbc3051fa49b1c4cbc4b84a62e49e16dcd106bc"
+    "Assets/Models/bvmine_cockpit.skeleton": "b3f6b638d23df13e9be032702135bf6c7328d44726bf732075e305472317b115"
   },
   "alignment": {
     "liveParts": {

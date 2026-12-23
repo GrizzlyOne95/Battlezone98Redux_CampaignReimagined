@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6755,
+  "count": 6744,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -13519,10 +13519,6 @@
       "runtime": "cr18_water.material"
     },
     {
-      "source": "Materials\\CR_avapc_cockpit.material",
-      "runtime": "CR_avapc_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_avartl_cockpit.material",
       "runtime": "CR_avartl_cockpit.material"
     },
@@ -13541,10 +13537,6 @@
     {
       "source": "Materials\\CR_avltnk_cockpit.material",
       "runtime": "CR_avltnk_cockpit.material"
-    },
-    {
-      "source": "Materials\\CR_avmine_cockpit.material",
-      "runtime": "CR_avmine_cockpit.material"
     },
     {
       "source": "Materials\\CR_avmru_cockpit.material",
@@ -13579,10 +13571,6 @@
       "runtime": "CR_building_patches.material"
     },
     {
-      "source": "Materials\\CR_bvapc_cockpit.material",
-      "runtime": "CR_bvapc_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_bvartl_cockpit.material",
       "runtime": "CR_bvartl_cockpit.material"
     },
@@ -13597,10 +13585,6 @@
     {
       "source": "Materials\\CR_bvltnk_cockpit.material",
       "runtime": "CR_bvltnk_cockpit.material"
-    },
-    {
-      "source": "Materials\\CR_bvmine_cockpit.material",
-      "runtime": "CR_bvmine_cockpit.material"
     },
     {
       "source": "Materials\\CR_bvmru_cockpit.material",
@@ -13671,10 +13655,6 @@
       "runtime": "CR_cvfigh_cockpit.material"
     },
     {
-      "source": "Materials\\CR_cvhaul_cockpit.material",
-      "runtime": "CR_cvhaul_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_cvhraz_cockpit.material",
       "runtime": "CR_cvhraz_cockpit.material"
     },
@@ -13687,20 +13667,12 @@
       "runtime": "CR_cvltnk_cockpit.material"
     },
     {
-      "source": "Materials\\CR_cvmine_cockpit.material",
-      "runtime": "CR_cvmine_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_cvmru_cockpit.material",
       "runtime": "CR_cvmru_cockpit.material"
     },
     {
       "source": "Materials\\CR_cvrckt_cockpit.material",
       "runtime": "CR_cvrckt_cockpit.material"
-    },
-    {
-      "source": "Materials\\CR_cvscav_cockpit.material",
-      "runtime": "CR_cvscav_cockpit.material"
     },
     {
       "source": "Materials\\CR_cvtnk_cockpit.material",
@@ -13863,10 +13835,6 @@
       "runtime": "CR_sky_events.material"
     },
     {
-      "source": "Materials\\CR_svapc_cockpit.material",
-      "runtime": "CR_svapc_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_svartl_cockpit.material",
       "runtime": "CR_svartl_cockpit.material"
     },
@@ -13891,20 +13859,8 @@
       "runtime": "CR_svmine_cockpit.material"
     },
     {
-      "source": "Materials\\CR_svrckt_cockpit.material",
-      "runtime": "CR_svrckt_cockpit.material"
-    },
-    {
-      "source": "Materials\\CR_svscav_cockpit.material",
-      "runtime": "CR_svscav_cockpit.material"
-    },
-    {
       "source": "Materials\\CR_svtank_cockpit.material",
       "runtime": "CR_svtank_cockpit.material"
-    },
-    {
-      "source": "Materials\\CR_svturr_cockpit.material",
-      "runtime": "CR_svturr_cockpit.material"
     },
     {
       "source": "Materials\\CR_svwalk_cockpit.material",
