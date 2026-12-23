@@ -285,7 +285,7 @@
    "explsound": "xmv1.wav",
    "damageradius": "50.0",
    "damageballistic": "0",
-   "damageconcussion": "50",
+   "damageconcussion": "200",
    "damageflame": "0",
    "damageimpact": "0"
   },
@@ -294,7 +294,7 @@
    "explsound": "xmv1.wav",
    "damageradius": "50.0",
    "damageballistic": "0",
-   "damageconcussion": "50",
+   "damageconcussion": "200",
    "damageflame": "0",
    "damageimpact": "0"
   },

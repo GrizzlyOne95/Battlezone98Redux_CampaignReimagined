@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Mortars, MDM mortars and rocket bombs do the original game's blast damage again (200, was 50), so a near miss kills infantry the way it used to.
+- Soviet soldiers have the original game's 250 health again (was 312).
 - Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini). The row needs the next OpenShim version.
 - AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
 - Moon missions: dust and glow no longer shorten your radar range. The Moon has no weather.
