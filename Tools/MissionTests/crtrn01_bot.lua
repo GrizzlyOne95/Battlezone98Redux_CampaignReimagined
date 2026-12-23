@@ -171,14 +171,20 @@ do
             elseif s.step == 2 then
                 if once(100) then
                     for slot = 0, 1 do p("weapon %d %s", slot, tostring(GetWeaponClass(me(), slot))) end
-                elseif GetTime() - bot.since > 30 and GetTime() - bot.shot > 90 then
+                elseif GetTime() - bot.since > 45 then
+                    if GetTime() - bot.since < 45.3 then
+                        p("no snipe yet, killing the pilot by script")
+                        KillPilot(s.tank)
+                    end
+                elseif GetTime() - bot.since > 6 and GetTime() - bot.shot > 6 then
+                    -- Face the cockpit and pull the trigger (Insert).
                     bot.shot = GetTime()
-                    p("no snipe yet, killing the pilot by script")
-                    KillPilot(s.tank)
-                elseif GetTime() - bot.since > 4 and GetTime() - bot.since < 25 then
+                    local here, to = GetPosition(me()), GetPosition(s.tank)
+                    local d = dist(here, to)
                     SetWeaponMask(me(), 2)
-                    SetUserTarget(s.tank)
-                    FireAt(me(), s.tank)
+                    put(me(), here.x, here.z, (to.x - here.x) / d, (to.z - here.z) / d, 0.5)
+                    p("aim at the tank, %.0f m away, %.0f m lower, %.0f shots left", d, here.y - to.y, GetCurAmmo(me()))
+                    key("2D")
                 end
             else walkInto(s.tank) end
         end,
@@ -225,7 +231,10 @@ do
             if s.step == 0 then menu(s.recycler, 8)
             elseif s.step == 1 then raise(rig, "abspow", 0, 0)
             elseif s.step == 2 then raise(rig, "abtowe", 0, 45)
-            elseif s.step == 3 then raise(rig, "abcomm", 40, 0)
+            elseif s.step == 3 then
+                -- The real keys first: 3 for the Comm Tower, Space to place it at the reticle.
+                if GetTime() - bot.since > 50 then raise(rig, "abcomm", 40, 0)
+                elseif drive("tower", 60) then menu(rig, 3, "space") end
             elseif once(3) then
                 if exu.GetSatState() == 1 then exu.DeactivateSatellite() else exu.ActivateSatellite() end
             end

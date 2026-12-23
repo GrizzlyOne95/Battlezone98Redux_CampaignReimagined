@@ -510,7 +510,13 @@ STAGES = {
                     Tip("Pick your sniper rifle with " .. keys.cycleWeapon .. ", aim at the cockpit and fire.")
                 end
             elseif S.step == 2 then
-                if InCraft() and Waited(3.0) then SetStep(1) end
+                local player = GetPlayerHandle()
+                if InCraft() then
+                    if Waited(3.0) then SetStep(1) end
+                elseif GetCurAmmo(player) < 1 then
+                    -- A pilot carries three shots. Missing them all must not end the lesson.
+                    SetCurAmmo(player, GetMaxAmmo(player))
+                end
             elseif S.step == 3 then
                 local player = GetPlayerHandle()
                 if player == S.tank or (InCraft() and (not Valid(S.tank) or Waited(150.0))) then
