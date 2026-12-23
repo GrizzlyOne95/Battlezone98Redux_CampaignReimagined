@@ -32,6 +32,14 @@
       "openshimPin": "6581e25e4bfa811a6e8ed86f077aee9cf898bda1",
       "confirmed": true,
       "source": "Hotfix, uploaded from a clean checkout of this commit (the head of #842) on 2026-12-23 21:18 UTC; the run printed EResult 1 and the Steam change note names OpenShim 1.0.0.99. #843 was already on main but is not in this upload."
+    },
+    {
+      "build": "OpenShim 1.0.0.100, EXU 1.3.7",
+      "commit": "d851c6469869d0befcf80d2fb16ed9996fccd046",
+      "date": "2026-12-23",
+      "openshimPin": "26d31ee5de15aee8f028dc22c8fb9815636547a6",
+      "confirmed": true,
+      "source": "Hotfix, uploaded from a clean checkout of this commit on 2026-12-23 22:27 UTC; the run printed EResult 1 and the Steam change note names OpenShim 1.0.0.100. Also carries #843, #844 and #846."
     }
   ]
 }
