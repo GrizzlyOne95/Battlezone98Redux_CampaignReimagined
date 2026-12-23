@@ -59,7 +59,7 @@ def configs(base,origin,R):
     if base=='cvltnk':return [('bow',0,1291,[([0,0,1],2.2)]),('overheadCannon',0,0,[([0,0,1],1.12)])]
     def plane(n,v):
         n=R@np.array(n,float);return n.tolist(),float(origin@n+v)
-    return [('chin',5,7192,[plane([0,0,1],1.05),plane([0,-1,0],.56)]),('brow',5,7192,[plane([0,0,1],.90),plane([0,1,0],.46)])]
+    return [('chin',5,7192,[plane([0,0,1],1.12),plane([0,-1,0],.56)]),('brow',5,7192,[plane([0,0,1],.90),plane([0,1,0],.46)])]
 
 
 def geometry(source,fullrig,rigpath,base,native):
