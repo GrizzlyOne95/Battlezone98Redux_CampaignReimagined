@@ -12,6 +12,7 @@
 - The Fury Tank, the wide disc-shaped Fury with the eye on a stalk, has a new high-detail model too. Its shape, lights and stats stay the same.
 - The Io picture for Bring it Home is a new high-resolution render of the original scene, made with the Redux models.
 - The Moon picture in the NSDF campaign is redone the same way, with Redux APCs and soldiers.
+- The Venus picture for Wrangling the Fleeing Herd is redone too: a Soviet walker coming out of the fog.
 - Winning Close Target Wrecky, the first Black Dog mission, now shows a new picture: Black Dog Razors chasing Soviet troopers on Titan.
 - The victory picture for Punishing the Black Dogs is redone in high resolution with the Redux models: Soviet Razors, a tank and Furies over a fallen Black Dog flag.
 
