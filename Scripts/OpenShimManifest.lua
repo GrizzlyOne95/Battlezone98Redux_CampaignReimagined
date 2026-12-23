@@ -18,13 +18,13 @@ return {
         helper = { source = "bzfile_replace_helper.exe", sha256 = "8d4bfabb5a43b4ea651e26d7df04ed9ce143265821ffd058847370109ec64603", size = 271360 },
     },
     assetSets = {
-        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "98dd26384706a6c8a1054d1f40a07fcb335d16df52a6a1363b81d394d4430e39", files = 126 },
+        renderer = { source = "openshim\\renderer\\enhanced", destination = "openshim\\renderer\\enhanced", sha256 = "6cdbb314973cdced6a19248d9379d67bd5d588f4a749a5449fc4b7d9f73ab181", files = 126 },
         customWidgets = { source = "OpenShimPayload\\ui", destination = "openshim\\ui", sha256 = "7e812a25532077a483ee6c25d9ff9323a18e96999a0fa57e5cbc988cba24c85f", files = 53 },
     },
     assetFiles = {
         { set = "renderer", path = "openshim_dx11_fixedfunc-sm4.hlsl", sha256 = "caa884c43bf20c0e0f39d5b2997c03e30dcc06f6bdf6efa9e4ed1e09eebd4b3a", size = 18012 },
         { set = "renderer", path = "openshim_dx11_fixedfunc.program", sha256 = "46bfe0fde8c535087de00aa028f59f6918ec5cad223969c497ad20060ecd1f91", size = 20057 },
-        { set = "renderer", path = "openshim_dxbc_seed.pack", sha256 = "34ec6a62ec2e26e6686103a825f5d36f5a48554a090f66c9c756d0ab6c245c2d", size = 21887580 },
+        { set = "renderer", path = "openshim_dxbc_seed.pack", sha256 = "1603197a659bd9d372fa285bbf6232964309e6bc6be574574025b9591816ef4f", size = 22231212 },
         { set = "renderer", path = "openshim_enhanced_base-fragment.glsl", sha256 = "4e4eef41b822f6112e072b0ae227dead881c71f2fd3acf61e2a45bb75d8aea39", size = 16035 },
         { set = "renderer", path = "openshim_enhanced_base-sm3.hlsl", sha256 = "92c1096c9413b46bcaa4fb47766c192747a02463393d932275060ef350581e03", size = 19567 },
         { set = "renderer", path = "openshim_enhanced_base-sm4.hlsl", sha256 = "17ed4dca6094a4ed1d36370f4a810db259dc15b0c76ecdf0b02889b2ccb4b2bc", size = 104505 },
