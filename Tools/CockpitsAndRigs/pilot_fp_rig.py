@@ -116,6 +116,14 @@ def rot_axis_angle(axis: np.ndarray, deg: float) -> np.ndarray:
     )
 
 
+def swing_between(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Smallest rotation that takes unit vector a onto b."""
+    axis = np.cross(a, b)
+    if float(np.linalg.norm(axis)) < 1e-9:
+        return np.eye(3)
+    return rot_axis_angle(axis, math.degrees(math.atan2(float(np.linalg.norm(axis)), float(np.dot(a, b)))))
+
+
 def rot_euler_xyz(rx_deg: float, ry_deg: float, rz_deg: float) -> np.ndarray:
     return (
         rot_axis_angle([0, 0, 1], rz_deg)
@@ -236,6 +244,7 @@ def solve_arm_ik(
     L1: float,
     L2: float,
     R_local_hand_bind: np.ndarray,
+    R_local_forearm_bind: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Return (actual_shoulder_pos, R_ua, R_fa, R_hand_out) in fp_arms_root space.
 
@@ -266,24 +275,20 @@ def solve_arm_ik(
     x_ua = unit(E - S)
     x_fa = unit(wrist_pos - E)
 
-    # Elbow hinge plane: forearm bends toward -Y_ua (around -Z_ua) in both arms
-    c = np.cross(x_ua, x_fa)
-    if float(np.linalg.norm(c)) < 1e-6:
-        z_ua = unit(np.cross(x_ua, p))
-    else:
-        z_ua = unit(-c)
-    y_ua = unit(np.cross(z_ua, x_ua))
-    R_ua = np.column_stack([x_ua, y_ua, z_ua])
-
     # Forearm: +X = x_fa, roll matched to R_hand @ R_local_hand_bind.T so twist ~ 0
     R_fa_ideal = R_hand @ R_local_hand_bind.T
     z_fa_hint = R_fa_ideal[:, 2]
     z_fa = z_fa_hint - np.dot(z_fa_hint, x_fa) * x_fa
     if float(np.linalg.norm(z_fa)) < 1e-6:
-        z_fa = z_ua - np.dot(z_ua, x_fa) * x_fa
+        z_fa = np.cross(x_fa, p)
     z_fa = unit(z_fa)
     y_fa = unit(np.cross(z_fa, x_fa))
     R_fa = np.column_stack([x_fa, y_fa, z_fa])
+
+    # The upper arm rolls with the forearm, so the elbow only bends. Its far end is
+    # open and off screen; a roll left in the elbow wrings the sleeve in view.
+    R_ua_ideal = R_fa @ R_local_forearm_bind.T
+    R_ua = swing_between(R_ua_ideal[:, 0], x_ua) @ R_ua_ideal
 
     return S, R_ua, R_fa, R_hand
 
@@ -545,6 +550,7 @@ class RigAnimator:
             self.L1[side],
             self.L2[side],
             self.bind_local_R[ha],
+            self.bind_local_R[fa],
         )
 
         # In Ogre, local_R = bind_local_R @ delta_R  =>  delta_R = bind_local_R.T @ local_R

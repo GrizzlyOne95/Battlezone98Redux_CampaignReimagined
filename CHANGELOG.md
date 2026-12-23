@@ -10,7 +10,7 @@
 - Eagle's Nest 1: the transports no longer drive into the cafeteria when the evacuation starts. Their route began right beside it and ran through a storage building.
 - Eagle's Nest 1: the last building the Soviets attack in the ending is now a solar generator instead of a wind generator.
 - On foot, the rifle in your hands points at the crosshair, where the shots go. Before, all four pilots held it turned 8 to 11 degrees to the left, and more while running.
-- On foot with a wide field of view (FOV 100), you no longer see the open end of the left sleeve on any of the four pilots.
+- On foot with a wide field of view (FOV 100), you no longer see the open end of the left sleeve on any of the four pilots. The sleeve also no longer looks wrung at the elbow.
 - The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
 - The Mars picture for Escape from Mars and the Europa picture for Total Destruction are redone in high resolution with the Redux models: the Soviet rocket lifting off its pad, and a frozen Soviet pilot in the ice.
 - The Soviet victory picture for Precious Cargo is redone in high resolution with the Redux models: ranks of soldiers under a walker, with columns of fighters and tanks on both sides.

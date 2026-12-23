@@ -385,6 +385,30 @@ class PilotFPRolloutTests(unittest.TestCase):
                     with self.subTest(pilot=prefix, clip=name, key=i):
                         self.assertEqual(int(seen.sum()), 0, "open sleeve end on screen")
 
+    def test_forearms_do_not_wring_the_sleeve(self) -> None:
+        """The elbow only bends: no clip rolls a forearm against its upper arm."""
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            clips = {n: {t.target_bone.name: t.keyframe_list for t in a.tracks()} for n, a in skel.animation_map.items()}
+            for name in COMMON_CLIPS + ("crDrawPlasma", "crDrawSniper"):
+                # These play on top of idle.
+                over_idle = name == "inspect" or name.startswith("cr")
+                for side in ("L", "R"):
+                    fore = f"Bip01_{side}_Forearm"
+                    if fore not in clips[name]:
+                        continue
+                    base = quat_to_mat(clips["idle"][fore][0].rotation) if over_idle else np.eye(3)
+                    # In the upper arm's frame, where a plain bend has no roll.
+                    bind = quat_to_mat(skel.get_bone_by_name(fore).orientation)
+                    rolls = []
+                    for key in clips[name][fore]:
+                        r = bind @ base @ quat_to_mat(key.rotation) @ bind.T
+                        w, x = 1.0 + float(np.trace(r)), float(r[2, 1] - r[1, 2])
+                        rolls.append(abs(math.degrees(2.0 * math.atan2(abs(x), w))))
+                    with self.subTest(pilot=prefix, clip=name, side=side):
+                        self.assertLess(max(rolls), 10.0, "forearm rolled against the upper arm")
+
     def test_right_hand_keeps_the_grip(self) -> None:
         """No clip may move the right hand or its fingers off the pistol grip."""
 
