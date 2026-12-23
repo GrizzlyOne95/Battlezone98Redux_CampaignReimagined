@@ -151,6 +151,8 @@ for o, stem in stem_of.items():
         name = stem + s
         if name in files:
             ref = original_gameplay(ORIG[o][i])
+            if ref and name[:-1] in build.KEEP_CONCUSSION:
+                ref = {**ref, "damageconcussion": build.KEEP_CONCUSSION[name[:-1]]}
             check(ref is not None and gameplay(files[name][0]) == ref, f"{name}: gameplay differs from {ORIG[o][i]} ({o})")
 check(not (ODF / "seismic.odf").exists(), "seismic must keep no hit explosions")
 
