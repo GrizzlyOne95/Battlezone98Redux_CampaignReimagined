@@ -41,8 +41,8 @@ PLAQUE = {'svfigh': 'FLANKER', 'svltnk': 'CCA', 'svhraz': 'CCA', 'svwalk': 'GOLE
     **dict.fromkeys(('bvraz', 'bvltnk', 'bvhraz', 'bvwalk', 'bvrdev'), 'BLACK DOG'),
     'cvfigh': 'FIGHTER', 'cvhraz': 'BOMBER', 'cvltnk': 'LIGHT TANK', 'cvtnk': 'TANK', 'cvhtnk': 'HEAVY TANK', 'cvrckt': 'ROCKET TANK', 'cvturr': 'TURRET', 'cvwalk': 'WALKER', 'cvmru': 'REPAIR'}
 # The unit's hardpoints in ODF order (weaponHard1..4: GC cannon, GR rocket, GM mortar, GS special): one key and switch each on the weapons board.
-HARD = {'avfigh': 'CCR', 'avltnk': 'CRS', 'avhraz': 'CRR', 'avwalk': 'CCM', 'avrckt': 'RRMS', 'avtank': 'CCSM', 'svfigh': 'CCR', 'svltnk': 'CMRS', 'svhraz': 'CRR', 'svwalk': 'CCM', 'svtank': 'CCMS',
-    'bvraz': 'CCR', 'bvltnk': 'CRS', 'bvhraz': 'CMRS', 'bvwalk': 'CC', 'bvrdev': 'CRSM', 'bvtank': 'CCMS', 'cvfigh': 'CC', 'cvhraz': 'RR', 'cvltnk': 'CMRS', 'cvtnk': 'CCS', 'cvhtnk': 'CCMS', 'cvrckt': 'RRMS', 'cvturr': 'CCCC', 'cvwalk': 'CCM'}
+HARD = {'avfigh': 'CCRS', 'avltnk': 'CRS', 'avhraz': 'CRR', 'avwalk': 'CCM', 'avrckt': 'RRMS', 'avtank': 'CCSM', 'svfigh': 'CCRS', 'svltnk': 'CMRS', 'svhraz': 'CRR', 'svwalk': 'CCM', 'svtank': 'CCMS',
+    'bvraz': 'CCR', 'bvltnk': 'CRS', 'bvhraz': 'CMRS', 'bvwalk': 'CC', 'bvrdev': 'CRSM', 'bvtank': 'CCMS', 'cvfigh': 'CCS', 'cvhraz': 'RR', 'cvltnk': 'CMRS', 'cvtnk': 'CCS', 'cvhtnk': 'CCMS', 'cvrckt': 'RRMS', 'cvturr': 'CCCC', 'cvwalk': 'CCM'}
 KITS = {v: k for k, v in ck.MATERIAL.items()}
 CREAM = ('svfigh', 'svltnk', 'svwalk')      # cream enamel cabins with a blue-grey lower liner
 

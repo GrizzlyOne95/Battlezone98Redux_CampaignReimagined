@@ -42,4 +42,13 @@ failed=False
 try:cp.section(raw,ix[6:],np.arange(2,12),[([0,0,1],.2)],trim)
 except AssertionError:failed=True
 check(failed,'open input contour fails closed')
+# The four kit sheets every cabin shares: a wrong format, missing mips or glowing paint shows in all of them.
+_sys.path.insert(0,str(_Path(__file__).resolve().parent.parent))
+from PIL import Image
+from bcdds import bc_dds_problem
+textures=_Path(__file__).resolve().parents[2]/'Assets/Textures'
+for kit in ('avckit','svckit','cvckit','bvckit'):
+    for channel in 'dNes':
+        problem=bc_dds_problem((textures/f'{kit}_{channel}.dds').read_bytes(),2048,2048);check(problem is None,f'{kit}_{channel} BC1 with full mips: {problem}')
+    glow=np.asarray(Image.open(textures/f'{kit}_e.dds').convert('RGB')).max(2);check(.01<(glow>40).mean()<.06 and (glow>12).mean()<.12,kit+' glow stays on lamps and dials, not paint')
 print('COCKPIT_SECTIONS_PASS',checks)
