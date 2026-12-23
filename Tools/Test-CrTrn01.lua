@@ -275,4 +275,40 @@ Run("lost ride", {}, function(w)
     end
 end)
 assert(lost)
+
+-- An empty gun must refill in every lesson.
+local emptied = {}
+Run("dry guns", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    if s.stage == 0 or s.won then return end
+    local key = s.stage .. "." .. s.step
+    if emptied[key] == nil then
+        emptied[key] = w.player
+        SetCurAmmo(w.player, 0)
+    elseif emptied[key] == w.player then
+        assert(GetCurAmmo(w.player) > 0, "still out of ammo at stage " .. key)
+        emptied[key] = false
+    end
+end)
+
+-- Losing the Rig after the power plant is up must not ask for the power plant again.
+local rigLost
+local function Asked(w)
+    local count = 0
+    for _, line in ipairs(w.log) do
+        if line:find("press 1 for Solar Power", 1, true) then count = count + 1 end
+    end
+    return count
+end
+local before
+local w = Run("lost rig", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    if s.stage == 15 and s.step == 2 and not rigLost then
+        rigLost = true
+        before = Asked(w)
+        w.objs[s.built.avcnst] = nil
+    end
+end)
+assert(rigLost and before > 0)
+assert(Asked(w) == before, "asked for the power plant again after losing the Rig")
 print("crtrn01: all walkthroughs passed")

@@ -242,6 +242,11 @@ local function EnsureRide()
     end
 end
 
+-- Lessons wait for drones and pilots to be shot, so running dry must never end one.
+local function KeepArmed(h)
+    if GetCurAmmo(h) < GetMaxAmmo(h) * 0.1 then SetCurAmmo(h, GetMaxAmmo(h)) end
+end
+
 -- Climbing out brings back whoever was in the seat, and only the starting pilot
 -- carries the rifle the sniping lesson needs.
 local function EnsureRifle(h)
@@ -510,13 +515,7 @@ STAGES = {
                     Tip("Pick your sniper rifle with " .. keys.cycleWeapon .. ", aim at the cockpit and fire.")
                 end
             elseif S.step == 2 then
-                local player = GetPlayerHandle()
-                if InCraft() then
-                    if Waited(3.0) then SetStep(1) end
-                elseif GetCurAmmo(player) < 1 then
-                    -- A pilot carries three shots. Missing them all must not end the lesson.
-                    SetCurAmmo(player, GetMaxAmmo(player))
-                end
+                if InCraft() and Waited(3.0) then SetStep(1) end
             elseif S.step == 3 then
                 local player = GetPlayerHandle()
                 if player == S.tank or (InCraft() and (not Valid(S.tank) or Waited(150.0))) then
@@ -786,7 +785,9 @@ STAGES = {
                     Mark(rig, "Construction Rig")
                     Beacon("tower", "Building Site")
                     SetStep(Alive(S.built.abspow) and (Alive(S.built.abtowe) and 3 or 2) or 1)
-                    Tip("Select the Rig and press 1 for Solar Power. Then aim at the ground and press " .. keys.command .. ".")
+                    if S.step == 1 then
+                        Tip("Select the Rig and press 1 for Solar Power. Then aim at the ground and press " .. keys.command .. ".")
+                    end
                 end
             elseif S.step == 1 then
                 if Valid(S.built.abspow) then
@@ -930,6 +931,7 @@ function Update()
 
     EnsureRide()
     KeepUp(GetPlayerHandle(), 0.35)
+    KeepArmed(GetPlayerHandle())
     KeepUp(S.recycler, 0.5)
     -- The parked tank must survive until its pilot is sniped.
     if S.stage < 10 and S.step < 3 and Alive(S.tank) and S.tankHealth then
