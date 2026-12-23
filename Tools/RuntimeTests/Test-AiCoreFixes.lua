@@ -1605,6 +1605,41 @@ H.try("building 10", function()
     resetBuildingWorld()
 end)
 
+-- A rig still holding the GO to an abandoned site must be sent to the next one. It used to keep
+-- the old order (its command already read GO) and push against a cliff for the rest of the game.
+H.try("constructor new site", function()
+    local t, rec, con = buildingTeam()
+    t.CanIssueBuildingByRules = function() return true end
+    t.ValidateBuildingPlacement = function() return true, nil end
+    con.busy, con.command = false, AiCommand.NONE
+    local mgr = t.constructorMgr
+    local function lastGo() -- the destination of the last GO aiCore issued
+        local s = aiCore.CommandState[con]
+        return s and s.cmd == AiCommand.GO and s.where or { x = -1, z = -1 }
+    end
+    local function goCount()
+        local n = 0
+        for _, c in ipairs(H.commands) do if c.handle == con and c.command == AiCommand.GO then n = n + 1 end end
+        return n
+    end
+    H.commands = {}
+    mgr.queue = { { odf = "svtowe", path = H.vec(900, 0, 0), priority = 1 } }
+    for _ = 1, 10 do H.now = H.now + 1.5; mgr:update(); con.command = AiCommand.GO end
+    check("constructor: one GO is enough while the site stays the same", goCount() == 1 and lastGo().x == 900)
+    -- Site moved while driving.
+    mgr.activeJob.path = H.vec(-600, 0, 0)
+    H.now = H.now + 1.5; mgr:update()
+    check("constructor: a moved site gets a new GO", lastGo().x == -600)
+    -- Next job after giving up on the old site.
+    mgr.activeJob, mgr.queue = nil, { { odf = "svtowe", path = H.vec(0, 0, 700), priority = 2 } }
+    H.now = H.now + 1.5; mgr:update()
+    check("constructor: the next job's site gets a new GO", lastGo().z == 700)
+    -- Stuck on the way: the retry orders the drive again.
+    H.commands = {}
+    for _ = 1, 40 do H.now = H.now + 1.5; mgr:update() end
+    check("constructor: a stuck drive is ordered again", goCount() >= 1)
+end)
+
 -- Item 11/16: distance-progress stuck detection, throttled completion scan, one spend record per job.
 H.try("building 11", function()
     local t, rec, con = buildingTeam()

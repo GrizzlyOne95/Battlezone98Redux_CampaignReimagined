@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
 - On foot, the rifle in your hands points at the crosshair, where the shots go. Before, all four pilots held it turned 8 to 11 degrees to the left, and more while running.
 - The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
 - The Mars picture for Escape from Mars and the Europa picture for Total Destruction are redone in high resolution with the Redux models: the Soviet rocket lifting off its pad, and a frozen Soviet pilot in the ice.
