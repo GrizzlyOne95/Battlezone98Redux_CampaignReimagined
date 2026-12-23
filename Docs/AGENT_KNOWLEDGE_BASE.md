@@ -2296,6 +2296,13 @@ to the ordinary GOG development mod.
 - `Tools/MissionTests/crtrn01_bot.lua` plays the mission by itself, both offline
   (`Tools/Test-CrTrn01.lua`) and appended to a deployed copy of the script. It presses the real
   command-menu keys (`exu.PressCommandMenuKey`), so a wrong key number in a lesson stops the run.
+- A bot that falls back to building or killing by script hides wrong lesson text. The base lesson named
+  Rig keys 1/2/3 through several "won" runs; the Rig's real keys are 3 S-Power, 4 Gun Tower and
+  5 Comm Tower (1 is Follow Me, 2 Go To Nav). Read the log for `by script` before trusting a win.
+- The view follows the look input, not the hull: tilting the ship or pilot with `SetTransform` leaves
+  the reticle level. Hold C (`pitch_up`, looks down) or F, and check `exu.GetReticleHit()`.
+- A building can only be dropped on flat ground ("Can't Drop Off" otherwise), and the Rig's menu is
+  greyed out for a few seconds while it packs up from the last building.
 - `Tools/MissionBuild/Build-TrainingMap.py` rebuilds the map from the stock tran03 and the CR
   misn01 terrain, along with the marker table that the offline test reads.
 

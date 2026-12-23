@@ -37,7 +37,12 @@ local function World(opts)
     print = function(text)
         w.log[#w.log + 1] = text
         if text:find("KEY 48") then w.hop() end
+        if text:find("KEY 43") then w.look = w.now + 3 end -- C looks down while it is held
         if opts.verbose then realPrint((text:gsub("\n", ""))) end
+    end
+    function w.reticle()
+        local me = obj(w.player)
+        if w.look and w.now < w.look then return { x = me.x + 40, y = 0, z = me.z } end
     end
     -- H climbs out; walking into an empty craft climbs in.
     function w.hop()
@@ -131,6 +136,8 @@ local function World(opts)
 
     local COST = { avscav = 4, avfigh = 6, avmuf = 10, avcnst = 8, avtank = 8 }
     local MENU = { avrecy = { [1] = "avscav", [5] = "avfigh", [6] = "avmuf", [8] = "avcnst" }, avmuf = { [1] = "avtank" } }
+    -- The Rig's own menu starts with 1 Follow Me and 2 Go To Nav.
+    local RIG = { [3] = "abspow", [4] = "abtowe", [5] = "abcomm" }
     package.loaded.crreqfix = { Initialize = function() end }
     package.loaded.bzfile = {}
     package.loaded.CRKeyNames = nil
@@ -140,9 +147,24 @@ local function World(opts)
         GetSatState = function() return w.sat end,
         ActivateSatellite = function() w.sat = 1 end, DeactivateSatellite = function() w.sat = 0 end,
         IsPowered = function() return true end, SetSubEntityMaterial = function() end,
+        GetReticleHit = function()
+            local at = w.reticle()
+            if at then return "terrain", nil, at end
+        end,
+        -- The rifle hits a cockpit 30 m off only once the view has come down.
+        FireWeapons = function(h, mask)
+            assert(mask ~= 2 or obj(h).rifle == "gsnipe", "no sniper rifle")
+            local tank = CRTRN01_TEST.State().tank
+            local gap = obj(tank) and math.abs(obj(tank).x - obj(h).x) + math.abs(obj(tank).z - obj(h).z)
+            if gap and gap < 45 and w.reticle() then RemovePilot(tank) end
+        end,
         SelectOne = function(h) w.selected, w.category = h, nil end,
         SelectNone = function() w.selected, w.category = nil, nil end,
         PressCommandMenuKey = function(key)
+            if type(key) == "number" then
+                local text = table.concat(w.panel, " ")
+                assert(text:find("ress " .. key, 1, true) or text:find("then " .. key, 1, true), "the lesson does not name key " .. key .. ": " .. text)
+            end
             -- Nothing selected: 4 lists the cameras, then 1 picks the first one.
             if not w.selected then
                 if w.category == 4 and key == 1 then w.target = CRTRN01_TEST.State().nav else w.category = key end
@@ -150,6 +172,14 @@ local function World(opts)
             end
             if key == "alt" then return Goto(w.selected, w.target) end
             local o = obj(w.selected)
+            if o.odf == "avcnst" then
+                if RIG[key] then return Build(w.selected, RIG[key], 0) end
+                if key == "space" and o.build then
+                    Dropoff(w.selected, assert(w.reticle(), "the reticle is not on the ground"))
+                    o.build = nil
+                end
+                return
+            end
             if o.up and MENU[o.odf] and MENU[o.odf][key] then
                 local odf = MENU[o.odf][key]
                 assert(w.scrap >= COST[odf], "not enough scrap for " .. odf)
@@ -296,7 +326,7 @@ local rigLost
 local function Asked(w)
     local count = 0
     for _, line in ipairs(w.log) do
-        if line:find("press 1 for Solar Power", 1, true) then count = count + 1 end
+        if line:find("press 3 for S-Power", 1, true) then count = count + 1 end
     end
     return count
 end

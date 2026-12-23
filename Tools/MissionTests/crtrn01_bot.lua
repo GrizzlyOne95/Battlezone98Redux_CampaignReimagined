@@ -32,10 +32,10 @@ do
         end
     end
 
-    local function put(h, x, z, dx, dz, up)
+    local function put(h, x, z, dx, dz, up, dy)
         local v = SetVector(x, 0, z)
         v.y = GetTerrainHeightAndNormal(v) + (up or 3.0)
-        SetTransform(h, BuildDirectionalMatrix(v, SetVector(dx, 0, dz)))
+        SetTransform(h, BuildDirectionalMatrix(v, SetVector(dx, dy or 0, dz)))
         SetVelocity(h, SetVector(0, 0, 0))
     end
     -- 40 m/s toward a handle, a marker path or a position; true once within range.
@@ -133,7 +133,44 @@ do
             end
         end
     end
-    local function raise(rig, odf, dx, dz)
+    -- Place a building as the lesson says: select the Rig, press its key, look at the ground
+    -- and press Space. One key press per 1.5 s, as a player would.
+    local place
+    function place(rig, digit, odf, dx, dz)
+        if GetTime() - bot.since > 90 then
+            bot.hold = nil
+            return bot.raise(rig, odf, dx, dz)
+        end
+        if not bot.place then
+            if not once(35) then return end
+            bot.place = { at = 0, step = 0 }
+        end
+        local q, at = bot.place, GetPosition("tower", 0)
+        local x, z = at.x + dx, at.z + dz
+        if q.step == 3 then
+            -- The view follows the look keys, not the hull: C is held down and Space goes in as
+            -- the reticle sweeps over the site.
+            local kind, _, hit = exu.GetReticleHit()
+            if kind == "terrain" and hit and dist(hit, { x = x, z = z }) < 14 then
+                p("command at %.0f,%.0f for %s", hit.x, hit.z, odf)
+                exu.PressCommandMenuKey("space")
+                bot.place = nil
+            elseif GetTime() > q.at + 8 then bot.place = nil end
+            return
+        end
+        if GetTime() < q.at then return end
+        q.at, q.step = GetTime() + 1.5, q.step + 1
+        if q.step == 1 then
+            put(me(), x - 40, z, 1, 0, 4.0)
+            exu.SelectOne(rig)
+        elseif q.step == 2 then showMenu() p("press %d for %s", digit, odf) exu.PressCommandMenuKey(digit)
+        else
+            bot.hold = function() if bot.place == q then place(rig, digit, odf, dx, dz) end end
+            key("43L")
+        end
+    end
+    function bot.raise(rig, odf, dx, dz)
+        if GetTime() - bot.acted > 70 then p("no building yet, placing %s by script", odf) end
         if bot.site then
             Dropoff(rig, bot.site, 0)
             bot.site = nil
@@ -177,20 +214,18 @@ do
                         KillPilot(s.tank)
                     end
                 elseif GetTime() - bot.since > 6 and GetTime() - bot.shot > 7 then
-                    -- Stand 30 m from the tank facing the cockpit and pick the rifle, which
-                    -- kneels first. The game's "Insert" is keypad 0; the other one resets the zoom.
+                    -- Stand 30 m from the tank, look down at the cockpit with C, and pull the
+                    -- rifle's trigger while the aim comes down. These are real rounds.
                     bot.shot = GetTime()
-                    bot.fire = GetTime() + 3
                     local here, to = GetPosition(me()), GetPosition(s.tank)
                     local d = dist(here, to)
                     local dx, dz = (to.x - here.x) / d, (to.z - here.z) / d
-                    put(me(), to.x - dx * 30, to.z - dz * 30, dx, dz, 0.5)
-                    SetWeaponMask(me(), 2)
-                elseif bot.fire and GetTime() > bot.fire then
-                    bot.fire = nil
-                    local here, to = GetPosition(me()), GetPosition(s.tank)
-                    p("fire at the tank, %.0f m away, %.1f m lower, %.0f shots left", dist(here, to), here.y - to.y, GetCurAmmo(me()))
-                    key("60")
+                    put(me(), to.x - dx * 30, to.z - dz * 30, dx, dz, 0.2)
+                    p("fire at the tank, %.1f m lower, %.0f shots left", GetPosition(me()).y - to.y, GetCurAmmo(me()))
+                    key("43L")
+                    bot.hold = function()
+                        if GetTime() > bot.shot + 1 and GetTime() < bot.shot + 4 then exu.FireWeapons(me(), 2) end
+                    end
                 end
             else walkInto(s.tank) end
         end,
@@ -235,12 +270,9 @@ do
         function(s)
             local rig = s.built.avcnst
             if s.step == 0 then menu(s.recycler, 8)
-            elseif s.step == 1 then raise(rig, "abspow", 0, 0)
-            elseif s.step == 2 then raise(rig, "abtowe", 0, 45)
-            elseif s.step == 3 then
-                -- The real keys first: 3 for the Comm Tower, Space to place it at the reticle.
-                if GetTime() - bot.since > 50 then raise(rig, "abcomm", 40, 0)
-                elseif drive("tower", 60) then menu(rig, 3, "space") end
+            elseif s.step == 1 then place(rig, 3, "abspow", 0, 0)
+            elseif s.step == 2 then place(rig, 4, "abtowe", 0, -35)
+            elseif s.step == 3 then place(rig, 5, "abcomm", -40, 25)
             elseif once(3) then
                 if exu.GetSatState() == 1 then exu.DeactivateSatellite() else exu.ActivateSatellite() end
             end
@@ -260,12 +292,13 @@ do
         end
         if s.stage ~= bot.stage or s.step ~= bot.step then
             if bot.stage == 6 and t - bot.since > 85 then p("STUCK no pod was picked up") end
-            bot.stage, bot.step, bot.since, bot.acted, bot.keys, bot.site, bot.ordering = s.stage, s.step, t, -100, nil, nil, nil
+            bot.stage, bot.step, bot.since, bot.acted, bot.keys, bot.site, bot.ordering, bot.place, bot.hold = s.stage, s.step, t, -100
             p("stage %d step %d scrap %d pilot %d", s.stage, s.step, GetScrap(1), GetPilot(1))
         elseif t - bot.since > 200 then
             bot.since = t
             p("STUCK stage %d step %d", s.stage, s.step)
         end
+        if bot.hold then bot.hold() end
         if BOT_JUMP and s.stage > 1 and s.stage < BOT_JUMP then SetStage(BOT_JUMP) return end
         if t < bot.nextTick or (BOT_PATIENT and not CRTRN01_TEST.Quiet()) then return end
         bot.nextTick = t + 0.2

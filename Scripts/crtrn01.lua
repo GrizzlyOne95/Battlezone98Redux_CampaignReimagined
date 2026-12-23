@@ -543,7 +543,7 @@ STAGES = {
         lines = {
             function() return "Press 2 for your defenses, then 1 to select the turret.", "Or aim at it and press " .. keys.command .. "." end,
             function() return "Press 1 to order it to follow you, then drive to the beacon.", "A turret can't fire while it moves." end,
-            function() return "Select it, aim at open ground and press " .. keys.command .. ".", "It drives there and deploys." end,
+            function() return "Select it, aim at flat ground and press " .. keys.command .. ".", "It drives there and deploys." end,
             function() return "Watch the turret deal with the drone.", nil end,
         },
         enter = function()
@@ -761,21 +761,23 @@ STAGES = {
     { -- 15
         title = "BUILD A BASE",
         lines = {
-            function() return "Select the Recycler and press 8 to build a Construction Rig.", "Rigs put up buildings." end,
-            function() return "Select the Rig, press 1 for Solar Power, and place it.", "Aim at flat ground and press " .. keys.command .. "." end,
-            function() return "Select the Rig, press 2 for a Gun Tower, and place it.", "Keep it next to the power plant or it won't work." end,
-            function() return "Select the Rig, press 3 for a Comm Tower, and place it.", "It needs power too." end,
+            function() return "Select the Recycler and press 8 to build a Constructor.", "It is a rig that puts up buildings." end,
+            function() return "Select the Rig, press 3 for S-Power, and place it.", "Aim at flat ground. Says Drop Off? Press " .. keys.command .. "." end,
+            function() return "Select the Rig, press 4 for a Gun Tower, and place it.", "Keep it next to the power plant or it won't work." end,
+            function() return "Select the Rig, press 5 for a Comm Tower, and place it.", "It needs power too." end,
             function() return "Press Backspace for the satellite view.", "Press it again to come back." end,
         },
         enter = function()
             Supply(30)
             Mark(S.recycler, "Recycler")
             Say("misn0121.wav")
-            Tip("Last lesson: a base that defends itself. Select the Recycler and press 8 for a Construction Rig.")
+            Tip("Last lesson: a base that defends itself. Select the Recycler and press 8 for a Constructor, your building rig.")
         end,
         update = function()
             local rig = S.built.avcnst
             Supply(12)
+            -- Nothing can be built on top of the beacon, so it goes once the player is there.
+            if S.step > 0 and S.step < 4 and DistTo("tower") < 60.0 then ClearBeacon() end
             if S.step < 4 and S.step > 0 and not Alive(rig) then
                 S.built.avcnst = nil
                 SetStep(0)
@@ -786,20 +788,20 @@ STAGES = {
                     Beacon("tower", "Building Site")
                     SetStep(Alive(S.built.abspow) and (Alive(S.built.abtowe) and 3 or 2) or 1)
                     if S.step == 1 then
-                        Tip("Select the Rig and press 1 for Solar Power. Then aim at the ground and press " .. keys.command .. ".")
+                        Tip("Select the Rig and press 3 for S-Power, a solar power plant. Then aim at flat ground, and when it says Drop Off press " .. keys.command .. ".")
                     end
                 end
             elseif S.step == 1 then
                 if Valid(S.built.abspow) then
                     SetStep(2)
-                    Tip("Power's up. Now a Gun Tower, key 2. Put it right next to the power plant.")
+                    Tip("Power's up. Now a Gun Tower, key 4. Put it right next to the power plant.")
                 end
             elseif S.step == 2 then
                 local tower = S.built.abtowe
                 if Valid(tower) then
                     if Exu("IsPowered", tower) ~= false or Waited(180.0) then
                         SetStep(3)
-                        Tip("That tower will hold the line. Now a Comm Tower, key 3, near the power plant.")
+                        Tip("That tower will hold the line. Now a Comm Tower, key 5, near the power plant.")
                     elseif S.coldTower ~= tower then
                         S.coldTower = tower
                         Tip("That tower has no power. Build another one closer to the power plant.")
