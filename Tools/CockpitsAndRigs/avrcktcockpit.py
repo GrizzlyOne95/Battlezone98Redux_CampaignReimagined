@@ -6,8 +6,9 @@ import math
 import numpy as np
 import reddevilcockpit as shared
 import cockpitframes as frames
+import kithardware
 
-MATERIAL='CRV/AVRocketCockpit';FINS='CRV/AVRocketNoseFins'
+MATERIAL='CRV/NSDFCockpitKit';FINS='CRV/AVRocketNoseFins'
 # Normalized rectangles: independent optical panels and quiet structural charts.
 CHARTS={'flight':(.02,.02,.48,.34),'rocket':(.52,.02,.98,.34),
         'switch':(.02,.38,.48,.61),'engine':(.52,.38,.98,.61),
@@ -17,40 +18,28 @@ FIN_PLACEMENT=dict(up=.28,outward=0.,forward=.40,pitchDegrees=-12.,pivotModel=[0
 
 def geometry(source,skeleton_path):
     skeleton,world,eye,shell=shared.rig(skeleton_path,'art21bda');origin,R=world[eye.handle]
-    rows=[];indices=[]
-    def face(points,chart='trim',hint=None,uvs=None):
-        p=np.asarray(points,float);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
-        hint=-p.mean(0) if hint is None else np.asarray(hint,float)
-        if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
-        if uvs is None:
-            x0,y0,x1,y1=CHARTS[chart]
-            uvs=[(x0,y1),(x1,y1),(x1,y0),(x0,y0)] if len(p)==4 else [(x0+(x1-x0)*(.5+.5*math.cos(2*math.pi*i/len(p))),y0+(y1-y0)*(.5+.5*math.sin(2*math.pi*i/len(p)))) for i in range(len(p))]
-        start=len(rows)
-        for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
-        for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
+    kit=kithardware.hardware(MATERIAL,'avrckt',origin,R,CHARTS);face=kit.face;strips=kit.sweep_charts();rows,indices=kit.rows,kit.ix
     # Broad hexagonal observation windscreen, unlike the tall APC cage. Thin
     # diagonal cheeks and a high brow keep the centre sightline uninterrupted.
     rim=[(-.91,-.48,1.28),(0,-.48,1.48),(.91,-.48,1.28),
          (.87,.28,1.02),(.57,.66,.66),(-.57,.66,.66),(-.87,.28,1.02)]
     # One continuous filleted rim; posts land in welded collars on its corners.
     RIM_W,RIM_D,RIM_F=.045,.033,.06;rim_n=frames.loop_normal(rim)
-    frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    frames.sweep(face,strips,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
     node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
-    for i in (0,2,3,4,5,6):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    for i in (0,2,3,4,5,6):frames.collar(face,strips,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
     for sign in (-1,1):
         for i,end,w,d in [(3 if sign>0 else 6,(sign*.97,.30,-.66),.034,.046),(4 if sign>0 else 5,(sign*.66,.70,-.66),.028,.042),(2 if sign>0 else 0,(sign*.97,-.42,-.66),.042,.052)]:
-            frames.sweep(face,CHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
+            frames.sweep(face,strips,[frames.inset(node(i),end),end],w,d,fillet=0)
         # Outboard shoulders, inward-raked side panels, low padded arm rails.
         face([(sign*.89,-.48,1.25),(sign*.96,-.43,-.59),(sign*1.01,-.80,-.50),(sign*.93,-.82,1.10)],'armor')
-        face([(sign*.68,-.56,.96),(sign*.89,-.52,.12),(sign*.86,-.79,-.04),(sign*.64,-.82,.75)],'switch' if sign<0 else 'engine')
-        frames.sweep(face,CHARTS,[(sign*.71,-.55,.99),(sign*.91,-.51,.12)],.025,.028,fillet=0)
+        kit.cassette([(sign*.68,-.56,.96),(sign*.89,-.52,.12),(sign*.86,-.79,-.04),(sign*.64,-.82,.75)],'switch' if sign<0 else 'engine',.024)
+        frames.sweep(face,strips,[(sign*.71,-.55,.99),(sign*.91,-.51,.12)],.025,.028,fillet=0)
     # Split angled instrument wings, with a low central armored bridge.
     # +X is screen-left when looking along the Ogre POV +Z.
     for sign,chart in [(1,'flight'),(-1,'rocket')]:
         dash=[(sign*.06,-.55,1.22),(sign*.70,-.50,1.14),(sign*.65,-.84,.84),(sign*.06,-.88,.94)]
-        x0,y0,x1,y1=CHARTS[chart]
-        face(dash,chart,uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)] if sign==1 else [(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
-        frames.sweep(face,CHARTS,dash,.018,.025,closed=True,fillet=.03)
+        kit.cassette(dash,chart,.024)
     face([(-.065,-.55,1.22),(.065,-.55,1.22),(.065,-.88,.94),(-.065,-.88,.94)],'armor')
     # A shallow uninterrupted coaming lies behind the selected nose-fin roots.
     face([(-.90,-.48,1.28),(0,-.48,1.48),(.90,-.48,1.28),(.70,-.50,1.14),(.06,-.55,1.22),(-.06,-.55,1.22),(-.70,-.50,1.14)],'armor',hint=[0,1,0])
@@ -70,7 +59,7 @@ def geometry(source,skeleton_path):
         face(rings[0],hint=[0,0,-1]);face(rings[1],hint=[0,0,1])
     # One connected inner enclosure: continuous tub UVs and one deliberate
     # wraparound canopy boundary, not isolated panels hiding open gaps.
-    shell_start=len(indices);rings=[]
+    shell_start=len(indices);rings=[];kit.lining=True
     for z,w,lip in [(-.66,.97,-.42),(.20,.95,-.45),(1.28,.91,-.48)]:
         rings.append([(-w,lip,z),(-w*.98,-.85,z),(-w*.66,-1.17,z),(w*.66,-1.17,z),(w*.98,-.85,z),(w,lip,z)])
     length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(rings[0]),axis=0),axis=1))];length/=length[-1]
@@ -81,7 +70,7 @@ def geometry(source,skeleton_path):
     face(rings[0],'back');face(rings[-1]+[(0,-.48,1.48)],'back')
     face([rings[0][0],rings[0][-1],(.97,.30,-.66),(.66,.70,-.66),(-.66,.70,-.66),(-.97,.30,-.66)],'back')
     face([(-.66,.70,-.66),(.66,.70,-.66),(.57,.66,.66),(-.57,.66,.66)],'back')
-    triangles=np.array(rows)[:,:3][np.array(indices[shell_start:]).reshape(-1,3)];edges=Counter()
+    kit.lining=False;triangles=np.array(rows)[:,:3][np.array(indices[shell_start:]).reshape(-1,3)];edges=Counter()
     for tri in triangles:
         keys=[tuple(np.round(p,6)) for p in tri]
         for i in range(3):edges[tuple(sorted((keys[i],keys[(i+1)%3])))]+=1
@@ -93,7 +82,7 @@ def geometry(source,skeleton_path):
         p=todo.pop()
         if p not in seen:seen.add(p);todo.extend(adj[p]-seen)
     assert len(seen)==len(adj),'unintended disconnected enclosure opening'
-    parts={MATERIAL:(np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2'))}
+    parts={MATERIAL:kit.part()}
     # Keep the lower forward nose apron AND fin wedges as one rigid piece.
     # Selecting disconnected sides alone leaves missing connecting surfaces.
     # Exclude the launcher, upper hull, lights, rear nozzles and APC cockpit.
@@ -112,5 +101,5 @@ def geometry(source,skeleton_path):
     for i in np.flatnonzero(np.linalg.norm(t,axis=1)<1e-8):t[i]=np.cross(np.eye(3)[np.argmin(np.abs(normal[i]))],normal[i])
     t/=np.linalg.norm(t,axis=1)[:,None];parts[FINS]=(np.column_stack([data,t]).astype('<f4'),remap.astype('<u2').reshape(-1))
     assert len(selected)>0
-    meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,finTriangles=len(selected),finSourceIndices=np.flatnonzero(keep).tolist(),finPlacement=FIN_PLACEMENT,rim=np.array(rim).tolist(),innerShell=dict(triangles=len(triangles),boundaryEdges=len(boundary),boundaryLoops=1))
+    meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,finTriangles=len(selected),finSourceIndices=np.flatnonzero(keep).tolist(),finPlacement=FIN_PLACEMENT,panels=kit.panels,rim=np.array(rim).tolist(),innerShell=dict(triangles=len(triangles),boundaryEdges=len(boundary),boundaryLoops=1))
     return parts,skeleton,world,eye,shell,meta

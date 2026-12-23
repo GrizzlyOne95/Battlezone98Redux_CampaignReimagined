@@ -17,11 +17,12 @@ LAYOUT = {
     'avltnk': (('weapons', 'crt', 'status', 'volts', 'nameplate', 'press'), ('engine', 'fuses'), ('radio', 'louvre'), ('caps', 'volts')),
     'avhraz': (('status', 'scope', 'press'), ('engine', 'fuses'), ('weapons', 'crt', 'volts'), ('radio', 'louvre'), ('nameplate', 'keys')),
     'avwalk': (('status', 'crt', 'press'), ('engine', 'fuses'), ('weapons', 'scope', 'volts'), ('radio', 'louvre'), ('nameplate', 'keys')),
+    'avrckt': (('engine', 'fuses'), ('radio', 'louvre', 'keys'), ('scope', 'status', 'press', 'nameplate'), ('weapons', 'caps', 'crt', 'volts', 'keys')),
     'svfigh': (BANK, ('engine', 'fuses'), ('radio', 'louvre')),
     'svltnk': (('weapons', 'status', 'volts', 'scope', 'press'), ('nameplate', 'engine'), ('fuses', 'volts'), ('radio', 'louvre')),
     'svwalk': (('status', 'press', 'volts'), ('engine',), ('weapons', 'scope'), ('radio', 'fuses'), ('nameplate', 'press')),
     'svhraz': (BANK, ('engine', 'fuses'), ('radio', 'louvre'), ('caps', 'press'))}
-PLAQUE = {'svfigh': 'FLANKER', 'svltnk': 'CCA', 'svhraz': 'CCA', 'svwalk': 'GOLEM', 'avfigh': 'RAZOR', 'avltnk': 'WOLVERINE', 'avhraz': 'NSDF', 'avwalk': 'SASQUATCH'}
+PLAQUE = {'svfigh': 'FLANKER', 'svltnk': 'CCA', 'svhraz': 'CCA', 'svwalk': 'GOLEM', 'avfigh': 'RAZOR', 'avltnk': 'WOLVERINE', 'avhraz': 'NSDF', 'avrckt': 'NSDF', 'avwalk': 'SASQUATCH'}
 KITS = {v: k for k, v in ck.MATERIAL.items()}
 CREAM = ('svfigh', 'svltnk', 'svwalk')      # cream enamel cabins with a blue-grey lower liner
 
