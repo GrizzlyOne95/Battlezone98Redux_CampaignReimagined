@@ -10,6 +10,7 @@
 - Combat Training: the prompts name your own keys if you changed the controls. They always named the default keys.
 - The Fury has a new high-detail model: its bones, eyes and glowing slits are now real shapes instead of paint. Every enemy Fury in the NSDF missions uses it. It flies, shoots and takes damage as before.
 - The Fury Tank, the wide disc-shaped Fury with the eye on a stalk, has a new high-detail model too. Its shape, lights and stats stay the same.
+- The Io picture for Bring it Home is a new high-resolution render of the original scene, made with the Redux models.
 
 ## 2026-12-21
 
