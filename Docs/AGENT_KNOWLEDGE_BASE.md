@@ -2287,6 +2287,7 @@ to the ordinary GOG development mod.
   until a run in the real game has won it from start to finish.**
 - `BuildObject` puts a pilot in every craft it makes. Call `RemovePilot(h)` on a craft that the
   player must board.
+- A pilot on foot boards an empty craft by **walking into it**. H (`abandon`) only climbs out.
 - `AddObjective(name, color, seconds, text)`: without `text` the objectives window is empty.
 - A map outside the stock set needs an `.ini` next to it. Without one the game never opens the
   folder and logs `Could not load "<map>.bzn"`, also when started from the command line.

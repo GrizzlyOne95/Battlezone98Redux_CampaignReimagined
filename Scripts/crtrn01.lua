@@ -204,6 +204,14 @@ local function Supply(scrap)
     if GetPilot(PLAYER) < 10 then SetPilot(PLAYER, 10) end
 end
 
+-- The stock trainings wait for the player to select the unit before the line that
+-- says what to do with it. True once, when that happens in the current step.
+local function OnSelect(h)
+    if S.selectedStep == S.stage * 10 + S.step or not Valid(h) or not IsSelected(h) then return false end
+    S.selectedStep = S.stage * 10 + S.step
+    return true
+end
+
 local function KeepUp(h, share)
     if not Alive(h) then return end
     local max = GetMaxHealth(h)
@@ -230,8 +238,17 @@ local function EnsureRide()
         S.placing = nil
         RemovePilot(S.ride)
         Mark(S.ride, "Replacement Scout")
-        Tip("Here's a replacement Scout, Commander. Walk up to it and press " .. keys.hop .. ".")
+        Tip("Here's a replacement Scout, Commander. Walk into it to climb in.")
     end
+end
+
+-- Climbing out brings back whoever was in the seat, and only the starting pilot
+-- carries the rifle the sniping lesson needs.
+local function EnsureRifle(h)
+    for slot = 0, 4 do
+        if string.find(GetWeaponClass(h, slot) or "", "gsnipe", 1, true) then return end
+    end
+    GiveWeapon(h, "gsnipe", 1)
 end
 
 local function AllDown(list)
@@ -300,7 +317,7 @@ STAGES = {
     { -- 1
         title = "SUIT UP",
         lines = { function()
-            return "Walk to the Scout and press " .. keys.hop .. " to climb in.",
+            return "Walk into the Scout to climb in.",
                 "Look around with the mouse. " .. keys.objectives .. " shows this panel again."
         end },
         enter = function()
@@ -461,7 +478,7 @@ STAGES = {
                 return "Snipe the tank's pilot: aim at the cockpit and press " .. keys.fire .. ".",
                     keys.cycleWeapon .. " switches between your gun and the rifle."
             end,
-            function() return "Walk to the empty tank and press " .. keys.hop .. " to take it.", "Any empty ship is yours if you reach it on foot." end,
+            function() return "Walk into the empty tank to take it.", "Any empty ship is yours if you reach it on foot." end,
         },
         enter = function()
             Beacon("foot", "Overlook")
@@ -489,6 +506,7 @@ STAGES = {
             elseif S.step == 1 then
                 if not InCraft() then
                     SetStep(2)
+                    EnsureRifle(GetPlayerHandle())
                     Tip("Pick your sniper rifle with " .. keys.cycleWeapon .. ", aim at the cockpit and fire.")
                 end
             elseif S.step == 2 then
@@ -525,12 +543,11 @@ STAGES = {
         },
         enter = function()
             Mark(S.turret, "Badger Turret")
-            Say("tran0201.wav", "tran0202.wav", "tran0211.wav", "tran0205.wav")
+            Say("tran0201.wav", "tran0202.wav", "tran0205.wav")
         end,
         update = function()
             if not Ensure("turret", "avturr", "turret") then return end
             KeepUp(S.turret, 0.6)
-            if S.step < 2 and IsDeployed(S.turret) then S.wasUp = true end
             if S.step == 0 then
                 if IsSelected(S.turret) or GetCurrentCommand(S.turret) == AiCommand.FOLLOW then
                     SetStep(1)
@@ -541,10 +558,14 @@ STAGES = {
                 if Between(S.turret, "turret_post") < 75.0 then
                     SetStep(2)
                     ClearBeacon()
-                    Say("tran0207.wav", "tran0208.wav")
+                    S.ordered = false
+                    Say("tran0207.wav")
                 end
             elseif S.step == 2 then
-                if IsDeployed(S.turret) and Waited(2.0) then
+                if OnSelect(S.turret) then Say("tran0208.wav") end
+                if GetCurrentCommand(S.turret) == AiCommand.GO then S.ordered = true end
+                -- A turret also deploys by itself when its leader stops: wait for the order.
+                if IsDeployed(S.turret) and (S.ordered or Waited(90.0)) then
                     if SendDrone("avdrne", S.turret) then
                         SetStep(3)
                         Mark(S.foes[#S.foes], "Training Drone")
@@ -582,7 +603,7 @@ STAGES = {
                 ClearBeacon()
                 Mark(r, "Recycler")
                 Supply(12)
-                Say("tran0307.wav", "tran0309.wav")
+                Say("tran0307.wav")
             elseif S.step == 0 then
                 if IsSelected(r) then
                     SetStep(1)
@@ -593,20 +614,23 @@ STAGES = {
             elseif S.step == 1 then
                 if not IsDeployed(r) then
                     SetStep(2)
-                    Beacon("geyser_base", "New Geyser")
+                    Beacon("geyser_base", "Checkpoint 1")
                     Say("tran0304.wav", "tran0312.wav")
                 end
             elseif S.step == 2 then
                 if Between(r, "geyser_base") < 90.0 then
                     SetStep(3)
-                    Say("tran0305.wav", "tran0306.wav")
+                    Say("tran0305.wav")
                 end
+            elseif S.step == 3 then
+                if OnSelect(r) then Say("tran0306.wav") end
             elseif S.step == 4 then
                 Supply(5)
+                if OnSelect(r) then Say("tran0309.wav") end
                 if Alive(S.built.avscav) and Waited(2.0) and SendDrone("avdrne", S.built.avscav) then
                     SetStep(5)
                     Mark(S.foes[1], "Hostile Drone")
-                    Say("tran0310.wav", "tran0308.wav")
+                    Say("tran0308.wav")
                 end
             elseif S.step == 5 then
                 KeepUp(S.built.avscav, 0.5)
@@ -618,11 +642,12 @@ STAGES = {
         title = "WINGMEN",
         lines = {
             function() return "Select the Recycler and press 5 to build a Scout.", nil end,
-            function() return "Select the Scout, then press 4 and 1 for the nav beacon.", "Press Alt to send it there." end,
+            function() return "Press 4, then 1, to pick the nav beacon.", "Its camera view opens on your HUD." end,
+            function() return "Now select your Scout and press Alt to send it there.", "Press 1 for your offensive units, or aim at it and press " .. keys.command .. "." end,
             function() return "Your wingman engages anything it meets.", "It blinks on radar while it is under attack." end,
             function()
-                return "Target the next drone with " .. keys.target .. ", then order your Scout to attack.",
-                    "Press 3 for enemy targets, or aim at the drone and press " .. keys.command .. "."
+                return "Select your Scout, then aim at the drone and press " .. keys.command .. " to attack it.",
+                    "Or shoot it down yourself. " .. keys.target .. " targets it."
             end,
         },
         enter = function()
@@ -630,7 +655,7 @@ STAGES = {
             S.built.avfigh = nil
             Supply(14)
             Mark(S.recycler, "Recycler")
-            Say("tran0314.wav", "tran0401.wav", "tran0402.wav")
+            Say("tran0314.wav", "tran0310.wav", "tran0401.wav", "tran0402.wav")
         end,
         update = function()
             local w = S.built.avfigh
@@ -643,7 +668,7 @@ STAGES = {
                         S.foes[1] = Drone("avdrne", "nav_drone")
                         SetIndependence(S.foes[1], 1)
                     end
-                    Say("tran0405.wav", "tran0407.wav", "tran0408.wav", "tran0410.wav", "tran0411.wav")
+                    Say("tran0405.wav", "tran0407.wav", "tran0408.wav")
                 end
                 return
             end
@@ -655,29 +680,37 @@ STAGES = {
                 return
             end
             KeepUp(w, 0.4)
-            if S.step == 1 then
+            if S.step == 1 or S.step == 2 then
                 if Between(w, "nav_combat") < 220.0 or (#S.foes > 0 and AllDown(S.foes)) then
                     if #S.foes == 0 then SendDrone("avdrne", w) end
-                    SetStep(2)
+                    SetStep(3)
                     Say("tran0412.wav", "tran0414.wav")
+                elseif S.step == 1 then
+                    if GetUserTarget() == S.nav or Waited(120.0) then
+                        SetStep(2)
+                        Say("tran0409.wav", "tran0410.wav")
+                    end
+                elseif OnSelect(w) then
+                    Say("tran0411.wav")
                 end
-            elseif S.step == 2 then
+            elseif S.step == 3 then
                 if #S.foes == 0 then
                     SendDrone("avdrne", w)
                 elseif AllDown(S.foes) then
                     S.foes = {}
                     if SendDrone("avdrne", nil) then
                         Hold(S.foes[1])
-                        SetStep(3)
+                        SetStep(4)
                         Mark(S.foes[1], "Training Drone")
-                        Say("tran0415.wav", "tran0418.wav", "tran0420.wav")
+                        Say("tran0415.wav", "tran0418.wav")
                     else
                         -- Too close to every spawn point: count the first drone twice.
-                        SetStep(3)
+                        SetStep(4)
                     end
                 end
-            elseif AllDown(S.foes) then
-                SetStage(14)
+            else
+                if OnSelect(w) then Say("tran0420.wav") end
+                if AllDown(S.foes) then SetStage(14) end
             end
         end,
     },
@@ -702,12 +735,13 @@ STAGES = {
                     SetStep(1)
                     Mark(f, "Factory")
                     Beacon(S.factorySite, "Factory Geyser")
-                    Say("tran0404.wav", "tran0423.wav")
+                    Say("tran0404.wav")
                 end
             elseif not Alive(f) then
                 S.built.avmuf = nil
                 SetStep(0)
             elseif S.step == 1 then
+                if OnSelect(f) then Say("tran0423.wav") end
                 if IsDeployed(f) then
                     SetStep(2)
                     ClearBeacon()

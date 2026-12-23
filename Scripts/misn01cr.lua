@@ -365,7 +365,7 @@ local function RefreshCurrentObjectives()
     elseif stage == STAGE.ENTER_CRAFT then
         ShowStepObjectives(
             "TRAINING 2/" .. TOTAL_STAGES .. ": BOARD YOUR SCOUT",
-            "Walk up to the Scout Tank and press " .. keys.hop .. " to get in.",
+            "Walk into the Scout Tank to get in.",
             "Follow the green beacon marked 'Your Scout Tank'."
         )
     elseif stage == STAGE.DRIVE_COURSE then
@@ -436,7 +436,7 @@ local function RefreshCurrentObjectives()
         else
             ShowStepObjectives(
                 "TRAINING 8/" .. TOTAL_STAGES .. ": GET BACK IN",
-                "Walk back to your Scout Tank and press " .. keys.hop .. " to board.",
+                "Walk back into your Scout Tank to board it.",
                 "Follow the beacon on your Scout Tank."
             )
         end
@@ -519,7 +519,7 @@ local function EnterStage(newStage)
             SetObjectiveOn(craft)
             SetObjectiveName(craft, "Your Scout Tank")
         end
-        QueueTip("Walk over to your Scout Tank and press " .. keys.hop .. " to climb inside.", 6.0)
+        QueueTip("Walk into your Scout Tank to climb inside.", 6.0)
 
     elseif newStage == STAGE.DRIVE_COURSE then
         if SafeIsValid(craft) then
@@ -602,7 +602,7 @@ local function EnterStage(newStage)
 
     elseif newStage == STAGE.EJECT_AND_REENTER then
         if SafeIsAlive(target2) then SetObjectiveOff(target2) end
-        QueueTip("Press " .. keys.hop .. " to hop out of your Scout Tank on foot. Walk a few steps, then press " .. keys.hop .. " near it to climb back in.", 8.0)
+        QueueTip("Press " .. keys.hop .. " to hop out of your Scout Tank on foot. Walk a few steps, then walk back into it to climb in.", 8.0)
 
     elseif newStage == STAGE.RADAR_AND_MAP then
         if SafeIsAlive(craft) then SetObjectiveOff(craft) end
@@ -694,7 +694,7 @@ local function EnsurePlayerCraft()
         RemovePilot(craft)
         SetObjectiveOn(craft)
         SetObjectiveName(craft, "Replacement Scout Tank")
-        QueueTip("No problem, Commander! A fresh Scout Tank has been dropped right beside you. Press " .. keys.hop .. " to climb in.", 7.0)
+        QueueTip("No problem, Commander! A fresh Scout Tank has been dropped right beside you. Walk into it to climb in.", 7.0)
     end
 end
 
@@ -977,7 +977,7 @@ function Update()
                         SetObjectiveOn(craft)
                         SetObjectiveName(craft, "Your Scout Tank")
                     end
-                    QueueTip("Good! Now walk back to your Scout Tank and press " .. keys.hop .. " to climb back inside.", 6.0)
+                    QueueTip("Good! Now walk back into your Scout Tank to climb inside.", 6.0)
                     RefreshCurrentObjectives()
                 end
             end

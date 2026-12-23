@@ -39,16 +39,18 @@ local function World(opts)
         if text:find("KEY 48") then w.hop() end
         if opts.verbose then realPrint((text:gsub("\n", ""))) end
     end
-    -- The game's hop key: out of a craft, or into an empty one next to you.
+    -- H climbs out; walking into an empty craft climbs in.
     function w.hop()
         local me = obj(w.player)
-        if me.odf ~= "aspilo" and me.odf ~= "asuser" then
-            me.piloted = false
-            w.player = make("aspilo", 1, me.x + 3, me.z)
-            return
-        end
+        if me.odf == "aspilo" or me.odf == "asuser" then return end
+        me.piloted = false
+        w.player = make("aspilo", 1, me.x + 5, me.z)
+    end
+    function w.board()
+        local me = obj(w.player)
+        if me.odf ~= "aspilo" and me.odf ~= "asuser" then return end
         for h, o in pairs(w.objs) do
-            if h ~= w.player and not o.piloted and o.odf ~= "eggeizr1" and math.abs(o.x - me.x) + math.abs(o.z - me.z) < 10 then
+            if h ~= w.player and not o.piloted and o.odf ~= "eggeizr1" and math.abs(o.x - me.x) + math.abs(o.z - me.z) < 2 and me.v and me.v.x ^ 2 + me.v.z ^ 2 > 1 then
                 w.objs[w.player] = nil
                 w.player, o.team, o.piloted = h, 1, true
                 return
@@ -84,7 +86,11 @@ local function World(opts)
     RemovePilot = function(h) obj(h).piloted = false end
     KillPilot = RemovePilot
     SetTransform = function(h, v) obj(h).x, obj(h).z = v.x, v.z end
-    SetVelocity = function() end
+    SetVelocity = function(h, v) obj(h).v = v end
+    GiveWeapon = function(h, weapon, slot) obj(h).rifle = weapon end
+    GetWeaponClass = function(h, slot) return slot == 0 and "aprifle" or slot == 1 and obj(h).rifle or "" end
+    SetWeaponMask = function(h) assert(obj(h).rifle == "gsnipe", "no sniper rifle") end
+    FireAt = function() end
     Damage = function(h, n) obj(h).health = obj(h).health - n end
     for _, n in ipairs({ "SetObjectiveOn", "SetObjectiveOff", "SetIndependence", "SetName" }) do
         _G[n] = function(h) assert(obj(h), n .. " on a dead handle") end
@@ -134,8 +140,15 @@ local function World(opts)
         GetSatState = function() return w.sat end,
         ActivateSatellite = function() w.sat = 1 end, DeactivateSatellite = function() w.sat = 0 end,
         IsPowered = function() return true end, SetSubEntityMaterial = function() end,
-        SelectOne = function(h) w.selected = h end,
+        SelectOne = function(h) w.selected, w.category = h, nil end,
+        SelectNone = function() w.selected, w.category = nil, nil end,
         PressCommandMenuKey = function(key)
+            -- Nothing selected: 4 lists the cameras, then 1 picks the first one.
+            if not w.selected then
+                if w.category == 4 and key == 1 then w.target = CRTRN01_TEST.State().nav else w.category = key end
+                return
+            end
+            if key == "alt" then return Goto(w.selected, w.target) end
             local o = obj(w.selected)
             if o.up and MENU[o.odf] and MENU[o.odf][key] then
                 local odf = MENU[o.odf][key]
@@ -186,7 +199,10 @@ local function World(opts)
                 end
             end
         end
+        local me = obj(w.player)
+        if me.v and (me.odf == "aspilo" or me.odf == "asuser") then me.x, me.z = me.x + me.v.x * dt, me.z + me.v.z * dt end
         for h, o in pairs(w.objs) do if o.health <= 0 then w.objs[h] = nil end end
+        w.board()
         Update(dt)
         local s = CRTRN01_TEST.State()
         assert(s.won or not w.panel or #w.panel >= 2, "no instructions on screen at stage " .. s.stage .. " step " .. s.step)
@@ -228,9 +244,9 @@ Run("fast", { verbose = arg[1] == "-v" })
 local patient = Run("patient", { patient = true })
 local heard = table.concat(patient.wavs, " ")
 for _, wav in ipairs({ "misn0101", "misn0104", "misn0105", "misn0107", "misn0109", "misn0110", "misn0113", "misn0111", "misn0114",
-    "tran0201", "tran0202", "tran0211", "tran0205", "tran0206", "tran0207", "tran0208", "tran0209", "tran0301", "tran0302",
-    "tran0303", "tran0304", "tran0305", "tran0306", "tran0307", "tran0309", "tran0308", "tran0314", "tran0401", "tran0402",
-    "tran0405", "tran0407", "tran0408", "tran0410", "tran0411", "tran0415", "tran0418", "tran0420", "tran0421", "tran0403",
+    "tran0201", "tran0202", "tran0205", "tran0206", "tran0207", "tran0208", "tran0209", "tran0301", "tran0302",
+    "tran0303", "tran0304", "tran0305", "tran0306", "tran0307", "tran0309", "tran0308", "tran0314", "tran0310", "tran0401", "tran0402",
+    "tran0405", "tran0407", "tran0408", "tran0409", "tran0410", "tran0411", "tran0415", "tran0418", "tran0420", "tran0421", "tran0403",
     "tran0404", "tran0423" }) do
     local at = heard:find(wav, 1, true)
     assert(at, "never heard " .. wav)
@@ -256,9 +272,6 @@ Run("lost ride", {}, function(w)
         w.objs[w.player] = nil
         w.player = w.make("aspilo", 1, o.x, o.z)
         BOT.expected = "avfigh"
-    elseif lost and s.stage == 2 and w.objs[w.player].odf == "aspilo" and s.ride and w.objs[s.ride] then
-        w.objs[w.player].x, w.objs[w.player].z = w.objs[s.ride].x, w.objs[s.ride].z
-        w.hop()
     end
 end)
 assert(lost)
