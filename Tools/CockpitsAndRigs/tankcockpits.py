@@ -18,7 +18,7 @@ CONFIG={
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
-    source=legacy_port.AssetSource(folders=[root/'Assets/ModelFixes',root/'Assets/Models'],archives=[game/'bzone.zfs',game/'tro_cam.zfs'])
+    source=legacy_port.AssetSource(folders=[root/'Assets/ModelFixes',root/'Assets/Models'] if root else [],archives=[game/'bzone.zfs',game/'tro_cam.zfs'])
     raw=source(base+'.vdf');assert raw,'native POV reference required'
     record=next(p for p in legacy.read_vdf(raw).parts if p.name==eye.name)
     mirror=np.diag([-1.,1.,1.]);local=mirror@np.array(record.matrix[:9]).reshape(3,3).T@mirror
