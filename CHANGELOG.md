@@ -3,6 +3,11 @@
 ## 2026-12-23
 
 - Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini). The row needs the next OpenShim version.
+- AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
+- Moon missions: dust and glow no longer shorten your radar range. The Moon has no weather.
+- Eagle's Nest 1: the transports no longer drive into the cafeteria when the evacuation starts. Their route began right beside it and ran through a storage building.
+- Eagle's Nest 1: the last building the Soviets attack in the ending is now a solar generator instead of a wind generator.
+- On foot, the rifle in your hands points at the crosshair, where the shots go. Before, all four pilots held it turned 8 to 11 degrees to the left, and more while running.
 - The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
 - The Mars picture for Escape from Mars and the Europa picture for Total Destruction are redone in high resolution with the Redux models: the Soviet rocket lifting off its pad, and a frozen Soviet pilot in the ice.
 - The Soviet victory picture for Precious Cargo is redone in high resolution with the Redux models: ranks of soldiers under a walker, with columns of fighters and tanks on both sides.

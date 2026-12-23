@@ -8,15 +8,16 @@ import reddevilcockpit as shared
 import scoutcockpits as scout
 import tankcockpits as tank
 import lighttankmarkings as markings
+import kithardware
 
 CONFIG={
- 'avltnk':dict(faction='nsdf',shell='aln21bdb',bodyBone=1,material='CRV/NSDFScoutCockpit',stock='avltnk00'),
+ 'avltnk':dict(faction='nsdf',shell='aln21bdb',bodyBone=1,material='CRV/NSDFCockpitKit',stock='avltnk00'),
  'bvltnk':dict(faction='bdog',shell='bln21bdb',bodyBone=3,material='CRV/BDogScoutCockpit',stock='bvltnk00')}
 LAYOUT=dict(role='lighttank',width=.70,lip=-.37,front=.86,roof=.57,back=-.65)
 
 def geometry(source,skelpath,base,game,root):
     cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);w=tank.raw_world(w);origin,R=w[eye.handle]
-    h=hardware.Hardware(origin,R,scout.CHARTS,hardware.ART_ASPECT[cfg['faction']])
+    h=kithardware.hardware(cfg['material'],base,origin,R,scout.CHARTS,hardware.ART_ASPECT[cfg['faction']])
     # Relocate the old tall side-wall equipment to a low, squat central bank.
     # No new A-pillars: the original painted exterior already frames the view.
     h.cassette([(-.50,-.28,.94),(.50,-.28,.94),(.44,-.54,.63),(-.44,-.54,.63)],'console',.032)

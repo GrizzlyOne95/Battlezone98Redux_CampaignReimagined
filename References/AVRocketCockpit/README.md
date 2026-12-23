@@ -37,21 +37,14 @@ Canonical CR is untouched. Nothing has been deployed, launched or published.
 
 ## Texture and lighting
 
-Built-in ImageGen authored `atlas-master.png`; `source-reference.png` is the
-actual ship's third-person POV locator, used only for material/colour identity.
-`prompt.json` saves the complete prompt, mode and reference role. Requested
-2048 square; actual returned master is 1254 square. Runtime D/E are 1024 square
-legacy BC1 with full mip chains. This does not claim newly authored 2K detail.
+The interior uses the modelled NSDF kit (`../CockpitKits/README.md`): real
+housings, dials, switches and lamps on the shared `avckit_*` sheet. The board
+list is `LAYOUT['avrckt']` in `kithardware.py`. The painted sheet
+(`crvarcp_*`, `CRV/AVRocketCockpit`) no longer ships; `atlas-master.png`,
+`optical-mask.png` and `prompt.json` stay here only as its record. All
+instruments are static artwork, not live telemetry.
 
-The atlas allocates separate flight/radar, launcher, switch and engine panels,
-plus quiet petrol-blue armor/frame and charcoal trim. Cyan screens and a few
-amber lamps have explicit physical lens ROIs and brightness/hue thresholds.
-Petrol paint, yellow guards, red toggles and structure do not emit.
-`optical-mask.png` retains the source mask. All instruments are static artwork,
-not live radar, weapon, fuel or flight telemetry.
-
-Reuse existing flat normal/quiet specular for the new interior, and original
-avrckt D/N/S/E for the lower nose. No duplicated exterior texture set is shipped.
+The lower nose keeps the original avrckt D/N/S/E.
 
 ## Rebuild and checks
 

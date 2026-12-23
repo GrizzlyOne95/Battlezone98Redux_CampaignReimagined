@@ -50,13 +50,15 @@ meshes and existing materials are unchanged.
 
 ## Atlas reuse and provenance
 
-NSDF and Black Dog use a generated per-unit panel atlas from
+The NSDF and CCA cabins now use the modelled kits in
+`../CockpitKits/README.md`; the notes on their panel art below are history.
+
+Black Dog uses a generated per-unit panel atlas from
 `Tools/CockpitsAndRigs/tankpanelatlas.py` (armour plate, faction hazard sill bands, recessed pod
 scopes, service grille). The pod, console and switch charts are copied from
-the accepted scout atlas (`crvascp`/`crvbscp`) so the instrument faces keep
+the accepted scout atlas (`crvbscp`) so the instrument faces keep
 their earlier art; painted dials and toggles were rejected in review:
 
-- NSDF: `crvatkp_d/e/N.dds`; `CRV/avtankTankPanels`.
 - Black Dog: `crvbtkp_d/e/N.dds`; `CRV/bvtankTankPanels`.
 
 The stock floor, spine strut and upper bridge stay; only the lower walls and

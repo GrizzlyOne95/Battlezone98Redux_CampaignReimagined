@@ -6,9 +6,10 @@ import reddevilcockpit as shared
 import combatcockpits as hardware
 import tankcockpits as tank
 import cockpitsections
+import kithardware
 
 CONFIG={
- 'svhraz':dict(faction='cca',shell='shb21bdb',material='CRV/CCAMechanicalCockpit',exterior='svhraz00',width=.62,lip=-.39,front=.96,roof=.32,back=-.55,role='lowbomber'),
+ 'svhraz':dict(faction='cca',shell='shb21bdb',material='CRV/CCACockpitKit',exterior='svhraz00',width=.62,lip=-.39,front=.96,roof=.32,back=-.55,role='lowbomber'),
  'cvrckt':dict(faction='cra',shell='CDR21BDA',material='CRV/CVBomberCockpit',exterior='cvrckt',width=.79,lip=-.46,front=1.22,roof=.46,back=-.62,role='rocket')}
 SV_STRUCTURE='CRV/svhrazStructure'
 # Quiet worn red allocations from THIS bomber's exterior atlas. No repaint or
@@ -38,6 +39,16 @@ class BomberHardware(hardware.Hardware):
         return part(ix[~mask]),part(ix[mask])
 
 
+class KitBomber(kithardware.KitHardware,BomberHardware):
+    # Kit boards in the bomber's own worn red and charcoal: the red strips stay on its exterior atlas.
+    plate='armor'
+    def sweep_charts(self):return {**self.strips,**SV_RED}
+    def face(self,points,chart='trim',hint=None,uvs=None):(BomberHardware if chart in SV_RED else kithardware.KitHardware).face(self,points,chart,hint,uvs)
+    def split(self):
+        d,ix=hardware.Hardware.part(self);used,remap=np.unique(ix[self.structure],return_inverse=True)
+        return self.part(),(d[used],remap.astype('<u2'))
+
+
 def stable_caps(data,chart):
     """Drop collapsed float32 faces; give UV-precision slivers valid UV axes."""
     tri=data.reshape(-1,3,11);area=np.linalg.norm(np.cross(tri[:,1,:3]-tri[:,0,:3],tri[:,2,:3]-tri[:,0,:3]),axis=1);keep=area>1e-10
@@ -55,7 +66,7 @@ def cut_configs(base):
 def geometry(source,skelpath,base,game,root):
     cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);w=tank.raw_world(w);origin,R=w[eye.handle]
     charts=hardware.CCA_CHARTS if cfg['faction']=='cca' else hardware.CRA_CHARTS
-    h=(BomberHardware if base=='svhraz' else hardware.Hardware)(origin,R,charts,hardware.ART_ASPECT[cfg['faction']])
+    h=KitBomber(base,cfg['material'],origin,R,charts,hardware.ART_ASPECT[cfg['faction']]) if base=='svhraz' else hardware.Hardware(origin,R,charts,hardware.ART_ASPECT[cfg['faction']])
     if base=='svhraz':
         # The offset low pilot pod calls for short armored glazing, not a tall
         # Thunderbolt canopy. Keep the mechanical CCA controls below the eye.

@@ -1205,7 +1205,7 @@ local function InitMoonWeather()
     -- which lights the base. Visual only; sensors keep their day ranges.
     Environment.Init({ lightingMode = "night", nativeBaseline = true, nightGameplay = false,
         skySun = { azimuth = 300, elevation = -30 } })
-    Environment.BindWeatherSensors("Moon", CRMoonWeather)
+    -- No weather sensors here: dust and glow on an airless Moon must not cut radar.
     CRMoonWeather.Init({
         authority = authority,
         seed = M.moonSeed, -- nil: the leader/offline picks one, guests wait for the host's state
@@ -2463,7 +2463,8 @@ if ((!help_spawn) && (support_time < Get_Time()))
 
         Retreat(M.prop2, "solar_spot")
         Retreat(M.prop8, "spawn_scrap1", 1)
-        M.sucker = BuildObject("abwpow", 1, GetPositionNear(GetPosition("sucker_spot"), 0, 10))
+        -- Stock used a wind generator (abwpow) as the last shot's target; the Moon has no wind.
+        M.sucker = BuildObject("abspow", 1, GetPositionNear(GetPosition("sucker_spot"), 0, 10))
         M.last_blown = true
     end
 

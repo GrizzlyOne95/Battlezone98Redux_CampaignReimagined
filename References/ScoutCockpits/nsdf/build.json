@@ -14,11 +14,11 @@
     "skeletonSha256": "bbacefcf8d0c047eb82842e447a658c357240003f5404d460443a7871df7a460"
   },
   "outputs": {
-    "Assets/Models/avfigh_cockpit.mesh": "2dac6229342011dd4360fff88576270069049e5d0449e2eb98d6f6b94dd0f730",
+    "Assets/Models/avfigh_cockpit.mesh": "78add127c37e43ea188a27d08cc7748a57f40dcd7874683d10ad376479d9bb1b",
     "Assets/Models/avfigh_cockpit.skeleton": "bbacefcf8d0c047eb82842e447a658c357240003f5404d460443a7871df7a460",
     "Assets/Textures/crvascp_d.dds": "d3c2a4e08ede03f9fceb5c555ca7f95602ea38af597e0f68fba04fe7ac300eda",
     "Assets/Textures/crvascp_e.dds": "6fada7a94aa077af90ba84de405dabbdd00ef54d0ef55519db876cf4be1459b1",
-    "Materials/CR_avfigh_cockpit.material": "e1ddfd6a79c018827de276af9b521cdcfd9965afd79ed63a58e446f401fe708c"
+    "Materials/CR_avfigh_cockpit.material": "19c2ed9a8944ad0d69eddb0ba21250b07baea0fa9ee8d800f604706adabba86c"
   },
   "alignment": {
     "faction": "nsdf",
@@ -795,9 +795,9 @@
     "tubFront": 1.03,
     "noseClearZ": 1.0454380571842194,
     "noseCap": {
-      "firstVertex": 5029,
+      "firstVertex": 7029,
       "vertices": 154,
-      "triangles": 152
+      "triangles": 202
     },
     "rim": [
       [
@@ -855,15 +855,15 @@
   "glass": {
     "openFraction": 0.45545114909996604,
     "depth": [
-      0.7027817222231145,
-      1.279161940305932
+      0.7027817180450799,
+      1.2791619695169367
     ],
     "bone": "ara21bda",
     "vertices": 611,
     "triangles": 1100
   },
   "triangles": {
-    "CRV/NSDFScoutCockpit": 2733,
+    "CRV/NSDFCockpitKit": 9970,
     "CRV/NSDFScoutNose": 738
   }
 }

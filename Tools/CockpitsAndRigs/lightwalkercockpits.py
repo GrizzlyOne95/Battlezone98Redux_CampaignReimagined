@@ -7,9 +7,11 @@ import numpy as np
 import ogrelayout
 import reddevilcockpit as shared
 import combatcockpits as hw
+import kithardware
 import tankcockpits as tank
 import cockpitsections as sections
 import walkerpose
+import weaponrigs as wr
 from bomberrocketcockpits import stable_caps
 from lighttankmarkings import model_bytes
 from bzmodellibs import legacy
@@ -17,13 +19,28 @@ from bzmodellibs import legacy
 CONFIG={
  'cvltnk':dict(faction='cra',shell='CNA21BDA',resource='cvltnk_cockpit',material='CRV/CVBomberCockpit',exterior='cvltnk',role='lighttank',width=.61,lip=-.34,front=.88,roof=.31,back=-.40),
  'cvwalk':dict(faction='cra',shell='cvw21hed',resource='cvwalk_c',material='CRV/CVBomberCockpit',exterior='cvwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60),
- 'svwalk':dict(faction='cca',shell='svw21hed',resource='svwalk_c',material='CRV/CCAMechanicalCockpit',exterior='svwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60)}
+ 'svwalk':dict(faction='cca',shell='svw21hed',resource='svwalk_c',material='CRV/CCACockpitKit',exterior='svwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60)}
+
+
+def lock_shell(raw,base):
+    """Walker cockpit rig with the '*21hed' shell on the eye bone itself (identity local).
+
+    Eye and shell used to be siblings under the animated head. The game rotates GEO-named bones from the VDF but
+    not the shell, so the cabin drew tilted against the view (seen live 2026-12-23). As the eye's child the cabin
+    follows the camera in every pose, and the walk bob stays."""
+    skel=wr.read_skeleton(raw);eye=skel.bone(base[:2]+'w11POV');shell=skel.bone(base[:2]+'w21hed')
+    assert not [b for b in skel.bones if b.parent==shell.handle] and not [t for a in skel.animations for t in a.tracks if t.bone==shell.handle]
+    shell.parent=eye.handle;shell.position=(0.,0.,0.);shell.orientation=(0.,0.,0.,1.)
+    return wr.write_skeleton(skel)
 
 
 def native_rig(skelpath,shellname,native):
-    s,_,eye,shell=shared.rig(skelpath,shellname);mirror=np.diag([-1.,1.,1.]);records=legacy.read_vdf(native).parts
+    s,_,eye,shell=shared.rig(skelpath,shellname);mirror=np.diag([-1.,1.,1.]);records=legacy.read_vdf(native).band(0)
+    # Only the near-detail GEOs drive cockpit bones: the engine leaves '*21*' shells at their bind rotation
+    # (Docs/STOCK_ASSET_CONTENT_FIXES.md, Issue #42). Posing them here tilts the whole cabin in the game.
     rot={p.name:(mirror@np.array(p.matrix[:9]).reshape(3,3).T@mirror).tolist() for p in records if p.name.lower()!='null'}
-    bind=walkerpose.world(s);posed=walkerpose.world(s,rot);world={h:(m[:3,3],m[:3,:3]) for h,m in posed.items()}
+    raw=shellname!='CNA21BDA';bind=walkerpose.world(s,raw=raw);posed=walkerpose.world(s,rot,raw=raw)  # the walkers are off centre and pitched at bind
+    world={h:(m[:3,3],m[:3,:3]) for h,m in posed.items()}
     return s,world,eye,shell,bind,posed,rot
 
 
@@ -33,16 +50,21 @@ def transform(data,T):
     return d
 
 
+# The real face plate is 0.5 m from the eye, inside the cabin frame. Art fit, in eye space (metres): the head stays
+# level with the eye and moves ahead of the windshield, so the brow and chin frame the view from outside.
+HEAD_FIT=(.10,.33,1.08)
+
+
 def configs(base,origin,R):
     if base=='cvltnk':return [('bow',0,1291,[([0,0,1],2.2)]),('overheadCannon',0,0,[([0,0,1],1.12)])]
     def plane(n,v):
         n=R@np.array(n,float);return n.tolist(),float(origin@n+v)
-    return [('chin',5,7192,[plane([0,0,1],1.05),plane([0,-1,0],.56)]),('brow',5,7192,[plane([0,0,1],.90),plane([0,1,0],.32)])]
+    return [('chin',5,7192,[plane([0,0,1],1.12),plane([0,-1,0],.56)]),('brow',5,7192,[plane([0,0,1],.90),plane([0,1,0],.46)])]
 
 
 def geometry(source,fullrig,rigpath,base,native):
     cfg=CONFIG[base];s,w,eye,shell,bind,posed,rot=native_rig(rigpath,cfg['shell'],native);origin,R=w[eye.handle]
-    charts=hw.CRA_CHARTS if cfg['faction']=='cra' else hw.CCA_CHARTS;h=hw.Hardware(origin,R,charts,hw.ART_ASPECT[cfg['faction']]);width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof'];back=cfg['back']
+    charts=hw.CRA_CHARTS if cfg['faction']=='cra' else hw.CCA_CHARTS;h=kithardware.hardware(cfg['material'],base,origin,R,charts,hw.ART_ASPECT[cfg['faction']]);width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof'];back=cfg['back']
     if base=='cvltnk':
         rim=[(-.61,-.34,.88),(0,-.37,1.03),(.61,-.34,.88),(.65,.07,.60),(.38,.31,.264),(-.38,.31,.264),(-.65,.07,.60)]
         for sign in (-1,1):
@@ -74,15 +96,18 @@ def geometry(source,fullrig,rigpath,base,native):
     for x in (-width*.70,0,width*.70):h.beam((x,-.86,back+.018),(x,roof-.04,back+.018),.020,'frame')
     h.cassette([(-.14,-.22,back+.035),(.14,-.22,back+.035),(.14,-.47,back+.035),(-.14,-.47,back+.035)],'armor',.012)
     parts={cfg['material']:h.part()};cabin_count=len(parts[cfg['material']][1])//3
-    fs,fw,fe,fsh,fb,fp,_=native_rig(fullrig,cfg['shell'],native);source_names={b.handle:b.name for b in fs.bones()};targets={b.name:b.handle for b in s.bones()}
+    fs,fw,fe,fsh,fb,fp,_=native_rig(fullrig,cfg['shell'],native)
     body=shared.read_mesh(source).submesh_list[0];p=shared.values(body.vertex_data,shared.om.VES.POSITION);ix=body.index_array.reshape(-1,3);weights={a.vertex_index:a.bone_index for a in body.bone_assignments()};q=p[ix];valid=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9
     rows=[];backs=[];drivers=[];back_drivers=[];audit=[];fixtures={}
     for name,bone,seed,planes in configs(base,origin,R):
-        eligible=valid&np.array([all(weights.get(int(v))==bone for v in f) for f in ix]);mask=hw.source_island(p,ix,eligible,p[ix[seed]][0]);raw,indices,_=tank.source_part(body,mask);fixtures[name+'Data']=raw.copy();fixtures[name+'Indices']=indices.copy();fixtures[name+'SourceIds']=np.flatnonzero(mask);source_pose=fp[bone]@np.linalg.inv(fb[bone]);raw=transform(raw,source_pose)
-        cap_chart=charts['trim' if name=='overheadCannon' else 'frame'];a,b,record=sections.section(raw,indices,np.flatnonzero(mask),planes,cap_chart);driver=shell.handle if base=='cvltnk' else targets[source_names[bone]]
+        eligible=valid&np.array([all(weights.get(int(v))==bone for v in f) for f in ix]);mask=hw.source_island(p,ix,eligible,p[ix[seed]][0]);raw,indices,_=tank.source_part(body,mask);fixtures[name+'Data']=raw.copy();fixtures[name+'Indices']=indices.copy();fixtures[name+'SourceIds']=np.flatnonzero(mask);source_pose=fp[bone]@np.linalg.inv(fb[bone])
+        if base!='cvltnk':
+            fit=np.eye(4);fit[:3,3]=HEAD_FIT;source_pose=posed[eye.handle]@fit@np.linalg.inv(bind[eye.handle])
+        raw=transform(raw,source_pose)
+        cap_chart=charts['trim' if name=='overheadCannon' else 'frame'];a,b,record=sections.section(raw,indices,np.flatnonzero(mask),planes,cap_chart);driver=shell.handle
         cap,collapsed,uv_slivers=stable_caps(b[0],cap_chart);rows.append(a[0]);backs.append(cap);drivers.extend([driver]*len(a[0]));back_drivers.extend([driver]*len(cap));audit.append(dict(name=name,sourceBone=bone,driver=driver,islandSeedFace=seed,sourcePose=source_pose.tolist(),capChart=cap_chart,collapsedCapTriangles=collapsed,remappedCapUVSlivers=uv_slivers,**record))
     exterior=np.concatenate(rows);capdata=np.concatenate(backs);parts['CRV/'+base+'HeadHull']=(exterior,np.arange(len(exterior),dtype='<u2'));parts['CRV/'+base+'SectionBacks']=(capdata,np.arange(len(capdata),dtype='<u2'))
-    meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,layout={k:cfg[k] for k in ('width','lip','front','roof','back','role')},panels=h.panels,innerShell=topology,cabinTriangles=cabin_count,sections=audit,exteriorHandles=drivers,capHandles=back_drivers,nativeBoneRotations=rot,glassPolicy='cabin-only',fitPolicy='source native-rest positions; inverse target bind compensation only',sourceFixtures=fixtures)
+    meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,layout={k:cfg[k] for k in ('width','lip','front','roof','back','role')},panels=h.panels,innerShell=topology,cabinTriangles=cabin_count,sections=audit,exteriorHandles=drivers,capHandles=back_drivers,nativeBoneRotations=rot,poseSpace='skeleton' if base=='cvltnk' else 'mesh',glassPolicy='cabin-only',fitPolicy='source native-rest positions; inverse target bind compensation only' if base=='cvltnk' else dict(rule='head level with the eye at bind, moved by eyeSpaceOffset',eyeSpaceOffset=list(HEAD_FIT)),sourceFixtures=fixtures)
     return parts,s,w,eye,shell,bind,posed,meta
 
 

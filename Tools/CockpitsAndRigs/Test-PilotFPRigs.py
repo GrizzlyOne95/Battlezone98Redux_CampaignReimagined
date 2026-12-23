@@ -306,6 +306,26 @@ class PilotFPRolloutTests(unittest.TestCase):
                             self.assertLess(math.hypot(t.x, t.y, t.z), 1e-3, f"{name} {track.target_bone.name}")
                             self.assertGreater(abs(kf.rotation.w), 0.9999, f"{name} {track.target_bone.name}")
 
+    def test_rifle_points_where_the_shots_go(self) -> None:
+        """Shots leave straight along the view, so the standing rifle must too."""
+        limits = {"idle": (1.5, 2.5), "walkForward": (3.0, 4.0), "runForward": (4.0, 6.5),
+                  "runBackward": (4.0, 6.5), "runLeft": (4.0, 6.5), "runRight": (4.0, 6.5)}
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            for clip, (max_yaw, max_pitch) in limits.items():
+                track = {t.target_bone.name: t for t in skel.animation_map[clip].tracks()}["fp_carry"]
+                for kf in track.keyframe_list:
+                    q = kf.rotation
+                    # The barrel runs along +Z in the bind pose, as the view does.
+                    fx = 2.0 * (q.x * q.z + q.w * q.y)
+                    fy = 2.0 * (q.y * q.z - q.w * q.x)
+                    fz = 1.0 - 2.0 * (q.x * q.x + q.y * q.y)
+                    yaw = abs(math.degrees(math.atan2(fx, fz)))
+                    pitch = abs(math.degrees(math.asin(max(-1.0, min(1.0, fy)))))
+                    self.assertLess(yaw, max_yaw, f"{prefix} {clip}: rifle points sideways")
+                    self.assertLess(pitch, max_pitch, f"{prefix} {clip}: rifle points up or down")
+
     def test_right_hand_keeps_the_grip(self) -> None:
         """No clip may move the right hand or its fingers off the pistol grip."""
 

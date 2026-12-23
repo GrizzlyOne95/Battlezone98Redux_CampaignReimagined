@@ -9,12 +9,13 @@ import numpy as np
 import combatcockpits as hardware
 import reddevilcockpit as shared
 import scoutcockpits as scout
+import kithardware
 import tankcockpits as tank
 import walkerpose
 from bzmodellibs import legacy,legacy_port
 
 CONFIG={
- 'avwalk':dict(faction='nsdf',shell='age21hed',material='CRV/NSDFScoutCockpit',exterior='avwalk00'),
+ 'avwalk':dict(faction='nsdf',shell='age21hed',material='CRV/NSDFCockpitKit',exterior='avwalk00'),
  'bvwalk':dict(faction='bdog',shell='age21hed',material='CRV/BDogScoutCockpit',exterior='bvwalk_00')}
 ARM_NAMES=('age11lsh','age11rsh','age11tx1','age11tx2')
 LAYOUT=dict(role='walker',width=1.05,lip=-.48,front=1.22,roof=.80,back=-.80)
@@ -40,8 +41,10 @@ def ray_frame(axis):
     z=np.array(axis)/np.linalg.norm(axis);x=np.cross([0.,1.,0.],z);x/=np.linalg.norm(x);return np.column_stack([x,np.cross(z,x),z])
 
 def geometry(fullpath,fullskel,skelpath,base,game,root):
-    cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);w=tank.raw_world(w);origin,R=w[eye.handle]
-    h=hardware.Hardware(origin,R,scout.CHARTS,hardware.ART_ASPECT[cfg['faction']])
+    # Stock avwalk VDF on purpose (bvwalk shares it): ARM_FIT was approved against its firing points, and CR's own
+    # VDF has since moved them to the exterior muzzle, which would drag the arms along.
+    cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,'avwalk',None);w=tank.raw_world(w);origin,R=w[eye.handle]
+    h=kithardware.hardware(cfg['material'],base,origin,R,scout.CHARTS,hardware.ART_ASPECT[cfg['faction']])
     # A broad industrial command station, not a scout canopy: split low banks
     # leave the central sightline and waist-height gun-arm side windows open.
     # Match the bomber crop where the Black Dog chart's left-side dial intrudes.
