@@ -389,8 +389,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
 
     # Black Dog spec-ops tactical ready carry: tucked tighter to centerline with
     # a slight inward cant (distinct from NSDF's upright neutral carry).
-    IDLE_CARRY_T = np.array([-0.068, 0.056, 0.258], dtype=np.float64)
-    IDLE_CARRY_ROT = np.array([2.2, 8.5, -5.8], dtype=np.float64)
+    # The barrel line meets the crosshair about 20 m out: shots leave straight along
+    # the view, so any larger yaw or pitch here shows as a gun that misses its aim.
+    IDLE_CARRY_T = np.array([-0.149, 0.050, 0.374], dtype=np.float64)
+    IDLE_CARRY_ROT = np.array([-0.85, 0.45, -5.8], dtype=np.float64)
 
     def base_hold_pose(
         carry_t: np.ndarray = zero,
@@ -707,10 +709,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
             samples.append((u * dur, base_hold_pose(carry_t=pivot_carry(IDLE_CARRY_T, IDLE_CARRY_ROT, (tx, ty, tz), (rx, ry, rz), R_WRIST_GRIP), carry_rot_deg=(rx, ry, rz))))
         ra.write_clip(name, dur, samples)
 
-    make_locomotion("runForward", 0.8333, 0.018, 0.014, 0.008, (0.018, -0.022, -0.014), (5.8, 7.5, -9.5), (1.4, 1.8, 2.4))
+    make_locomotion("runForward", 0.8333, 0.018, 0.014, 0.008, (0.018, -0.022, -0.014), (4.0, 1.5, -9.5), (1.4, 1.4, 2.4))
     make_locomotion("runBackward", 0.8333, 0.013, 0.011, 0.006, (0.004, 0.004, -0.018), (-1.8, 1.2, -1.5), (1.1, 1.1, 1.8))
-    make_locomotion("runLeft", 0.8333, 0.017, 0.012, 0.006, (-0.022, -0.008, -0.006), (1.8, -3.2, -7.8), (1.0, 1.3, 2.2))
-    make_locomotion("runRight", 0.8333, 0.017, 0.012, 0.006, (0.022, -0.008, -0.006), (1.8, 3.2, 6.8), (1.0, 1.3, 2.2))
+    make_locomotion("runLeft", 0.8333, 0.017, 0.012, 0.006, (-0.022, -0.008, -0.006), (1.8, -1.2, -7.8), (1.0, 1.3, 2.2))
+    make_locomotion("runRight", 0.8333, 0.017, 0.012, 0.006, (0.022, -0.008, -0.006), (1.8, 1.2, 6.8), (1.0, 1.3, 2.2))
     make_locomotion("walkForward", 1.5333, 0.007, 0.006, 0.003, (0.004, -0.004, -0.002), (1.4, 1.5, -1.8), (0.5, 0.7, 1.0))
     make_locomotion("walkBackward", 1.5333, 0.006, 0.005, 0.003, (0.000, 0.002, -0.006), (-0.7, 0.4, -0.4), (0.4, 0.5, 0.8))
     make_locomotion("walkLeft", 1.5333, 0.007, 0.005, 0.002, (-0.012, -0.003, 0.000), (0.7, -1.4, -3.6), (0.4, 0.6, 0.9))

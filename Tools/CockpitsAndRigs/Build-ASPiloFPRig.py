@@ -388,8 +388,10 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
 
     # Lower-right FPS hip-carry offset so BOTH arms + rifle sit cleanly in the
     # lower-right of the viewport without obstructing center aim or horizon.
-    IDLE_CARRY_T = np.array([-0.085, 0.045, 0.280], dtype=np.float64)
-    IDLE_CARRY_ROT = np.array([3.5, 11.0, -2.5], dtype=np.float64)
+    # The barrel line meets the crosshair about 20 m out: shots leave straight along
+    # the view, so any larger yaw or pitch here shows as a gun that misses its aim.
+    IDLE_CARRY_T = np.array([-0.109, 0.037, 0.437], dtype=np.float64)
+    IDLE_CARRY_ROT = np.array([-0.9, 0.5, -2.5], dtype=np.float64)
 
     def base_hold_pose(
         carry_t: np.ndarray = zero,
@@ -693,8 +695,8 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         "runForward", 0.8333,
         amp_x=0.022, amp_y=0.020, amp_z=0.010,
         base_t=(0.006, -0.010, -0.008),
-        base_rot=(3.2, 3.0, -2.5),
-        sway_rot=(1.8, 2.2, 3.2),
+        base_rot=(3.2, 1.0, -2.5),
+        sway_rot=(1.8, 1.4, 3.2),
     )
     make_locomotion(
         "runBackward", 0.8333,
@@ -707,14 +709,14 @@ def add_all_animations(sk: Skeleton, bind_world: dict[str, np.ndarray]) -> None:
         "runLeft", 0.8333,
         amp_x=0.020, amp_y=0.016, amp_z=0.007,
         base_t=(-0.018, -0.006, -0.004),
-        base_rot=(1.4, -2.2, -5.8),
+        base_rot=(1.4, -1.0, -5.8),
         sway_rot=(1.2, 1.5, 2.6),
     )
     make_locomotion(
         "runRight", 0.8333,
         amp_x=0.020, amp_y=0.016, amp_z=0.007,
         base_t=(0.018, -0.006, -0.004),
-        base_rot=(1.4, 2.2, 5.2),
+        base_rot=(1.4, 1.0, 5.2),
         sway_rot=(1.2, 1.5, 2.6),
     )
 
