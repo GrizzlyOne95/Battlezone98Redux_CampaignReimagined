@@ -2,17 +2,17 @@
 -- Do not edit payload metadata by hand.
 return {
     formatVersion = 3,
-    version = "1.0.0.99",
-    sha256 = "b8472e7383d78e8f250c60b2514a97fca012f5c5d43f1290e0762b735377a3f6",
+    version = "1.0.0.100",
+    sha256 = "10881f569a1f6ea187e065f36235c4a4c8b7b8bf8ef0a50f898751f5d7da30f5",
     size = 332288,
     architecture = "x86",
     payloads = {
-        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "b8472e7383d78e8f250c60b2514a97fca012f5c5d43f1290e0762b735377a3f6", size = 332288, version = "1.0.0.99", architecture = "x86" },
-        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "5e8d8f1872314b99da5c2ab81b2aa5f1ba4fbd3de59298c7db45df72219f0610", size = 162816, version = "1.0.0.99", architecture = "x86" },
-        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "43214228b929f398608b2143a96f46103028c85b350edbce5db476d76bebddcb", size = 11439104, version = "1.0.0.99", architecture = "x86" },
+        winmm = { source = "winmm.dll", destination = "winmm.dll", sha256 = "10881f569a1f6ea187e065f36235c4a4c8b7b8bf8ef0a50f898751f5d7da30f5", size = 332288, version = "1.0.0.100", architecture = "x86" },
+        loader = { source = "bzloader.dll", destination = "bzloader.dll", sha256 = "527963341303a9a73b855f2f71a1bbc223ebef1ba3141b83d213a038757d8da2", size = 162816, version = "1.0.0.100", architecture = "x86" },
+        plugin = { source = "openshim.dll", destination = "plugins\\openshim.dll", sha256 = "52f71c2432dcc4e4c7e3312c8572db2c5cdd54cb5728b1d47a01b73ae19e499f", size = 11442176, version = "1.0.0.100", architecture = "x86" },
         network = { source = "openshim_net.ini.payload", destination = "net.ini", sha256 = "11139e8ea8092c56d6527d8623fc37907375182e4e4424ba3c1fc6425755aa87", size = 15905 },
         patches = { source = "openshim_patches.json.payload", destination = "scripts\\patches.json", sha256 = "37ba76b9955d29f57706e39877da8a003ee02e4d9440a1712dbb6a4d3607f99d", size = 876554 },
-        playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "1e365992135f4c6ce4b5f038f1813c924babddb732ce2ec60904dae830c3a983", size = 93402, overwrite = false },
+        playerConfig = { source = "openshim.ini.payload", destination = "openshim.ini", sha256 = "58c9d483137f9a9db0b68cc7d74e7b2913fb5bed90c7146b37daffb49af78917", size = 93478, overwrite = false },
         assetManifest = { source = "OpenShimAssets.ini.payload", destination = "openshim\\OpenShimAssets.ini", sha256 = "f60b0e8d8be42ad7a157588f165b19d0c9634c14f58e660a28a816a0628aff75", size = 1278 },
         earlyAddresses = { source = "openshim_early_addresses.ini.payload", destination = "openshim\\early_addresses.ini", sha256 = "9a0ef4ecb92c7da464eb622b48705d6fd3175762e72b7ff55efca1c3bbd2b3d3", size = 1315 },
         helper = { source = "bzfile_replace_helper.exe", sha256 = "8d4bfabb5a43b4ea651e26d7df04ed9ce143265821ffd058847370109ec64603", size = 271360 },
