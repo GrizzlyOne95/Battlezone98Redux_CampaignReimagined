@@ -17,7 +17,7 @@ ammoCost = 5
 lifeSpan = 1e30
 shotSpeed = 75.0
 damageBallistic = 0
-damageConcussion = 62.5
+damageConcussion = 250
 damageFlame = 0
 damageImpact = 0
 
