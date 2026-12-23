@@ -6,7 +6,7 @@
     "skeletonSha256": "df84e7b1798bfc4caafa08a085e36c9d990d8bd7b1622a33171353b357a4508b"
   },
   "outputs": {
-    "Assets/Models/avhraz_cockpit.mesh": "0977a6d7dcaeaa6bf0ec195ceafef497f8d36d1d246c83c136b186ff0cf0af35",
+    "Assets/Models/avhraz_cockpit.mesh": "c28245e3b29401051c5e4b933ccd2f94d5f28c19bfc26803ad67952777b333d7",
     "Assets/Models/avhraz_cockpit.skeleton": "df84e7b1798bfc4caafa08a085e36c9d990d8bd7b1622a33171353b357a4508b",
     "Materials/CR_avhraz_cockpit.material": "e85c26febfcf499bef054cb42bc715604d542bea1b1213d0003a61fddb356a2d"
   },
@@ -247,7 +247,7 @@
           "nameplate",
           "keys"
         ],
-        "scale": 1.444
+        "scale": 1.446
       }
     ],
     "exteriorPieces": [
@@ -1004,14 +1004,14 @@
     "openFraction": 0.44560172081965355,
     "depth": [
       0.9152102216154483,
-      2.2098924598236627
+      2.2098625611684697
     ],
     "bone": "ahr21bda",
     "vertices": 589,
     "triangles": 1060
   },
   "triangles": {
-    "CRV/NSDFCockpitKit": 10424,
+    "CRV/NSDFCockpitKit": 10854,
     "avhraz01": 4,
     "CRV/avhrazCombatExterior": 705
   }

@@ -16,3 +16,19 @@ material CRV/CCACockpitKit : CR_BZBaseCockpit
     set_texture_alias SpecularMap svckit_s.dds
     set_texture_alias EmissiveMap svckit_e.dds
 }
+
+material CRV/CRACockpitKit : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap cvckit_d.dds
+    set_texture_alias NormalMap cvckit_N.dds
+    set_texture_alias SpecularMap cvckit_s.dds
+    set_texture_alias EmissiveMap cvckit_e.dds
+}
+
+material CRV/BlackDogCockpitKit : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap bvckit_d.dds
+    set_texture_alias NormalMap bvckit_N.dds
+    set_texture_alias SpecularMap bvckit_s.dds
+    set_texture_alias EmissiveMap bvckit_e.dds
+}

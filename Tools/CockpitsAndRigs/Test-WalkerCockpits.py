@@ -45,7 +45,7 @@ for base,cfg in cp.CONFIG.items():
     check(mesh.skeleton_name==base+'_cockpit_recoil.skeleton','weapon-rig skeleton for the native fixed-table rig')
     check([sub.material_name for sub in mesh.submesh_list]==[cfg['material'],'CRWX_CockpitGlass','CRV/'+base+'GunArms','CRV/'+base+'JointBacks'],'only deliberate interior, glass, source arms and socket backs')
     cabin=data(mesh.submesh_list[0])[:,:3]
-    check(abs(cabin[:,0].mean()-origin[0])<.05,'cabin centred on the raw-X eye, not mirrored '+base)
+    check(abs((cabin[:,0].min()+cabin[:,0].max())/2-origin[0])<.01,'cabin centred on the raw-X eye, not mirrored '+base)
     posed=[];tags=[]
     for sub in mesh.submesh_list:
         d=data(sub);p,n,uv,t=d[:,:3],d[:,3:6],d[:,6:8],d[:,8:11]

@@ -33,7 +33,7 @@ def build(game):
         if base=='cvltnk':
             path=ROOT/'Assets/Models'/(cfg['resource']+'.skeleton');path.write_bytes(rig.read_bytes());outputs[path.relative_to(ROOT).as_posix()]=sha(path)
         original=(ROOT/'Materials'/(base+'.material')).read_text();block=re.search(r'material '+re.escape(cfg['exterior'])+r'\s*:[^{]+\{(.*?)\}',original,re.S)[1];aliases=re.findall(r'set_texture_alias\s+(\S+)\s+(\S+)',block)
-        material='import * from "CR_BZBase.material"\n\nmaterial CRV/'+base+'HeadHull : CR_BZBaseCockpit\n{\n'+''.join('    set_texture_alias '+a+' '+b+'\n' for a,b in aliases)+'}\n';stem='crvchcp' if cfg['faction']=='cra' else 'crvsmcp'
+        material='import * from "CR_BZBase.material"\n\nmaterial CRV/'+base+'HeadHull : CR_BZBaseCockpit\n{\n'+''.join('    set_texture_alias '+a+' '+b+'\n' for a,b in aliases)+'}\n';stem='cvckit' if cfg['faction']=='cra' else 'crvsmcp'
         material+='\nmaterial CRV/'+base+'SectionBacks : CR_BZBaseCockpit\n{\n    set_texture_alias DiffuseMap '+stem+'_d.dds\n    set_texture_alias NormalMap flat_N.dds\n    set_texture_alias SpecularMap crvcca_patch_s.dds\n    set_texture_alias EmissiveMap capblack_E.dds\n}\n';path=ROOT/'Materials'/('CR_'+base+'_cockpit.material');path.write_text(material,newline='\n');outputs[path.relative_to(ROOT).as_posix()]=sha(path)
         fixtures=meta.pop('sourceFixtures');np.savez_compressed(ref/'source-sections.npz',**fixtures)
         for key in ('exteriorHandles','capHandles'):meta[key+'Sha256']=hashlib.sha256(json.dumps(meta.pop(key),separators=(',',':')).encode()).hexdigest()

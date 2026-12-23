@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6687,
+  "count": 6680,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5911,6 +5911,22 @@
       "runtime": "bvartl01_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\bvckit_d.dds",
+      "runtime": "bvckit_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvckit_e.dds",
+      "runtime": "bvckit_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvckit_N.dds",
+      "runtime": "bvckit_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\bvckit_s.dds",
+      "runtime": "bvckit_s.dds"
+    },
+    {
       "source": "Assets\\Textures\\bvcnst00_ACT.dds",
       "runtime": "bvcnst00_ACT.dds"
     },
@@ -8147,10 +8163,6 @@
       "runtime": "CRV_avwalkJointBacks_ACT.dds"
     },
     {
-      "source": "Assets\\Textures\\CRV_BDogScoutCockpit_ACT.dds",
-      "runtime": "CRV_BDogScoutCockpit_ACT.dds"
-    },
-    {
       "source": "Assets\\Textures\\CRV_Building_bdhqctrl_ACT.dds",
       "runtime": "CRV_Building_bdhqctrl_ACT.dds"
     },
@@ -8215,16 +8227,8 @@
       "runtime": "CRV_CCAMechanicalCockpit_ACT.dds"
     },
     {
-      "source": "Assets\\Textures\\CRV_CVBomberCockpit_ACT.dds",
-      "runtime": "CRV_CVBomberCockpit_ACT.dds"
-    },
-    {
       "source": "Assets\\Textures\\CRV_cvwalkHeadHull_ACT.dds",
       "runtime": "CRV_cvwalkHeadHull_ACT.dds"
-    },
-    {
-      "source": "Assets\\Textures\\CRV_cvwalkSectionBacks_ACT.dds",
-      "runtime": "CRV_cvwalkSectionBacks_ACT.dds"
     },
     {
       "source": "Assets\\Textures\\CRV_InteriorFloor_ACT.dds",
@@ -8315,18 +8319,6 @@
       "runtime": "crvbscp_N.dds"
     },
     {
-      "source": "Assets\\Textures\\crvbtkp_d.dds",
-      "runtime": "crvbtkp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvbtkp_e.dds",
-      "runtime": "crvbtkp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvbtkp_N.dds",
-      "runtime": "crvbtkp_N.dds"
-    },
-    {
       "source": "Assets\\Textures\\crvcca_door_d.dds",
       "runtime": "crvcca_door_d.dds"
     },
@@ -8405,30 +8397,6 @@
     {
       "source": "Assets\\Textures\\crvcchangvent_N.dds",
       "runtime": "crvcchangvent_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvcfcp_d.dds",
-      "runtime": "crvcfcp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvcfcp_e.dds",
-      "runtime": "crvcfcp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvcfcp_N.dds",
-      "runtime": "crvcfcp_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvchcp_d.dds",
-      "runtime": "crvchcp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvchcp_e.dds",
-      "runtime": "crvchcp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvchcp_N.dds",
-      "runtime": "crvchcp_N.dds"
     },
     {
       "source": "Assets\\Textures\\crviolfloor_d.dds",
@@ -8521,18 +8489,6 @@
     {
       "source": "Assets\\Textures\\crvpkup_n.dds",
       "runtime": "crvpkup_n.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvrdcp_d.dds",
-      "runtime": "crvrdcp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvrdcp_e.dds",
-      "runtime": "crvrdcp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvrdcp_N.dds",
-      "runtime": "crvrdcp_N.dds"
     },
     {
       "source": "Assets\\Textures\\crvsalv_d.dds",
@@ -8745,6 +8701,22 @@
     {
       "source": "Assets\\Textures\\cvartl_ACT.dds",
       "runtime": "cvartl_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvckit_d.dds",
+      "runtime": "cvckit_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvckit_e.dds",
+      "runtime": "cvckit_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvckit_N.dds",
+      "runtime": "cvckit_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\cvckit_s.dds",
+      "runtime": "cvckit_s.dds"
     },
     {
       "source": "Assets\\Textures\\cvcnst_ACT.dds",

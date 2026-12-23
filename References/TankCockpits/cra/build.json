@@ -5,7 +5,7 @@
     "skeletonSha256": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d"
   },
   "outputs": {
-    "Assets/Models/cvtnk_cockpit.mesh": "6dcdcac7364ebb14a99615c013b67b93a422abdce30e76158de3aba03d017980",
+    "Assets/Models/cvtnk_cockpit.mesh": "5e3352d338c0c827e5a8fd36a0dc95b8385175f00c6f819406f05287f0e2e5f5",
     "Assets/Models/cvtnk_cockpit.skeleton": "61676c8d88315ed5e4ce95c55a5a5ee32ff614d8780d18e14060396e94fe4d6d",
     "Materials/CR_cvtnk_cockpit.material": "85664662bb76127cc8c1d5dce412b75d73c43c52a1707877ff7a6a91fb5f1b82"
   },
@@ -37,62 +37,21 @@
     ],
     "shell": "CYE21BDA",
     "shellHandle": 12,
-    "panels": [
-      {
-        "points": [
-          [
-            -0.07756210293725552,
-            -0.25190562109339276,
-            0.3312328245113625
-          ],
-          [
-            -0.17764096715988217,
-            -0.20233384722611036,
-            0.3228149761188051
-          ],
-          [
-            -0.20327891952788363,
-            -0.26877266962990487,
-            0.2363709001160324
-          ],
-          [
-            -0.10320005530525697,
-            -0.31834444349718727,
-            0.24478874850858978
-          ]
-        ],
-        "chart": "switch",
-        "depth": 0.006
-      },
-      {
-        "points": [
-          [
-            0.07756210293725552,
-            -0.25190562109339276,
-            0.3312328245113625
-          ],
-          [
-            0.17764096715988217,
-            -0.20233384722611036,
-            0.3228149761188051
-          ],
-          [
-            0.20327891952788363,
-            -0.26877266962990487,
-            0.2363709001160324
-          ],
-          [
-            0.10320005530525697,
-            -0.31834444349718727,
-            0.24478874850858978
-          ]
-        ],
-        "chart": "service",
-        "depth": 0.006
-      }
-    ],
+    "panels": [],
     "stockCockpitRetained": true,
-    "stockReplacedTriangles": [],
+    "stockReplacedTriangles": [
+      36,
+      37,
+      45,
+      46,
+      47,
+      76,
+      77,
+      78,
+      79,
+      95,
+      96
+    ],
     "stockTriangles": 105,
     "gunBones": [
       11
@@ -178,18 +137,18 @@
   "glass": {
     "openFraction": 0.252688780708706,
     "depth": [
-      0.311329436069187,
-      1.6312104249731225
+      0.3113263988266753,
+      1.6312094991827564
     ],
     "bone": "CYE21BDA",
     "vertices": 401,
     "triangles": 680
   },
   "triangles": {
-    "cvtnk01": 105,
-    "CRV/CVBomberCockpit": 2420,
+    "cvtnk01": 94,
+    "CRV/CRACockpitKit": 6943,
     "CRV/cvtnkTankGuns": 78,
     "CRV/cvtnkTankHull": 18
   },
-  "atlasPolicy": "Reuse original and accepted faction atlases; no duplicate DDS"
+  "atlasPolicy": "Modelled cockpit kit cvckit; exterior atlas reused for hull and guns"
 }

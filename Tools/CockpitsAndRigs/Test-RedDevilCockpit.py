@@ -5,11 +5,10 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 from pathlib import Path
 import hashlib,importlib.util,io,json,sys
 import numpy as np
-from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import reddevilcockpit as cp
 import cockpitglass as cg
-from bcdds import bc_dds_problem
+import kitchecks
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/RedDevilLegacy';count=0
 
 def check(ok,message):
@@ -17,9 +16,7 @@ def check(ok,message):
     assert ok,message
     count+=1
 
-def sha(path):return hashlib.sha256((path).read_bytes()).hexdigest()
-recipe=json.loads((REF/'cockpit.json').read_text());receipt=json.loads((REF/'cockpit-build.json').read_text())
-for name,digest in receipt['masters'].items():check(sha(REF/name)==digest,'authored cockpit master pinned')
+receipt=json.loads((REF/'cockpit-build.json').read_text())
 check((ROOT/'Assets/Models/bvrdev_cockpit.skeleton').read_bytes()==(REF/'original/bvrdev.skeleton').read_bytes(),'POV and every original bone/hardpoint unchanged')
 spec=importlib.util.spec_from_file_location('mounts',ROOT/'Tools/CockpitsAndRigs/Build-HardpointMounts.py');mounts=importlib.util.module_from_spec(spec);spec.loader.exec_module(mounts)
 # The shipped mesh carries the weapon-rig layer (re-cut, re-ordered gun vertices), so it is compared by submesh/material list; a byte-exact comparison needs the pre-rig stage.
@@ -58,24 +55,13 @@ for pitch,label in [(-60,'floor / lower side seams'),(85,'roof seams')]:
     check(np.isfinite(distances).all(),'no unintended see-through gaps: '+label)
 distances,_=cg.cast(origin,np.array([[0,0,-1.]])@R.T,tri[:,0],tri[:,1],tri[:,2])
 check(np.isfinite(distances).all(),'rear bulkhead closes cockpit behind POV')
-check(receipt['alignment']['foredeckTriangles']==252,'actual pointed Red Devil nose selected, not an invented hood')
+check(receipt['alignment']['foredeckTriangles']==251,'actual pointed Red Devil nose selected, not an invented hood')
 check(receipt['glass']['bone']=='brd21BDA' and receipt['glass']['vertices']>0,'weather glass refit to new shell')
 src=cg.Sources(game=str(ROOT/'Local/nonexistent-game'),cr=str(ROOT));selected,kind,_=cg.cockpit_mesh(src,'bvrdev')
 check(kind=='separate' and Path(selected).name=='bvrdev_cockpit.mesh','documented engine lookup selects the separate cockpit before stock fallback')
-spec=importlib.util.spec_from_file_location('build_cockpit',ROOT/'Tools/CockpitsAndRigs/Build-RedDevilCockpit.py');build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build)
-d,e,mask=build.textures(recipe)
-check(sha(REF/'cockpit-glass-mask.png')==receipt['glassMaskSha256'],'physical optical mask pinned')
-check(np.array_equal(np.array(mask),np.array(Image.open(REF/'cockpit-glass-mask.png'))),'saved mask reproduces')
-for channel,expected in [('d',d),('e',e)]:
-    p=ROOT/'Assets/Textures'/('crvrdcp_'+channel+'.dds')
-    check(bc_dds_problem(p.read_bytes(),1024,1024) is None,'legacy BC1 header / complete mips')
-    with Image.open(p) as im:actual=np.array(im.convert('RGB')).astype(float)
-    check(np.abs(actual-np.array(expected)).mean()<4,'compiled atlas matches authored source / glass mask')
-    if channel=='e':
-        for name in ('frame','armor','trim'):
-            x0,y0,x1,y1=recipe['charts'][name]['target'];check(actual[y0:y1,x0:x1].max()<10,'frame/armor/trim remain non-emissive')
+kitchecks.parts(check,next(s for s in mesh.submesh_list if kitchecks.is_kit(s.material_name)),'bvrdev')
 material=(ROOT/'Materials/CR_reddevil_cockpit.material').read_text()
-check('CRV/RedDevilCockpit : CR_BZBaseCockpit' in material and 'CRV/RedDevilForedeck : CR_BZBaseCockpit' in material,'correct first-person material parent for both opaque batches')
+check('CRV/RedDevilForedeck : CR_BZBaseCockpit' in material and 'CRV/BlackDogCockpitKit : CR_BZBaseCockpit' in (ROOT/'Materials/CR_cockpit_kits.material').read_text(),'correct first-person material parent for both opaque batches')
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for path in receipt['outputs']:check(members.get(path)==Path(path).name,'case-correct unique shipping resource: '+path)
 # Negative fixture: an eye moved far below the cockpit intersects the dash.

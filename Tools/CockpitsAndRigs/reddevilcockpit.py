@@ -11,7 +11,7 @@ import cockpitframes as frames
 from bzmodellibs import ogremesh as om,ogremesh_serializer as oms,ogreskeleton_serializer as oss
 
 CHARTS={'frame':(240,66,770,144),'console':(16,216,632,632),'switch':(664,216,1008,632),'armor':(16,664,632,1008),'trim':(664,664,1008,1008)}
-MATERIAL='CRV/RedDevilCockpit';BOW='CRV/RedDevilForedeck'
+MATERIAL='CRV/BlackDogCockpitKit';BOW='CRV/RedDevilForedeck'
 
 def values(vd,semantic):
     e=vd.vertex_declaration.find_by_semantic(semantic);v=vd.get_vertex_buffer(e.source)
@@ -37,18 +37,7 @@ def rig(path,shell_name='brd21bda'):
 def geometry(source,skeleton_path):
     skeleton,world,eye,shell=rig(skeleton_path);origin,R=world[eye.handle]
     rows=[];indices=[];parts={}
-    def face(points,chart='trim',hint=None,uvs=None):
-        p=np.array(points,float);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
-        hint=-p.mean(0) if hint is None else np.array(hint)
-        if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
-        if uvs is None:
-            # Rectangular charts stay inside their padded allocation.
-            x0,y0,x1,y1=np.array(CHARTS[chart])/1024
-            if len(p)==4:uvs=[(x0,y1),(x1,y1),(x1,y0),(x0,y0)]
-            else:uvs=[(x0+(x1-x0)*(.5+.5*math.cos(2*math.pi*i/len(p))),y0+(y1-y0)*(.5+.5*math.sin(2*math.pi*i/len(p)))) for i in range(len(p))]
-        start=len(rows)
-        for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
-        for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
+    kit=__import__('kithardware').KitHardware('bvrdev',MATERIAL,origin,R,{k:tuple(np.array(v)/1024) for k,v in CHARTS.items()});rows,indices,face=kit.rows,kit.ix,kit.face;NCHARTS=kit.sweep_charts()
     def beam(a,b,width=.035,depth=.045):
         a=np.array(a,float);b=np.array(b,float);axis=b-a;axis/=np.linalg.norm(axis)
         across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
@@ -61,30 +50,24 @@ def geometry(source,skeleton_path):
     # Raked, faceted windscreen: low pointed sill and wraparound side posts.
     rim=[(-.58,-.30,.83),(0,-.34,1.05),(.58,-.30,.83),(.65,.10,.62),(.40,.46,.28),(0,.50,.38),(-.40,.46,.28),(-.65,.10,.62)]
     # One continuous filleted rim; the longerons land in welded collars on its corners.
-    NCHARTS={k:tuple(np.array(v)/1024) for k,v in CHARTS.items()}  # frame sweeps take normalized rectangles
     RIM_W,RIM_D,RIM_F=.037,.027,.05;rim_n=frames.loop_normal(rim)
     frames.sweep(face,NCHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
     node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
     for i in (0,2,3,4,6,7):frames.collar(face,NCHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    dash=[(-.46,-.35,.84),(.46,-.35,.84),(.39,-.69,.51),(-.39,-.69,.51)];kit.cassette(dash,'console',.025)  # low, no tall centre pillar in the aiming corridor
     # Upper/side longerons follow the compact pointed canopy rather than an APC box.
     for sign in (-1,1):
         for i,end,w,d in [(3 if sign>0 else 7,(sign*.70,.18,-.48),.038,.052),(4 if sign>0 else 6,(sign*.48,.53,-.48),.031,.043),(2 if sign>0 else 0,(sign*.70,-.30,-.48),.045,.052)]:
             frames.sweep(face,NCHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
         face([(sign*.59,-.32,.82),(sign*.68,-.41,-.27),(sign*.75,-.72,-.25),(sign*.69,-.70,.70)],'armor')
         # Side console faces angle inward and remain below the horizon.
-        face([(sign*.49,-.38,.75),(sign*.65,-.39,.17),(sign*.63,-.65,.10),(sign*.46,-.65,.66)],'switch')
-        beam((sign*.50,-.38,.75),(sign*.65,-.39,.17),.024,.024)
-    # Low center console: no tall center pillar in the aiming corridor.
-    dash=[(-.46,-.35,.84),(.46,-.35,.84),(.39,-.69,.51),(-.39,-.69,.51)]
-    # Explicit texture orientation: atlas top is dashboard top.
-    x0,y0,x1,y1=np.array(CHARTS['console'])/1024
-    # Looking along the Ogre POV's +Z makes model +X screen-left.
-    face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    frames.sweep(face,NCHARTS,dash,.022,.032,closed=True,fillet=.04)
+        kit.cassette([(sign*.49,-.38,.75),(sign*.65,-.39,.17),(sign*.63,-.65,.10),(sign*.46,-.65,.66)],'switch',.020)
     face([(-.48,-.36,.87),(0,-.34,1.05),(.48,-.36,.87),(.46,-.35,.84),(-.46,-.35,.84)],'armor')
+    # The stock hull is open from the windscreen to the lip at z 1.61: plate that well over, or the lip floats ahead of the sill.
+    face([(-.58,-.315,.84),(0,-.355,1.05),(0,-.324,1.616),(-.285,-.343,1.616)],'armor',hint=[0,1,0]);face([(.58,-.315,.84),(0,-.355,1.05),(0,-.324,1.616),(.285,-.343,1.616)],'armor',hint=[0,1,0])
     # One connected inner tub, rear bulkhead and roof. Instrument panels are
     # overlays, never substitutes for a shell: seams cannot expose empty space.
-    shell_start=len(indices)
+    shell_start=len(indices);kit.lining=True
     rings=[]
     for z,w,lip in [(-.48,.70,-.30),(.17,.67,-.31),(.83,.58,-.30)]:
         rings.append([(-w,lip,z),(-w*.95,-.66,z),(-w*.65,-.90,z),(w*.65,-.90,z),(w*.95,-.66,z),(w,lip,z)])
@@ -94,6 +77,7 @@ def geometry(source,skeleton_path):
     face(rings[-1]+[(0,-.34,1.05)],'trim')
     face([rings[0][0],rings[0][-1],(.70,.18,-.48),(.48,.53,-.48),(-.48,.53,-.48),(-.70,.18,-.48)],'trim')
     face([(-.48,.53,-.48),(.48,.53,-.48),(.40,.46,.28),(0,.50,.38),(-.40,.46,.28)],'trim')
+    kit.lining=False
     # Quantized position topology: all unmatched edges must belong to the single
     # intentional wraparound canopy opening, with no other disconnected holes.
     from collections import Counter
@@ -112,11 +96,12 @@ def geometry(source,skeleton_path):
         seen.add(p);todo.extend(adj[p]-seen)
     assert len(seen)==len(adj),'unexpected disconnected shell opening'
     shell_topology=dict(triangles=len(shell_tri),boundaryEdges=len(boundary),boundaryLoops=1,role='single intentional wraparound canopy opening')
-    parts[MATERIAL]=(np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2'))
+    parts[MATERIAL]=kit.part()
     # Retain the real external nose's geometry/UVs for the view over the sill.
     body=read_mesh(source).submesh_list[0];p=values(body.vertex_data,om.VES.POSITION);n=values(body.vertex_data,om.VES.NORMAL);uv=values(body.vertex_data,om.VES.TEXTURE_COORDINATES);tri=body.index_array.reshape(-1,3)
     local=(p-origin)@R;coords=local[tri];normal=n[tri].mean(1)@R
     keep=(coords[:,:,2].min(1)>.48)&(coords[:,:,1].max(1)<-.20)&(abs(coords[:,:,0]).max(1)<1.30)&(normal[:,1]>.15)
+    flat=np.cross(coords[:,1]-coords[:,0],coords[:,2]-coords[:,0]);keep&=(flat*normal).sum(1)>=0  # one stock triangle is wound inside out and showed as a red hairline
     selected=tri[keep];used,remap=np.unique(selected,return_inverse=True)
     parts[BOW]=(np.column_stack([p[used],n[used],uv[used]]).astype('<f4'),remap.astype('<u2').reshape(-1))
     tangent=body.vertex_data.vertex_declaration.find_by_semantic(om.VES.TANGENT)

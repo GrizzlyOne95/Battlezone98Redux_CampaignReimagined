@@ -6,7 +6,7 @@
     "skeletonSha256": "a856d40b4859aa5ea5ea3877e76bbff4181cd04c4323a9c132577e9ff9dfa5dd"
   },
   "outputs": {
-    "Assets/Models/avltnk_cockpit.mesh": "6411437b01d9bfcf6977e0fd26ff92762cba36dd17efef81dab496ef3898619b",
+    "Assets/Models/avltnk_cockpit.mesh": "0839c0b5a8c89bf504c75469b1848ed93b4ea938921100b5c0946161a55c3495",
     "Assets/Models/avltnk_cockpit.skeleton": "a856d40b4859aa5ea5ea3877e76bbff4181cd04c4323a9c132577e9ff9dfa5dd",
     "Materials/CR_avltnk_cockpit.material": "8baa12b4aa25b2256b5e13cec1ef69382e610a232a283f0eebfdb7d47bd67f6d",
     "Assets/ModelFixes/avltnk.mesh": "254cbda076c8049019235ecc4201cfca805c742c2989f66c266f52ed7627bb34"
@@ -82,7 +82,7 @@
           "nameplate",
           "press"
         ],
-        "scale": 1.6
+        "scale": 1.504
       },
       {
         "chart": "service",
@@ -114,7 +114,7 @@
           "engine",
           "fuses"
         ],
-        "scale": 1.443
+        "scale": 1.442
       },
       {
         "chart": "armor",
@@ -294,7 +294,7 @@
           "caps",
           "volts"
         ],
-        "scale": 1.391
+        "scale": 1.39
       }
     ],
     "innerShell": {
@@ -1133,15 +1133,15 @@
   "glass": {
     "openFraction": 0.402128382203102,
     "depth": [
-      0.6825940856074169,
-      2.5647773397542197
+      0.6826158037403334,
+      2.5647911632306792
     ],
     "bone": "aln21bdb",
     "vertices": 559,
     "triangles": 974
   },
   "triangles": {
-    "CRV/NSDFCockpitKit": 10221,
+    "CRV/NSDFCockpitKit": 10635,
     "CRV/avltnkOriginalFrame": 316,
     "CRV/avltnkHullPaint": 80
   },

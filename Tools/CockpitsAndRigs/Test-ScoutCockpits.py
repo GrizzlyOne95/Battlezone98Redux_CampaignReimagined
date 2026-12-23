@@ -83,7 +83,7 @@ for faction,cfg in cp.CONFIG.items():
     rim=convex_hull(capv[:,:2])  # a kit cap is laid as plate tiles, so take its outline
     area=lambda q:abs(np.sum(q[:,0]*np.roll(q[:,1],-1)-q[:,1]*np.roll(q[:,0],-1)))/2
     laid=sum(area(t) for t in local[cfg['material']][mesh.submesh_list[0].index_array.reshape(-1,3)[-cap['triangles']:]][:,:,:2]);check(abs(laid-area(rim))<1e-4,'nose cap has no holes or overlaps')
-    if kitchecks.is_kit(cfg['material']):kitchecks.parts(check,mesh.submesh_list[0],base)
+    if kitchecks.is_kit(cfg['material']):kitchecks.parts(check,mesh.submesh_list[0],base,smallest=.5)
     inside=lambda q:all((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])>=-1e-6 for a,b in zip(rim,np.roll(rim,-1,0)))
     # The engine rolls the nose about its bone z (all_decompiled.c:193638-193641) up to
     # cp.ROLL_DEG; the static cap must cover the rim at every roll, not just at rest.
