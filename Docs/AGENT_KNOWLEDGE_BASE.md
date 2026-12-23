@@ -1619,6 +1619,15 @@ can supersede ordinary enemy movement orders. Keep boarding pockets outside
 engine collision shapes and stop accepting boarders before launch. The pad
 film also needs a camera high enough to clear the southern foreground ridge.
 
+### HD Fury model (2026-12-22)
+
+`Assets/ModelFixes/hvsav.mesh` is an original HD model (14,006 triangles, one skin on the stock `polymsh`
+bone), not the stock mesh with fixed normals: never regenerate it from a stock-mesh pass. The skeleton, VDF,
+GEOs and ODF are still stock, so collision, guns and flight are unchanged. It uses its own material `crfury`
+and `crfury_*` textures; `Hvsav00` stays for the Fury rocket and `crfraz`. AO is painted into the diffuse and
+specular maps, so it has no ACT map. The commandable misn14 squad (`avsav14`, mesh `avsav`) keeps its NSDF
+model. The source and build scripts are the owner's local `Documents\BZ_FuryRemodel` (`cr.py` writes these files).
+
 ### Fury fighter and faction mine asset checks (2026-10-17)
 
 `crfraz` uses the owner's standalone Drive Fury Fighter port, not ISDFC gameplay
