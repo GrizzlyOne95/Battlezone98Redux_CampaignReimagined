@@ -145,7 +145,7 @@ CONFIG = {
     'avmru': unit(N, 'REPAIR', 'SS', bay, (.80, -.50, 1.06, .50, .66, .94, 22), [pair(('weapons', 'volts'), ('systems', 'nameplate'), x0=.12, x1=.60, y=-.53, z=1.00), wing(('engine', 'fuses'), ('radio', 'press'), w=.78), keel(('caps',))], shell='bng11bda'),
     'bvmru': unit(B, 'REPAIR', 'SS', cage, (.80, -.50, 1.06, .48, .48, .94, 21), [wide(('weapons', 'scope', 'nameplate', 'volts'), w=.54, y=-.53, z=1.00), wing(('engine', 'press'), ('radio', 'status'), w=.78)], shell='bng11bda'),
     # the Soviet Fury
-    'svsav': unit(C, 'FURY', 'CR', vee, (.82, -.60, 1.10, .58, .56, .58, 0), [wide(('scope', 'weapons', 'nameplate'), w=.40, y=-0.62, z=0.96), wing(('engine', 'volts'), ('status', 'radio'), w=.82), keel(('press', 'press'))], drop=(((-20, -.6, -30), (20, 20, 30)),)),
+    'svsav': unit(C, 'FURY', 'CR', vee, (.82, -.60, 1.10, .58, .56, .58, 0), [wide(('scope', 'weapons', 'nameplate'), w=.40, y=-0.62, z=0.96), wing(('engine', 'volts'), ('status', 'radio'), w=.82), keel(('press', 'press'))], drop=(((-20, -20, -30), (20, 20, 30)),)),     # its nose is black and cut off from the cabin: a floating mask
 }
 
 for _b, _c in CONFIG.items():
@@ -270,6 +270,7 @@ def hull_view(mesh, skeleton, eye, origin, R, moving, cabin_tris, box, cfg):
                 polys = [p for p in polys if np.linalg.norm(np.cross(p[1, :3] - p[0, :3], p[2, :3] - p[0, :3])) > 1e-6]
                 for p in polys: p[:, :3] = p[:, :3] @ R.T + origin
             for p in polys: faces.append(p); mats.append(sub.material_name); bones.append(b.name); whole.append(not fixed[b.handle])
+    if not faces: return {}, dict(triangles={}, wholeParts=[], aimCorridorBlockers=[], visibleSamples=0)      # the entry drops the whole hull
     faces = np.array(faces); mats, bones, whole = np.array(mats), np.array(bones), np.array(whole); n = len(faces)
     allp = (np.concatenate([faces[:, :, :3], cabin_tris]) - origin) @ R; imgs = [np.where(i >= n, -1, i) for i in visible(allp, 3)]; imgs[1][:, SIDE:] = -1; imgs[2][:, :CUBE - SIDE] = -1; seen = np.unique(np.concatenate([i.ravel() for i in imgs])); seen = seen[seen >= 0]
     # connected pieces of what is seen; anything thinner than three pixels is an edge-on skin, not a shape

@@ -12,7 +12,7 @@ import kitchecks
 import weaponrigs
 ROOT = Path(__file__).resolve().parents[2]; REF = ROOT / 'References/SupportCockpits'
 # exteriors with something worth seeing from their eye; the others look out over their own nose
-HULL = {'bvrckt', 'avartl', 'bvartl', 'svartl', 'cvapc', 'avhaul', 'svhaul', 'bvhaul', 'avscav', 'bvscav', 'avmru', 'bvmru', 'svsav'}
+HULL = {'bvrckt', 'avartl', 'bvartl', 'svartl', 'cvapc', 'avhaul', 'svhaul', 'bvhaul', 'avscav', 'bvscav', 'avmru', 'bvmru'}
 VES = cp.shared.om.VES
 
 

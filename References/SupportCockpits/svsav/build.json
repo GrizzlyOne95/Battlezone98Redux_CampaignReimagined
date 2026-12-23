@@ -8,9 +8,8 @@
     "nativeSha256": "658a71807af2ab92c541a945fa6c18dc6510e024288771aff77575e517f16fc8"
   },
   "outputs": {
-    "Assets/Models/svsav_cockpit.mesh": "ad04c46afd7f08581a72c62728e8734a2fe95b833a56b79d8a8c23026bb3cbed",
-    "Assets/Models/svsav_cockpit.skeleton": "1f3efe07736817dc43a495058fd15931506da8c176d648409bbb40f16b95e8c0",
-    "Materials/CR_svsav_cockpit.material": "f99c8df962013a328a42d19a5b2ee39f5bb258329de330d56026ab153b8951fe"
+    "Assets/Models/svsav_cockpit.mesh": "fcb076bb7a8897033c733ad0073cba50670bce366d3fe7bf17d88a6d68687b57",
+    "Assets/Models/svsav_cockpit.skeleton": "1f3efe07736817dc43a495058fd15931506da8c176d648409bbb40f16b95e8c0"
   },
   "alignment": {
     "liveParts": {
@@ -302,18 +301,12 @@
       "boundaryEdges": 10
     },
     "hull": {
-      "triangles": {
-        "svsav": {
-          "ssv11bda": 101
-        }
-      },
+      "triangles": {},
       "wholeParts": [],
       "aimCorridorBlockers": [],
-      "visibleSamples": 4438
+      "visibleSamples": 0
     },
-    "hullMaterials": {
-      "CRV/svsav_svsav": "svsav"
-    },
+    "hullMaterials": {},
     "cabinTriangles": 10182,
     "dressed": [
       "rail",
@@ -341,7 +334,6 @@
     "triangles": 1172
   },
   "triangles": {
-    "CRV/CCACockpitKit": 10182,
-    "CRV/svsav_svsav": 101
+    "CRV/CCACockpitKit": 10182
   }
 }

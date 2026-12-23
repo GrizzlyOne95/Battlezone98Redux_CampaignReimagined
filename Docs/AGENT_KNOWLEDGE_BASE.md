@@ -2284,11 +2284,18 @@ to the ordinary GOG development mod.
 
 - 28 support units have their own cabins from the same kits: one `CONFIG` line each in
   `Tools/CockpitsAndRigs/supportcockpits.py`, notes in `References/SupportCockpits/README.md`.
-- The game looks along the vehicle's nose whatever the POV bone's yaw (`avmru`'s eye is turned
-  180 degrees in VDF and skeleton and still looks ahead), but it does follow the bone's roll:
-  stock `cvartl` drove upside down until deployed. The roll comes from the VDF camera part
-  (`Build-UnitAnimSlots.py` ships it upright); turning the skeleton bone changes nothing. Build cabins on the vehicle axes round the
-  eye's position, and check a new unit's POV for roll.
+- Where a cabin really sits in play is not what the skeleton shows. A cockpit bone named exactly
+  like a VDF part takes that part's rotation and position (under the bone's own skeleton parent);
+  the POV bone takes the rotation but keeps its skeleton position; bones the VDF doesn't know
+  (`*21*` shells) keep the skeleton's values. If the shell doesn't hang on the eye's own chain, or
+  a bone is tilted differently in the two files, the cabin turns or drifts off the eye. Per-unit
+  findings: `STOCK_ASSET_CONTENT_FIXES.md` Issue #42.
+- `supportcockpits.live_seat` applies that rule at rest and at the end of the first sequence, and
+  the build refuses a cabin that turns 1 degree or drifts 3 cm. Fixes, in order of preference:
+  bind the shell to a bone on the eye's chain (`shell=` in `CONFIG`), level the skeleton's POV bone
+  (`eyeoverrides.LEVEL`), or ship a level VDF camera part (`Build-UnitAnimSlots.py UPRIGHT_POV`).
+- Check both states live: a turret, howitzer or repair unit can be right undeployed and wrong
+  deployed, or the reverse.
 - Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
   slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
   booms, hoods) and leave the rest out by bone.

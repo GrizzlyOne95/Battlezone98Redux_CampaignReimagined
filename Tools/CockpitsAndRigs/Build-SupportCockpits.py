@@ -34,7 +34,7 @@ def build(job):
     for ours, theirs in meta['hullMaterials'].items():
         aliases = re.findall(r'set_texture_alias\s+(\S+)\s+(\S+)', scripts(game)[theirs.lower()]); assert dict(aliases).get('DiffuseMap'), theirs
         text += '\nmaterial ' + ours + ' : CR_BZBaseCockpit\n{\n' + ''.join(f'    set_texture_alias {a} {b}\n' for a, b in aliases) + '}\n'
-    files.append((ROOT / 'Materials' / ('CR_' + base + '_cockpit.material'), text.encode()))
+    if meta['hullMaterials']: files.append((ROOT / 'Materials' / ('CR_' + base + '_cockpit.material'), text.encode()))
     for path, content in files: path.write_bytes(content); outputs[path.relative_to(ROOT).as_posix()] = sha(path)
     receipt = dict(schema=1, base=base, sources=dict(exteriorSha256=sha(source), bodySkeletonSha256=sha(bodyskel), rigSha256=sha(skel), nativeSha256=hashlib.sha256(native).hexdigest()), outputs=outputs, alignment=meta, glass=glass, triangles={k: len(ix) // 3 for k, (_, ix) in parts.items()})
     (ref / 'build.json').write_text(json.dumps(receipt, indent=2) + '\n', newline='\n')
