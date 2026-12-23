@@ -2301,7 +2301,8 @@ to the ordinary GOG development mod.
   wrong. `exu.SetPlayerInputs{pitch=1}` (then -1, `steer`, `fire`) every tick from the mission Lua
   works in a background run. The frame and dash must move on screen exactly as far as the camera
   turns against the hull (`exu.GetCameraTransformMatrix` against `GetTransform`), as in stock.
-  A repair unit stayed undeployed with Lua `Deploy` and with the K key, so aim it in that state only.
+  A repair unit only deploys by menu order with OpenShim's `MruGameplay` on, not from the cockpit (Lua
+  `Deploy` and the K key did nothing in the probe), so aim it undeployed.
 - Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
   slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
   booms, hoods) and leave the rest out by bone.
