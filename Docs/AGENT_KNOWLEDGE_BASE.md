@@ -1628,6 +1628,12 @@ and `crfury_*` textures; `Hvsav00` stays for the Fury rocket and `crfraz`. AO is
 specular maps, so it has no ACT map. The commandable misn14 squad (`avsav14`, mesh `avsav`) keeps its NSDF
 model. The source and build scripts are the owner's local `Documents\BZ_FuryRemodel` (`cr.py` writes these files).
 
+### HD Fury Tank model (2026-12-22)
+
+`Assets/ModelFixes/hvsat.mesh` is an original HD model too (11,000 triangles, one skin on the stock body bone
+`hat11bda`): never regenerate it from a stock-mesh pass. Skeleton, VDF, GEOs and ODF are stock. Material `crfsat`,
+textures `crfsat_*`, no ACT map. Source: the same `Documents\BZ_FuryRemodel` (`sat/`, then `cr.py <checkout> sat`).
+
 ### Fury fighter and faction mine asset checks (2026-10-17)
 
 `crfraz` uses the owner's standalone Drive Fury Fighter port, not ISDFC gameplay
