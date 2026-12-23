@@ -2,7 +2,8 @@
 
 ## 2026-12-22
 
-- Re-pinned OpenShim to 1.0.0.97 (0a3e2941e) and EXU to main (8c67416). This also brings in everything from OpenShim 1.0.0.96; the last Workshop build had 1.0.0.95.
+- Re-pinned OpenShim to release v1.0.0.98 (113ab73bd) and EXU to main (8c67416). This also brings in everything from OpenShim 1.0.0.96 and 1.0.0.97; the last Workshop build had 1.0.0.95.
+- Fixed two rare crashes while the game starts, a rare hang at startup when GOG Galaxy drops its connection, and a crash when you close the game in its first few seconds (OpenShim).
 - Fixed crashes: after loading a save on some Instant Action maps, when an AI follower has no weapon, when a scavenger with nowhere to go meets an enemy, and with more than 32 objective markers.
 - Restart keeps your campaign, and the AutoSave and QuickSave load buttons open the right one. The DX11 picture is no longer stretched after Alt-Tab. The sun is no longer deleted and rebuilt during fights.
 - Co-op: everyone sees each player's own ship and pilot paint, build effects on the host's Recyclers and Factories, and deployed turrets that hold still. Lobby Player Lives applies to every player.
