@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- 28 more units have their own cockpit, built from the same parts as their faction's tanks: the rocket tanks, howitzers, turrets, APCs, tugs, minelayers, scavengers and repair units that did not have one yet, and the Soviet Fury. Where the hull is in view from the pilot's seat, you now see the real one.
+- Sitting in a CRA howitzer no longer turns the view upside down until it deploys, and the NSDF and Black Dog repair units no longer start with the view facing backwards.
 - The NSDF campaign starts with Red Arrival again. The "Lunar Proving Grounds" tutorial is out of the campaign: its ships could not be boarded and its objectives window was empty. Basic Training is still in Instant Action.
 - Re-pinned OpenShim to release 1.0.0.100. Remote Target (Shift+T, B) and Build at Nav work in single player and on co-op maps only, and stay off on BZP maps, so BZP's own versions of them work again.
 - Re-pinned OpenShim to release 1.0.0.99. In Skirmish the AI's scavengers keep working when no scrap is in sight, you start at your own base with a sniper rifle on foot, and the map list shows strategy maps only. Fixed a crash at startup when two enabled mods use the same material name. Interactive ground fog takes the color of the map's own fog.
