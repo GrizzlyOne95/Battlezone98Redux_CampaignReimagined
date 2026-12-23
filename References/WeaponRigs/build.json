@@ -9548,7 +9548,7 @@
       }
     ],
     "cockpit_source": {
-      "mesh": "725814e221ae6be8734381a7e6b094de2bc6f8557fbb4e7d248dfb30265a9ce3",
+      "mesh": "e652625f0eda14fb57d5a1c4688529bf7cec7e6dcb407c62b8fe37d5eec8c639",
       "skeleton": "1ffbfc789ec605bf6fa4c54b25943ee26c10c9279a959b4e18df07c9e697b404",
       "bind_poses": {
         "svartl": [
@@ -9877,8 +9877,8 @@
     "outputs": {
       "Assets/Models/svartl_recoil.skeleton": "de6888698169a4f6766e983cf2790b93224ef31e453132f09cfc31cc017ed72c",
       "Assets/ModelFixes/svartl.mesh": "b848704741c6e3f57067761c215aa782d1bd96fdcbd1c3ea8c28ea25ac68a083",
-      "Assets/ModelFixes/svartl_c.mesh": "38e6e76c7ea08cccef9b4e2b1e3ede6e2519e694bcd737540d9a9b90302f0006",
-      "Assets/Models/svartl_cockpit_recoil.skeleton": "422399fca6520df4fdcf435bc5f4cc1c92dbfa4f360067c1ebc8c42ddb8cb1cb"
+      "Assets/ModelFixes/svartl_c.mesh": "d0348d2ee9720430cd6420e536f53f60296473ca3d4619cf4ac378443121eb75",
+      "Assets/Models/svartl_cockpit_recoil.skeleton": "a2948bc042b62d512bade3296f24d103428862c93b7064cb502d704c0cbad08a"
     }
   },
   "svfigh": {
@@ -13686,49 +13686,49 @@
             -0.04885502703837119
           ],
           [
-            -0.7071081399917603,
             0.0,
             0.0,
-            0.7071054577827454
+            0.0,
+            1.0
           ]
         ],
         "STU21tx1": [
           [
             0.40934594348073006,
-            4.864077097391921,
-            -0.17606766527375195
+            4.864077092148364,
+            -0.17606767066172324
           ],
           [
             -4.214676962988051e-08,
             0.0,
             0.0,
-            1.0000000079218232
+            1.0
           ]
         ],
         "LGT1_980000": [
           [
             0.03840594366192818,
-            5.780062072519869,
-            -0.3312947479670886
+            5.780062067276312,
+            -0.3312947533550592
           ],
           [
-            -0.6973217487038379,
+            -0.6973217431797786,
             0.0,
             0.0,
-            0.7167582274783602
+            0.716758221800328
           ]
         ],
         "LGT2_980000": [
           [
             0.7802459485828876,
-            5.780062072519869,
-            -0.3312947479670886
+            5.780062067276312,
+            -0.3312947533550592
           ],
           [
-            -0.6973217487038379,
+            -0.6973217431797786,
             0.0,
             0.0,
-            0.7167582274783602
+            0.716758221800328
           ]
         ],
         "STU11LEG": [
@@ -13932,7 +13932,7 @@
       "Assets/Models/svturr_recoil.skeleton": "6f8ea4aa119e4945172e8a97080e97513d60eaaeb0aff7c60ef4d2450f905e80",
       "Assets/ModelFixes/svturr.mesh": "230a5d00573fc9adef01bab56b0058591851beaaf5819cf83839a1beaba2c6b4",
       "Assets/ModelFixes/svturr_c.mesh": "8c5f099c567ebb7cb7a8c85566b8d7b442bbcfc0b60bf9ae4ce54a652e4621b8",
-      "Assets/Models/svturr_cockpit_recoil.skeleton": "ae3b6ac5f153f3539564e461bbbb459fd8c4ce90ada10e0420251922a468d924"
+      "Assets/Models/svturr_cockpit_recoil.skeleton": "203df9d253b83796f7acf8106275bccbec9fc999c0a941833445e54e71ad2b01"
     },
     "hardpoints": {
       "STU11GC3": {
