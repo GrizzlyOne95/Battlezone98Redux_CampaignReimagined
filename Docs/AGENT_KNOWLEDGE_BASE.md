@@ -2292,10 +2292,16 @@ to the ordinary GOG development mod.
   findings: `STOCK_ASSET_CONTENT_FIXES.md` Issue #42.
 - `supportcockpits.live_seat` applies that rule at rest and at the end of the first sequence, and
   the build refuses a cabin that turns 1 degree or drifts 3 cm. Fixes, in order of preference:
-  bind the shell to a bone on the eye's chain (`shell=` in `CONFIG`), level the skeleton's POV bone
+  bind the shell to the eye's parent or another bone on its chain (`shell=` in `CONFIG`), never the
+  POV bone itself or a bone below it: aiming turns that bone with its pitch reversed, so the cabin
+  swings twice as far as the view, the wrong way (`rides_eye` refuses it). Then level the skeleton's POV bone
   (`eyeoverrides.LEVEL`), or ship a level VDF camera part (`Build-UnitAnimSlots.py UPRIGHT_POV`).
-- Check both states live: a turret, howitzer or repair unit can be right undeployed and wrong
-  deployed, or the reverse.
+- Check both states live, and aim in both: a turret, howitzer or repair unit can be right undeployed
+  and wrong deployed, or the reverse, and a cabin that looks right straight ahead can still swing
+  wrong. `exu.SetPlayerInputs{pitch=1}` (then -1, `steer`, `fire`) every tick from the mission Lua
+  works in a background run. The frame and dash must move on screen exactly as far as the camera
+  turns against the hull (`exu.GetCameraTransformMatrix` against `GetTransform`), as in stock.
+  A repair unit stayed undeployed with Lua `Deploy` and with the K key, so aim it in that state only.
 - Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
   slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
   booms, hoods) and leave the rest out by bone.
