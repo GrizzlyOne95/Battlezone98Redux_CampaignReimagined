@@ -457,7 +457,8 @@ Rules:
   and scales the fog start to preserve the ramp. Keep this guard here; campaign weather remains owned by
   Environment/CRWeather.
 - **Shared weather sensors** [owner, 2026-10-15]: every weather-enabled campaign mission now applies
-  sensor effects through Environment, including Moon dust/glow, Io, Europa, Titan and Mars 06.
+  sensor effects through Environment, including Io, Europa, Titan and Mars 06. The Moon (02b/03) is
+  exempt since 2026-12-23 after a player report: it has no weather, so do not bind CRMoonWeather there.
   See `Docs/WEATHER_SENSOR_POLICY.md`; this supersedes the old visual-only mission exceptions.
   Directors stay render-only when used alone; missions bind activity to the sensor service.
   Damage/handling changes are separate; Venus lightning retains its approved knockback/scramble.

@@ -274,8 +274,7 @@ check(host.moon.init.authority and host.moon.init.sites.mission == "misn03", "th
 check(host.environmentOptions.lightingMode == "night" and host.environmentOptions.nativeBaseline
     and host.environmentOptions.nightGameplay == false and host.environmentOptions.skySun.elevation < 0,
     "misn03 is a visual-only lunar night with the sun below the horizon")
-check(host.weatherSensors and host.weatherSensors[1] == "Moon" and host.weatherSensors[2].Seed == 4242,
-    "Moon weather director is bound to Environment sensors")
+check(host.weatherSensors == nil, "Moon dust and glow never change radar or jamming")
 check(count(host, "environmentUpdate") > 0, "Moon updates Environment alongside weather")
 for _, c in ipairs(clients) do
     check(not c.moon.init.authority and c.moon.init.seed == nil, "guests run the director from the host's events")
