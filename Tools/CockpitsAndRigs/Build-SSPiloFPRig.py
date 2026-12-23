@@ -159,7 +159,8 @@ R_FINGERS_GRIP = finger_curl_deltas(
     thumb_pitch_deg=-8.0,
 )
 
-L_SHOULDER_BASE = np.array([0.140, 1.440, -0.440], dtype=np.float64)
+# Low enough that the open end of the left sleeve stays below the view at FOV 100.
+L_SHOULDER_BASE = np.array([0.140, 1.100, -0.440], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
 L_WRIST_FOREND = np.array([-0.2695, 1.1969, 0.4149], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(

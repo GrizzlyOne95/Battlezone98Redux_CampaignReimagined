@@ -210,7 +210,8 @@ R_FINGERS_GRIP = finger_curl_deltas(
 R_FINGERS_INSPECT = straight_trigger_finger(R_FINGERS_GRIP, (-18.2, 3.6, 2.8), yaw_deg=7.9)
 
 # Left hand firmly grasping forend under receiver (x=[-0.330,-0.234], y=[1.230,1.425], z=[0.30,0.52])
-L_SHOULDER_BASE = np.array([0.080, 1.220, -0.180], dtype=np.float64)
+# Low enough that the open end of the left sleeve stays below the view at FOV 100.
+L_SHOULDER_BASE = np.array([0.080, 0.900, -0.180], dtype=np.float64)
 L_POLE_BASE = np.array([0.75, -0.65, -0.15], dtype=np.float64)
 L_WRIST_FOREND = np.array([-0.2140, 1.1974, 0.4194], dtype=np.float64)
 L_HAND_FOREND = make_hand_frame(
