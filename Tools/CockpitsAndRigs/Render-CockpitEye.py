@@ -97,7 +97,9 @@ def submeshes(path, uv=False):
     """[(material, positions (V,3), triangles (T,3))] of the non-glass submeshes."""
     out = []
     mesh = rd.read_mesh(Path(path))
-    rot = (receipt(path) or {}).get('nativeBoneRotations')
+    al = receipt(path) or {}
+    rot = al.get('nativeBoneRotations')
+    flip = np.diag([-1., 1., 1.]) if al.get('poseSpace') == 'mesh' else np.eye(3)  # raw Ogre X, as the game skins it
     if rot:
         import walkerpose
         name = mesh.skeleton_name
@@ -106,7 +108,7 @@ def submeshes(path, uv=False):
     for s in mesh.submesh_list:
         if 'glass' in s.material_name.lower():
             continue
-        p = (walkerpose.deformed(s, skeleton, rot)[0] if rot else rd.values(s.vertex_data, 1)[:, :3]).astype(float)
+        p = (walkerpose.deformed(s, skeleton, rot, flip=flip)[0] if rot else rd.values(s.vertex_data, 1)[:, :3]).astype(float)
         t = s.index_array.reshape(-1, 3).astype(int)
         t = t[(t < len(p)).all(1)]
         if uv:
