@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6752,
+  "count": 6755,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3195,6 +3195,10 @@
       "runtime": "bvrckt_cockpit.skeleton"
     },
     {
+      "source": "Assets\\Models\\bvrckt_cockpit_recoil.skeleton",
+      "runtime": "bvrckt_cockpit_recoil.skeleton"
+    },
+    {
       "source": "Assets\\Models\\bvrckt_recoil.skeleton",
       "runtime": "bvrckt_recoil.skeleton"
     },
@@ -4171,6 +4175,10 @@
       "runtime": "cvartl_cockpit.skeleton"
     },
     {
+      "source": "Assets\\Models\\cvartl_cockpit_recoil.skeleton",
+      "runtime": "cvartl_cockpit_recoil.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cvartl_recoil.skeleton",
       "runtime": "cvartl_recoil.skeleton"
     },
@@ -4933,6 +4941,10 @@
     {
       "source": "Assets\\Models\\svrckt_cockpit.skeleton",
       "runtime": "svrckt_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svrckt_cockpit_recoil.skeleton",
+      "runtime": "svrckt_cockpit_recoil.skeleton"
     },
     {
       "source": "Assets\\Models\\svrckt_recoil.skeleton",
