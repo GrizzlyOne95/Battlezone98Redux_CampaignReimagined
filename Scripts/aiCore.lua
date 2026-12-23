@@ -8186,6 +8186,7 @@ function aiCore.Team:new(teamNum, faction)
 
         -- Wreckers & Paratroopers
         enableWreckers = false,
+        enableArmorySuicide = true, -- 1 in 10 enemy Armories drives to the player's base and sets off 3 wreckers
         enableParatroopers = false,
         paratrooperChance = 0,
         paratrooperInterval = 600,
@@ -12908,6 +12909,7 @@ function aiCore.Team:UpdateWrecker()
 end
 
 function aiCore.Team:StartArmorySuicide(armory)
+    if self.Config.enableArmorySuicide == false then return false end
     if not IsValid(armory) or not IsAlive(armory) then return false end
     if not aiCore.IsEnemyOfPlayerTeam(self.teamNum) then return false end
     self.armorySuicideStates = self.armorySuicideStates or {}

@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini). The row needs the next OpenShim version.
 - The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
 - The Mars picture for Escape from Mars and the Europa picture for Total Destruction are redone in high resolution with the Redux models: the Soviet rocket lifting off its pad, and a frozen Soviet pilot in the ice.
 - The Soviet victory picture for Precious Cargo is redone in high resolution with the Redux models: ranks of soldiers under a walker, with columns of fighters and tanks on both sides.
