@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 - The NSDF campaign starts with Red Arrival again. The "Lunar Proving Grounds" tutorial is out of the campaign: its ships could not be boarded and its objectives window was empty. Basic Training is still in Instant Action.
+- Re-pinned OpenShim to release 1.0.0.100. Remote Target (Shift+T, B) and Build at Nav work in single player and on co-op maps only, and stay off on BZP maps, so BZP's own versions of them work again.
 - Re-pinned OpenShim to release 1.0.0.99. In Skirmish the AI's scavengers keep working when no scrap is in sight, you start at your own base with a sniper rifle on foot, and the map list shows strategy maps only. Fixed a crash at startup when two enabled mods use the same material name. Interactive ground fog takes the color of the map's own fog.
 - The NSDF and CCA cockpits have modelled instrument panels: real dials, switches, lit keys and scopes instead of stretched pictures.
 - Golem and Yeren cockpits: the cabin sits level with your view, so you no longer look down into the console, and the blurry patch between the two consoles is gone.
