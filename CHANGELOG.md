@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
 - Moon missions: dust and glow no longer shorten your radar range. The Moon has no weather.
 - Eagle's Nest 1: the transports no longer drive into the cafeteria when the evacuation starts. Their route began right beside it and ran through a storage building.
 - Eagle's Nest 1: the last building the Soviets attack in the ending is now a solar generator instead of a wind generator.
