@@ -21,6 +21,9 @@ MeshSerializer = bzmodellibs.ogremesh_serializer.MeshSerializer
 SkeletonSerializer = bzmodellibs.ogreskeleton_serializer.SkeletonSerializer
 from bzrmodelporter.spacial import Quaternion, Vector3  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pilot_fp_rig import compute_bind_world_mats, extract_positions, quat_to_mat  # noqa: E402
+
 MODEL_FIXES = ROOT / "Assets" / "ModelFixes"
 PROTOTYPES = ROOT / "References" / "PilotPrototypes"
 
@@ -325,6 +328,86 @@ class PilotFPRolloutTests(unittest.TestCase):
                     pitch = abs(math.degrees(math.asin(max(-1.0, min(1.0, fy)))))
                     self.assertLess(yaw, max_yaw, f"{prefix} {clip}: rifle points sideways")
                     self.assertLess(pitch, max_pitch, f"{prefix} {clip}: rifle points up or down")
+
+    def test_left_sleeve_opening_stays_out_of_view(self) -> None:
+        """The cut end of the left sleeve must stay off screen at FOV 100, 16:9."""
+        tan_y = 0.75 * math.tan(math.radians(50.0))
+        tan_x = tan_y * 16.0 / 9.0
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            with (MODEL_FIXES / f"{prefix}_fp.mesh").open("rb") as fh:
+                mesh = MeshSerializer(fh, ogre_space=True).read()
+            names = {b.handle: b.name for b in skel.bones()}
+            bind = compute_bind_world_mats(skel)
+            sleeve = next(handle for handle, name in names.items() if name == "Bip01_L_UpperArm")
+            # Joined across submeshes, so a seam between two sleeve parts is no opening.
+            edges = defaultdict(int)
+            for sm in mesh.submeshes():
+                on_arm = {a.vertex_index for a in sm.bone_assignments() if a.bone_index == sleeve and a.weight > 0.5}
+                if not on_arm:
+                    continue
+                pos = extract_positions(sm.vertex_data)
+                spot = [tuple(np.round(q, 4)) for q in pos]
+                for f in np.array(sm.get_index_array()).reshape(-1, 3):
+                    for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+                        if a in on_arm and b in on_arm:
+                            edges[tuple(sorted((spot[a], spot[b])))] += 1
+            rim = [q for edge, uses in edges.items() if uses == 1 for q in edge]
+            local = np.linalg.inv(bind["Bip01_L_UpperArm"]) @ np.c_[np.array(rim), np.ones(len(rim))].T
+            # Only the shoulder half: the CRA sleeve pieces also overlap at the elbow.
+            elbow = (np.linalg.inv(bind["Bip01_L_UpperArm"]) @ bind["Bip01_L_Forearm"])[:3, 3]
+            local = local[:, elbow @ local[:3] < 0.5 * (elbow @ elbow)]
+            self.assertGreater(local.shape[1], 10, prefix)
+            clips = {n: {t.target_bone.name: t.keyframe_list for t in a.tracks()} for n, a in skel.animation_map.items()}
+            pov = next(b.name for b in skel.bones() if b.name[5:8].lower() == "pov")
+            for name in ("idle", "runForward", "runBackward", "runLeft", "runRight", "stand2Kneel",
+                         "fireRecoilSniper", "kneel2stand", "crDrawPlasma", "crDrawSniper"):
+                layers = [clips["idle"]] * name.startswith("cr") + [clips[name]]
+                for i in range(max(len(k) for k in clips[name].values())):
+
+                    def world(bone):
+                        m = np.eye(4)
+                        m[:3, :3] = quat_to_mat(bone.orientation)
+                        m[:3, 3] = (bone.position.x, bone.position.y, bone.position.z)
+                        for n, tracks in enumerate(layers):
+                            if bone.name in tracks:
+                                kfs = tracks[bone.name]
+                                k = kfs[min(i, len(kfs) - 1) if n == len(layers) - 1 else 0]
+                                m[:3, 3] += (k.translation.x, k.translation.y, k.translation.z)
+                                m[:3, :3] = m[:3, :3] @ quat_to_mat(k.rotation)
+                        return world(bone.parent) @ m if bone.parent else m
+
+                    at = (np.linalg.inv(world(skel.get_bone_by_name(pov)))
+                          @ world(skel.get_bone_by_name("Bip01_L_UpperArm")) @ local)
+                    x, y, z = at[:3]
+                    seen = (z > 0.08) & (np.abs(x) < z * tan_x) & (np.abs(y) < z * tan_y)
+                    with self.subTest(pilot=prefix, clip=name, key=i):
+                        self.assertEqual(int(seen.sum()), 0, "open sleeve end on screen")
+
+    def test_forearms_do_not_wring_the_sleeve(self) -> None:
+        """The elbow only bends: no clip rolls a forearm against its upper arm."""
+        for prefix in ("aspilo", "bspilo", "sspilo", "cspilo"):
+            with (MODEL_FIXES / f"{prefix}_fp.skeleton").open("rb") as fh:
+                skel = SkeletonSerializer(fh, ogre_space=True).read()
+            clips = {n: {t.target_bone.name: t.keyframe_list for t in a.tracks()} for n, a in skel.animation_map.items()}
+            for name in COMMON_CLIPS + ("crDrawPlasma", "crDrawSniper"):
+                # These play on top of idle.
+                over_idle = name == "inspect" or name.startswith("cr")
+                for side in ("L", "R"):
+                    fore = f"Bip01_{side}_Forearm"
+                    if fore not in clips[name]:
+                        continue
+                    base = quat_to_mat(clips["idle"][fore][0].rotation) if over_idle else np.eye(3)
+                    # In the upper arm's frame, where a plain bend has no roll.
+                    bind = quat_to_mat(skel.get_bone_by_name(fore).orientation)
+                    rolls = []
+                    for key in clips[name][fore]:
+                        r = bind @ base @ quat_to_mat(key.rotation) @ bind.T
+                        w, x = 1.0 + float(np.trace(r)), float(r[2, 1] - r[1, 2])
+                        rolls.append(abs(math.degrees(2.0 * math.atan2(abs(x), w))))
+                    with self.subTest(pilot=prefix, clip=name, side=side):
+                        self.assertLess(max(rolls), 10.0, "forearm rolled against the upper arm")
 
     def test_right_hand_keeps_the_grip(self) -> None:
         """No clip may move the right hand or its fingers off the pistol grip."""
