@@ -63,16 +63,52 @@ def prow(w, lip, z, top, w2, z2, roof):
     return [(0, lip - .05, z + .24), (w * .70, lip, z + .02), (w * 1.04, lip + .16, z * .52), (w2, top, z2)], [[(w * .70, lip, z + .02), (w2, top, z2)], [(w2, top, z2), (w * .80, roof, .05)], [(w * 1.04, lip + .16, z * .52), (w * 1.06, lip + .06, -.20)]], []
 
 
+def seat(q, width, lip, front, back):
+    """a housing below the sill moves back, down and inward until it stands clear of the front wall, the sill and the side walls"""
+    p = np.array(q['quad'], float)
+    if p[:, 1].max() > 0: return q
+    p[:, 2] -= max(0, p[:, 2].max() + .035 - front); p[:, 1] -= max(0, p[:, 1].max() + .02 - lip)
+    if len(q['boards']) == 2: p[:, 0] -= max(0, (solid(p, q['depth'])[0][:, 0] - wall(solid(p, q['depth'])[0], width, lip, front, back)).max() + .005)
+    return dict(q, quad=[tuple(v) for v in p.round(4).tolist()])
+
+
+def wall(p, w, lip, front, back):
+    """half width of the inner shell at each point"""
+    return np.interp(p[:, 2], [back, .15, front], [w * 1.08, w * 1.03, w]) * np.interp(-p[:, 1], [-lip, .98 * .72, .98], [1, .98, .66])
+
+
+def solid(quad, depth):
+    """the eight corners of a housing and its facing normal, as KitHardware.cassette builds it"""
+    p = np.array(quad, float); c = p.mean(0); n = np.linalg.svd(p - c)[2][-1]; p = p - ((p - c) @ n)[:, None] * n; n = n if n @ -c >= 0 else -n
+    return np.r_[p, c + (p - c) * .95 + n * depth], n
+
+
+def clashes(cfg, slack=.005):
+    """housings that go through the front wall, the side walls, the sill, the floor or each other: [(what, metres)]"""
+    w, lip, front, back = (cfg[k] for k in ('width', 'lip', 'front', 'back')); jobs, out = [], []
+    for q in cfg['housings']: jobs += [(b[0], *solid(mirror(q['quad'], s), q['depth'])) for s, b in zip((1,) if len(q['boards']) == 1 else (-1, 1), q['boards'])]
+    for name, p, _ in jobs:
+        if p[:, 1].max() > 0: continue      # overhead
+        out += [(name + ' ' + k, round(float(v), 3)) for k, v in (('front', p[:, 2].max() - front), ('side', (abs(p[:, 0]) - wall(p, w, lip, front, back)).max()), ('sill', p[:, 1].max() - lip), ('floor', -.98 - p[:, 1].min())) if v > slack]
+    for i, (a, p, n) in enumerate(jobs):
+        for b, q, m in jobs[:i]:      # separating axes of two convex boxes
+            ep, eq = [p[(k + 1) % 4] - p[k] for k in range(4)] + [n], [q[(k + 1) % 4] - q[k] for k in range(4)] + [m]
+            axes = [n, m] + [np.cross(e, n) for e in ep[:4]] + [np.cross(e, m) for e in eq[:4]] + [np.cross(e, f) for e in ep for f in eq]; axes = [x / np.linalg.norm(x) for x in axes if np.linalg.norm(x) > 1e-6]
+            v = min(min((p @ x).max() - (q @ x).min(), (q @ x).max() - (p @ x).min()) for x in axes)
+            if v > slack: out.append((a + ' x ' + b, round(float(v), 3)))
+    return out
+
+
 def unit(faction, plaque, hard, shape, dims, housings, **k):
     """dims: width, lip, front, roof, header half-width, header z, header elevation in degrees (0: up at the roof)"""
     w, lip, front, roof, w2, z2, el = dims; top = z2 * np.tan(np.radians(el)) if el else roof
-    return dict(dict(faction=faction, plaque=plaque, hard=hard, canopy=shape(w, lip, front, top, w2, z2, roof), housings=housings, width=w, lip=lip, front=front, roof=roof, back=-.60, tube=.032, role='support', drop=(), bones=(), nobones=()), **k)
+    return dict(dict(faction=faction, plaque=plaque, hard=hard, canopy=shape(w, lip, front, top, w2, z2, roof), housings=[seat(q, w, lip, front, -.60) for q in housings], width=w, lip=lip, front=front, roof=roof, back=-.60, tube=.032, role='support', drop=(), bones=(), nobones=()), **k)
 
 
 N, C, R, B = 'nsdf', 'cca', 'cra', 'bdog'
 CONFIG = {
     # rocket tanks
-    'bvrckt': unit(B, 'WOLVERINE', 'RRSM', cage, (.82, -.56, 1.08, .50, .50, .92, 22), [pair(('status', 'volts'), ('scope', 'nameplate'), x0=.20, x1=.68, y=-0.58), wide(('weapons', 'caps'), w=.26, y=-0.62, z=0.98, y2=-.78, z2=.72), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.82)]),
+    'bvrckt': unit(B, 'WOLVERINE', 'RRSM', cage, (.82, -.56, 1.08, .50, .50, .92, 22), [pair(('status', 'volts'), ('scope', 'nameplate'), x0=.29, x1=.74, y=-0.58), wide(('weapons', 'caps'), w=.26, y=-0.62, z=0.98, y2=-.78, z2=.72), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.82)]),
     'svrckt': unit(C, 'TUSKER', 'RRMS', prow, (.80, -.44, 1.10, .48, .40, .88, 23), [wide(('scope', 'weapons', 'status', 'press'), w=.54, y=-.46, z=1.04), wing(('engine', 'volts'), ('fuses', 'radio')), keel(('nameplate',))], nobones=('srt11bda',)),
     # howitzers: tall gun-layer's glass, sight and range instruments first
     'avartl': unit(N, 'HOWITZER', 'MMMM', bay, (.80, -.50, 1.05, .54, .62, .92, 24), [wide(('weapons', 'scope', 'nameplate', 'systems'), w=.60, y=-.53, z=1.00), wing(('engine', 'fuses'), ('radio', 'volts')), keel(('caps',))], nobones=('aar11ty1',)),

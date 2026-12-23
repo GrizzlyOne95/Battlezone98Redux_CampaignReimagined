@@ -30,9 +30,10 @@ def unit(base):
     path = ROOT / ('Assets/ModelFixes' if base in cp.TABLE else 'Assets/Models') / (stem + '.mesh'); mesh = cp.shared.read_mesh(path)
     members = {r['source'].replace('\\', '/'): r['runtime'] for r in json.loads((ROOT / 'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
     for out in receipt['outputs']: check(members.get(out) == Path(out).name, 'shipping member ' + out)
-    check(mesh.skeleton_name.replace('_recoil.skeleton', '.skeleton').replace('_cockpit.skeleton', '.skeleton').replace('_c.skeleton', '.skeleton') == base + '.skeleton', 'rig resource ' + mesh.skeleton_name)
+    check(mesh.skeleton_name in (stem + '.skeleton', stem + '_recoil.skeleton'), 'rig resource ' + mesh.skeleton_name)
     if base not in cp.TABLE:
-        s, w, eye, shell = cp.shared.rig(ROOT / 'Assets/Models' / (base + '_cockpit.skeleton'), meta['shell']); w = cp.tank.raw_world(w)
+        s, w, eye, shell = cp.shared.rig(ROOT / 'Assets/Models' / mesh.skeleton_name, meta['shell'])      # the rig this mesh loads, recoil variant included
+        w = cp.tank.raw_world(w)
         check(np.allclose(w[eye.handle][0], meta['povPosition']) and eye.name == meta['pov'] and shell.handle == meta['shellHandle'], 'stock eye and shell bone')
         if base in eyeoverrides.UPRIGHT: check(np.allclose(w[eye.handle][1], np.eye(3)), 'eye upright')
         # the skeleton's own roll would turn the view over; its yaw does not matter
@@ -46,10 +47,12 @@ def unit(base):
         check(np.isfinite(d).all(), 'finite attributes ' + name); check(np.allclose(np.linalg.norm(n, axis=1), 1, atol=.003), 'unit normals ' + name)
         check(np.allclose(np.linalg.norm(t, axis=1), 1, atol=.003) and np.abs((n * t).sum(1)).max() < .003, 'orthonormal tangents ' + name)
         check((np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) > 1e-10).all(), 'no zero-area faces ' + name)
-        fixed = all(a.weight == 1 and (a.bone_index == meta['shellHandle'] or a.bone_index in helpers) for a in assign); check(len(assign) == len(d) and (fixed or (name in meta['hullMaterials'] and meta['hull']['wholeParts'])), 'skinned whole ' + name)
+        whole = len(meta['hull']['wholeParts']) if name in meta['hullMaterials'] else 0; moving = {a.bone_index for a in assign} - {meta['shellHandle'], *helpers}
+        check(len(assign) == len(d) == len({a.vertex_index for a in assign}) and all(a.weight == 1 for a in assign), 'one full weight per vertex ' + name); check(len(moving) <= whole, f'only whole parts ride their own bones {name} {moving}')
         if name.startswith('CRWX'): continue
         if name == kit: check(uv.min() >= 0 and uv.max() <= 1, 'UVs inside the kit sheet')
         tris.append(tri); labels += [name] * len(tri)
+    clash = cp.clashes(cfg); check(not clash, f'housings stand clear of the shell and each other: {clash}')
     tr = np.concatenate(tris); hull = np.array(labels) != kit; a, b, c = tr[:, 0], tr[:, 1], tr[:, 2]
     check(6000 < (~hull).sum() < 13000, 'cabin triangle budget'); check(meta['innerShell']['boundaryLoops'] == 1 and receipt['glass']['bone'] == meta['shell'], 'one canopy opening, glass on the shell')
     check(not meta['hull']['aimCorridorBlockers'], 'no hull in the aim corridor'); check(set(cfg['nobones']).isdisjoint(k.lower() for m in meta['hull']['triangles'].values() for k in m), 'dropped bones stay out')

@@ -2279,3 +2279,19 @@ to the ordinary GOG development mod.
   `<unit>_recoil.skeleton` files with identical bones and clips under another serializer
   version. For a cockpit-only change, restore those files and their hashes in
   `References/WeaponRigs/build.json`.
+
+### Support-unit cabins (2026-12-23)
+
+- 28 support units have their own cabins from the same kits: one `CONFIG` line each in
+  `Tools/CockpitsAndRigs/supportcockpits.py`, notes in `References/SupportCockpits/README.md`.
+- The game looks along the vehicle's nose whatever the POV bone's yaw (`avmru`'s eye is turned
+  180 degrees in VDF and skeleton and still looks ahead), but it does follow the bone's roll:
+  stock `cvartl` drove upside down until deployed. Build cabins on the vehicle axes round the
+  eye's position, and check a new unit's POV for roll.
+- Exterior faces are one-sided, so from the pilot's eye most hulls show only stray edges and
+  slivers. Draw the bare hull from the eye first. Keep parts that read as solid shapes (guns,
+  booms, hoods) and leave the rest out by bone.
+- When a hood passes 5 to 15 cm under the eye, cutting it out of the cabin leaves a floating
+  strip. Pull the dash in and raise its lip to the hood's own sight line instead.
+- `Build-WeaponRigs.py` finds gun parts in a cabin by material name. A cabin whose hull
+  material has no "gun" or "exterior" in its name needs `cockpit_materials` on each channel.
