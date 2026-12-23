@@ -17,8 +17,8 @@ from lighttankmarkings import model_bytes
 from bzmodellibs import legacy
 
 CONFIG={
- 'cvltnk':dict(faction='cra',shell='CNA21BDA',resource='cvltnk_cockpit',material='CRV/CVBomberCockpit',exterior='cvltnk',role='lighttank',width=.61,lip=-.34,front=.88,roof=.31,back=-.40),
- 'cvwalk':dict(faction='cra',shell='cvw21hed',resource='cvwalk_c',material='CRV/CVBomberCockpit',exterior='cvwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60),
+ 'cvltnk':dict(faction='cra',shell='CNA21BDA',resource='cvltnk_cockpit',material='CRV/CRACockpitKit',exterior='cvltnk',role='lighttank',width=.61,lip=-.34,front=.88,roof=.31,back=-.40),
+ 'cvwalk':dict(faction='cra',shell='cvw21hed',resource='cvwalk_c',material='CRV/CRACockpitKit',exterior='cvwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60),
  'svwalk':dict(faction='cca',shell='svw21hed',resource='svwalk_c',material='CRV/CCACockpitKit',exterior='svwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60)}
 
 
@@ -104,7 +104,7 @@ def geometry(source,fullrig,rigpath,base,native):
         if base!='cvltnk':
             fit=np.eye(4);fit[:3,3]=HEAD_FIT;source_pose=posed[eye.handle]@fit@np.linalg.inv(bind[eye.handle])
         raw=transform(raw,source_pose)
-        cap_chart=charts['trim' if name=='overheadCannon' else 'frame'];a,b,record=sections.section(raw,indices,np.flatnonzero(mask),planes,cap_chart);driver=shell.handle
+        cap_chart=h.kit.meta['rects']['armor'] if cfg['faction']=='cra' else charts['trim' if name=='overheadCannon' else 'frame'];a,b,record=sections.section(raw,indices,np.flatnonzero(mask),planes,cap_chart);driver=shell.handle
         cap,collapsed,uv_slivers=stable_caps(b[0],cap_chart);rows.append(a[0]);backs.append(cap);drivers.extend([driver]*len(a[0]));back_drivers.extend([driver]*len(cap));audit.append(dict(name=name,sourceBone=bone,driver=driver,islandSeedFace=seed,sourcePose=source_pose.tolist(),capChart=cap_chart,collapsedCapTriangles=collapsed,remappedCapUVSlivers=uv_slivers,**record))
     exterior=np.concatenate(rows);capdata=np.concatenate(backs);parts['CRV/'+base+'HeadHull']=(exterior,np.arange(len(exterior),dtype='<u2'));parts['CRV/'+base+'SectionBacks']=(capdata,np.arange(len(capdata),dtype='<u2'))
     meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,layout={k:cfg[k] for k in ('width','lip','front','roof','back','role')},panels=h.panels,innerShell=topology,cabinTriangles=cabin_count,sections=audit,exteriorHandles=drivers,capHandles=back_drivers,nativeBoneRotations=rot,poseSpace='skeleton' if base=='cvltnk' else 'mesh',glassPolicy='cabin-only',fitPolicy='source native-rest positions; inverse target bind compensation only' if base=='cvltnk' else dict(rule='head level with the eye at bind, moved by eyeSpaceOffset',eyeSpaceOffset=list(HEAD_FIT)),sourceFixtures=fixtures)

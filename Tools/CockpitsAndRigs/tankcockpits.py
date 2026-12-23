@@ -7,14 +7,14 @@ import io, math
 import numpy as np
 import reddevilcockpit as shared
 import cockpitframes as frames
-import cvhrazcockpit, tankpanelatlas, panelkit, cockpitkit, kitcabins
+import cockpitkit, kitcabins
 from bzmodellibs import legacy, legacy_port
 
 CONFIG={
- 'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/NSDFCockpitKit',kit='avckit',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
- 'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
+ 'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/NSDFCockpitKit',kit='avckit',stock='avtank01',exterior='avtank00',width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
+ 'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/BlackDogCockpitKit',kit='bvckit',stock='bvtank01',exterior='bvtank00',width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='CRV/CCACockpitKit',kit='svckit',stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
- 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
+ 'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CRACockpitKit',kit='cvckit',stock='cvtnk01',exterior='cvtnk',width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
     """Native local GEO rotation is authoritative; bind translations stay intact."""
@@ -30,11 +30,6 @@ def raw_world(world):
     """shared.rig reads skeletons through the toolkit serializer, which negates X; mesh data keeps raw Ogre X.
     Without this an off-centre eye (CZar, raw x=+0.276) builds the whole cabin mirrored onto the other side."""
     M=np.diag([-1.,1.,1.]);return {h:(M@p,M@r@M) for h,(p,r) in world.items()}
-
-# Grizzly lower-half stock triangles rebuilt as metric panels (same positions):
-# the outer lower walls and the two sloped sill quads. The stock floor and its
-# spine strut stay: a generated tread plate read flatter than the original.
-GRIZZLY_WALLS=[0,1,17,18,35,36,60,61];GRIZZLY_SILLS=[[26,27],[66,67]]
 
 def clip(poly,k,c,sign):
     """Sutherland-Hodgman: keep the part of a 2D polygon with sign*(x[k]-c)>=0."""
@@ -57,7 +52,9 @@ def source_part(sub,mask=None):
     return np.column_stack([p[used],n,uv[used],t]).astype('<f4'),remap.astype('<u2').reshape(-1),used
 
 def geometry(source,skelpath,faction,game,root):
-    cfg=CONFIG[faction];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=native_eye(w,eye,game,cfg['base'],root);w=raw_world(w);origin,R=w[eye.handle]
+    import kithardware,combatcockpits      # at build time: combatcockpits itself imports this module
+    cfg={'charts':combatcockpits.CRA_CHARTS,**CONFIG[faction]}
+    s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=native_eye(w,eye,game,cfg['base'],root);w=raw_world(w);origin,R=w[eye.handle]
     mesh=shared.read_mesh(source);rows=[];ix=[];parts={};panels=[]
     def emitter(rows,ix,charts):
         def face(points,chart='trim',hint=None,rect=None,uvs=None):
@@ -70,121 +67,27 @@ def geometry(source,skelpath,faction,game,root):
             for i in range(1,len(p)-1):ix.extend([start,start+i,start+i+1])
         return face
     face=emitter(rows,ix,cfg['charts'])
-    # NSDF and CCA cabins are built from the modelled cockpit kits (cockpitkit.py, kitcabins.py).
-    kit=cockpitkit.Kit(cfg['kit']) if 'kit' in cfg else None
+    # Every cabin is built from its faction's modelled cockpit kit (cockpitkit.py, kitcabins.py).
+    hw=kithardware.KitHardware(cfg['base'],cfg['material'],origin,R,cfg['charts']);kit=hw.kit
     kface=lambda points,chart='trim',hint=None,**_:kit.tiled(points,'armor' if chart=='trim' else 'teal',hint=hint)
     if faction=='cca':face=kface
-    def tiled(points,chart,hint=None,u=None,anchor=None):
-        """Clip a planar polygon into metric atlas cells in its own face frame
-        (u along `u` projected onto the face), so seams follow the mesh."""
-        p=np.array(points,float);n=np.cross(p[1]-p[0],p[2]-p[0]);n/=np.linalg.norm(n);hint=-p.mean(0) if hint is None else np.array(hint,float)
-        if np.dot(n,hint)<0:p=p[::-1];n=-n
-        u=np.array([0,0,1.]) if u is None else np.array(u,float);u=u-n*np.dot(u,n)
-        if np.linalg.norm(u)<1e-6:u=np.array([1.,0,0])-n*n[0]
-        u/=np.linalg.norm(u);v=np.cross(n,u);a=np.zeros(3) if anchor is None else np.array(anchor,float);a=a+n*np.dot(p[0]-a,n)
-        st=np.column_stack([(p-a)@u,(p-a)@v]);cu,cv=tankpanelatlas.CELL[chart];x0,y0,x1,y1=cfg['charts'][chart]
-        for i in range(math.floor(st[:,0].min()/cu+1e-9),math.ceil(st[:,0].max()/cu-1e-9)):
-            for j in range(math.floor(st[:,1].min()/cv+1e-9),math.ceil(st[:,1].max()/cv-1e-9)):
-                poly=st
-                for k,c,sg in ((0,i*cu,1),(0,(i+1)*cu,-1),(1,j*cv,1),(1,(j+1)*cv,-1)):
-                    poly=clip(poly,k,c,sg)
-                    if not len(poly):break
-                if not len(poly):continue
-                face([a+q[0]*u+q[1]*v for q in poly],chart,hint=n,uvs=[(x0+(x1-x0)*(q[0]/cu-i),y0+(y1-y0)*(q[1]/cv-j)) for q in poly])
-    def beam(a,b,width=.025,chart='frame'):
-        a=np.array(a,float);b=np.array(b,float);axis=b-a;axis/=np.linalg.norm(axis);u=np.cross(axis,[0,1,0] if abs(axis[1])<.9 else [1,0,0]);u/=np.linalg.norm(u);v=np.cross(axis,u)
-        section=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
-        ring=[[p+u*x*width+v*y*width for x,y in section] for p in (a,b)];c=(a+b)/2
-        for i in range(8):j=(i+1)%8;q=[ring[0][i],ring[1][i],ring[1][j],ring[0][j]];face(q,chart,np.mean(q,0)-c)
-        face(ring[0],'trim',-axis);face(ring[1],'trim',axis)
-    def sweep(points,width=.05,chart='frame'):
-        """One continuous octagonal frame member along a polyline. Interior
-        corners are mitred (rings on the bisector plane, frame carried by minimal
-        rotation), so joints are closed with no crossing end caps."""
-        P=[np.array(q,float) for q in points];axes=[(b-a)/np.linalg.norm(b-a) for a,b in zip(P,P[1:])]
-        section=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
-        a=axes[0];u=np.cross(a,[0,1,0] if abs(a[1])<.9 else [1,0,0]);u/=np.linalg.norm(u);v=np.cross(a,u)
-        rings=[[P[0]+u*x*width+v*y*width for x,y in section]]
-        for k in range(1,len(P)):
-            a=axes[k-1];m=a if k==len(P)-1 else a+axes[k];m/=np.linalg.norm(m)
-            rings.append([q+a*np.dot(P[k]-q,m)/np.dot(a,m) for q in (P[k]+u*x*width+v*y*width for x,y in section)])
-            if k<len(P)-1:
-                b=axes[k];c=np.cross(a,b);sn=np.linalg.norm(c);cs=np.dot(a,b)
-                if sn>1e-9:
-                    c/=sn;rot=lambda w:w*cs+np.cross(c,w)*sn+c*np.dot(c,w)*(1-cs);u,v=rot(u),rot(v)
-        for k in range(len(P)-1):
-            mid=(np.mean(rings[k],0)+np.mean(rings[k+1],0))/2
-            for i in range(8):j=(i+1)%8;q=[rings[k][i],rings[k+1][i],rings[k+1][j],rings[k][j]];face(q,chart,np.mean(q,0)-mid)
-        face(rings[0],'trim',-axes[0]);face(rings[-1],'trim',axes[-1])
-    def panel(p,chart='switch',rect=None,depth=.012,hole=None):panels.append(panelkit.cassette(face,cfg['charts'],p,chart,rect,depth,hole))
     stock=mesh.submesh_list[cfg['batch']];stockdata,stockix,_=source_part(stock)
     if faction!='cca':parts[cfg['stock']]=(stockdata,stockix)
-    if faction=='nsdf':
-        replaced=kitcabins.grizzly(kit,(stockdata[:,:3]-origin)@R,stockix.reshape(-1,3));keep=np.ones(len(stockix)//3,bool);keep[replaced]=False
-        parts[cfg['stock']]=source_part(stock,keep)[:2]
-    elif faction=='bdog':
-        # Copy source control quads exactly, including each faction's different
-        # eye-relative placement. No imposed scout canopy or raised Black Dog eye.
+    if faction!='cca':
         points=(stockdata[:,:3]-origin)@R;tri=stockix.reshape(-1,3)
-        # Lower walls keep their exact positions but are re-emitted as armour
-        # panels cut on face-local metric cells.
-        for k in GRIZZLY_WALLS:
-            q=points[tri[k]];tiled(q,'plate',hint=np.cross(q[1]-q[0],q[2]-q[0]))
-        for pair,chart in [([4,5],'console'),([28,29],'console'),([26,27],'service'),([66,67],'switch')]:
-            q=np.unique(points[tri[pair]].reshape(-1,3),axis=0);c=q.mean(0);n=np.cross(q[1]-q[0],q[2]-q[0]);n/=np.linalg.norm(n);u=q[0]-c;u/=np.linalg.norm(u);v=np.cross(n,u);order=np.argsort(np.arctan2((q-c)@v,(q-c)@u));q=q[order]
-            if pair in GRIZZLY_SILLS:
-                # Faction hazard band along each sill's inner (pod-side) edge, armour
-                # plate behind it, and a narrower cassette on the remaining slope.
-                inner=np.argsort(abs(q[:,0]))[:2];A,B=q[inner[0]],q[inner[1]];up=n*np.sign(np.dot(n,-c))
-                axis=(B-A)/np.linalg.norm(B-A);side=np.cross(up,axis);st=np.column_stack([(q-A)@axis,(q-A)@side])
-                if st[:,1].sum()<0:side=-side;st[:,1]*=-1
-                band,rest=clip(st,1,.06,-1),clip(st,1,.06,1)
-                lift=lambda poly:[A+x*axis+y*side for x,y in poly]
-                tiled(lift(band),'hazard',hint=up,u=axis,anchor=A);tiled(lift(rest),'plate',hint=up,u=axis,anchor=A)
-                q=np.array(lift(rest));assert len(q)==4,'sill remainder is a quad'
-                c=q.mean(0);q=q[np.argsort(np.arctan2((q-c)@v,(q-c)@u))]
-            rect=None
-            if chart=='console':
-                # Pod fronts keep the stock-grounded button blocks from either end of the console chart.
-                x0,y0,x1,y1=cfg['charts'][chart];rect=(x0,y0,x0+(x1-x0)*.29,y1) if pair[0]==4 else (x0+(x1-x0)*.72,y0,x1,y1)
-            panel(q,chart,rect)
-        # The characteristic raised left/right instrument pods and central
-        # bridge retain their exact stock positions and warning horns. One
-        # recessed scope per pod replaces the old uniform lamp grid.
-        delta=np.array([0.,0.,0.]) if faction=='nsdf' else np.array([0.,-.633138,-.112862])
-        for sign in (-1,1):
-            # Started at a low corner so the 2:1 pod art runs along the long
-            # edge (rows flipped to stay upright). The quad itself mirrors, so
-            # one rect gives mirrored pods.
-            q=np.array([(sign*.478,.959,1.893),(sign*.12,.959,1.893),(sign*.172,1.030,2.014),(sign*.478,1.030,2.014)])+delta-origin
-            x0,y0,x1,y1=cfg['charts']['pod'];panel(q,'pod',(x0,y1,x1,y0),depth=.009,hole=(.10,.08,.40,.92))
-        # Central tactile switch unit follows the stepped stock bridge.
-        panel([(-.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.47 if faction=='nsdf' else -.30,.66 if faction=='nsdf' else .55),(.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515),(-.115,-.57 if faction=='nsdf' else -.40,.625 if faction=='nsdf' else .515)],'switch')
-        replaced=sorted(GRIZZLY_WALLS+sum(GRIZZLY_SILLS,[]));keep=np.ones(len(tri),bool);keep[replaced]=False
-        parts[cfg['stock']]=source_part(stock,keep)[:2]
-    elif faction=='cra':
+        if faction=='cra':hw.least,hw.size=.5,.55;replaced=kitcabins.tiger(hw,points,tri)
+        else:replaced,hw.walls=kitcabins.grizzly(kit,points,tri,faction)
+        keep=np.ones(len(tri),bool);keep[replaced]=False
+        if keep.any():parts[cfg['stock']]=source_part(stock,keep)[:2]
+        else:del parts[cfg['stock']]
+    if faction=='cra':
         # Keep original tiny split-console pit, ceiling and yellow braces.
         # Orthogonal square cassettes sit inside painted backing plates on the
         # tapered stock console bays so neither the lamps nor the dial clip.
         # A continuous filleted tubular canopy arch (cockpitframes.py) clamps
         # the stock upper wing tips down to the lower side walls and back to
         # the rear bulkhead, keeping the side windows wide open at FOV 100+.
-        for sign in (-1,1):
-            bay=np.array([(sign*.065,-.229,.365),(sign*.172,-.176,.356),(sign*.264,-.264,.206),(sign*.103,-.347,.222)])
-            bc=bay.mean(0);bn=np.cross(bay[1]-bay[0],bay[2]-bay[0]);bn/=np.linalg.norm(bn)
-            if np.dot(bn,-bc)<0:bn=-bn
-            # Planarize the tapered bay onto its best plane and emit a crimson
-            # backing plate so the orthogonal cassette sits on painted metal.
-            flat=np.array([p-bn*np.dot(p-bc,bn) for p in bay])
-            face(flat+bn*.002,'frame',hint=bn)
-            bu=flat[0]-flat[1];bu-=bn*np.dot(bu,bn);bu/=np.linalg.norm(bu);bv=np.cross(bn,bu)
-            if np.dot(flat[2]-flat[1],bv)<0:bv=-bv
-            # Largest centered square inside the tapered bay (u in [-0.044, +0.068],
-            # v in [-0.052, +0.060] -> 0.112 m x 0.112 m), matching the 1:1 chart
-            # aspect so zero lamp/dial pixels are cropped by angled sides.
-            u0,u1,v0,v1=-.044,.068,-.052,.060
-            rect_pts=[bc+bn*.002+u*bu+v*bv for u,v in ((u1,v0),(u0,v0),(u0,v1),(u1,v1))]
-            panel(rect_pts,'service' if sign>0 else 'switch',depth=.006)
+        def hface(p,chart='trim',hint=None,uvs=None,wall=False):hw.lining=wall;hw.face(p,chart,hint,uvs);hw.lining=False
         # Continuous tubular front windshield arch: left lower sill -> left A-pillar
         # -> wraps left stock wing outer edge -> upper header behind stock visor ->
         # wraps right stock wing outer edge -> right A-pillar -> right lower sill.
@@ -201,10 +104,10 @@ def geometry(source,skelpath,faction,game,root):
             (-.290,-.116, .375),  # 8: right lower sill socket
         ]
         FW,FD,FF=.018,.018,.016
-        fface=lambda q,c,h,uvs=None:face(q,c,h,uvs=uvs)
-        frames.sweep(fface,cfg['charts'],arch,FW,FD,
+        fface=lambda q,c,h,uvs=None:hface(q,c,h,uvs=uvs)
+        frames.sweep(fface,hw.sweep_charts(),arch,FW,FD,
                      closed=False,pref=(0.,0.,-1.),fillet=FF,steps=3,tile=.18,
-                     frame='trim',body='trim',cap='trim')
+                     frame='frame',body='frame',cap='trim')
         node=lambda i:tuple(frames.corner(arch,i,closed=False,radius=FF))
         # Machined contrasting collars at wing-tip and sill joints, plus slim
         # side roof rails and lower sill rails back to the rear bulkhead.
@@ -214,41 +117,41 @@ def geometry(source,skelpath,faction,game,root):
             sill_rear=(wx_sill,-.004,-.054)
             sill_back=(sign*.340,-.004,-.220)
             # Welded machined collars at the wing-tip and sill nodes.
-            frames.collar(fface,cfg['charts'],top_pt,
+            frames.collar(fface,hw.sweep_charts(),top_pt,
                           frames.node_axis(arch,i_top,closed=False),FW,FD,(0.,0.,-1.),
-                          length=.028,grow=1.28,frame='frame',body='frame',cap='trim')
-            frames.collar(fface,cfg['charts'],bot_pt,
+                          length=.028,grow=1.28,frame='trim',body='trim',cap='trim')
+            frames.collar(fface,hw.sweep_charts(),bot_pt,
                           frames.node_axis(arch,i_bot,closed=False),FW,FD,(0.,0.,-1.),
-                          length=.030,grow=1.28,frame='frame',body='frame',cap='trim')
+                          length=.030,grow=1.28,frame='trim',body='trim',cap='trim')
             # Slim side roof rail from upper wing-tip collar back to rear roof corner.
-            frames.sweep(fface,cfg['charts'],
+            frames.sweep(fface,hw.sweep_charts(),
                          [frames.inset(top_pt,roof_rear,.010),roof_rear],
                          .016,.016,closed=False,pref=(-sign,0.,0.),fillet=0,tile=.18,
-                         frame='trim',body='trim',cap='trim')
+                         frame='frame',body='frame',cap='trim')
             # Slim lower sill rail seated along top edge of stock lower side wall.
-            frames.sweep(fface,cfg['charts'],
+            frames.sweep(fface,hw.sweep_charts(),
                          [frames.inset(bot_pt,sill_rear,.010),sill_rear,sill_back],
                          .015,.015,closed=False,pref=(-sign,0.,0.),fillet=.02,steps=2,tile=.18,
-                         frame='trim',body='trim',cap='trim')
+                         frame='frame',body='frame',cap='trim')
             # Close the full outer lower side wall at x = +-width (cleanly outboard
             # of the stock wall max |x|=0.332) from the rear bulkhead to the front
             # coaming below the sill rail so side and down looks never see sky
             # under the stock walls or at the z=-0.054 seam.
-            face([sill_back,(sign*.340,-.004,-.054),(sign*.340,-.430,-.054),(sign*.340,-.430,-.220)],'trim',hint=[-sign,0,0])
-            face([(sign*.340,-.004,-.054),(sign*.340,-.120,.375),(sign*.340,-.430,.375),(sign*.340,-.430,-.054)],'trim',hint=[-sign,0,0])
-            face([(sign*.340,-.120,.375),(sign*.340,-.305,.690),(sign*.340,-.430,.690),(sign*.340,-.430,.375)],'trim',hint=[-sign,0,0])
+            hface([sill_back,(sign*.340,-.004,-.054),(sign*.340,-.430,-.054),(sign*.340,-.430,-.220)],'trim',hint=[-sign,0,0])
+            hface([(sign*.340,-.004,-.054),(sign*.340,-.120,.375),(sign*.340,-.430,.375),(sign*.340,-.430,-.054)],'trim',hint=[-sign,0,0])
+            hface([(sign*.340,-.120,.375),(sign*.340,-.305,.690),(sign*.340,-.430,.690),(sign*.340,-.430,.375)],'trim',hint=[-sign,0,0])
             # Sloped roof brow closing only the narrow gap ABOVE the stock visor
             # and side roof rail so no sky slit shows overhead at FOV 100.
             ox_top=.244 if sign>0 else -.231
             ix_in=.144 if sign>0 else -.151
             # Inner brow: roof front edge down to header behind stock visor.
-            face([(sign*.055,.300,.262),(sign*.231,.300,.262),(ix_in,.174,.246),(sign*.055,.206,.278)],'trim',hint=[0,-.6,-.8])
+            hface([(sign*.055,.300,.262),(sign*.231,.300,.262),(ix_in,.174,.246),(sign*.055,.206,.278)],'trim',hint=[0,-.6,-.8])
             # Outer brow: roof front corner to upper wing-tip header.
-            face([(sign*.231,.300,.262),top_pt,(ix_in,.174,.246)],'trim',hint=[0,-.6,-.8])
+            hface([(sign*.231,.300,.262),top_pt,(ix_in,.174,.246)],'trim',hint=[0,-.6,-.8])
             # Side roof corner gusset: roof side edge down to the side roof rail.
-            face([(sign*.340,.300,-.220),(sign*.231,.300,.262),top_pt],'trim',hint=[-sign*.5,-.7,-.3])
+            hface([(sign*.340,.300,-.220),(sign*.231,.300,.262),top_pt],'trim',hint=[-sign*.5,-.7,-.3])
         # Center brow bridge above the stock overhead block.
-        face([(-.055,.300,.262),(.055,.300,.262),(.055,.206,.278),(-.055,.206,.278)],'trim',hint=[0,-.4,-.9])
+        hface([(-.055,.300,.262),(.055,.300,.262),(.055,.206,.278),(-.055,.206,.278)],'trim',hint=[0,-.4,-.9])
     # CCA builds its deck hatch after the real deck crop exists (below).
     # CCA's hatch cupola is closed on its own (above); the others keep the tub and deck slab.
     topology=None;width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof']
@@ -294,7 +197,7 @@ def geometry(source,skelpath,faction,game,root):
             # The kit skins the tub planes with whole metric plates; the plain faces above only prove the closed topology.
             for a in range(shellstart,shellend,3):kit.tiled((np.array([rows[i][:3] for i in ix[a:a+3]])-origin)@R,'armor')
             rows.clear();ix.clear();face=kface
-        (kit.tiled(deck,'teal',hint=[0,1,0],u=[1,0,0]) if kit else tiled(deck,'plate',hint=[0,1,0]) if faction=='bdog' else face(deck,'trim',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
+        (kit.tiled(deck,'teal',hint=[0,1,0],u=[1,0,0]) if kit else face(deck,'trim',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
         for i in range(4):j=(i+1)%4;face([deck[i],deck[j],bottom[j],bottom[i]],'frame')
     parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2')) if not kit else None      # a kit cabin is filled in at the end; the slot keeps the batch order
     body=mesh.submesh_list[cfg['body']];p=shared.values(body.vertex_data,shared.om.VES.POSITION);n=shared.values(body.vertex_data,shared.om.VES.NORMAL);tri=body.index_array.reshape(-1,3)
@@ -468,8 +371,9 @@ def geometry(source,skelpath,faction,game,root):
         for sign,end_x,end_y,end_z in ((-1,xs[0],tops[0],zts[0]),(1,xs[-1],tops[-1],zts[-1])):
             face([(sign*width,lip,front),(end_x,floor_y,zw),(end_x,end_y,end_z),(sign*width,-.305,front)],'trim',hint=[-sign*.4,.3,-.8])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
-    if kit:parts[cfg['material']]=kit.rows(origin,R)
-    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
+    if faction!='cca':kithardware.dress(kit,hw.walls,hw.size)
+    parts[cfg['material']]=kit.rows(origin,R)
+    meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=cfg['stock'] in parts,stockReplacedTriangles=replaced if faction!='cca' else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
     if grizzly or faction=='cra':meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
     return parts,s,w,eye,shell,meta
 

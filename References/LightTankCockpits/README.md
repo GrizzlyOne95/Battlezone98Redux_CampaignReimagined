@@ -1,4 +1,4 @@
-# NSDF and Black Dog Wolverine light-tank cockpits
+# NSDF and Black Dog Bobcat light-tank cockpits
 
 Owner direction: redo `avltnk` / `bvltnk`, reduce peripheral obstruction, and
 keep the good exterior framing. Follow-up: matching faction flavor on the full

@@ -32,9 +32,9 @@ for faction,cfg in cp.CONFIG.items():
     if faction=='cca': # only off-centre eye; mirroring is invisible at x=0
       cabin=next(cp.shared.values(sub.vertex_data,cp.shared.om.VES.POSITION) for sub in mesh.submesh_list if sub.material_name==cfg['material'])
       check(abs(cabin[:,0].mean()-origin[0])<.05,'deck hatch centred on the raw-X eye, not mirrored')
-    check(len(mesh.submesh_list)==(4 if faction=='cca' else 5),'bounded material batch count (the CZar is all kit, the others keep a stock shell batch)')
-    kitsub=next((x for x in mesh.submesh_list if kitchecks.is_kit(x.material_name)),None);check((kitsub is not None)==(faction in ('nsdf','cca')),'NSDF and CCA cabins use their modelled kit')
-    if kitsub is not None:report[faction+'Kit']=kitchecks.parts(check,kitsub,faction)
+    check(len(mesh.submesh_list)==(4 if faction in ('cca','bdog') else 5),'bounded material batch count (the CZar and the Black Dog Grizzly are all kit, the others keep a stock shell batch)')
+    kitsub=next((x for x in mesh.submesh_list if kitchecks.is_kit(x.material_name)),None);check(kitsub is not None,'cabin uses its modelled kit')
+    report[faction+'Kit']=kitchecks.parts(check,kitsub,faction,**(dict(least=900,smallest=.3) if faction=='cra' else {}))  # the Shocker's three small desks stand half a metre from the eye
     opaque=[];ranges={};cursor=0
     for sub in mesh.submesh_list:
         vd=sub.vertex_data;p=cp.shared.values(vd,cp.shared.om.VES.POSITION);n=cp.shared.values(vd,cp.shared.om.VES.NORMAL);uv=cp.shared.values(vd,cp.shared.om.VES.TEXTURE_COORDINATES);t=cp.shared.values(vd,cp.shared.om.VES.TANGENT)
@@ -43,19 +43,6 @@ for faction,cfg in cp.CONFIG.items():
         check(np.allclose(np.linalg.norm(t,axis=1),1,atol=.003),'unit tangents')
         check(abs((n*t).sum(1)).max()<.003,'orthogonal tangent basis')
         tri=p[sub.index_array.reshape(-1,3)];check((np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)>1e-10).all(),'nondegenerate triangles')
-        if sub.material_name.endswith('TankPanels'):
-            # Instrument art keeps its drawn proportions: every triangle mapped
-            # wholly inside an art chart is a uniform scale of the square atlas
-            # (no oval dials). Metric-tiled plate/trim/frame/hazard are exempt.
-            for name in ('scope','pod','switch','service','gauge'):
-                x0,y0,x1,y1=cp.tankpanelatlas.CHARTS[name];lo2,hi2=np.minimum((x0,y0),(x1,y1))-1e-4,np.maximum((x0,y0),(x1,y1))+1e-4
-                for t in sub.index_array.reshape(-1,3):
-                    u2=uv[t][:,:2]
-                    if not ((u2>=lo2)&(u2<=hi2)).all():continue
-                    D=np.column_stack([u2[1]-u2[0],u2[2]-u2[0]])
-                    if abs(np.linalg.det(D))<1e-10:continue
-                    sv=np.linalg.svd(np.column_stack([p[t[1]]-p[t[0]],p[t[2]]-p[t[0]]])@np.linalg.inv(D),compute_uv=False)
-                    check(sv[0]/sv[1]<1.03,f'undistorted {name} art (UV anisotropy {sv[0]/sv[1]:.2f})')
         weights=list(sub.bone_assignments());check(len(weights)==len(p) and all(a.weight==1 for a in weights),'one normalized skin weight per vertex')
         if sub.material_name.endswith('TankGuns'):
             # The weapon rig re-skins the cut gun pieces to crgun_* helpers hung from the gun bones.
@@ -84,7 +71,9 @@ for faction,cfg in cp.CONFIG.items():
     if faction!='cca':
         stock=raw.submesh_list[cfg['batch']];new=mesh.submesh_list[0];replaced=meta.get('stockReplacedTriangles',[])
         if faction in ('nsdf','bdog'):check(len(replaced)>0,'Grizzly lower walls and sills rebuilt as panels')
-        keep=np.ones(len(stock.index_array)//3,bool);keep[replaced]=False;d,i,_=cp.source_part(stock,keep)
+        keep=np.ones(len(stock.index_array)//3,bool);keep[replaced]=False;check(keep.any()==(faction!='bdog'),'stock shell kept only where some of it is still in use')
+    if faction in ('nsdf','cra'):
+        d,i,_=cp.source_part(stock,keep)
         check(np.array_equal(cp.shared.values(new.vertex_data,cp.shared.om.VES.POSITION),d[:,:3]),'retained stock triangles keep exact positions')
         check(np.array_equal(cp.shared.values(new.vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),d[:,6:8]),'retained stock triangles keep exact UVs')
         check(np.array_equal(i,new.index_array),'every non-replaced stock shell triangle retained')

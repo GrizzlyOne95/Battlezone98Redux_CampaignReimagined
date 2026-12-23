@@ -42,7 +42,9 @@ def geometry(source,skeleton_path):
         kit.cassette(dash,chart,.024)
     face([(-.065,-.55,1.22),(.065,-.55,1.22),(.065,-.88,.94),(-.065,-.88,.94)],'armor')
     # A shallow uninterrupted coaming lies behind the selected nose-fin roots.
-    face([(-.90,-.48,1.28),(0,-.48,1.48),(.90,-.48,1.28),(.70,-.50,1.14),(.06,-.55,1.22),(-.06,-.55,1.22),(-.70,-.50,1.14)],'armor',hint=[0,1,0])
+    tip=(0,-.48,1.48);face([(-.06,-.55,1.22),(.06,-.55,1.22),tip],'armor',hint=[0,1,0])      # split by hand: one bent face would crease differently left and right
+    for sign in (-1,1):
+        for a,b in [((sign*.90,-.48,1.28),(sign*.70,-.50,1.14)),((sign*.70,-.50,1.14),(sign*.06,-.55,1.22))]:face([a,b,tip],'armor',hint=[0,1,0])
     # Closed coaming-to-nose bridge: the exterior crop's underside must not
     # expose an unattached ribbon of sky between apron and windscreen sill.
     deck=[(-.90,-.48,1.28),(.90,-.48,1.28),(.95,-.58,2.20),(-.95,-.58,2.20)]
@@ -67,9 +69,10 @@ def geometry(source,skeleton_path):
     def tub_uv(i,z):return (tx0+(tx1-tx0)*length[i],ty0+(ty1-ty0)*(1-(z+.66)/1.94))
     for a,b in zip(rings,rings[1:]):
         for i in range(5):face([a[i],b[i],b[i+1],a[i+1]],uvs=[tub_uv(i,a[i][2]),tub_uv(i,b[i][2]),tub_uv(i+1,b[i+1][2]),tub_uv(i+1,a[i+1][2])])
-    face(rings[0],'back');face(rings[-1]+[(0,-.48,1.48)],'back')
+    face(rings[0],'back');face(rings[-1],'back');face([rings[-1][-1],tip,rings[-1][0]],'back')
     face([rings[0][0],rings[0][-1],(.97,.30,-.66),(.66,.70,-.66),(-.66,.70,-.66),(-.97,.30,-.66)],'back')
     face([(-.66,.70,-.66),(.66,.70,-.66),(.57,.66,.66),(-.57,.66,.66)],'back')
+    kit.walls=[dict(w,rail=False) for w in kit.walls if abs(w['n'][2])<.8]      # nothing on the wall behind the dash; the fin roots cover the sill, so only a stub of a rail would show
     kit.lining=False;triangles=np.array(rows)[:,:3][np.array(indices[shell_start:]).reshape(-1,3)];edges=Counter()
     for tri in triangles:
         keys=[tuple(np.round(p,6)) for p in tri]

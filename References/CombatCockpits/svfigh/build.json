@@ -6,7 +6,7 @@
     "skeletonSha256": "d38714d9f745c798088644ec7cd380f70882271473c6d5e900727285283c4329"
   },
   "outputs": {
-    "Assets/Models/svfigh_cockpit.mesh": "8950672987e55e8dbe2b20a83b9a26f99d3b40cd67e752043d900b799151e109",
+    "Assets/Models/svfigh_cockpit.mesh": "a5c5f6423c3540549ac75c5f0911972cc6728a4006af2d7c0a84c0f644aa683c",
     "Assets/Models/svfigh_cockpit.skeleton": "d38714d9f745c798088644ec7cd380f70882271473c6d5e900727285283c4329",
     "Materials/CR_svfigh_cockpit.material": "aa5732624219d071c0e72a200ca18613d13f69f7b1a9e67be15874ba9b1fad8c"
   },
@@ -115,7 +115,7 @@
           "nameplate",
           "press"
         ],
-        "scale": 1.6
+        "scale": 1.48
       },
       {
         "chart": "service",
@@ -147,7 +147,7 @@
           "engine",
           "fuses"
         ],
-        "scale": 1.203
+        "scale": 1.214
       },
       {
         "chart": "armor",
@@ -237,7 +237,7 @@
           "radio",
           "louvre"
         ],
-        "scale": 1.401
+        "scale": 1.406
       },
       {
         "chart": "armor",
@@ -6106,15 +6106,15 @@
   "glass": {
     "openFraction": 0.4475263217479905,
     "depth": [
-      0.6468357975760721,
-      1.3123329563627233
+      0.6468198029790689,
+      1.3123275241941221
     ],
     "bone": "SFL21bda",
     "vertices": 592,
     "triangles": 1068
   },
   "triangles": {
-    "CRV/CCACockpitKit": 10711,
+    "CRV/CCACockpitKit": 11223,
     "svfigh01": 4,
     "CRV/svfighCombatExterior": 5635,
     "CRV/svfighCombatHpmount": 1540,

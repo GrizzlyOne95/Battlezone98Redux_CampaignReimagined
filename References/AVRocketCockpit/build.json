@@ -5,7 +5,7 @@
     "skeletonSha256": "10437149e9fe2123f592c42a0dc91aa7be224e9bca9c1be3cdee63995d498ac5"
   },
   "outputs": {
-    "Assets/Models/avrckt_cockpit.mesh": "9809b989cf300ff54255718370c4e7b1496aa39101d1b768dd74a64566017708",
+    "Assets/Models/avrckt_cockpit.mesh": "f429c3043ebd65fed0964b2090f95dec6e1973f513f2a981a9467dbf2d0bc68d",
     "Assets/Models/avrckt_cockpit.skeleton": "10437149e9fe2123f592c42a0dc91aa7be224e9bca9c1be3cdee63995d498ac5",
     "Materials/CR_avrckt_cockpit.material": "a6dba403e38444c82fbd365692268e97fc28a6cfdd45a191731cbab743a74b1d"
   },
@@ -540,7 +540,7 @@
           "press",
           "nameplate"
         ],
-        "scale": 1.6
+        "scale": 1.508
       },
       {
         "chart": "rocket",
@@ -575,7 +575,7 @@
           "volts",
           "keys"
         ],
-        "scale": 1.372
+        "scale": 1.377
       }
     ],
     "rim": [
@@ -624,15 +624,15 @@
   "glass": {
     "openFraction": 0.4030340767576135,
     "depth": [
-      0.9397280284630216,
-      2.2827359156693054
+      0.9397278896684481,
+      2.2827247164382154
     ],
     "bone": "art21bda",
     "vertices": 550,
     "triangles": 980
   },
   "triangles": {
-    "CRV/NSDFCockpitKit": 10712,
+    "CRV/NSDFCockpitKit": 11182,
     "CRV/AVRocketNoseFins": 393
   }
 }

@@ -7,7 +7,7 @@ import numpy as np
 import reddevilcockpit as shared
 import cockpitframes as frames
 
-MATERIAL='CRV/CVBomberCockpit';PODS='CRV/CVBomberShoulders'
+MATERIAL='CRV/CRACockpitKit';PODS='CRV/CVBomberShoulders'
 CHARTS={'console':(.02,.02,.98,.32),'pilot':(.02,.36,.48,.64),
         'ordnance':(.52,.36,.98,.64),'frame':(.12,.73,.44,.91),
         'armor':(.55,.70,.95,.77),'trim':(.54,.86,.96,.96)}
@@ -23,16 +23,7 @@ def view_coverage(triangles,origin,R):
 
 def geometry(source,skeleton_path):
     skeleton,world,eye,shell=shared.rig(skeleton_path,'CPX21BDA');origin,R=world[eye.handle];rows=[];indices=[]
-    def face(points,chart='trim',hint=None,uvs=None):
-        p=np.asarray(points,float);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
-        hint=-p.mean(0) if hint is None else np.asarray(hint,float)
-        if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
-        if uvs is None:
-            x0,y0,x1,y1=CHARTS[chart]
-            uvs=[(x0,y1),(x1,y1),(x1,y0),(x0,y0)] if len(p)==4 else [(x0+(x1-x0)*(.5+.5*math.cos(2*math.pi*i/len(p))),y0+(y1-y0)*(.5+.5*math.sin(2*math.pi*i/len(p)))) for i in range(len(p))]
-        start=len(rows)
-        for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
-        for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
+    kit=__import__('kithardware').KitHardware('cvhraz',MATERIAL,origin,R,{k:tuple(np.array(v)) for k,v in CHARTS.items()});rows,indices,face=kit.rows,kit.ix,kit.face;NCHARTS=kit.sweep_charts()
     def beam(a,b,width=.032,depth=.043):
         a=np.asarray(a,float);b=np.asarray(b,float);axis=b-a;axis/=np.linalg.norm(axis)
         across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
@@ -46,16 +37,16 @@ def geometry(source,skeleton_path):
          (.96,.42,.98),(.70,.70,.73),(-.70,.70,.73),(-.96,.42,.98)]
     # One continuous filleted rim; posts land in welded collars on its corners.
     RIM_W,RIM_D,RIM_F=.041,.030,.06;rim_n=frames.loop_normal(rim)
-    frames.sweep(face,CHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
+    frames.sweep(face,NCHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
     node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
-    for i in (0,2,3,4,5,6):frames.collar(face,CHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    for i in (0,2,3,4,5,6):frames.collar(face,NCHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    sides=[]
     for sign in (-1,1):
         for i,end,w,d in [(3 if sign>0 else 6,(sign*1.02,.46,-.70),.032,.044),(4 if sign>0 else 5,(sign*.76,.75,-.70),.027,.039),(2 if sign>0 else 0,(sign*1.02,-.44,-.70),.040,.052)]:
-            frames.sweep(face,CHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
+            frames.sweep(face,NCHARTS,[frames.inset(node(i),end),end],w,d,fillet=0)
         # Ochre cheeks carry the outboard pod-root silhouette, below eye level.
         face([(sign*.83,-.49,1.16),(sign*1.00,-.45,-.62),(sign*1.05,-.91,-.48),(sign*.88,-.90,1.08)],'armor')
-        face([(sign*.67,-.60,.97),(sign*.91,-.58,.16),(sign*.86,-.92,-.02),(sign*.61,-.93,.77)],'pilot' if sign>0 else 'ordnance')
-        beam((sign*.70,-.59,1.00),(sign*.94,-.57,.17),.024,.029)
+        sides.append([(sign*.67,-.60,.97),(sign*.91,-.58,.16),(sign*.86,-.92,-.02),(sign*.61,-.93,.77)])
         # Closed, tapered fairing supports selected outboard shell caps.
         rings=[]
         for c,w,h in [(np.array([sign*.85,-.64,1.12]),.26,.18),(np.array([sign*1.48,-.65,1.63]),.44,.30)]:
@@ -65,17 +56,12 @@ def geometry(source,skeleton_path):
         face(rings[0],hint=[0,0,-1]);face(rings[1],hint=[0,0,1])
     # One low panoramic flight deck, with a dropped bombardier/arming keel.
     dash=[(-.68,-.50,1.20),(.68,-.50,1.20),(.60,-.88,.80),(-.60,-.88,.80)]
-    x0,y0,x1,y1=CHARTS['console'];face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    frames.sweep(face,CHARTS,dash,.020,.027,closed=True,fillet=.04)
     keel=[(-.23,-.88,.80),(.23,-.88,.80),(.19,-1.12,.06),(-.19,-1.12,.06)]
-    # Turn the landscape auxiliary chart into the long keel's portrait axis;
-    # keeping its old orientation stretched circular lamps into tall ovals.
-    x0,y0,x1,y1=CHARTS['ordnance'];face(keel,'ordnance',uvs=[(x0,y0),(x0,y1),(x1,y1),(x1,y0)])
-    for i in (1,3):beam(keel[i],keel[(i+1)%4],.024,.032)
+    for housing,chart in ((dash,'console'),(sides[0],'ordnance'),(sides[1],'pilot'),(keel,'ordnance')):kit.cassette(housing,chart,.025)
     for sign in (-1,1):face([(sign*.23,-.88,.80),(sign*.19,-1.12,.06),(sign*.25,-1.21,.05),(sign*.30,-1.07,.77)],'frame')
     face([(-.83,-.49,1.18),(0,-.51,1.50),(.83,-.49,1.18),(.68,-.50,1.20),(-.68,-.50,1.20)],'armor',hint=[0,1,0])
     # Connected tub, roof and bulkhead. One intentional wraparound window.
-    shell_start=len(indices);rings=[]
+    shell_start=len(indices);rings=[];kit.lining=True
     for z,w,lip in [(-.70,1.02,-.44),(.18,.96,-.46),(1.18,.84,-.48)]:
         rings.append([(-w,lip,z),(-w*.98,-.94,z),(-w*.66,-1.28,z),(w*.66,-1.28,z),(w*.98,-.94,z),(w,lip,z)])
     length=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(rings[0]),axis=0),axis=1))];length/=length[-1]
@@ -86,6 +72,7 @@ def geometry(source,skeleton_path):
     face(rings[0]);face(rings[-1]+[(0,-.51,1.50)])
     face([rings[0][0],rings[0][-1],(1.02,.46,-.70),(.76,.75,-.70),(-.76,.75,-.70),(-1.02,.46,-.70)])
     face([(-.76,.75,-.70),(.76,.75,-.70),(.70,.70,.73),(-.70,.70,.73)])
+    kit.lining=False
     triangles=np.array(rows)[:,:3][np.array(indices[shell_start:]).reshape(-1,3)];edges=Counter()
     for tri in triangles:
         keys=[tuple(np.round(p,6)) for p in tri]
@@ -97,7 +84,7 @@ def geometry(source,skeleton_path):
         p=todo.pop()
         if p not in seen:seen.add(p);todo.extend(adj[p]-seen)
     assert len(seen)==len(adj),'unintended separate enclosure opening'
-    parts={MATERIAL:(np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2'))}
+    parts={MATERIAL:kit.part()}
     # Whole front/inner pod-cap triangles, not the GR hardpoint marker cubes.
     body=shared.read_mesh(source).submesh_list[0];vd=body.vertex_data;p=shared.values(vd,shared.om.VES.POSITION);n=shared.values(vd,shared.om.VES.NORMAL);uv=shared.values(vd,shared.om.VES.TEXTURE_COORDINATES);tri=body.index_array.reshape(-1,3);q=p[tri]
     weight=np.zeros(len(p))

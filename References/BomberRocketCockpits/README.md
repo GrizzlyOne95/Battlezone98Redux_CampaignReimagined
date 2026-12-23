@@ -22,8 +22,8 @@ inserts retain the accepted cream analog hardware and orange lamp masks.
 Structural paint explicitly uses black emission; the exterior maps and all
 other CCA cockpits are untouched. No bitmap tinting or new atlas.
 
-The tiny pointed nose cue comes from source body batch 0, bone 2, clipped at
-source z>=1.52 and capped. It is deliberately lowered .30 m in the cockpit
+The nose cue comes from source body batch 0, bone 2, clipped at source
+z>=-1.5 and capped, so the whole far pod shows, not a floating tip. It is deliberately lowered .30 m in the cockpit
 copy to avoid a tall cap blocking the glazing; source scale/UVs and the
 actual eye remain unchanged. This is an art-directed hood, NOT an exact
 native hull fit or a weapon relocation. One original-surface ray survives

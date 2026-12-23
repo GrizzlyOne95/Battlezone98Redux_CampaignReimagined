@@ -10,7 +10,7 @@
     "nativeVdfSha256": "5d058adbe90a3e4dd10a681784c1ae4e7b17b1888e9c90d8497f8ebdc3602602"
   },
   "outputs": {
-    "Assets/ModelFixes/svwalk_c.mesh": "3be4f2d3f72edd8e30ca6fea314d8e103f8aebd0711552cdf28f8252187f952d",
+    "Assets/ModelFixes/svwalk_c.mesh": "484b51b3c5265175c84ef1db45556dcd7553902c252b326e57e43828fe85215c",
     "Assets/ModelFixes/svwalk_c.skeleton": "0612c61ad298be72bb03c7f411dc94df1e53b7f624be2d54ec3aa80692f3e034",
     "Materials/CR_svwalk_cockpit.material": "479e2770a6ba5ad93c5051e284d4ebdad12c6e8b0e61d1835af8cc42c6c4c73b"
   },
@@ -143,7 +143,7 @@
           "weapons",
           "scope"
         ],
-        "scale": 1.6
+        "scale": 1.526
       },
       {
         "chart": "service",
@@ -305,7 +305,7 @@
       "boundaryLoops": 1,
       "boundaryEdges": 10
     },
-    "cabinTriangles": 11378,
+    "cabinTriangles": 11797,
     "sections": [
       {
         "name": "chin",
@@ -1325,7 +1325,7 @@
   "glass": {
     "openFraction": 0.3246914977923695,
     "depth": [
-      0.8218657509139623,
+      0.821865713367557,
       1.3892104176388247
     ],
     "bone": "svw21hed",
@@ -1333,7 +1333,7 @@
     "triangles": 792
   },
   "triangles": {
-    "CRV/CCACockpitKit": 11378,
+    "CRV/CCACockpitKit": 11797,
     "CRV/svwalkHeadHull": 342,
     "CRV/svwalkSectionBacks": 218
   },

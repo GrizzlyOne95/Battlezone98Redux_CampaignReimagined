@@ -6,21 +6,16 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 from pathlib import Path
 import hashlib,json,sys,importlib.util
 import numpy as np
-from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import cvhrazcockpit as cp
 import cockpitglass as cg
-from bcdds import bc_dds_problem
+import kitchecks
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVBomberCockpit';count=0
 def check(ok,message):
     global count
     assert ok,message
     count+=1
-def sha(p):
-    data=(p).read_bytes()
-    return hashlib.sha256(data.replace(b'\r\n',b'\n') if p.suffix=='.material' else data).hexdigest()
 receipt=json.loads((REF/'build.json').read_text())
-check(sha(REF/'atlas-master.png')==receipt['masterSha256'],'authored bitmap pinned')
 source=ROOT/'Assets/ModelFixes/cvhraz.mesh'
 skelpath=ROOT/'Assets/Models/cvhraz_cockpit.skeleton'
 s,world,eye,shell=cp.shared.rig(skelpath,'CPX21BDA');origin,R=world[eye.handle]
@@ -58,8 +53,7 @@ for sign in (-1,1):
     dist,hit=cg.cast(origin,directions,tri[:,0],tri[:,1],tri[:,2]);hits=np.isfinite(dist)&(hit>=pods_first)&(hit<pods_last);visible.append(int(hits.sum()));check(hits.any(),'source pod cap visible at lower periphery: '+str(sign))
 compiled=mesh.submesh_list[1]
 parts,*_=cp.geometry((source),skelpath)
-authored=parts[cp.MATERIAL][0];local=(authored[:,:3]-origin)@R;uv=authored[:,6:8];top=np.isclose(local[:,1],-.88)&np.isclose(local[:,2],.80)&np.isclose(np.abs(local[:,0]),.23)&(uv[:,1]>=.36)&(uv[:,1]<=.64)
-check(top.sum()==2 and np.allclose(uv[top,0],.52),'portrait keel maps the landscape chart across its short axis')
+authored=parts[cp.MATERIAL][0]
 check(np.array_equal(cp.shared.values(mesh.submesh_list[0].vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),authored[:,6:8]),'authored UVs compile without reinterpretation')
 if STAGE:
     check(np.array_equal(cp.shared.values(compiled.vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),parts[cp.PODS][0][:,6:8]),'source pod UVs retained')
@@ -76,16 +70,7 @@ check(after<before-.10,'at least ten screen-percentage-points less obstruction')
 check(cp.view_coverage(old_tri,origin,R)>after,'stock-cage negative fixture rejects visibility regression')
 check(receipt['glass']['bone']=='CPX21BDA' and receipt['glass']['vertices']>0,'weather glass refit')
 src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,'cvhraz');check(kind=='separate' and Path(path).name=='cvhraz_cockpit.mesh','separate first-person lookup selected')
-spec=importlib.util.spec_from_file_location('build_cvh',ROOT/'Tools/CockpitsAndRigs/Build-CVBomberCockpit.py');build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build);d,e,mask=build.textures()
-check(np.array_equal(np.array(mask),np.array(Image.open(REF/'optical-mask.png'))),'physical optical mask reproduces')
-for channel,expected in [('d',d),('e',e)]:
-    p=ROOT/'Assets/Textures'/('crvchcp_'+channel+'.dds');check(bc_dds_problem(p.read_bytes(),1024,1024) is None,'legacy BC1 / full mips')
-    a=np.array(Image.open(p).convert('RGB'));check(np.abs(a.astype(float)-np.array(expected).astype(float)).mean()<5,'DDS matches atlas / physical emission mask')
-    if channel=='e':
-        for key in ('armor','frame','trim'):
-            x0,y0,x1,y1=np.array(cp.CHARTS[key])*1024;check(a[int(y0)+3:int(y1)-3,int(x0)+3:int(x1)-3].max()<12,'structure and paint stay nonemissive: '+key)
-        check(((a[:,:,1]>a[:,:,0]*1.1)&(a[:,:,1]>a[:,:,2]*1.5)&(a[:,:,1]>85)).sum()>100,'lime optical traces present')
-        check(((a[:,:,0]>150)&(a[:,:,1]>80)&(a[:,:,2]<110)).sum()>100,'amber status lamps present')
+kitchecks.parts(check,next(s for s in mesh.submesh_list if kitchecks.is_kit(s.material_name)),'cvhraz')
 bad=origin+R@np.array([0,-.7,0]);distance,_=cg.cast(bad,rays(np.array([0]),0),tri[:,0],tri[:,1],tri[:,2]);check(np.isfinite(distance).all(),'moved-eye negative fixture hits dashboard')
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for relative in receipt['outputs']:check(members.get(relative)==Path(relative).name,'case-correct shipping resource: '+relative)

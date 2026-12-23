@@ -7,7 +7,7 @@ from pathlib import Path
 import hashlib,json,sys
 import numpy as np
 import cvheavycockpit as cp
-import cockpitglass as cg
+import cockpitglass as cg,kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVHeavyCockpit';checks=0
 
@@ -74,12 +74,7 @@ hits=[]
 for sign in (-1,1):
     yaw,pitch=np.meshgrid(sign*np.arange(35,101,2),np.arange(-28,3,2));dist,hit=cast(yaw.ravel(),pitch.ravel());visible=np.isfinite(dist)&(labels[np.maximum(hit,0)]==cp.EXTERIOR);check(visible.any(),'real side pod visible through complete cockpit');hits.append(int(visible.sum()))
 yaw,pitch=np.meshgrid(np.arange(-15,16),np.arange(-28,-2));dist,hit=cast(yaw.ravel(),pitch.ravel());bow=int((np.isfinite(dist)&(labels[np.maximum(hit,0)]==cp.EXTERIOR)).sum());check(bow>0,'real bow visible above lower sill')
-hp=values(mesh.submesh_list[0])[:,:3];huv=values(mesh.submesh_list[0])[:,6:8]
-for panel in meta['panels']:
-    p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0];check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'rectangular inserts, no sheared dials')
-    check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'artwork aspect retained')
-    x0,y0,x1,y1=cp.hardware.CRA_CHARTS[panel['chart']]
-    for point,uv in zip(p@R.T+origin,[(x1,y0),(x0,y0),(x0,y1),(x1,y1)]):check(np.any((np.linalg.norm(hp-point,axis=1)<1e-5)&(np.linalg.norm(huv-uv,axis=1)<1e-6)),'compiled chart corner')
+kitchecks.panels(check,meta,mesh.submesh_list[0],'cvhtnk')
 src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,'cvhtnk');check(kind=='separate' and Path(path).name=='cvhtnk_cockpit.mesh','native first-person resource routing')
 report=dict(checks=checks,sidePodSamples=hits,bowSamples=bow,opaqueTriangles=len(tr))
 if '--report' in sys.argv:Path(sys.argv[sys.argv.index('--report')+1]).write_text(json.dumps(report,indent=2)+'\n',newline='\n')

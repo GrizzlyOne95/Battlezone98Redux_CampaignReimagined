@@ -20,11 +20,11 @@ ART_ASPECT={
  'nsdf':{'console':1218/296,'switch':595/385,'service':588/385},
  'bdog':{'console':1218/279,'switch':596/476,'service':588/476}}
 CONFIG={
- 'cvturr':dict(faction='cra',role='turret',shell='CAD21BDA',batch=1,material='CRV/CVBomberCockpit',charts=CRA_CHARTS,stock='cvturr01',exterior='cvturr',width=.86,lip=-.40,front=1.10,roof=.66,back=-.64),
+ 'cvturr':dict(faction='cra',role='turret',shell='CAD21BDA',batch=1,material='CRV/CRACockpitKit',charts=CRA_CHARTS,stock='cvturr01',exterior='cvturr',width=.86,lip=-.40,front=1.10,roof=.66,back=-.64),
  'svfigh':dict(faction='cca',role='fighter',shell='SFL21bda',batch=2,material='CRV/CCACockpitKit',charts=CCA_CHARTS,stock='svfigh01',exterior='svfigh00',animated=('SFL11ROR','SFL11NFL','SFL11NFR'),bulkheadUV={'SFL11ROR':(12/1024,713/1024,259/1024,792/1024)},width=.72,lip=-.38,front=1.07,roof=.54,back=-.54),
  'svltnk':dict(faction='cca',role='lighttank',shell='slt21ckp',batch=2,material='CRV/CCACockpitKit',charts=CCA_CHARTS,stock='svltnk01',exterior='svltnk00',width=.78,lip=-.44,front=1.34,roof=.59,back=-.60),
  'avhraz':dict(faction='nsdf',role='bomber',shell='ahr21bda',batch=2,material='CRV/NSDFCockpitKit',charts=scout.CHARTS,stock='avhraz01',exterior='avhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72),
- 'bvhraz':dict(faction='bdog',role='bomber',shell='bhr21bda',batch=2,material='CRV/BDogScoutCockpit',charts=scout.CHARTS,stock='bvhraz01',exterior='bvhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72)}
+ 'bvhraz':dict(faction='bdog',role='bomber',shell='bhr21bda',batch=2,material='CRV/BlackDogCockpitKit',charts=scout.CHARTS,stock='bvhraz01',exterior='bvhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72)}
 
 # Rolling-nose envelope. Steady roll is the strafe gain rollStrafRotator[i]
 # (all_decompiled.c:194995 =0.1 rad, :195005 =0.4 rad, chosen by a unit flag at
