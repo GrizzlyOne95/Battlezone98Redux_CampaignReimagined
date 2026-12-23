@@ -1,0 +1,10 @@
+import * from "CR_BZBase.material"
+
+material CRV/bvscav_bvscav_00 : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap bvscav_D.dds
+    set_texture_alias NormalMap bvscav_N.dds
+    set_texture_alias SpecularMap bvscav_S.dds
+    set_texture_alias EmissiveMap bvscav_E.dds
+    set_texture_alias ACTMap bvscav_00_ACT.dds
+}

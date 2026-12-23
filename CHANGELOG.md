@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- 28 more units have their own cockpit, built from the same parts as their faction's tanks: the rocket tanks, howitzers, turrets, APCs, tugs, minelayers, scavengers and repair units that did not have one yet, and the Soviet Fury. Where the hull is in view from the pilot's seat, you now see the real one.
+- Sitting in a CRA howitzer no longer turns the view upside down until it deploys, and the NSDF and Black Dog repair units no longer start with the view facing backwards.
 - The NSDF campaign starts with Red Arrival again. The "Lunar Proving Grounds" tutorial is out of the campaign: its ships could not be boarded and its objectives window was empty. Basic Training is still in Instant Action.
 - New Instant Action mission, Combat Training: all four NSDF trainings in one. Drive, jump, shoot, duel paintball drones, steal a Soviet tank, then command a turret, a Recycler, wingmen and a Factory, and build and defend a powered base. It replaces the broken "Lunar Proving Grounds" tutorial, whose files are gone.
 - Basic Training: if you lose your Scout, you can board the replacement. Before, it arrived with a pilot already inside. The instructions now say how to board a ship: walk into it. They used to tell you to press H.

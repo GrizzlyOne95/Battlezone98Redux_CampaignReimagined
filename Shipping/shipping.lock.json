@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6683,
+  "count": 6747,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -1699,6 +1699,10 @@
       "runtime": "cvartl.mesh"
     },
     {
+      "source": "Assets\\ModelFixes\\cvartl.vdf",
+      "runtime": "cvartl.vdf"
+    },
+    {
       "source": "Assets\\ModelFixes\\cvcnst.mesh",
       "runtime": "cvcnst.mesh"
     },
@@ -2879,6 +2883,14 @@
       "runtime": "apsrp1.geo"
     },
     {
+      "source": "Assets\\Models\\avapc_cockpit.mesh",
+      "runtime": "avapc_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avapc_cockpit.skeleton",
+      "runtime": "avapc_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\avfigh_cockpit.mesh",
       "runtime": "avfigh_cockpit.mesh"
     },
@@ -2893,6 +2905,14 @@
     {
       "source": "Assets\\Models\\avfigh_recoil.skeleton",
       "runtime": "avfigh_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\avhaul_cockpit.mesh",
+      "runtime": "avhaul_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avhaul_cockpit.skeleton",
+      "runtime": "avhaul_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\avhraz_cockpit.mesh",
@@ -2919,6 +2939,14 @@
       "runtime": "avltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\avmine_cockpit.mesh",
+      "runtime": "avmine_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avmine_cockpit.skeleton",
+      "runtime": "avmine_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\avmru.mesh",
       "runtime": "avmru.mesh"
     },
@@ -2929,6 +2957,14 @@
     {
       "source": "Assets\\Models\\avmru.vdf",
       "runtime": "avmru.vdf"
+    },
+    {
+      "source": "Assets\\Models\\avmru_cockpit.mesh",
+      "runtime": "avmru_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avmru_cockpit.skeleton",
+      "runtime": "avmru_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\avrckt_cockpit.mesh",
@@ -2945,6 +2981,14 @@
     {
       "source": "Assets\\Models\\avrckt_recoil.skeleton",
       "runtime": "avrckt_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\avscav_cockpit.mesh",
+      "runtime": "avscav_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\avscav_cockpit.skeleton",
+      "runtime": "avscav_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\avtank_cockpit.mesh",
@@ -3071,6 +3115,22 @@
       "runtime": "bpspec.vdf"
     },
     {
+      "source": "Assets\\Models\\bvapc_cockpit.mesh",
+      "runtime": "bvapc_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvapc_cockpit.skeleton",
+      "runtime": "bvapc_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bvhaul_cockpit.mesh",
+      "runtime": "bvhaul_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvhaul_cockpit.skeleton",
+      "runtime": "bvhaul_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\bvhraz_cockpit.mesh",
       "runtime": "bvhraz_cockpit.mesh"
     },
@@ -3095,8 +3155,24 @@
       "runtime": "bvltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\bvmine_cockpit.mesh",
+      "runtime": "bvmine_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvmine_cockpit.skeleton",
+      "runtime": "bvmine_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\bvmru.vdf",
       "runtime": "bvmru.vdf"
+    },
+    {
+      "source": "Assets\\Models\\bvmru_cockpit.mesh",
+      "runtime": "bvmru_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvmru_cockpit.skeleton",
+      "runtime": "bvmru_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\bvraz_cockpit.mesh",
@@ -3113,6 +3189,18 @@
     {
       "source": "Assets\\Models\\bvraz_recoil.skeleton",
       "runtime": "bvraz_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bvrckt_cockpit.mesh",
+      "runtime": "bvrckt_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvrckt_cockpit.skeleton",
+      "runtime": "bvrckt_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bvrckt_cockpit_recoil.skeleton",
+      "runtime": "bvrckt_cockpit_recoil.skeleton"
     },
     {
       "source": "Assets\\Models\\bvrckt_recoil.skeleton",
@@ -3133,6 +3221,14 @@
     {
       "source": "Assets\\Models\\bvrdev_recoil.skeleton",
       "runtime": "bvrdev_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bvscav_cockpit.mesh",
+      "runtime": "bvscav_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bvscav_cockpit.skeleton",
+      "runtime": "bvscav_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\bvtank_cockpit.mesh",
@@ -4067,6 +4163,26 @@
       "runtime": "crwsns.vdf"
     },
     {
+      "source": "Assets\\Models\\cvapc_cockpit.mesh",
+      "runtime": "cvapc_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvapc_cockpit.skeleton",
+      "runtime": "cvapc_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvartl_cockpit.mesh",
+      "runtime": "cvartl_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvartl_cockpit.skeleton",
+      "runtime": "cvartl_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvartl_cockpit_recoil.skeleton",
+      "runtime": "cvartl_cockpit_recoil.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cvartl_recoil.skeleton",
       "runtime": "cvartl_recoil.skeleton"
     },
@@ -4085,6 +4201,14 @@
     {
       "source": "Assets\\Models\\cvfigh_recoil.skeleton",
       "runtime": "cvfigh_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvhaul_cockpit.mesh",
+      "runtime": "cvhaul_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvhaul_cockpit.skeleton",
+      "runtime": "cvhaul_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\cvhraz_cockpit.mesh",
@@ -4135,6 +4259,14 @@
       "runtime": "cvltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\cvmine_cockpit.mesh",
+      "runtime": "cvmine_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvmine_cockpit.skeleton",
+      "runtime": "cvmine_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cvmru.mesh",
       "runtime": "cvmru.mesh"
     },
@@ -4169,6 +4301,14 @@
     {
       "source": "Assets\\Models\\cvrckt_recoil.skeleton",
       "runtime": "cvrckt_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cvscav_cockpit.mesh",
+      "runtime": "cvscav_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\cvscav_cockpit.skeleton",
+      "runtime": "cvscav_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\cvtnk_cockpit.mesh",
@@ -4719,6 +4859,14 @@
       "runtime": "spspec.vdf"
     },
     {
+      "source": "Assets\\Models\\svapc_cockpit.mesh",
+      "runtime": "svapc_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svapc_cockpit.skeleton",
+      "runtime": "svapc_cockpit.skeleton"
+    },
+    {
       "source": "Assets\\Models\\svartl_cockpit_recoil.skeleton",
       "runtime": "svartl_cockpit_recoil.skeleton"
     },
@@ -4741,6 +4889,14 @@
     {
       "source": "Assets\\Models\\svfigh_recoil.skeleton",
       "runtime": "svfigh_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svhaul_cockpit.mesh",
+      "runtime": "svhaul_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svhaul_cockpit.skeleton",
+      "runtime": "svhaul_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\svhraz_cockpit.mesh",
@@ -4775,8 +4931,44 @@
       "runtime": "svltnk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\svmine_cockpit.mesh",
+      "runtime": "svmine_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svmine_cockpit.skeleton",
+      "runtime": "svmine_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svrckt_cockpit.mesh",
+      "runtime": "svrckt_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svrckt_cockpit.skeleton",
+      "runtime": "svrckt_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svrckt_cockpit_recoil.skeleton",
+      "runtime": "svrckt_cockpit_recoil.skeleton"
+    },
+    {
       "source": "Assets\\Models\\svrckt_recoil.skeleton",
       "runtime": "svrckt_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svsav_cockpit.mesh",
+      "runtime": "svsav_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svsav_cockpit.skeleton",
+      "runtime": "svsav_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\svscav_cockpit.mesh",
+      "runtime": "svscav_cockpit.mesh"
+    },
+    {
+      "source": "Assets\\Models\\svscav_cockpit.skeleton",
+      "runtime": "svscav_cockpit.skeleton"
     },
     {
       "source": "Assets\\Models\\svtank_cockpit.mesh",
@@ -13331,8 +13523,16 @@
       "runtime": "cr18_water.material"
     },
     {
+      "source": "Materials\\CR_avartl_cockpit.material",
+      "runtime": "CR_avartl_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_avfigh_cockpit.material",
       "runtime": "CR_avfigh_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_avhaul_cockpit.material",
+      "runtime": "CR_avhaul_cockpit.material"
     },
     {
       "source": "Materials\\CR_avhraz_cockpit.material",
@@ -13343,12 +13543,24 @@
       "runtime": "CR_avltnk_cockpit.material"
     },
     {
+      "source": "Materials\\CR_avmru_cockpit.material",
+      "runtime": "CR_avmru_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_avrckt_cockpit.material",
       "runtime": "CR_avrckt_cockpit.material"
     },
     {
+      "source": "Materials\\CR_avscav_cockpit.material",
+      "runtime": "CR_avscav_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_avtank_cockpit.material",
       "runtime": "CR_avtank_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_avturr_cockpit.material",
+      "runtime": "CR_avturr_cockpit.material"
     },
     {
       "source": "Materials\\CR_avwalk_cockpit.material",
@@ -13363,6 +13575,14 @@
       "runtime": "CR_building_patches.material"
     },
     {
+      "source": "Materials\\CR_bvartl_cockpit.material",
+      "runtime": "CR_bvartl_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_bvhaul_cockpit.material",
+      "runtime": "CR_bvhaul_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_bvhraz_cockpit.material",
       "runtime": "CR_bvhraz_cockpit.material"
     },
@@ -13371,12 +13591,28 @@
       "runtime": "CR_bvltnk_cockpit.material"
     },
     {
+      "source": "Materials\\CR_bvmru_cockpit.material",
+      "runtime": "CR_bvmru_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_bvraz_cockpit.material",
       "runtime": "CR_bvraz_cockpit.material"
     },
     {
+      "source": "Materials\\CR_bvrckt_cockpit.material",
+      "runtime": "CR_bvrckt_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_bvscav_cockpit.material",
+      "runtime": "CR_bvscav_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_bvtank_cockpit.material",
       "runtime": "CR_bvtank_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_bvturr_cockpit.material",
+      "runtime": "CR_bvturr_cockpit.material"
     },
     {
       "source": "Materials\\CR_bvwalk_cockpit.material",
@@ -13409,6 +13645,14 @@
     {
       "source": "Materials\\cr_coop_arrow.material",
       "runtime": "cr_coop_arrow.material"
+    },
+    {
+      "source": "Materials\\CR_cvapc_cockpit.material",
+      "runtime": "CR_cvapc_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_cvartl_cockpit.material",
+      "runtime": "CR_cvartl_cockpit.material"
     },
     {
       "source": "Materials\\CR_cvfigh_cockpit.material",
@@ -13595,8 +13839,16 @@
       "runtime": "CR_sky_events.material"
     },
     {
+      "source": "Materials\\CR_svartl_cockpit.material",
+      "runtime": "CR_svartl_cockpit.material"
+    },
+    {
       "source": "Materials\\CR_svfigh_cockpit.material",
       "runtime": "CR_svfigh_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_svhaul_cockpit.material",
+      "runtime": "CR_svhaul_cockpit.material"
     },
     {
       "source": "Materials\\CR_svhraz_cockpit.material",
@@ -13605,6 +13857,10 @@
     {
       "source": "Materials\\CR_svltnk_cockpit.material",
       "runtime": "CR_svltnk_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_svmine_cockpit.material",
+      "runtime": "CR_svmine_cockpit.material"
     },
     {
       "source": "Materials\\CR_svtank_cockpit.material",

@@ -1,6 +1,11 @@
 {
   "source_revision": "f09fec92f1d6da20facde0d095c45f19a913c866",
   "stage_revisions": {
+    "Assets/Models/svrckt_cockpit.mesh": "70d6f48b11655dad2fa84032e87adc9f54caca6b",
+    "Assets/Models/cvartl_cockpit.mesh": "70d6f48b11655dad2fa84032e87adc9f54caca6b",
+    "Assets/Models/bvrckt_cockpit.mesh": "70d6f48b11655dad2fa84032e87adc9f54caca6b",
+    "Assets/ModelFixes/svturr_c.mesh": "37c44ec78c470f906c94394b4fd75803f42d92e9",
+    "Assets/ModelFixes/svartl_c.mesh": "37c44ec78c470f906c94394b4fd75803f42d92e9",
     "Assets/Models/svtank_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
     "Assets/Models/svhraz_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
     "Assets/Models/avltnk_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
@@ -681,6 +686,7 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
+          "cockpit_materials": ["CRV/cvartl_cvartl"],
           "clip": "cr_fire_1"
         },
         {
@@ -709,6 +715,7 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
+          "cockpit_materials": ["CRV/cvartl_cvartl"],
           "clip": "cr_fire_2"
         },
         {
@@ -737,6 +744,7 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
+          "cockpit_materials": ["CRV/cvartl_cvartl"],
           "clip": "cr_fire_3"
         },
         {
@@ -765,6 +773,7 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
+          "cockpit_materials": ["CRV/cvartl_cvartl"],
           "clip": "cr_fire_4"
         }
       ]

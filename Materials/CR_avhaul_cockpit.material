@@ -1,0 +1,10 @@
+import * from "CR_BZBase.material"
+
+material CRV/avhaul_avhaul00 : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap avhaul_D.dds
+    set_texture_alias NormalMap avhaul_N.dds
+    set_texture_alias SpecularMap avhaul_S.dds
+    set_texture_alias EmissiveMap avhaul_E.dds
+    set_texture_alias ACTMap avhaul00_ACT.dds
+}
