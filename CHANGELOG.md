@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 - The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
+- The Mars picture for Escape from Mars and the Europa picture for Total Destruction are redone in high resolution with the Redux models: the Soviet rocket lifting off its pad, and a frozen Soviet pilot in the ice.
 
 ## 2026-12-22
 
