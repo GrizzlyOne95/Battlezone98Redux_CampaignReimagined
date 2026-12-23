@@ -1,7 +1,9 @@
 """Build the CR-authored CCA rocket and its BC1 game textures.
 
 python Tools/MissionBuild/Build-Misn06Rocket.py --blender <blender.exe> --render
-Requires Blender 4.5+ and Pillow. --textures-only converts already baked sources.
+Requires Blender 4.5+, numpy, scipy and Pillow. The mesh and its strip layout come from
+Author-Misn06Rocket.py, the textures from Paint-Misn06Rocket.py. --textures-only repaints and
+converts the textures without Blender.
 The previous Resurgence extraction is retained in Extract-Misn06RocketLegacy.py.
 """
 import argparse
@@ -48,17 +50,17 @@ def build_fx_layout(geometry):
 
 def build(blender, render=False, textures_only=False):
     if not textures_only:
-        command = [blender, '-b', '--factory-startup', '-t', '4', '--python',
-                   str(ROOT/'Tools/MissionBuild/Author-Misn06Rocket.py'), '--']
-        if render: command.append('--render')
-        subprocess.run(command, check=True)
+        author = [blender, '-b', '--factory-startup', '--python-exit-code', '1', '-t', '4', '--python',
+                  str(ROOT/'Tools/MissionBuild/Author-Misn06Rocket.py'), '--']
+        subprocess.run(author, check=True)
+    subprocess.run([sys.executable, str(ROOT/'Tools/MissionBuild/Paint-Misn06Rocket.py')], check=True)
+    if not textures_only:
+        subprocess.run(author+['--finish']+(['--render'] if render else []), check=True)
     for suffix in ('d','n','s','e'):
         source=ROOT/'References/Misn06Rocket/Textures'/('cr06rok_'+suffix+'.png')
         image=Image.open(source).convert('RGBA')
         dest=ROOT/'Assets/Textures'/('cr06rok_'+suffix+'.dds')
-        # BC1 with full offline mips; the 16x16 flat normal stays RGBA8.
-        if suffix=='n': image.save(dest)
-        else: save_bc(image,dest)
+        save_bc(image,dest)  # BC1 with full offline mips
     geometry=json.loads((ROOT/'References/Misn06Rocket/geometry.json').read_text())
     build_fx_layout(geometry)
     paths=[ROOT/'Assets/ModelFixes'/('cr06rok.'+s) for s in ('mesh','geo','sdf')]

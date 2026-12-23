@@ -12,12 +12,13 @@ The earlier straight-cylinder / dorsal-housing reconstruction is superseded.
 ## Source and repeatable build
 
 - Editable source: `References/Misn06Rocket/CCA-Mars-Transport.blend`, with relative
-  texture paths and authored procedural materials.
-- Geometry/material authoring: `Tools/MissionBuild/Author-Misn06Rocket.py`.
+  texture paths.
+- Geometry, UV strips and `Textures/paint-layout.json`: `Tools/MissionBuild/Author-Misn06Rocket.py`.
+- Textures: `Tools/MissionBuild/Paint-Misn06Rocket.py` paints them from that layout.
 - Build/export: `python Tools/MissionBuild/Build-Misn06Rocket.py --blender <blender.exe> --render`.
-  Requires Blender 4.5+ and Pillow. `--textures-only` reconverts existing baked
-  maps and regenerates the bell layout and particle emitter blocks.
-- Baked PNG sources, neutral views, bounds, nozzle anchors and game-file hashes
+  Requires Blender 4.5+, numpy, scipy and Pillow. `--textures-only` repaints and
+  converts the maps without Blender, and regenerates the bell layout and particle emitter blocks.
+- Painted PNG sources, neutral views, bounds, nozzle anchors and game-file hashes
   are retained under `References/Misn06Rocket`.
 - The old Resurgence extraction remains available as
   `Tools/MissionBuild/Extract-Misn06RocketLegacy.py`; it is the previous prototype, not an input
@@ -27,10 +28,22 @@ The earlier straight-cylinder / dorsal-housing reconstruction is superseded.
 ## Runtime contract
 
 The model retains the old origin, 97 m height and -48.5 m nozzle plane. It has
-24,760 rendered triangles and 1,726 native fallback triangles (3,855 native
+24,736 rendered triangles and 1,724 native fallback triangles (3,842 native
 vertices, below the 4,096 limit). The native SDF bounds cover the new conical
-skirts. The d/e/s atlases use BC1 DDS with offline mips (the normal map is a flat 16x16 RGBA8); the
-physical geometry carries the panel relief and the normal map is neutral.
+skirts. All four atlases use BC1 DDS with offline mips: d and n at 2048, s and e
+at 1024. The normal map is DirectX style (green towards the bottom of the image).
+
+## Paint (2026-12-23)
+
+Each part of the hull is unwrapped as one strip round the axis at an even 31.6
+texels per metre, and the two halves of the rocket share the same strip. The
+painter draws the plating in that surface frame: panel seams from the mesh's own
+edges, then stepped joints, hatches, vents, ports, conduits and open bays placed
+clear of each other, rivets, chipped edges, grime streaks, shelter under the
+skirts and engine soot. The lamps have a hot centre, an amber or red rim and a
+soft spill. Nothing is copied or projected from the original picture. The lamps
+round the engine deck now lie flat on its sloped collar, and the repair panel
+that covered half of the red star's hatch is gone.
 
 Eight bell exits generate `CR06RocketLayout.lua` and the Core/Plume emitters.
 Each peer transforms those offsets using its own fixture basis. Four particle

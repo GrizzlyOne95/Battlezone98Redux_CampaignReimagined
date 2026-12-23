@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23
+
+- The Soviet rocket in the Mars mission has new textures, closer to the original artwork: dense hull plating with hatches, vents and rivets, wear and soot, and glowing amber and red lamps.
+
 ## 2026-12-22
 
 - Re-pinned OpenShim to release v1.0.0.98 (113ab73bd) and EXU to main (8c67416). This also brings in everything from OpenShim 1.0.0.96 and 1.0.0.97; the last Workshop build had 1.0.0.95.
