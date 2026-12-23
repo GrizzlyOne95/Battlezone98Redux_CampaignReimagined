@@ -39,9 +39,7 @@ def native_rig(skelpath,shellname,native):
     # Only the near-detail GEOs drive cockpit bones: the engine leaves '*21*' shells at their bind rotation
     # (Docs/STOCK_ASSET_CONTENT_FIXES.md, Issue #42). Posing them here tilts the whole cabin in the game.
     rot={p.name:(mirror@np.array(p.matrix[:9]).reshape(3,3).T@mirror).tolist() for p in records if p.name.lower()!='null'}
-    bind=walkerpose.world(s);posed=walkerpose.world(s,rot)
-    if shellname!='CNA21BDA':  # walkers are off centre: mesh data keeps raw Ogre X, the toolkit's skeleton reader negates it
-        M=np.diag([-1.,1.,1.,1.]);bind,posed=({h:M@m@M for h,m in d.items()} for d in (bind,posed))
+    raw=shellname!='CNA21BDA';bind=walkerpose.world(s,raw=raw);posed=walkerpose.world(s,rot,raw=raw)  # the walkers are off centre and pitched at bind
     world={h:(m[:3,3],m[:3,:3]) for h,m in posed.items()}
     return s,world,eye,shell,bind,posed,rot
 

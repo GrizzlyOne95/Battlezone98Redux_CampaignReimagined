@@ -24,6 +24,27 @@ closed overhead housing, not a cropped floating muzzle. A low bridge leaves
 original bow surfaces visible above the coaming. Cannon backs are quiet dark
 metal; bow backs use red structural paint. No emissive cut faces.
 
+## Walker view fix (2026-12-23, supersedes the walker rig and fit notes below)
+
+Live, both walkers put the pilot's eye in the console: the cabin was tilted
+about 32 degrees against the view. The builder read the bind rotations
+inverted (see `walkerpose.world`) and mixed mirrored and raw X, so its
+inverse-bind compensation was wrong. The offline preview shared the error
+and looked right. Now:
+
+- `walkerpose.world(..., raw=True)` gives bone matrices in mesh space; the
+  test pins them to the raw skeleton file.
+- `_c.skeleton`: only `*21hed` changes. It is a child of `*11POV` at identity,
+  so the cabin follows the camera in every pose. The walk bob stays.
+  `source-rig.skeleton` keeps the original rig and is never overwritten.
+- Every cabin submesh, head pieces included, is skinned to `*21hed`.
+- In truth the face plate is 0.5 m from the eye, inside the cabin frame.
+  `HEAD_FIT` levels the head with the eye and moves it 1.08 m ahead: an art
+  choice. The brow cut is now y>=.46.
+
+Checked live on DX11 (GOG test copy), standing and walking. Not checked:
+firing, deploy, DX9/OpenGL, multiplayer.
+
 ## CRA and CCA walkers
 
 Retain the existing fixed-table `_c.mesh` selection and byte-exact fixed

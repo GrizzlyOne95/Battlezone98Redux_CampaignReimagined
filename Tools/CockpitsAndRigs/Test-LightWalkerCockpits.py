@@ -32,8 +32,7 @@ def values(sub):return np.column_stack([cp.shared.values(sub.vertex_data,sem) fo
 
 
 def world(s,rot,base):
-    # The game skins in raw Ogre X; the toolkit's skeleton reader negates it. Only the off-centre walkers show it.
-    M=np.diag([1. if base=='cvltnk' else -1.,1.,1.,1.]);return {h:M@m@M for h,m in cp.walkerpose.world(s,rot).items()}
+    return cp.walkerpose.world(s,rot,raw=base!='cvltnk')
 
 
 def posed_data(sub,s,rot,base):
@@ -49,8 +48,11 @@ for base,cfg in cp.CONFIG.items():
     if base=='cvltnk':
         check(sha(ROOT/'Assets/Models/cvltnk_cockpit.skeleton')==sha(rigpath),'byte-exact original light-tank rig')
     else:
-        old={b.name:b for b in weaponrigs.read_skeleton((ref/'source-rig.skeleton').read_bytes()).bones};new={b.name:b for b in weaponrigs.read_skeleton(rigpath.read_bytes()).bones}
+        old={b.name:b for b in weaponrigs.read_skeleton((ref/'source-rig.skeleton').read_bytes()).bones};new_rig=weaponrigs.read_skeleton(rigpath.read_bytes());new={b.name:b for b in new_rig.bones}
         check(list(old)==list(new) and all(new[n]==old[n] for n in old if n!=shell.name),'walker hierarchy, POV and drivers unchanged except the shell '+base)
+        # The bind pose must be the one the game uses: chain the raw file bones independently of the toolkit reader.
+        want={b.handle:weaponrigs.flash.bone_world(new_rig,b.handle)[0] for b in new_rig.bones};got=world(s,None,base)
+        check(all(np.allclose(got[h][:3,3],want[h],atol=1e-4) for h in want),'bind pose matches the raw skeleton '+base)
         check(new[shell.name].parent==eye.handle and new[shell.name].position==(0,0,0) and new[shell.name].orientation==(0,0,0,1),'shell locked to the eye bone '+base)
         native=(ROOT/'Assets/ModelFixes'/(base+'.vdf')).read_bytes()
         mirror=np.diag([-1.,1.,1.]);expected={p.name:(mirror@np.array(p.matrix[:9]).reshape(3,3).T@mirror).tolist() for p in cp.legacy.read_vdf(native).band(0) if p.name.lower()!='null'};check(rot==expected,'native GEO-local rest rotations independently reproduce '+base);check(shell.name not in rot,'the engine leaves the shell at its bind rotation '+base)
