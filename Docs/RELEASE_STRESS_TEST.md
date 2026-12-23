@@ -49,6 +49,10 @@ it can never qualify. If a run was killed hard, the next run (or `-Restore`) fir
 from `Local\ReleaseStress\pending-restore.json`. Do not touch the game or move the mouse while it runs;
 it never takes focus (`OPENSHIM_NEVER_ACTIVATE`, `NEVER_CAPTURE_MOUSE`).
 
+**Prepare the install first, and put it back after.** Rename `addon` aside for the run: the Instant Action step
+clicks the first row, which an installed map (Absolute Zero) otherwise takes. Set `[Diagnostics] HitchLog = 0`:
+its startup banners count as anomalies and its sampler slows every step. Hold `bzr_livetest.lock` throughout.
+
 ### Steam copy (after a Workshop upload)
 
 ```powershell
