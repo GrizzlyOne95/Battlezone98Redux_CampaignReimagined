@@ -176,15 +176,21 @@ do
                         p("no snipe yet, killing the pilot by script")
                         KillPilot(s.tank)
                     end
-                elseif GetTime() - bot.since > 6 and GetTime() - bot.shot > 6 then
-                    -- Face the cockpit and pull the trigger (Insert).
+                elseif GetTime() - bot.since > 6 and GetTime() - bot.shot > 7 then
+                    -- Stand 30 m from the tank facing the cockpit and pick the rifle, which
+                    -- kneels first. The game's "Insert" is keypad 0; the other one resets the zoom.
                     bot.shot = GetTime()
+                    bot.fire = GetTime() + 3
                     local here, to = GetPosition(me()), GetPosition(s.tank)
                     local d = dist(here, to)
+                    local dx, dz = (to.x - here.x) / d, (to.z - here.z) / d
+                    put(me(), to.x - dx * 30, to.z - dz * 30, dx, dz, 0.5)
                     SetWeaponMask(me(), 2)
-                    put(me(), here.x, here.z, (to.x - here.x) / d, (to.z - here.z) / d, 0.5)
-                    p("aim at the tank, %.0f m away, %.0f m lower, %.0f shots left", d, here.y - to.y, GetCurAmmo(me()))
-                    key("2D")
+                elseif bot.fire and GetTime() > bot.fire then
+                    bot.fire = nil
+                    local here, to = GetPosition(me()), GetPosition(s.tank)
+                    p("fire at the tank, %.0f m away, %.1f m lower, %.0f shots left", dist(here, to), here.y - to.y, GetCurAmmo(me()))
+                    key("60")
                 end
             else walkInto(s.tank) end
         end,
