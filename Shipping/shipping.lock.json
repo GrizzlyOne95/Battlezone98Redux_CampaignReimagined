@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6688,
+  "count": 6690,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5363,6 +5363,22 @@
       "runtime": "avartl01_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\avckit_d.dds",
+      "runtime": "avckit_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avckit_e.dds",
+      "runtime": "avckit_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avckit_N.dds",
+      "runtime": "avckit_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\avckit_s.dds",
+      "runtime": "avckit_s.dds"
+    },
+    {
       "source": "Assets\\Textures\\avcnst00_ACT.dds",
       "runtime": "avcnst00_ACT.dds"
     },
@@ -8227,10 +8243,6 @@
       "runtime": "CRV_InteriorWall_ACT.dds"
     },
     {
-      "source": "Assets\\Textures\\CRV_NSDFScoutCockpit_ACT.dds",
-      "runtime": "CRV_NSDFScoutCockpit_ACT.dds"
-    },
-    {
       "source": "Assets\\Textures\\CRV_svwalkHeadHull_ACT.dds",
       "runtime": "CRV_svwalkHeadHull_ACT.dds"
     },
@@ -8269,18 +8281,6 @@
     {
       "source": "Assets\\Textures\\crvascp_N.dds",
       "runtime": "crvascp_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvatkp_d.dds",
-      "runtime": "crvatkp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvatkp_e.dds",
-      "runtime": "crvatkp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvatkp_N.dds",
-      "runtime": "crvatkp_N.dds"
     },
     {
       "source": "Assets\\Textures\\crvbdhqctrl_d.dds",
@@ -8561,18 +8561,6 @@
     {
       "source": "Assets\\Textures\\crvsmcp_N.dds",
       "runtime": "crvsmcp_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvstkp_d.dds",
-      "runtime": "crvstkp_d.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvstkp_e.dds",
-      "runtime": "crvstkp_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crvstkp_N.dds",
-      "runtime": "crvstkp_N.dds"
     },
     {
       "source": "Assets\\Textures\\crvstor_n.dds",
@@ -10785,6 +10773,22 @@
     {
       "source": "Assets\\Textures\\svartl_nacjet_S.dds",
       "runtime": "svartl_nacjet_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\svckit_d.dds",
+      "runtime": "svckit_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\svckit_e.dds",
+      "runtime": "svckit_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\svckit_N.dds",
+      "runtime": "svckit_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\svckit_s.dds",
+      "runtime": "svckit_s.dds"
     },
     {
       "source": "Assets\\Textures\\svcnst00_ACT.dds",
@@ -13433,6 +13437,10 @@
     {
       "source": "Materials\\CR_cca_mechanical_cockpit.material",
       "runtime": "CR_cca_mechanical_cockpit.material"
+    },
+    {
+      "source": "Materials\\CR_cockpit_kits.material",
+      "runtime": "CR_cockpit_kits.material"
     },
     {
       "source": "Materials\\cr_coop_arrow.material",
