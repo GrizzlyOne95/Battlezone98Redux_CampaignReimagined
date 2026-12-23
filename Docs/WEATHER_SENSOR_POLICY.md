@@ -10,7 +10,7 @@ connect their weather activity to Environment's sensor service.
 
 | Missions | Weather sensor input | Lighting/night policy |
 | --- | --- | --- |
-| Moon 02b/03 | Synced dust/glow activity times smoothed dust density (capped at 1) | Existing subtle sun variation; no artificial full night penalty. |
+| Moon 02b/03 | None since 23 December 2026: the Moon has no weather, so dust and glow are visual only | 02b subtle sun variation, 03 lunar night; no night penalty on either. |
 | Mars 04/05/06 | Existing Plains/Volcano radar-range and velocity-jam ladder | Existing full day/night sensor coefficients, now also enabled on 06. |
 | Venus 07–09 | Existing storm ladder plus local lightning scramble | Existing subtle lighting, no full night penalty. |
 | Io 10/11 | Normalized director severity | Existing full night coefficients. |
@@ -75,7 +75,7 @@ severity/glow getters. It checks clear/half/full severity, player and AI ownersh
 co-op replica isolation, quality independence, disabled/shutdown/fault recovery,
 noncompounding baselines, night composition and sweep restoration. The existing
 Mars/Venus director suites protect their tuned behavior. Mission fixtures assert
-Moon/Titan bindings and Mars 06 settings; source parity and Lua 5.1 checks remain.
+the Titan binding, no Moon binding, and Mars 06 settings; source parity and Lua 5.1 checks remain.
 The new regression runs in campaign CI.
 
 These are host-side tests. Native radar behavior, Titan visual equivalence after
