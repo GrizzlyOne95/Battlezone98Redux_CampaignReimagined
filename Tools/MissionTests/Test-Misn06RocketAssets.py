@@ -25,6 +25,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from bzmodellibs import bwd2_serializer,geo_serializer,ogremesh_serializer
 from bcdds import bc_dds_problem
 
+strips=json.loads((ROOT/'References/Misn06Rocket/Textures/paint-layout.json').read_text(encoding='utf-8'))['strips']
+unseen=[(b['x'],b['y'],b['x']+b['w'],b['y']+b['h']) for b in (strips['under'],strips['hidden'])]
+
 mesh=ogremesh_serializer.MeshSerializer(io.BytesIO((ROOT/'Assets/ModelFixes/cr06rok.mesh').read_bytes())).read()
 assert mesh.skeleton_name is None,'static Ogre mesh'
 bounds=(mesh.aabb.min_x,mesh.aabb.min_y,mesh.aabb.min_z,mesh.aabb.max_x,mesh.aabb.max_y,mesh.aabb.max_z,mesh.bound_radius)
@@ -42,6 +45,8 @@ for sub in mesh.submesh_list:
     assert max(indices)<len(vertices)
     assert all(math.isfinite(x) for v in vertices for x in v)
     assert all(abs(sum(x*x for x in v[3:6])-1)<.005 for v in vertices),'unit normals'
+    assert all(0<=t<=1 for v in vertices for t in v[6:8]),'texture coordinates stay inside the atlas'
+    densities=[]
     aligned=degenerate=red_paint=0
     for i in range(0,count,3):
         a,b,c=[vertices[indices[i+j]] for j in range(3)]
@@ -53,6 +58,9 @@ for sub in mesh.submesh_list:
         uv=[sum(v[j] for v in (a,b,c))/3 for j in (6,7)]
         px=min(atlas_width-1,max(0,int(uv[0]*atlas_width)))
         py=min(atlas_height-1,max(0,int(uv[1]*atlas_height)))
+        if not any(x0<=px<=x1 and y0<=py<=y1 for x0,y0,x1,y1 in unseen):   # buried caps and the deck underside are packed smaller
+            texels=abs((b[6]-a[6])*(c[7]-a[7])-(b[7]-a[7])*(c[6]-a[6]))*atlas_width*atlas_height
+            area=math.sqrt(sum(x*x for x in n));densities.append((math.sqrt(texels/area),area))
         red,green,blue=atlas_rgb(px,py)
         if red>60 and red>2*green and red>2*blue:
             red_paint+=1
@@ -61,6 +69,8 @@ for sub in mesh.submesh_list:
     assert aligned>=.995*(count/3-degenerate),'normals must agree with triangle winding'
     assert degenerate<count/300,'few degenerate triangles'
     assert red_paint>30,'visible red paint is present'
+    even=sum(area for density,area in densities if 20<density<45)/sum(area for _,area in densities)
+    assert even>.95,'painted hull has an even texel density (%.2f)'%even
     submeshes.append(count//3)
 assert len(submeshes)==1 and 10000<sum(submeshes)<25000,'bounded authored mesh budget'
 assert abs(bounds[1]+48.5)<.001 and abs(bounds[4]-48.5)<.001,'stable nozzle plane and height'
@@ -75,13 +85,9 @@ assert obj.name=='cr06rok' and obj.parent=='WORLD'
 half=(obj.half_size.x,obj.half_size.y,obj.half_size.z)
 assert half[1]>=48.5 and half[0]>=15.0 and half[2]>=15.0,'updated native bounds'
 
-for suffix,size in [('d',2048),('e',1024),('s',512),('n',16)]:
+for suffix,size in [('d',2048),('e',1024),('s',1024),('n',2048)]:
     dds=(ROOT/'Assets/Textures'/('cr06rok_'+suffix+'.dds')).read_bytes()
-    if suffix=='n':  # flat 16x16 normal stays RGBA8
-        assert dds[:4]==b'DDS ' and struct.unpack_from('<II',dds,12)==(size,size)
-        assert struct.unpack_from('<I',dds,80)[0]==0x41 and struct.unpack_from('<I',dds,88)[0]==32,'RGBA8 texture'
-    else:
-        assert not bc_dds_problem(dds,size),bc_dds_problem(dds,size)
+    assert not bc_dds_problem(dds,size),bc_dds_problem(dds,size)
 
 layout=(ROOT/'Scripts/CR06RocketLayout.lua').read_text()
 jets=[tuple(map(float,m)) for m in re.findall(r'\{(-?[\d.]+),\s*(-?[\d.]+)\}',layout)]

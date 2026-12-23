@@ -1,6 +1,6 @@
 {
-  "vertices": 26246,
-  "triangles": 24760,
+  "vertices": 22950,
+  "triangles": 24736,
   "bounds_min": [
     -15.018328666687012,
     -48.5,
@@ -12,8 +12,8 @@
     15.018328666687012
   ],
   "radius": 49.9872718153742,
-  "native_vertices": 3855,
-  "native_triangles": 1726,
+  "native_vertices": 3836,
+  "native_triangles": 1724,
   "nozzles": [
     [
       8.752011953335517,

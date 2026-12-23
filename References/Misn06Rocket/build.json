@@ -1,6 +1,6 @@
 {
-  "vertices": 26246,
-  "triangles": 24760,
+  "vertices": 22950,
+  "triangles": 24736,
   "bounds_min": [
     -15.018328666687012,
     -48.5,
@@ -12,8 +12,8 @@
     15.018328666687012
   ],
   "radius": 49.9872718153742,
-  "native_vertices": 3855,
-  "native_triangles": 1726,
+  "native_vertices": 3836,
+  "native_triangles": 1724,
   "nozzles": [
     [
       8.752011953335517,
@@ -61,12 +61,12 @@
   "model_reference": "Coxxon / Total Command / sbconecox00.msh",
   "reference_sha256": "58e4336cedd89c2f8a8864cdcb6ea45706f1b5544b47a2ebc34013c36e482213",
   "sha256": {
-    "Assets/ModelFixes/cr06rok.mesh": "2aae2dbae26d0c9abe84970742b0b5e95507c90479733a363743f9d6eee3810a",
-    "Assets/ModelFixes/cr06rok.geo": "02a51f6097f28106710fd9c05b03481f8d2dec35003ccd6f6a42d0673bb1d2cb",
+    "Assets/ModelFixes/cr06rok.mesh": "203bd15713974573f11a267dafd4901f0286422ce6724420994138c7c757e498",
+    "Assets/ModelFixes/cr06rok.geo": "52d1c67fc86c12707b2314477fd15495ef9995ae200f321faad7e21338ad514e",
     "Assets/ModelFixes/cr06rok.sdf": "7a6838c1fc3bcfdb9f37ed76a696ecfd5bd055784a67b6112aa339dfe1bbc7ac",
-    "Assets/Textures/cr06rok_d.dds": "586b6121ca1d9fc5291374e4482c7aff03a5d277f26c21bd89dadb5eecf20d32",
-    "Assets/Textures/cr06rok_n.dds": "10f8b112accaabfb79078fbfa3a0c2fde98d5b2d410def4e994cdde003bdc952",
-    "Assets/Textures/cr06rok_s.dds": "12f8bda7161883911377d3ba14888d6b7e6ff53ea967dd7632e1740094f0da64",
-    "Assets/Textures/cr06rok_e.dds": "e55904868aa50d774efe3ce373468e241ff23768e3ea816d7a2a526b9e1e015f"
+    "Assets/Textures/cr06rok_d.dds": "5e1f8ab20f55c3edfe0fec375201614b540033873c265695a2a9d51a24079815",
+    "Assets/Textures/cr06rok_n.dds": "24bb4c639ab36471cefd9da089c33e5a01c5f288d7da8d2482b96cfac46f88f8",
+    "Assets/Textures/cr06rok_s.dds": "46c0d913b053b8a047ab745bbc5afd77be217efd654b2455c4bfbd772ccc8e90",
+    "Assets/Textures/cr06rok_e.dds": "5a29fd33803eb45989f332667998e1e2aeb0278db0177f81d970e696d11d1c5e"
   }
 }
