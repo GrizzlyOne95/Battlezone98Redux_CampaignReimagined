@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6683,
+  "count": 6684,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -441,6 +441,10 @@
     {
       "source": "Assets\\LoadingScreens\\crbdtitan.png",
       "runtime": "crbdtitan.png"
+    },
+    {
+      "source": "Assets\\LoadingScreens\\crccalast.png",
+      "runtime": "crccalast.png"
     },
     {
       "source": "Assets\\LoadingScreens\\criopict.png",
