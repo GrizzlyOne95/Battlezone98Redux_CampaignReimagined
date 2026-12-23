@@ -99,6 +99,12 @@ for base,cfg in cp.CONFIG.items():
     if base!='cvltnk':check((np.isfinite(dist)&(labels[np.maximum(hit,0)]=='CRV/'+base+'SectionBacks')).any(),'closed inner head armor visible, not counted as source skin '+base)
     kit=kitchecks.is_kit(cfg['material'])
     if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in meta['panels'] if kit else []:
+        if not panel['boards']:continue
+        p=np.array(panel['points']);grid=np.array([(1-v)*((1-u)*p[0]+u*p[1])+v*((1-u)*p[3]+u*p[2]) for u in (.2,.5,.8) for v in (.2,.5,.8)])@R.T
+        distance=np.linalg.norm(grid,axis=1);hitdist,hitface=cg.cast(origin,grid/distance[:,None],tr[:,0],tr[:,1],tr[:,2])
+        seen=(labels[np.maximum(hitface,0)]==cfg['material'])&(np.abs(hitdist-distance)<.15)
+        check(seen.sum()>=7,'instrument board not hidden by new hull/cap '+base+' '+str(seen.sum())+'/9')
     for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0];check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'planar rectangular instrument insert '+base)
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'original artwork proportions '+base)
