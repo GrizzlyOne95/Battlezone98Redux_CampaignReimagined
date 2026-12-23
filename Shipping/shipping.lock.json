@@ -439,6 +439,14 @@
       "runtime": "aload.png"
     },
     {
+      "source": "Assets\\LoadingScreens\\criopict.png",
+      "runtime": "criopict.png"
+    },
+    {
+      "source": "Assets\\LoadingScreens\\crmoonpict.png",
+      "runtime": "crmoonpict.png"
+    },
+    {
       "source": "Assets\\LoadingScreens\\eload.png",
       "runtime": "eload.png"
     },
@@ -459,16 +467,8 @@
       "runtime": "iload.png"
     },
     {
-      "source": "Assets\\LoadingScreens\\iopict.png",
-      "runtime": "iopict.png"
-    },
-    {
       "source": "Assets\\LoadingScreens\\mload.png",
       "runtime": "mload.png"
-    },
-    {
-      "source": "Assets\\LoadingScreens\\moonpict.png",
-      "runtime": "moonpict.png"
     },
     {
       "source": "Assets\\LoadingScreens\\tload.png",
