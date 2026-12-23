@@ -224,12 +224,13 @@
                          '\[SKIRMISH\] team 2 Recycler deployed: .*\(ok\)', '\[SKIRMISH\] team 3 Recycler deployed: .*\(ok\)') }
         # 6b. Same session: step the Skirmish map from multst29 (3 spawns) to multst32 (2), second AI still
         # free-for-all. No second AI may spawn, get a plan or deploy (and none left over from 6).
+        # Next9 is RowMap in OpenShim's skirmish_screen.cpp; a new row above it moves the number (1.0.0.99 did).
         @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_sp';      Do = 'click'; T = 'SinglePlayer_MainScreen' }
         @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_instant'; Do = 'click'; T = 'Instant'; Budget = 'Heavy' }
         @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_pick';    Do = 'clickxy'; X = 430; Y = 191; SettleS = 1.5 }
         @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_screen';  Do = 'click'; T = 'OpenShimSkirmish_Button' }
-        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next1';   Do = 'click'; T = 'OpenShimSkirmish_Next8'; Expect = 'none' }
-        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next2';   Do = 'click'; T = 'OpenShimSkirmish_Next8'; Expect = 'none' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next1';   Do = 'click'; T = 'OpenShimSkirmish_Next9'; Expect = 'none' }
+        @{ Group = 'mission_skirmish_2spawn'; Name = 'mk2_next2';   Do = 'click'; T = 'OpenShimSkirmish_Next9'; Expect = 'none' }
         @{ Group = 'mission_skirmish_2spawn'; Name = 'mission_skirmish_2spawn'; Do = 'mission'; T = 'OpenShimSkirmish_Launch'; PlayS = 45
            ExpectLog = @('multst32\.bzn', '\[SKIRMISH\] second AI off: the map has 2 spawn points', '\[SKIRMISH\] team 2 Recycler deployed: .*\(ok\)')
            RejectLog = @('\[SKIRMISH\] second AI \(', 'SetAIP\([^,]+, 3\)', '\[SKIRMISH\] team 3 Recycler deployed') }
