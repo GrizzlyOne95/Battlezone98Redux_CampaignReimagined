@@ -8,6 +8,7 @@
 - Co-op: everyone sees each player's own ship and pilot paint, build effects on the host's Recyclers and Factories, and deployed turrets that hold still. Lobby Player Lives applies to every player.
 - New OpenShim options, most of them off by default: Ship Customization, a 1.5 style HUD, Photo Mode, subtitles and other accessibility settings, graphics presets, HDR output and TAA, controller settings, and an extended unit and building cap.
 - Combat Training: the prompts name your own keys if you changed the controls. They always named the default keys.
+- The Fury has a new high-detail model: its bones, eyes and glowing slits are now real shapes instead of paint. Every enemy Fury in the NSDF missions uses it. It flies, shoots and takes damage as before.
 
 ## 2026-12-21
 
