@@ -10,7 +10,7 @@
     "nativeVdfSha256": "5d058adbe90a3e4dd10a681784c1ae4e7b17b1888e9c90d8497f8ebdc3602602"
   },
   "outputs": {
-    "Assets/ModelFixes/svwalk_c.mesh": "bb06719e235a1bcafe7d7b2981de6c4e86b955497186d6342984a63f03d200e5",
+    "Assets/ModelFixes/svwalk_c.mesh": "3be4f2d3f72edd8e30ca6fea314d8e103f8aebd0711552cdf28f8252187f952d",
     "Assets/ModelFixes/svwalk_c.skeleton": "0612c61ad298be72bb03c7f411dc94df1e53b7f624be2d54ec3aa80692f3e034",
     "Materials/CR_svwalk_cockpit.material": "479e2770a6ba5ad93c5051e284d4ebdad12c6e8b0e61d1835af8cc42c6c4c73b"
   },
@@ -353,9 +353,9 @@
               0.008188055074834211,
               0.9999618747585496
             ],
-            "distance": 6.210179917443221,
-            "loops": 1,
-            "capTriangles": 72
+            "distance": 6.280179917443221,
+            "loops": 2,
+            "capTriangles": 84
           },
           {
             "normal": [
@@ -365,7 +365,7 @@
             ],
             "distance": -7.402607889140663,
             "loops": 1,
-            "capTriangles": 51
+            "capTriangles": 64
           }
         ],
         "sourceTriangles": [
@@ -495,6 +495,7 @@
           7371,
           7417,
           7417,
+          7417,
           7434,
           7434,
           7435,
@@ -508,9 +509,12 @@
           7460,
           7461,
           7468,
+          7468,
           7469,
           7470,
           7471,
+          7471,
+          7472,
           7472,
           7472,
           7523,
@@ -541,10 +545,12 @@
           7646,
           7647,
           7648,
+          7648,
+          7649,
           7649,
           7650,
           7651,
-          7697,
+          7651,
           7697,
           7697,
           7715,
@@ -561,9 +567,9 @@
           7742,
           7749,
           7749,
+          7749,
           7750,
           7751,
-          7752,
           7752,
           7753,
           7753,
@@ -574,9 +580,9 @@
           7808,
           7809,
           7810,
+          7810,
           7811,
           7811,
-          7914,
           7914,
           7967,
           7967,
@@ -1313,8 +1319,8 @@
         1.08
       ]
     },
-    "exteriorHandlesSha256": "70e0981ff3001b2162e84ad076402b2c20a0ef84ef7baa85f6887d16d655ecc6",
-    "capHandlesSha256": "47e6192ef040a6dfeffab8f6ef92a077e5bf22cf3f79a7f514b5184022e9536e"
+    "exteriorHandlesSha256": "23db297d6a76d3bc4f6b480d3fcd61396bd3099a281053ff75201ecd3cb9c97d",
+    "capHandlesSha256": "9f5daaec93866dc99ce10d500e161a8167dc4730053564b832486637f54d8f9b"
   },
   "glass": {
     "openFraction": 0.3246914977923695,
@@ -1328,8 +1334,8 @@
   },
   "triangles": {
     "CRV/CCACockpitKit": 11378,
-    "CRV/svwalkHeadHull": 336,
-    "CRV/svwalkSectionBacks": 186
+    "CRV/svwalkHeadHull": 342,
+    "CRV/svwalkSectionBacks": 218
   },
   "atlasPolicy": "Existing faction hardware and original unit exterior maps only; no new bitmaps"
 }
