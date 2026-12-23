@@ -180,7 +180,7 @@ HARD = dict(C='CANNON', R='ROCKET', M='MORTAR', S='SPECIAL')
 def weapons(b, hard='CRS'):      # 190 x 98 : one key and switch per hardpoint of the unit, never the name of a weapon: those change in play
     n = len(hard); g, k = {4: (33, .95), 5: (27.5, .84)}.get(n, (40, 1.))
     for i, h in enumerate(hard): x = -92 + 16.5 * k + i * g; b.tile(x, 31, HARD[h], k).toggle(x, 5, i < 2, 1.25 * k).label(x, -14, str(i + 1), 1.05)
-    b.read(-52, -34, "rockets", .9).selector(4, -34, "arm", 1, .62); b.mush(66, 17, 1.05) if b.kit.kit == "cra" else b.guard(66, 21, 1.1)
+    b.read(-52, -34, "rockets" if "R" in hard else "ammo", .9).selector(4, -34, "arm", 1, .62); b.mush(66, 17, 1.05) if b.kit.kit == "cra" else b.guard(66, 21, 1.1)
     return b.label(66, -7, "MASTER ARM", .8).knob(66, -24, 30, 20).label(66, -41, "SALVO", .8)
 def status(b):      # 190 x 98 : NSDF and CRA lit keys and bar meters / CCA and Black Dog twin dials
     if b.kit.kit == "cra": [b.lamp(-80 + i * 18, -36, c, 1.05) for i, c in enumerate(("green", "red", "red", "blue"))]; return b.keys(-53, 10, k=1.05).level(3, 11, 1).level(29, 11, 2).leds(68, 6, .95).label(16, -34, "SYSTEMS", 1.15)

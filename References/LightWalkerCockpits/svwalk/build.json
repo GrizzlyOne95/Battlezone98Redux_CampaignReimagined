@@ -10,7 +10,7 @@
     "nativeVdfSha256": "5d058adbe90a3e4dd10a681784c1ae4e7b17b1888e9c90d8497f8ebdc3602602"
   },
   "outputs": {
-    "Assets/ModelFixes/svwalk_c.mesh": "aab7e4863910bbd535941a25ef4d267f9c9a867615d4671db848cfc508ee912e",
+    "Assets/ModelFixes/svwalk_c.mesh": "484b51b3c5265175c84ef1db45556dcd7553902c252b326e57e43828fe85215c",
     "Assets/ModelFixes/svwalk_c.skeleton": "0612c61ad298be72bb03c7f411dc94df1e53b7f624be2d54ec3aa80692f3e034",
     "Materials/CR_svwalk_cockpit.material": "479e2770a6ba5ad93c5051e284d4ebdad12c6e8b0e61d1835af8cc42c6c4c73b"
   },

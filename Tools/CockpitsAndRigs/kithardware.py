@@ -37,7 +37,8 @@ LAYOUT = {
     'svltnk': (('weapons', 'status', 'volts', 'scope', 'press'), ('nameplate', 'engine'), ('fuses', 'volts'), ('radio', 'louvre')),
     'svwalk': (('status', 'press', 'volts'), ('engine',), ('weapons', 'scope'), ('radio', 'fuses'), ('nameplate', 'press')),
     'svhraz': (BANK, ('engine', 'fuses'), ('radio', 'louvre'), ('caps', 'press'))}
-PLAQUE = {'svfigh': 'FLANKER', 'svltnk': 'CCA', 'svhraz': 'CCA', 'svwalk': 'GOLEM', 'avfigh': 'RAZOR', 'avltnk': 'WOLVERINE', 'avhraz': 'NSDF', 'avrckt': 'NSDF', 'avwalk': 'SASQUATCH',
+# Names from the game's vehicle lists (*.vxt: avltnk is the Bobcat, avrckt the Wolverine), else the class or the faction.
+PLAQUE = {'svfigh': 'FLANKER', 'svltnk': 'CCA', 'svhraz': 'CCA', 'svwalk': 'GOLEM', 'avfigh': 'RAZOR', 'avltnk': 'BOBCAT', 'avhraz': 'NSDF', 'avrckt': 'WOLVERINE', 'avwalk': 'SASQUATCH',
     **dict.fromkeys(('bvraz', 'bvltnk', 'bvhraz', 'bvwalk', 'bvrdev'), 'BLACK DOG'),
     'cvfigh': 'FIGHTER', 'cvhraz': 'BOMBER', 'cvltnk': 'LIGHT TANK', 'cvtnk': 'TANK', 'cvhtnk': 'HEAVY TANK', 'cvrckt': 'ROCKET TANK', 'cvturr': 'TURRET', 'cvwalk': 'WALKER', 'cvmru': 'REPAIR'}
 # The unit's hardpoints in ODF order (weaponHard1..4: GC cannon, GR rocket, GM mortar, GS special): one key and switch each on the weapons board.
@@ -57,8 +58,8 @@ def fill(kit, name, c, n, up, k, base):
     if name in ('status', 'radio', 'engine', 'fuses'): getattr(ck, name)(kit.board(c, n, up, k, w, h, 'teal' if name == 'engine' else 'cream')); return
     b = kit.board(c, n, up, k)
     if name == 'scope': b.scope(0, 0, 104)
-    elif name == 'caps': caps(b, 1.)
-    elif name == 'nameplate': caps(kit.board(np.asarray(c) + np.asarray(up) * .012 * k, n, up, k)); b.plaque(0, -38, PLAQUE[base], 1.15)
+    elif name == 'caps': caps(b, HARD.get(base, ''))
+    elif name == 'nameplate': caps(kit.board(np.asarray(c) + np.asarray(up) * .012 * k, n, up, k), HARD.get(base, '')); b.plaque(0, -38, PLAQUE[base], 1.15)
     elif name in ('crt', 'systems'): b.crt(0, 0, 'nav' if name == 'crt' else 'sys')
     elif name == 'keys': b.keys(0, 0)
     elif name == 'louvre': b.louvre(w - 10, h - 10)

@@ -4,15 +4,16 @@ Each function skins the cabin's own planes with kit plate and fits the boards; h
 unit builders. Board sizes are millimetres before the scale k.
 """
 import numpy as np
-from cockpitkit import weapons, status, warnings, engine, radio, fuses
+from cockpitkit import HARD, weapons, status, warnings, engine, radio, fuses
 
 UP, FWD, REAR = (0, 1, 0), (0, 0, 1), (0, 0, -1)
-CAPS = (('CANNON', 'ROCKET', 'LOCK', 'COMM', 'HEAT'), ('ENG L', 'ENG R', 'HULL', 'AMMO', 'COOLANT'))
+CAUTION, DARK = ('LOCK', 'COMM', 'HEAT', 'BRAKE', 'LAMPS'), ('ENG L', 'ENG R', 'HULL', 'AMMO', 'COOLANT')
 
 
-def caps(b, k=1.):
-    """both warning rows on one plate of 190 x 72"""
-    for y, row in zip((16, -16), CAPS):
+def caps(b, hard, k=1.):
+    """both warning rows on one plate of 190 x 72; the lit row starts with the hardpoint types the unit really has"""
+    lit = ([HARD[h] for h in 'CRMS' if h in hard] + list(CAUTION))[:5]
+    for y, row in zip((16, -16), (lit, DARK)):
         for i, t in enumerate(row): b.tile((i - 2) * 36 * k, y * k, t, k)
     return b
 
@@ -43,7 +44,7 @@ def grizzly(kit, points, tri, faction='nsdf'):
     left, right = (kit.board(mid(x), n, k=1.2, w=250, h=108) for x in (.315, -.315))
     if 'crt' in kit.LOW: left.crt(62, 0, 'nav', .92).keys(-62, 10, 'oooaoooxooxa', 1.15).label(-62, -36, 'NAV', 1.1); right.crt(-62, 0, 'sys', .92).scope(56, 0, 92)
     else: left.mounted(-62, 0, 84, 'VOLTS', 27); left.mounted(62, 0, 84, 'PRESS', 33); right.mounted(-62, 0, 84, 'OIL', 58); right.scope(56, 0, 92)
-    b = kit.board((0, -.431, .724), n, k=1.12, w=200, h=80); caps(b, 1.02)
+    b = kit.board((0, -.431, .724), n, k=1.12, w=200, h=80); caps(b, hard, 1.02)
     # Centre bridge: name plate, status board, stick and louvre, going back towards the seat.
     n = (0, .95, -.32); at = lambda z: (0, -.467 + (z - .664) * (.389 / 1.142), z)
     kit.board(at(.61), n).plaque(0, 0, name, 1.7 if name == 'GRIZZLY' else 1.45)

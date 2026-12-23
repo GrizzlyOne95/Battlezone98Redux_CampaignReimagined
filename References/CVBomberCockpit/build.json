@@ -5,7 +5,7 @@
     "skeletonSha256": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c"
   },
   "outputs": {
-    "Assets/Models/cvhraz_cockpit.mesh": "3ee3dc7f5c7fdbedc648f3c7830054ecde2cbea849ce8d360bcc6e7b894fa2bc",
+    "Assets/Models/cvhraz_cockpit.mesh": "74da6f1a1562f1317162ffe37f096d4fa2de69b7b8fa59b8755f6f44e6a6b85b",
     "Assets/Models/cvhraz_cockpit.skeleton": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c",
     "Materials/CR_cvhraz_cockpit.material": "f012cd450d57b96de59b7927a952c20832d29b8148b95df29430bd36cee24e3d"
   },

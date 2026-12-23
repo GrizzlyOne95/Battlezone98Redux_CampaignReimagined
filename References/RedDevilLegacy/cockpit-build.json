@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "outputs": {
-    "Assets/Models/bvrdev_cockpit.mesh": "ec84d5d5500c1d5072331c7691680e055f51305b86749e590580f31086fb8c7f",
+    "Assets/Models/bvrdev_cockpit.mesh": "1a2b6dba6902d050bbed986642239185c0ab9f47cad7bfd0da7ab2d0a433a448",
     "Assets/Models/bvrdev_cockpit.skeleton": "ebb62f13b6561c50ff830101226cd6e7fe7005436181dcfa16b297a02fdf798a",
     "Materials/CR_reddevil_cockpit.material": "72de892079a1d0a116f80d03fa88fad7d7877b183a3c35c268eadee351e46585"
   },

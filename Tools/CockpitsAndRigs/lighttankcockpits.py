@@ -1,4 +1,4 @@
-"""Open Wolverine cockpits; retain the exact stock-painted exterior framing."""
+"""Open Bobcat (light tank) cockpits; retain the exact stock-painted exterior framing."""
 import sys as _sys; from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 import hashlib
