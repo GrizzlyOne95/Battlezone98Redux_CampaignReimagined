@@ -49,11 +49,15 @@ def find_mesh(target):
     sys.exit('no cockpit mesh for ' + target)
 
 
-def eye_of(mesh_path):
+def eye_of(mesh_path, skeleton=None):
     """(position, basis columns) of the POV bone in mesh space, from the mesh's skeleton."""
-    sk_path = ROOT / 'Assets/Models' / rd.read_mesh(mesh_path).skeleton_name
+    name = rd.read_mesh(mesh_path).skeleton_name
+    sk_path = Path(skeleton) if skeleton else next((p for p in (ROOT / 'Assets/Models' / name, ROOT / 'Assets/ModelFixes' / name) if p.exists()), None) or find_texture(name, DEFAULT_GAME) or ROOT / 'Assets/Models' / name
     sk = rd.oss.SkeletonSerializer(io.BytesIO(sk_path.read_bytes())).read()
     _, world, eye, _ = rd.rig(sk_path, next(iter(sk.bones())).name)
+    al = receipt(mesh_path) or {}
+    if 'nativeBoneRotations' in al:      # walkers: the camera and the skin both follow the VDF rest pose
+        return np.array(al['povPosition'], float), np.array(al['povBasis'], float)
     pos, basis = world[eye.handle]
     flip = np.diag([-1., 1., 1.])
     native = receipt_basis(mesh_path)
@@ -61,7 +65,12 @@ def eye_of(mesh_path):
 
 
 def receipt_basis(mesh_path):
-    """Native POV rotation from the cockpit build receipt (References/**/build.json), if any.
+    al = receipt(mesh_path)
+    return None if al is None else np.array(al['povBasis'], float)
+
+
+def receipt(mesh_path):
+    """Alignment block with the native POV rotation from the cockpit build receipt (References/**/build.json), if any.
 
     In game the GEO-named POV bone takes its local rotation from the stock VDF
     (tankcockpits.native_eye), which can differ from the skeleton bind (svtank). Position stays
@@ -80,17 +89,24 @@ def receipt_basis(mesh_path):
         outs = d.get('outputs') or {}
         names = {Path(str(k)).name.lower() for k in (outs.keys() if isinstance(outs, dict) else outs)}
         if str(al.get('base', '')).lower() == unit or name in names:
-            return np.array(al['povBasis'], float)
+            return al
     return None
 
 
 def submeshes(path, uv=False):
     """[(material, positions (V,3), triangles (T,3))] of the non-glass submeshes."""
     out = []
-    for s in rd.read_mesh(Path(path)).submesh_list:
+    mesh = rd.read_mesh(Path(path))
+    rot = (receipt(path) or {}).get('nativeBoneRotations')
+    if rot:
+        import walkerpose
+        name = mesh.skeleton_name
+        f = next((p for p in (ROOT / 'Assets/Models' / name, ROOT / 'Assets/ModelFixes' / name) if p.exists()), None) or find_texture(name, DEFAULT_GAME)
+        skeleton = rd.oss.SkeletonSerializer(io.BytesIO(Path(f).read_bytes())).read()
+    for s in mesh.submesh_list:
         if 'glass' in s.material_name.lower():
             continue
-        p = rd.values(s.vertex_data, 1)[:, :3].astype(float)
+        p = (walkerpose.deformed(s, skeleton, rot)[0] if rot else rd.values(s.vertex_data, 1)[:, :3]).astype(float)
         t = s.index_array.reshape(-1, 3).astype(int)
         t = t[(t < len(p)).all(1)]
         if uv:
@@ -104,25 +120,25 @@ DEFAULT_GAME = 'C:/Program Files (x86)/GOG Galaxy/Games/Battlezone 98 Redux'
 _mat_cache, _file_index, _tex_cache = {}, {}, {}
 
 
-def material_diffuse(name):
-    """DiffuseMap file name for a material (follows `material A : Parent`), or None."""
+def material_texture(name, alias='DiffuseMap'):
+    """DiffuseMap/EmissiveMap file name for a material (follows `material A : Parent`), or None."""
     if not _mat_cache:
         for f in (ROOT / 'Materials').glob('*.material'):
             cur = None
             for line in f.read_text(encoding='utf-8', errors='replace').splitlines():
                 m = re.match(r'\s*material\s+(\S+)(?:\s*:\s*(\S+))?', line)
                 if m:
-                    cur = _mat_cache.setdefault(m.group(1), [m.group(2), None])
+                    cur = _mat_cache.setdefault(m.group(1), [m.group(2), {}])
                     continue
-                m = re.match(r'\s*set_texture_alias\s+DiffuseMap\s+(\S+)', line)
-                if m and cur is not None and cur[1] is None:
-                    cur[1] = m.group(1)
+                m = re.match(r'\s*set_texture_alias\s+(DiffuseMap|EmissiveMap)\s+(\S+)', line)
+                if m and cur is not None:
+                    cur[1].setdefault(m.group(1), m.group(2))
     for _ in range(8):
         e = _mat_cache.get(name)
         if not e:
             return None
-        if e[1]:
-            return e[1]
+        if alias in e[1]:
+            return e[1][alias]
         name = e[0]
     return None
 
@@ -137,15 +153,16 @@ def find_texture(fname, game):
     return _file_index.get(fname.lower())
 
 
-def texture_mips(material, game):
-    """List of float RGB mip arrays (0 = full size) for the material's DiffuseMap, or None."""
-    if material in _tex_cache:
-        return _tex_cache[material]
+def texture_mips(material, game, alias='DiffuseMap'):
+    """List of float RGB mip arrays (0 = full size) for the material's DiffuseMap or EmissiveMap, or None."""
+    if (material, alias) in _tex_cache:
+        return _tex_cache[material, alias]
     mips = None
-    fname = material_diffuse(material)
+    fname = material_texture(material, alias)
     path = find_texture(fname, game) if fname else None
     if path is None:
-        print('warning: no texture for material %s (DiffuseMap %s)' % (material, fname), file=sys.stderr)
+        if alias == 'DiffuseMap':
+            print('warning: no texture for material %s (DiffuseMap %s)' % (material, fname), file=sys.stderr)
     else:
         try:
             im = Image.open(path).convert('RGB')
@@ -157,7 +174,7 @@ def texture_mips(material, game):
                 im = im.resize((max(1, im.width // 2), max(1, im.height // 2)), Image.BOX)
         except Exception as e:
             print('warning: cannot open texture %s for material %s: %s' % (path.name, material, e), file=sys.stderr)
-    _tex_cache[material] = mips
+    _tex_cache[material, alias] = mips
     return mips
 
 
@@ -211,7 +228,8 @@ def raster_textured(tris, uvs, shade, base, tex, width, height, project):
         if not m.any():
             continue
         zb[m] = z[m]
-        mips = tex[n]
+        mips, glow = tex[n]
+        lit = 0
         if mips is None:
             col = base[n]
         else:
@@ -225,7 +243,11 @@ def raster_textured(tris, uvs, shade, base, tex, width, height, project):
             t = mips[int(min(max(round(lvl), 0), len(mips) - 1))]
             th, tw = t.shape[:2]
             col = t[np.floor(v * th).astype(int) % th, np.floor(u * tw).astype(int) % tw]   # Ogre v=0 is the image top
-        img[y0:y1 + 1, x0:x1 + 1][m] = col * shade[n]
+            if glow is not None:   # lamps and screens add their own light, unshaded
+                g = next((q for q in glow if q.shape[0] <= th), glow[-1])
+                gh, gw = g.shape[:2]
+                lit = g[np.floor(v * gh).astype(int) % gh, np.floor(u * gw).astype(int) % gw]
+        img[y0:y1 + 1, x0:x1 + 1][m] = col * shade[n] + lit
     return img
 
 
@@ -237,9 +259,10 @@ def render_textured(mesh_path, eye, basis, yaw, pitch, highlight, width, label, 
     shade_index = 0
     for name, p, t, uv in submeshes(mesh_path, uv=True):
         if highlight and highlight.lower() in name.lower():
-            base, mips = np.array((1., .15, .1)), None
+            base, mips = np.array((1., .15, .1)), (None, None)
         else:
-            base, mips = np.array(PALETTE[shade_index % len(PALETTE)]), texture_mips(name, game)
+            base = np.array(PALETTE[shade_index % len(PALETTE)])
+            mips = texture_mips(name, game), texture_mips(name, game, 'EmissiveMap')
             shade_index += 1
         tr = (((p - eye) @ basis)[t]) @ V.T
         at = uv[t]
@@ -339,6 +362,7 @@ def main():
     ap.add_argument('--textured', action='store_true', help='sample DiffuseMap textures instead of flat colours')
     ap.add_argument('--game', default=DEFAULT_GAME, help='game install folder searched for stock textures')
     ap.add_argument('--fov', type=float, help='OpenShim FieldOfView (4:3 horizontal deg, e.g. 75/90/100)')
+    ap.add_argument('--skeleton', help='take the eye from this skeleton (a stage-1 mesh names the plain rig, the shipped one the recoil rig with the CR eye)')
     ap.add_argument('--width', type=int, default=960)
     ap.add_argument('--out', help='output .jpg/.png (default <unit>-<view>.jpg in the current folder)')
     a = ap.parse_args()
@@ -347,7 +371,7 @@ def main():
     yaw = yaw if a.yaw is None else a.yaw
     pitch = pitch if a.pitch is None else a.pitch
     vfov = VFOV if a.fov is None else math.degrees(2 * math.atan(math.tan(math.radians(a.fov / 2)) / (4 / 3)))
-    eye, basis = eye_of(mesh)
+    eye, basis = eye_of(mesh, a.skeleton)
     tag = a.view if a.yaw is None and a.pitch is None else 'yaw%g-pitch%g' % (yaw, pitch)
     fov_note = '' if a.fov is None else f' FOV={a.fov:g}'
     shots = []

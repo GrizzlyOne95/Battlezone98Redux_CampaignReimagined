@@ -10,6 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from collections import Counter
 import combatcockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 from bcdds import bc_dds_problem
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CombatCockpits';checks=0
@@ -179,7 +180,9 @@ for base,cfg in cp.CONFIG.items():
     src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,base);check(kind=='separate' and Path(path).name==base+'_cockpit.mesh','first-person resource lookup')
     check(len(meta['panels'])>=3,'role-specific fitted instrument banks')
     if base=='svfigh':check(sum(p['chart']=='armor' for p in meta['panels'])==4,'Flanker has physical paired knee panels and foot trays, not just a black liner')
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cfg['material'])
+    if kit:kitchecks.panels(check,meta,m.submesh_list[0],base)
+    for panel in [] if kit else meta['panels']:
         corners=np.array(panel['points']);normal=np.cross(corners[1]-corners[0],corners[2]-corners[0]);normal/=np.linalg.norm(normal)
         check(abs((corners-corners[0])@normal).max()<1e-8,'each cassette mounting face is planar, preventing self-intersection')
         insert=np.array(panel['instrumentPoints']);u=insert[1]-insert[0];v=insert[3]-insert[0]

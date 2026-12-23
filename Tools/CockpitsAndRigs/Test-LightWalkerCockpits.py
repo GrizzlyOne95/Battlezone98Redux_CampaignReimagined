@@ -7,6 +7,7 @@ import io,json,hashlib,sys
 import numpy as np
 import lightwalkercockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/LightWalkerCockpits';checks=0;report=[]
 
@@ -96,7 +97,9 @@ for base,cfg in cp.CONFIG.items():
     # of visible original outer skin. Keep that cap claim separate and ensure
     # it never hides an instrument (checked independently below).
     if base!='cvltnk':check((np.isfinite(dist)&(labels[np.maximum(hit,0)]=='CRV/'+base+'SectionBacks')).any(),'closed inner head armor visible, not counted as source skin '+base)
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cfg['material'])
+    if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0];check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'planar rectangular instrument insert '+base)
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'original artwork proportions '+base)
         x0,y0,x1,y1=charts[panel['chart']]

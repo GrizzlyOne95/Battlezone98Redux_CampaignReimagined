@@ -7,13 +7,13 @@ import io, math
 import numpy as np
 import reddevilcockpit as shared
 import cockpitframes as frames
-import cvhrazcockpit, tankpanelatlas, panelkit
+import cvhrazcockpit, tankpanelatlas, panelkit, cockpitkit, kitcabins
 from bzmodellibs import legacy, legacy_port
 
 CONFIG={
- 'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/avtankTankPanels',atlas='crvatkp',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
+ 'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/NSDFCockpitKit',kit='avckit',stock='avtank01',exterior='avtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/bvtankTankPanels',atlas='crvbtkp',stock='bvtank01',exterior='bvtank00',charts=tankpanelatlas.CHARTS,width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
- 'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='svtank01',kit=dict(material='CRV/svtankTankPanels',atlas='crvstkp'),stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
+ 'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='CRV/CCACockpitKit',kit='svckit',stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
  'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CVBomberCockpit',stock='cvtnk01',exterior='cvtnk',charts={**cvhrazcockpit.CHARTS,'switch':(.193,.374,.324,.510),'service':(.522,.373,.786,.633)},width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}
 
 def native_eye(world,eye,game,base,root):
@@ -70,8 +70,10 @@ def geometry(source,skelpath,faction,game,root):
             for i in range(1,len(p)-1):ix.extend([start,start+i,start+i+1])
         return face
     face=emitter(rows,ix,cfg['charts'])
-    # Kit cassettes (cca/cra) go on their own panel-atlas submesh.
-    kit=cfg.get('kit');krows=[];kix=[];kface=emitter(krows,kix,tankpanelatlas.CHARTS)
+    # NSDF and CCA cabins are built from the modelled cockpit kits (cockpitkit.py, kitcabins.py).
+    kit=cockpitkit.Kit(cfg['kit']) if 'kit' in cfg else None
+    kface=lambda points,chart='trim',hint=None,**_:kit.tiled(points,'armor' if chart=='trim' else 'teal',hint=hint)
+    if faction=='cca':face=kface
     def tiled(points,chart,hint=None,u=None,anchor=None):
         """Clip a planar polygon into metric atlas cells in its own face frame
         (u along `u` projected onto the face), so seams follow the mesh."""
@@ -117,7 +119,10 @@ def geometry(source,skelpath,faction,game,root):
     def panel(p,chart='switch',rect=None,depth=.012,hole=None):panels.append(panelkit.cassette(face,cfg['charts'],p,chart,rect,depth,hole))
     stock=mesh.submesh_list[cfg['batch']];stockdata,stockix,_=source_part(stock)
     if faction!='cca':parts[cfg['stock']]=(stockdata,stockix)
-    if faction in ('nsdf','bdog'):
+    if faction=='nsdf':
+        replaced=kitcabins.grizzly(kit,(stockdata[:,:3]-origin)@R,stockix.reshape(-1,3));keep=np.ones(len(stockix)//3,bool);keep[replaced]=False
+        parts[cfg['stock']]=source_part(stock,keep)[:2]
+    elif faction=='bdog':
         # Copy source control quads exactly, including each faction's different
         # eye-relative placement. No imposed scout canopy or raised Black Dog eye.
         points=(stockdata[:,:3]-origin)@R;tri=stockix.reshape(-1,3)
@@ -285,9 +290,13 @@ def geometry(source,skelpath,faction,game,root):
             rear,taper=(2.55,.72) if faction=='nsdf' else (1.85,1.)
             deck=[(-width,lip,front),(width,lip,front),(width*taper,lip-drop*(rear-front)/(1.85-front),rear),(-width*taper,lip-drop*(rear-front)/(1.85-front),rear)]
         else:deck=[(-width,lip,front),(width,lip,front),(width*.90,lip-.075,front+.35),(-width*.90,lip-.075,front+.35)]
-        (tiled(deck,'plate',hint=[0,1,0]) if faction in ('nsdf','bdog') else face(deck,'trim',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
+        if kit:
+            # The kit skins the tub planes with whole metric plates; the plain faces above only prove the closed topology.
+            for a in range(shellstart,shellend,3):kit.tiled((np.array([rows[i][:3] for i in ix[a:a+3]])-origin)@R,'armor')
+            rows.clear();ix.clear();face=kface
+        (kit.tiled(deck,'teal',hint=[0,1,0],u=[1,0,0]) if kit else tiled(deck,'plate',hint=[0,1,0]) if faction=='bdog' else face(deck,'trim',hint=[0,1,0]));bottom=np.array(deck)-[0,.07,0];face(bottom,hint=[0,-1,0])
         for i in range(4):j=(i+1)%4;face([deck[i],deck[j],bottom[j],bottom[i]],'frame')
-    parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
+    parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2')) if not kit else None      # a kit cabin is filled in at the end; the slot keeps the batch order
     body=mesh.submesh_list[cfg['body']];p=shared.values(body.vertex_data,shared.om.VES.POSITION);n=shared.values(body.vertex_data,shared.om.VES.NORMAL);tri=body.index_array.reshape(-1,3)
     weight=np.zeros(len(p))
     for a in body.bone_assignments():
@@ -398,54 +407,17 @@ def geometry(source,skelpath,faction,game,root):
         apron=apron.astype('<f4');apronix=np.array(cut_ix,dtype='<u2');parts['CRV/'+cfg['base']+'TankHull']=(apron,apronix)
         # Opening perimeter (front-right, front-left, rear-left, rear-right), sampled so the
         # coaming follows the real deck; one continuous trim strip runs round it (no repeats).
-        corners=[(x1,z1),(x0,z1),(x0,z0),(x1,z0)];K=6;loop=[];assert K%2==0,'mosaic cells split walls at s=.5'
+        corners=[(x1,z1),(x0,z1),(x0,z0),(x1,z0)];K=6;loop=[]
         for i in range(4):
             (ax,az),(bx,bz)=corners[i],corners[(i+1)%4]
             for k in range(K):f=k/K;loop.append((ax+(bx-ax)*f,az+(bz-az)*f))
         def out(x,z):return (x+(coam if x>=x1-1e-9 else -coam if x<=x0+1e-9 else 0),z+(coam if z>=z1-1e-9 else -coam if z<=z0+1e-9 else 0))
-        lipy=[deck(x,z)+.03 for x,z in loop];base=[min(deck(x,z),deck(*out(x,z)))-.02 for x,z in loop]
-        tx0,ty0,tx1,ty1=cfg['charts']['trim'];n=len(loop)
-        for i in range(n):
-            j=(i+1)%n;(ax,az),(bx,bz)=loop[i],loop[j];(oax,oaz),(obx,obz)=out(ax,az),out(bx,bz)
-            va,vb=ty0+(ty1-ty0)*i/n,ty0+(ty1-ty0)*(i+1)/n;mid=np.array([(ax+bx)/2,0,(az+bz)/2])
-            face([(oax,base[i],oaz),(obx,base[j],obz),(obx,lipy[j],obz),(oax,lipy[i],oaz)],'trim',hint=mid*[1,0,1],uvs=[(tx0,va),(tx0,vb),(tx0+(tx1-tx0)*.4,vb),(tx0+(tx1-tx0)*.4,va)])
-            face([(oax,lipy[i],oaz),(obx,lipy[j],obz),(bx,lipy[j],bz),(ax,lipy[i],az)],'trim',hint=[0,1,0],uvs=[(tx0+(tx1-tx0)*.4,va),(tx0+(tx1-tx0)*.4,vb),(tx1,vb),(tx1,va)])
-        # Tub walls: a mosaic of distinct bordered modules from the 1024 atlas, each module on its
-        # own cell at ~450-650 px/m (one module stretched over a whole wall was ~300 px/m and
-        # read as blurry); no module repeats. Cells are (s0,s1,t0,t1) along the wall / down it,
-        # rects in atlas pixels. The console leans back toward the pilot; the rear is behind the head.
+        rim=lambda i:[p for q in (loop[i],*[tuple((np.array(loop[i])+loop[(i+j)%len(loop)])/2) for j in (-1,1)]) for p in (q,out(*q))]
+        lipy=[max(deck(*p) for p in rim(i))+.02 for i in range(len(loop))];base=[min(deck(x,z),deck(*out(x,z)))-.02 for x,z in loop]
+        # The console wall leans back toward the pilot; the rear is behind the head.
         inset=.10
         def lower(x,z):return (x,bottom,z-inset*(z-z0)/(z1-z0))  # front leans back; side walls follow linearly
-        MOSAIC=(
-            [((0,.5,0,.5),(378,2,566,152)),((.5,1,0,.5),(379,162,566,305)),((0,.5,.5,1),(378,312,566,436)),((.5,1,.5,1),(378,440,566,652))],
-            [((0,.5,0,1),(210,4,362,306)),((.5,1,0,1),(210,318,366,704))],
-            [((0,1,0,1),tuple(c*1024 for c in cfg['charts']['plate']))],
-            [((0,.5,0,1),(210,708,366,1016)),((.5,1,0,1),(778,640,928,1016))])
-        for side,cells in enumerate(MOSAIC):
-            idx=[side*K+k for k in range(K+1)]
-            for k in range(K):
-                i,j=idx[k],idx[k+1]%n;(ax,az),(bx,bz)=loop[i],loop[j];la,lb=np.array(lower(ax,az)),np.array(lower(bx,bz))
-                ta,tb=np.array([ax,lipy[i],az]),np.array([bx,lipy[j],bz]);sa,sb=k/K,(k+1)/K
-                for (c0,c1,r0,r1),(px0,py0,px1,py1) in cells:
-                    if sb<=c0+1e-9 or sa>=c1-1e-9:continue
-                    def at(s,t):f=(s-sa)/(sb-sa);top=ta+(tb-ta)*f;return top+((la+(lb-la)*f)-top)*t
-                    def uv(s,t):return ((px0+(px1-px0)*(s-c0)/(c1-c0))/1024,(py0+(py1-py0)*(t-r0)/(r1-r0))/1024)
-                    q=[(sa,r0),(sb,r0),(sb,r1),(sa,r1)]
-                    face([at(*p) for p in q],'plate',hint=[-(ax+bx)/2,0,-(az+bz)/2],uvs=[uv(*p) for p in q])
-        # Kit cassettes stand proud of the stock console walls (which stay as their backing): two
-        # scope pods flank a dial console on the front wall, a switch bank on each side wall.
-        def wall(side,s0,s1,t0,t1):
-            def pt(s,t):
-                k=min(int(s*K),K-1);f=s*K-k;i,j=side*K+k,(side*K+k+1)%n
-                la,lb=np.array(lower(*loop[i])),np.array(lower(*loop[j]));ta,tb=np.array([loop[i][0],lipy[i],loop[i][1]]),np.array([loop[j][0],lipy[j],loop[j][1]])
-                top=ta+(tb-ta)*f;return top+((la+(lb-la)*f)-top)*t
-            return [pt(s0,t0),pt(s1,t0),pt(s1,t1),pt(s0,t1)]
-        px0,py0,px1,py1=tankpanelatlas.CHARTS['pod']
-        for (s0,s1),mirror in (((.05,.33),False),((.67,.95),True)):
-            panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(0,s0,s1,.20,.56),'pod',(px1,py0,px0,py1) if mirror else None,depth=.012,hole=(.10,.10,.40,.90)))
-        panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(0,.37,.63,.20,.56),'console',depth=.012))
-        for side in (1,3):panels.append(panelkit.cassette(kface,tankpanelatlas.CHARTS,wall(side,.22,.78,.26,.60),'switch',depth=.012))
-        face([lower(*c) for c in corners],'plate',hint=[0,1,0])
+        kitcabins.czar(kit,corners,loop,lipy,lower,out,base,bottom,coam)
         # Open hatch lid hinged on the rear coaming: its rear plate is the bulkhead behind the
         # head and its top leaf the roof, front edge ~75 deg up (outside the forward view).
         def box(a,b,chart):
@@ -454,7 +426,6 @@ def geometry(source,skelpath,faction,game,root):
                 face(q,chart,hint=np.mean(q,0)-c)
         zr=z0-coam;yb=min(lipy[2*K:3*K+1])-.01
         box((x0-coam,yb,zr),(x1+coam,rise+.03,zr+.03),'armor');box((x0-coam,rise,zr+.03),(x1+coam,rise+.03,.08),'armor')
-        parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if faction=='nsdf':
         # The level hull leaves a slit over the coaming; a bulkhead leaning in
         # under the plate's open near edge stops see-through rays.
@@ -464,7 +435,6 @@ def geometry(source,skelpath,faction,game,root):
             if np.isfinite(dist[0]):xs.append(x);tops.append(2-dist[0]-.003)
         floor_y=lip-drop*(zw-front)/(1.85-front)-.03
         for a in range(len(xs)-1):face([(xs[a],floor_y,zw),(xs[a+1],floor_y,zw),(xs[a+1],tops[a+1],zt),(xs[a],tops[a],zt)],'frame',hint=[0,0,-1])
-        parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
     if faction=='cra':
         # Closed coaming bulkhead and side cheek fairings joining the front deck
         # flush under the actual rear contour of the 3D CRA front nose, plus an
@@ -498,7 +468,7 @@ def geometry(source,skelpath,faction,game,root):
         for sign,end_x,end_y,end_z in ((-1,xs[0],tops[0],zts[0]),(1,xs[-1],tops[-1],zts[-1])):
             face([(sign*width,lip,front),(end_x,floor_y,zw),(end_x,end_y,end_z),(sign*width,-.305,front)],'trim',hint=[-sign*.4,.3,-.8])
         parts[cfg['material']]=(np.array(rows,dtype='<f4'),np.array(ix,dtype='<u2'))
-    if krows:parts[kit['material']]=(np.array(krows,dtype='<f4'),np.array(kix,dtype='<u2'))
+    if kit:parts[cfg['material']]=kit.rows(origin,R)
     meta=dict(faction=faction,base=cfg['base'],pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,panels=panels,stockCockpitRetained=faction!='cca',stockReplacedTriangles=replaced if faction in ('nsdf','bdog') else [],stockTriangles=len(stockix)//3,gunWeights=gunweights,gunBones=cfg['gun'],gunOffset=gunoffset.tolist(),gunPitch=float(cfg.get('gunPitch',0.)),apronSourceIndices=np.flatnonzero(mask).tolist(),apronOffset=offset.tolist(),apronTriangles=len(apronix)//3,innerShell=topology,window=dict(width=width,lip=lip,front=front,roof=roof),nativeVdfSha256=__import__('hashlib').sha256(native).hexdigest())
     if grizzly or faction=='cra':meta.update(apronTransform=transform.tolist(),apronPitchDegrees=pitch,apronPivotModel=pivot_model.tolist(),**(dict(apronSpreadX=spread) if spread!=1 else {}))
     return parts,s,w,eye,shell,meta

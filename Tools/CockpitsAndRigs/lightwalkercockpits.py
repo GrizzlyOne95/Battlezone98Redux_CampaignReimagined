@@ -7,6 +7,7 @@ import numpy as np
 import ogrelayout
 import reddevilcockpit as shared
 import combatcockpits as hw
+import kithardware
 import tankcockpits as tank
 import cockpitsections as sections
 import walkerpose
@@ -17,7 +18,7 @@ from bzmodellibs import legacy
 CONFIG={
  'cvltnk':dict(faction='cra',shell='CNA21BDA',resource='cvltnk_cockpit',material='CRV/CVBomberCockpit',exterior='cvltnk',role='lighttank',width=.61,lip=-.34,front=.88,roof=.31,back=-.40),
  'cvwalk':dict(faction='cra',shell='cvw21hed',resource='cvwalk_c',material='CRV/CVBomberCockpit',exterior='cvwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60),
- 'svwalk':dict(faction='cca',shell='svw21hed',resource='svwalk_c',material='CRV/CCAMechanicalCockpit',exterior='svwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60)}
+ 'svwalk':dict(faction='cca',shell='svw21hed',resource='svwalk_c',material='CRV/CCACockpitKit',exterior='svwalk00',role='walker',width=.82,lip=-.43,front=1.08,roof=.48,back=-.60)}
 
 
 def native_rig(skelpath,shellname,native):
@@ -42,7 +43,7 @@ def configs(base,origin,R):
 
 def geometry(source,fullrig,rigpath,base,native):
     cfg=CONFIG[base];s,w,eye,shell,bind,posed,rot=native_rig(rigpath,cfg['shell'],native);origin,R=w[eye.handle]
-    charts=hw.CRA_CHARTS if cfg['faction']=='cra' else hw.CCA_CHARTS;h=hw.Hardware(origin,R,charts,hw.ART_ASPECT[cfg['faction']]);width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof'];back=cfg['back']
+    charts=hw.CRA_CHARTS if cfg['faction']=='cra' else hw.CCA_CHARTS;h=kithardware.hardware(cfg['material'],base,origin,R,charts,hw.ART_ASPECT[cfg['faction']]);width=cfg['width'];lip=cfg['lip'];front=cfg['front'];roof=cfg['roof'];back=cfg['back']
     if base=='cvltnk':
         rim=[(-.61,-.34,.88),(0,-.37,1.03),(.61,-.34,.88),(.65,.07,.60),(.38,.31,.264),(-.38,.31,.264),(-.65,.07,.60)]
         for sign in (-1,1):

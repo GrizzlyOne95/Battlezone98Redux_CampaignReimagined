@@ -10,9 +10,20 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import scoutcockpits as cp
 import combatcockpits as combat
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 from bcdds import bc_dds_problem
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/ScoutCockpits';count=0
+def convex_hull(q):
+    """counter-clockwise outline of 2D points (monotone chain)"""
+    q=sorted(map(tuple,np.asarray(q,float)));side=lambda a,b,c:(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);out=[]
+    for pts in (q,q[::-1]):
+        run=[]
+        for p in pts:
+            while len(run)>1 and side(run[-2],run[-1],p)<=0:run.pop()
+            run.append(p)
+        out+=run[:-1]
+    return np.array(out)
 def check(ok,message):
     global count
     assert ok,message
@@ -63,13 +74,17 @@ for faction,cfg in cp.CONFIG.items():
     check(bone==eye.name and np.allclose(R.T@(game-origin),[0,.35,0],atol=1e-4),'in-game POV raised 0.35 m straight up')
     directions=np.concatenate([rays(np.arange(-35,35.5,.5),pitch) for pitch in np.arange(-31,0,.5)])
     dist,hit=cg.cast(game,directions,tri[:,0],tri[:,1],tri[:,2]);hits=np.isfinite(dist)&(hit>=nose_first)&(hit<nose_last);nose_visible[faction]=int(hits.sum());check(hits.sum()>=25,'nose crescent visible over the hull bulkhead from the in-game eye: %d samples'%hits.sum())
-    local={x.material_name:(cp.shared.values(x.vertex_data,cp.shared.om.VES.POSITION)-origin)@R for x in mesh.submesh_list};cap=receipt['alignment']['noseCap'];tub=np.delete(local[cfg['material']],np.s_[cap['firstVertex']:cap['firstVertex']+cap['vertices']],0)
+    local={x.material_name:(cp.shared.values(x.vertex_data,cp.shared.om.VES.POSITION)-origin)@R for x in mesh.submesh_list};cap=receipt['alignment']['noseCap'];cabin_ix=mesh.submesh_list[0].index_array.reshape(-1,3);tub=local[cfg['material']][np.unique(cabin_ix[:-cap['triangles']])]
     check(local[cfg['nose']][:,2].min()>tub[:,2].max(),'nose entirely ahead of the built tub')
     # Open nose rear closed: the cap lies behind the nose and spans its whole rear
     # rim, and every eye ray through the cap's area stops at the cap or the tub.
-    capv=local[cfg['material']][cap['firstVertex']:cap['firstVertex']+cap['vertices']];nose=local[cfg['nose']];rear=nose[nose[:,2]<nose[:,2].min()+.03]
+    capv=local[cfg['material']][np.unique(cabin_ix[-cap['triangles']:])];nose=local[cfg['nose']];rear=nose[nose[:,2]<nose[:,2].min()+.03]
     check(capv[:,2].max()<nose[:,2].min(),'nose cap just behind the nose')
-    inside=lambda q:all((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])>=-1e-6 for a,b in zip(capv[:,:2],np.roll(capv[:,:2],-1,0)))
+    rim=convex_hull(capv[:,:2])  # a kit cap is laid as plate tiles, so take its outline
+    area=lambda q:abs(np.sum(q[:,0]*np.roll(q[:,1],-1)-q[:,1]*np.roll(q[:,0],-1)))/2
+    laid=sum(area(t) for t in local[cfg['material']][mesh.submesh_list[0].index_array.reshape(-1,3)[-cap['triangles']:]][:,:,:2]);check(abs(laid-area(rim))<1e-4,'nose cap has no holes or overlaps')
+    if kitchecks.is_kit(cfg['material']):kitchecks.parts(check,mesh.submesh_list[0],base)
+    inside=lambda q:all((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])>=-1e-6 for a,b in zip(rim,np.roll(rim,-1,0)))
     # The engine rolls the nose about its bone z (all_decompiled.c:193638-193641) up to
     # cp.ROLL_DEG; the static cap must cover the rim at every roll, not just at rest.
     bone_origin,bone_basis=world[cfg['noseBone']];pivot=(bone_origin-origin)@R;axis=R.T@bone_basis[:,2]
@@ -122,5 +137,6 @@ for faction in cp.CONFIG:
     x0,y0,x1,y1=np.array(cp.CHARTS['armor'])*1024;region=diffuse[faction][int(y0)+5:int(y1)-5,int(x0)+5:int(x1)-5].mean((0,1))
     check(region[1]>region[0]*1.08 and region[2]>region[0]*1.08 if faction=='nsdf' else region.max()-region.min()<22,'stock-grounded faction structural palette: '+faction)
 origins={f:np.array(c['eye']) for f,c in cp.CONFIG.items()}
-check(np.allclose(authored['nsdf'][:,:2]-origins['nsdf'][:2],authored['bdog'][:,:2]-origins['bdog'][:2],atol=2e-7),'common Razor shell fitted to each faction eye (depth fitted to its nose root)')
+frame={f:np.array(json.loads((REF/f/'build.json').read_text())['alignment']['rim']) for f in ('nsdf','bdog')}  # NSDF fills the shared shell with modelled parts, so compare the canopy frame, not every vertex
+check(np.allclose(frame['nsdf'][:,:2],frame['bdog'][:,:2],atol=2e-7),'common Razor shell fitted to each faction eye (depth fitted to its nose root)')
 print('Scout cockpit pair:',count,'checks passed; source-nose samples',nose_visible)

@@ -73,6 +73,7 @@ material {cfg['nose']} : CR_BZBaseCockpit
     set_texture_alias EmissiveMap {base}_E.dds
 }}
 '''
+        if 'Kit' in cfg['material']:material=material.split('\n\n')[0]+'\n\n'+material[material.index('material '+cfg['nose']):]  # kit cabins use Materials/CR_cockpit_kits.material
         path=ROOT/'Materials'/('CR_'+base+'_cockpit.material');path.write_text(material,newline='\n');outputs[path.relative_to(ROOT).as_posix()]=sha(path)
         with Image.open(ref/'atlas-master.png') as im:size=list(im.size)
         receipt=dict(schema=1,masterSha256=sha(ref/'atlas-master.png'),masterSize=size,runtimeSize=[1024,1024],sources=dict(exteriorSha256=sha(source),skeletonSha256=sha(skel)),outputs=outputs,alignment=meta,glass=glass,triangles={n:len(i)//3 for n,(v,i) in parts.items()})

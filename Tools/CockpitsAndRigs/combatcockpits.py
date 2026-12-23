@@ -21,9 +21,9 @@ ART_ASPECT={
  'bdog':{'console':1218/279,'switch':596/476,'service':588/476}}
 CONFIG={
  'cvturr':dict(faction='cra',role='turret',shell='CAD21BDA',batch=1,material='CRV/CVBomberCockpit',charts=CRA_CHARTS,stock='cvturr01',exterior='cvturr',width=.86,lip=-.40,front=1.10,roof=.66,back=-.64),
- 'svfigh':dict(faction='cca',role='fighter',shell='SFL21bda',batch=2,material='CRV/CCAMechanicalCockpit',charts=CCA_CHARTS,stock='svfigh01',exterior='svfigh00',animated=('SFL11ROR','SFL11NFL','SFL11NFR'),bulkheadUV={'SFL11ROR':(12/1024,713/1024,259/1024,792/1024)},width=.72,lip=-.38,front=1.07,roof=.54,back=-.54),
- 'svltnk':dict(faction='cca',role='lighttank',shell='slt21ckp',batch=2,material='CRV/CCAMechanicalCockpit',charts=CCA_CHARTS,stock='svltnk01',exterior='svltnk00',width=.78,lip=-.44,front=1.34,roof=.59,back=-.60),
- 'avhraz':dict(faction='nsdf',role='bomber',shell='ahr21bda',batch=2,material='CRV/NSDFScoutCockpit',charts=scout.CHARTS,stock='avhraz01',exterior='avhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72),
+ 'svfigh':dict(faction='cca',role='fighter',shell='SFL21bda',batch=2,material='CRV/CCACockpitKit',charts=CCA_CHARTS,stock='svfigh01',exterior='svfigh00',animated=('SFL11ROR','SFL11NFL','SFL11NFR'),bulkheadUV={'SFL11ROR':(12/1024,713/1024,259/1024,792/1024)},width=.72,lip=-.38,front=1.07,roof=.54,back=-.54),
+ 'svltnk':dict(faction='cca',role='lighttank',shell='slt21ckp',batch=2,material='CRV/CCACockpitKit',charts=CCA_CHARTS,stock='svltnk01',exterior='svltnk00',width=.78,lip=-.44,front=1.34,roof=.59,back=-.60),
+ 'avhraz':dict(faction='nsdf',role='bomber',shell='ahr21bda',batch=2,material='CRV/NSDFCockpitKit',charts=scout.CHARTS,stock='avhraz01',exterior='avhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72),
  'bvhraz':dict(faction='bdog',role='bomber',shell='bhr21bda',batch=2,material='CRV/BDogScoutCockpit',charts=scout.CHARTS,stock='bvhraz01',exterior='bvhraz00',width=.98,lip=-.48,front=1.37,roof=.76,back=-.72)}
 
 # Rolling-nose envelope. Steady roll is the strafe gain rollStrafRotator[i]
@@ -205,7 +205,7 @@ class Hardware:
     def part(self):return np.array(self.rows,dtype='<f4'),np.array(self.ix,dtype='<u2')
 
 def geometry(source,skelpath,base,game,root):
-    cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);origin,R=w[eye.handle];h=Hardware(origin,R,cfg['charts'],ART_ASPECT[cfg['faction']]);role=cfg['role'];width=cfg['width'];front=cfg['front'];lip=cfg['lip'];roof=cfg['roof']
+    cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);origin,R=w[eye.handle];h=__import__('kithardware').hardware(cfg['material'],base,origin,R,cfg['charts'],ART_ASPECT[cfg['faction']]);role=cfg['role'];width=cfg['width'];front=cfg['front'];lip=cfg['lip'];roof=cfg['roof']
     # Different structural silhouettes, not a generic shared canopy.
     if role=='turret':
         rim=[(-.86,-.40,1.10),(.86,-.40,1.10),(.93,.34,.62),(.57,.65,.39),(-.57,.65,.39),(-.93,.34,.62)]
@@ -232,8 +232,8 @@ def geometry(source,skelpath,base,game,root):
             for z in (.04,.18,.32,.46):
                 y=-.957+(z+.20)*(.117/.84)+.027
                 h.beam((sign*.11,y,z),(sign*.37,y,z),.018,'trim')
-            h.beam((sign*.74,-.43,-.42),(sign*.72,-.43,.96),.024)
-            for z in (-.33,.12,.58):h.beam((sign*.74,-.44,z),(sign*.70,-.69,z),.018)
+            h.beam((sign*.72,-.475,-.42),(sign*.695,-.475,.96),.024)
+            for z in (-.33,.12,.58):h.beam((sign*.722,-.515,z),(sign*.70,-.69,z),.018)
     elif role=='lighttank':
         rim=[(-.78,-.44,1.34),(0,-.47,1.50),(.78,-.44,1.34),(.89,.29,.78),(.48,.58,.48),(-.48,.58,.48),(-.89,.29,.78)]
         # Characteristic armored asymmetric work stations, no giant X over aim.
