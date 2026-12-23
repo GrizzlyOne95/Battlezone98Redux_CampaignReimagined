@@ -130,6 +130,12 @@ function CRSkirmish.DifficultiesFromIni(text)
     return out
 end
 
+-- [Skirmish] AiWreckers: 0 = the AI never builds Day Wreckers. Absent = on.
+function CRSkirmish.WreckersFromIni(text)
+    local v = tonumber(CRSkirmish.IniValue(text, "Skirmish", "AiWreckers") or "")
+    return v == nil or v ~= 0
+end
+
 local FACTION_BY_PREFIX = {
     a = aiCore.Factions.NSDF,
     s = aiCore.Factions.CCA,
@@ -280,9 +286,14 @@ local function Activate(team, faction, odf)
     else
         for _, key in ipairs(PRODUCTION_KEYS) do t:SetConfig(key, false) end
     end
+    -- Last: the difficulty (Hard and up) and FULL_CONFIG both turn wreckers on.
+    if not S.wreckers then
+        t:SetConfig("enableWreckers", false)
+        t:SetConfig("enableArmorySuicide", false)
+    end
     S.teams[team] = entry
-    Log(string.format("aiCore team %d faction %d (%s), mode %s, difficulty %s", team, faction, odf or "?",
-        CRSkirmish.Mode, level ~= nil and tostring(level) or "game"))
+    Log(string.format("aiCore team %d faction %d (%s), mode %s, difficulty %s%s", team, faction, odf or "?",
+        CRSkirmish.Mode, level ~= nil and tostring(level) or "game", S.wreckers and "" or ", no wreckers"))
 end
 
 function CRSkirmish.Update()
@@ -357,6 +368,7 @@ function CRSkirmish.Install(mode, iniText)
     local ini = iniText or ReadIni()
     CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
     S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}
+    S.wreckers = CRSkirmish.WreckersFromIni(ini)
     local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
     S.allowed = { [aiTeam] = true }
     if ai2Team then S.allowed[ai2Team] = true end

@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini). The row needs the next OpenShim version.
 - AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
 - Moon missions: dust and glow no longer shorten your radar range. The Moon has no weather.
 - Eagle's Nest 1: the transports no longer drive into the cafeteria when the evacuation starts. Their route began right beside it and ran through a storage building.

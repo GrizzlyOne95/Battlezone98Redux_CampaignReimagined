@@ -153,6 +153,28 @@ now = 301.0; Update()
 check(#fogWrites == 2 and fogWrites[2][5] == 250,
   "skirmish update reapplies the clamp if a later writer extends fog")
 
+-- AiWreckers: on unless the ini says 0; off wins over difficulty and "full"
+check(S.WreckersFromIni(nil) and S.WreckersFromIni("[Skirmish]\nAiWreckers = 1\n")
+  and S.WreckersFromIni("[Skirmish]\nAiWreckers =\n"), "wreckers: absent, empty or 1 is on")
+check(not S.WreckersFromIni("[Skirmish]\nAiWreckers = 0 ; none\n"), "wreckers: 0 is off")
+package.loaded.DiffUtils.ApplyAiCoreDifficulty = function(t) t:SetConfig("enableWreckers", true) end
+fakeTeam.SetStrategy = function() end
+package.loaded.aiCore.AddTeam = function() return fakeTeam end
+world = { { team = 2, class = "recycler", odf = "svrecy.odf" } }
+local function wreckerConfig(mode, value)
+  for k in pairs(config) do config[k] = nil end
+  local W = dofile("Scripts/CRSkirmish.lua")
+  W.Install(mode, "[Skirmish]\nAiDifficulty=4\nAiWreckers=" .. value .. "\n")
+  now = now + 10; Update()
+  return config.enableWreckers, config.enableArmorySuicide
+end
+for _, mode in ipairs({ "units", "full" }) do
+  local wreck, suicide = wreckerConfig(mode, 0)
+  check(wreck == false and suicide == false, mode .. ": AiWreckers 0 turns both wrecker attacks off")
+  wreck, suicide = wreckerConfig(mode, 1)
+  check(wreck == true and suicide == nil, mode .. ": AiWreckers 1 changes nothing")
+end
+
 -- "aip": aiCore stays off
 calls.update = 0
 local A = dofile("Scripts/CRSkirmish.lua")
