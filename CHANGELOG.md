@@ -2,10 +2,13 @@
 
 ## 2026-12-23
 
+- Re-pinned OpenShim to release 1.0.0.99. In Skirmish the AI's scavengers keep working when no scrap is in sight, you start at your own base with a sniper rifle on foot, and the map list shows strategy maps only. Fixed a crash at startup when two enabled mods use the same material name. Interactive ground fog takes the color of the map's own fog.
+- The NSDF and CCA cockpits have modelled instrument panels: real dials, switches, lit keys and scopes instead of stretched pictures.
+- Golem and Yeren cockpits: the cabin sits level with your view, so you no longer look down into the console, and the blurry patch between the two consoles is gone.
 - Mortars, MDM mortars and rocket bombs do the original game's blast damage again (200, was 50), so a near miss kills infantry the way it used to.
 - Howitzers, splinters and the RAVE gun do the original blast damage again too (200, was 50), and a howitzer shell's own damage is back to 250 (was 62.5).
 - Soviet soldiers have the original game's 250 health again (was 312).
-- Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini). The row needs the next OpenShim version.
+- Skirmish: the AI's Day Wreckers can be turned off with the AI WRECKERS row on the Skirmish screen (`[Skirmish] AiWreckers = 0` in openshim.ini).
 - AI constructors no longer keep driving at a building site they gave up on. In Skirmish one could push against a cliff for the rest of the game while the AI sat on full scrap and built nothing more.
 - Moon missions: dust and glow no longer shorten your radar range. The Moon has no weather.
 - Eagle's Nest 1: the transports no longer drive into the cafeteria when the evacuation starts. Their route began right beside it and ran through a storage building.
