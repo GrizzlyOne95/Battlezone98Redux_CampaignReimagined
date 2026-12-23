@@ -1,24 +1,13 @@
 {
   "schema": 1,
-  "masterSha256": "ed36da68598ee9ecdf7cc3bcad2e4af471481a9132ff9a5bb09c30be8cd1362a",
-  "masterSize": [
-    1254,
-    1254
-  ],
-  "runtimeSize": [
-    1024,
-    1024
-  ],
   "sources": {
     "exteriorSha256": "f982f26c74c193637a1798f5579d7de55feca5082e7432d8b1922c7e814434fc",
     "skeletonSha256": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c"
   },
   "outputs": {
-    "Assets/Models/cvhraz_cockpit.mesh": "9feddecfa47301285cf0e8929b7bffdc5a1db24433bf679f523ce78e1dc019d5",
+    "Assets/Models/cvhraz_cockpit.mesh": "3ee3dc7f5c7fdbedc648f3c7830054ecde2cbea849ce8d360bcc6e7b894fa2bc",
     "Assets/Models/cvhraz_cockpit.skeleton": "206f0de69d7440b0a65ac0fd49f3b2029131c0d4ae4b760fc7946d8637c6aa8c",
-    "Assets/Textures/crvchcp_d.dds": "62d51cef3f75929bd9c7d69518a48e9bdec2b41eb4bac3e0aafa745531f85aa8",
-    "Assets/Textures/crvchcp_e.dds": "12c5a54a19cc9189de1c3a08619ab143d5ce63b5cff49d31e0a95b0c3c5d4470",
-    "Materials/CR_cvhraz_cockpit.material": "8380bf0b5a31bd5c6cde32baa9bd6e0cf20248b73efe6c5c9088e5878c4c2fd9"
+    "Materials/CR_cvhraz_cockpit.material": "f012cd450d57b96de59b7927a952c20832d29b8148b95df29430bd36cee24e3d"
   },
   "alignment": {
     "pov": "CPX11POV",
@@ -686,15 +675,15 @@
   "glass": {
     "openFraction": 0.3858258802218952,
     "depth": [
-      1.0543701073148857,
-      2.2613287307121595
+      1.054152188734142,
+      2.2613243884043417
     ],
     "bone": "CPX21BDA",
     "vertices": 534,
     "triangles": 946
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 2558,
+    "CRV/CRACockpitKit": 10651,
     "CRV/CVBomberShoulders": 586
   },
   "screenObstruction": {

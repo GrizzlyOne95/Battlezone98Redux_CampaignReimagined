@@ -6,21 +6,17 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 from pathlib import Path
 import hashlib,json,sys,importlib.util
 import numpy as np
-from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import cvfighcockpit as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
-from bcdds import bc_dds_problem
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/CVFighterCockpit';count=0
 def check(ok,message):
     global count
     assert ok,message
     count+=1
-def sha(p):
-    data=(p).read_bytes()
-    return hashlib.sha256(data.replace(b'\r\n',b'\n') if p.suffix=='.material' else data).hexdigest()
-receipt=json.loads((REF/'build.json').read_text());check(sha(REF/'atlas-master.png')==receipt['masterSha256'],'authored bitmap pinned')
+receipt=json.loads((REF/'build.json').read_text())
 
 skelpath=ROOT/'Assets/Models/cvfigh_cockpit.skeleton'
 s,world,eye,shell=cp.rig(skelpath);origin,R=world[eye.handle]
@@ -93,14 +89,7 @@ if STAGE:
 check(receipt['glass']['bone']=='CFL21BDA' and receipt['glass']['vertices']>0,'weather glass refit onto new window')
 check(receipt['alignment']['glassPolicy']=='cabin-only','distant wing/pod surfaces do not drive weather-glass fitting')
 src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,'cvfigh');check(kind=='separate' and Path(path).name=='cvfigh_cockpit.mesh','separate first-person resource selected for all cvfigh ODF aliases')
-spec=importlib.util.spec_from_file_location('build_cv',ROOT/'Tools/CockpitsAndRigs/Build-CVFighterCockpit.py');build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build);d,e,mask=build.textures()
-check(np.array_equal(np.array(mask),np.array(Image.open(REF/'optical-mask.png'))),'physical optical mask reproduces')
-for channel,expected in [('d',d),('e',e)]:
-    p=ROOT/'Assets/Textures'/('crvcfcp_'+channel+'.dds');check(bc_dds_problem(p.read_bytes(),1024,1024) is None,'legacy BC1 / complete mip chain')
-    a=np.array(Image.open(p).convert('RGB'));check(np.abs(a.astype(float)-np.array(expected).astype(float)).mean()<5,'DDS matches authored chart / emission mask')
-    if channel=='e':
-        for key in ('armor','frame','trim'):
-            x0,y0,x1,y1=np.array(cp.CHARTS[key])*1024/1254;check(a[int(y0)+3:int(y1)-3,int(x0)+3:int(x1)-3].max()<12,'paint/structure never emit: '+key)
+kitchecks.parts(check,next(s for s in mesh.submesh_list if kitchecks.is_kit(s.material_name)),'cvfigh')
 bad=origin+R@np.array([0,-.5,0]);distance,_=cg.cast(bad,rays(np.array([0]),0),tri[:,0],tri[:,1],tri[:,2]);check(np.isfinite(distance).all(),'misaligned-eye negative fixture is rejected by obstruction')
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for relative in receipt['outputs']:check(members.get(relative)==Path(relative).name,'case-correct shipping resource: '+relative)

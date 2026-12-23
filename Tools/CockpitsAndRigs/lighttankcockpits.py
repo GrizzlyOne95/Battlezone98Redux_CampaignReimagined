@@ -12,7 +12,7 @@ import kithardware
 
 CONFIG={
  'avltnk':dict(faction='nsdf',shell='aln21bdb',bodyBone=1,material='CRV/NSDFCockpitKit',stock='avltnk00'),
- 'bvltnk':dict(faction='bdog',shell='bln21bdb',bodyBone=3,material='CRV/BDogScoutCockpit',stock='bvltnk00')}
+ 'bvltnk':dict(faction='bdog',shell='bln21bdb',bodyBone=3,material='CRV/BlackDogCockpitKit',stock='bvltnk00')}
 LAYOUT=dict(role='lighttank',width=.70,lip=-.37,front=.86,roof=.57,back=-.65)
 
 def geometry(source,skelpath,base,game,root):

@@ -10,7 +10,7 @@ import kithardware
 
 CONFIG={
  'svhraz':dict(faction='cca',shell='shb21bdb',material='CRV/CCACockpitKit',exterior='svhraz00',width=.62,lip=-.39,front=.96,roof=.32,back=-.55,role='lowbomber'),
- 'cvrckt':dict(faction='cra',shell='CDR21BDA',material='CRV/CVBomberCockpit',exterior='cvrckt',width=.79,lip=-.46,front=1.22,roof=.46,back=-.62,role='rocket')}
+ 'cvrckt':dict(faction='cra',shell='CDR21BDA',material='CRV/CRACockpitKit',exterior='cvrckt',width=.79,lip=-.46,front=1.22,roof=.46,back=-.62,role='rocket')}
 SV_STRUCTURE='CRV/svhrazStructure'
 # Quiet worn red allocations from THIS bomber's exterior atlas. No repaint or
 # diffuse tint on the analog faces, and no new texture sheet.
@@ -59,14 +59,14 @@ def stable_caps(data,chart):
 
 def cut_configs(base):
     # All planes are in unchanged source-model coordinates, not a gun art fit.
-    if base=='svhraz':return [('pilotPodNose',2,[([0,0,1],1.52)])]
+    if base=='svhraz':return [('pilotPodNose',2,[([0,0,1],-1.5)])]
     return [('prong'+str(sign),0,[([0,0,1],.55),([sign,0,0],.95),([0,-1,0],-1.93)]) for sign in (-1,1)]
 
 
 def geometry(source,skelpath,base,game,root):
     cfg=CONFIG[base];s,w,eye,shell=shared.rig(skelpath,cfg['shell']);native=tank.native_eye(w,eye,game,base,root);w=tank.raw_world(w);origin,R=w[eye.handle]
     charts=hardware.CCA_CHARTS if cfg['faction']=='cca' else hardware.CRA_CHARTS
-    h=KitBomber(base,cfg['material'],origin,R,charts,hardware.ART_ASPECT[cfg['faction']]) if base=='svhraz' else hardware.Hardware(origin,R,charts,hardware.ART_ASPECT[cfg['faction']])
+    h=KitBomber(base,cfg['material'],origin,R,charts,hardware.ART_ASPECT[cfg['faction']]) if base=='svhraz' else kithardware.KitHardware(base,cfg['material'],origin,R,charts,hardware.ART_ASPECT[cfg['faction']])
     if base=='svhraz':
         # The offset low pilot pod calls for short armored glazing, not a tall
         # Thunderbolt canopy. Keep the mechanical CCA controls below the eye.
@@ -101,7 +101,7 @@ def geometry(source,skelpath,base,game,root):
     h.cassette([(-.18,-.19,back+.045),(.18,-.19,back+.045),(.18,-.51,back+.045),(-.18,-.51,back+.045)],'armor',.015)
     parts={cfg['material']:h.part()}
     if base=='svhraz':parts[cfg['material']],parts[SV_STRUCTURE]=h.split()
-    cabin_counts={key:len(ix)//3 for key,(d,ix) in parts.items()};cap_material=SV_STRUCTURE if base=='svhraz' else cfg['material'];cap_chart=SV_RED['armor'] if base=='svhraz' else charts['armor']
+    cabin_counts={key:len(ix)//3 for key,(d,ix) in parts.items()};cap_material=SV_STRUCTURE if base=='svhraz' else cfg['material'];cap_chart=SV_RED['armor'] if base=='svhraz' else tuple(h.kit.meta['rects']['armor'])
     body=shared.read_mesh(source).submesh_list[0];p=shared.values(body.vertex_data,shared.om.VES.POSITION);tri=body.index_array.reshape(-1,3);weights={a.vertex_index:a.bone_index for a in body.bone_assignments()};valid=np.linalg.norm(np.cross(p[tri[:,1]]-p[tri[:,0]],p[tri[:,2]]-p[tri[:,0]]),axis=1)>1e-9
     rows=[];backs=[];sections=[]
     for name,bone,planes in cut_configs(base):

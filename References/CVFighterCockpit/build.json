@@ -1,16 +1,13 @@
 {
   "schema": 1,
-  "masterSha256": "afd8405cfa77441176832379f19a22ccf81626fc6cc91b63d0016a7e6de55ee5",
   "sources": {
     "exteriorSha256": "f9a6c418c9fb47207f1e30505aeb97337fdb8680bda95f1f00228fb9d9a984e1",
     "skeletonSha256": "751b6c92b0cfc97913508f79b87a6a5c10486ac1457ef52f6af7a93799c70e1c"
   },
   "outputs": {
-    "Assets/Models/cvfigh_cockpit.mesh": "df2479d040c9581bc8d1bacce2c14744e9a3547c55f8fabca6c181dd871b49b1",
+    "Assets/Models/cvfigh_cockpit.mesh": "93a92733fc558adb0f435df3c28de4d7ccc41c92a4a4db006c5145e28e2fceb7",
     "Assets/Models/cvfigh_cockpit.skeleton": "751b6c92b0cfc97913508f79b87a6a5c10486ac1457ef52f6af7a93799c70e1c",
-    "Assets/Textures/crvcfcp_d.dds": "1ef0bc860adb14a521dc12166fde945df4ab68ffb89a4b378589c7608a0a1acd",
-    "Assets/Textures/crvcfcp_e.dds": "9297cb02ab851ce3d3f694909477492d8cdcd00fd660dd58537cda90d7dfa049",
-    "Materials/CR_cvfigh_cockpit.material": "1ab9884728c104ff8fd8f8e68075544e1dc8065a856a5a5deb112b5e44c109ce"
+    "Materials/CR_cvfigh_cockpit.material": "6160e721c22984297e8ae2cc63850090d084603be6eb1ec1ec2f643651135d11"
   },
   "alignment": {
     "pov": "CFL11POV",
@@ -11993,17 +11990,17 @@
     "glassPolicy": "cabin-only"
   },
   "glass": {
-    "openFraction": 0.3886561757047436,
+    "openFraction": 0.39318464847730106,
     "depth": [
-      0.6529560661986358,
-      1.343341632188419
+      0.6528638513194487,
+      1.3535865207058073
     ],
     "bone": "CFL21BDA",
     "vertices": 537,
     "triangles": 956
   },
   "triangles": {
-    "CRV/CVFighterCockpit": 2280,
+    "CRV/CRACockpitKit": 8731,
     "CRV/CVFighterGuns": 3992
   }
 }

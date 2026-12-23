@@ -5,7 +5,7 @@
     "skeletonSha256": "e687e51928b6b9126c01881690e6122562844942ae3ddd4d94c13c6288558e50"
   },
   "outputs": {
-    "Assets/Models/svtank_cockpit.mesh": "c46e0c4836f265f0596ab0e4a641e9b1a7fbb9c36b0b0e497772c8cc8334e9c0",
+    "Assets/Models/svtank_cockpit.mesh": "ccc8f0493dbf3d95e6b67a681f27cad31fb8a33a8441aeea7db2258c46a2cc88",
     "Assets/Models/svtank_cockpit.skeleton": "deb805bcb8e9a2af7b601c958583e2fc28ddfede0221225cdf8749ef076cb6d4",
     "Materials/CR_svtank_cockpit.material": "904b39d7550b20a9fe96a78c0f9913f0c3352d676bc2e8b5604df2f236c56482"
   },
@@ -171,7 +171,7 @@
     "triangles": 1150
   },
   "triangles": {
-    "CRV/CCACockpitKit": 5343,
+    "CRV/CCACockpitKit": 5462,
     "CRV/svtankTankGuns": 396,
     "CRV/svtankTankHull": 107
   },

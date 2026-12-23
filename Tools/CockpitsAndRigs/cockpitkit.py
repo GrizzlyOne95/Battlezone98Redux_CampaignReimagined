@@ -1,9 +1,9 @@
-"""The NSDF and CCA cockpit kits: modelled switches, dials, lamps, screens, boards and plate for faction cabins.
+"""The faction cockpit kits (NSDF, CCA, CRA, Black Dog): modelled switches, dials, lamps, screens, boards and plate for faction cabins.
 
 Kit(name) loads References/CockpitKits/<name>.npz (parts in mm with their sheet UVs) and collects finished
 triangles; rows() hands them to a cockpit builder as eye-space rows (position, normal, uv). One texture sheet
 per faction (Assets/Textures/<name>_{d,N,s,e}.dds, Materials/CR_cockpit_kits.material) serves every cabin.
-The parts, sheet and printing are authored outside this repository (BZ_FactionCockpitKits, gen_cr.py).
+The parts, sheet and printing are authored outside this repository (BZ_FactionCockpitKits and BZ_BDogCockpitKit, gen_cr.py).
 
 Eye space here: +X is the pilot's LEFT, +Y up, +Z forward, as in the raw Ogre meshes.
 """
@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-MATERIAL = {'avckit': 'CRV/NSDFCockpitKit', 'svckit': 'CRV/CCACockpitKit'}
+MATERIAL = {'avckit': 'CRV/NSDFCockpitKit', 'svckit': 'CRV/CCACockpitKit', 'cvckit': 'CRV/CRACockpitKit', 'bvckit': 'CRV/BlackDogCockpitKit'}
+CRA_KEYS = dict(g='green', r='red', f='fire', l='lock', i='light', u='gun', o='oil', w='wave', c='ring', x='off')
 rz = lambda d: (lambda c, s: np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]))(math.cos(math.radians(d)), math.sin(math.radians(d)))
 rx = lambda d: (lambda c, s: np.array([[1., 0, 0], [0, c, -s], [0, s, c]]))(math.cos(math.radians(d)), math.sin(math.radians(d)))
 unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
@@ -65,6 +66,7 @@ class Kit:
     def tiled(self, poly, part='teal', hint=None, u=None, anchor=(.037, .021, .013), k=1.):      # the default keeps seams off the pilot's centre line
         """clip a flat polygon into metric cells of a wall part (armor, teal, floor, seat), so rivet rows and ribs keep their size"""
         p = np.asarray(poly, float); n = unit(sum(np.cross(p[i] - p[0], p[i + 1] - p[0]) for i in range(1, len(p) - 1)))
+        if len(p) == 4 and round(float(np.linalg.norm(p[1] - p[3]) - np.linalg.norm(p[0] - p[2])), 4) < 0: p = np.roll(p, -1, 0)      # fold a bent panel along its shorter diagonal, so left and right match
         if len(p) > 3 and abs((p - p[0]) @ n).max() > 1e-5: [self.tiled(p[[0, i, i + 1]], part, n if hint is None and n @ -p.mean(0) >= 0 else -n if hint is None else hint, u, anchor, k) for i in range(1, len(p) - 1)]; return      # a bent polygon would tear away from its neighbours
         if n @ (-p.mean(0) if hint is None else np.asarray(hint, float)) < 0: p, n = p[::-1], -n
         u = np.array([0, 0, 1.]) if u is None else np.asarray(u, float); u = u - n * (u @ n)
@@ -77,6 +79,21 @@ class Kit:
                     q = clip(q, axis, c, sign)
                     if not len(q): break
                 if len(q): self.fan(a + q[:, :1] * u + q[:, 1:] * v, n, np.c_[x0 + (x1 - x0) * (q[:, 0] / cu - i), y1 - (y1 - y0) * (q[:, 1] / cv - j)])
+
+    def edge(self, poly, n, way, inset, k, slope=.6):
+        """the band of the hazard rail (24 k mm high) that runs inside one edge of a flat polygon, the edge that lies furthest along `way`; None where the edge is too short for it"""
+        p = np.asarray(poly, float); q = np.roll(p, -1, 0); mid = (p + q) / 2; L = np.linalg.norm(q - p, axis=1); way = unit(np.asarray(way, float) - n * (np.asarray(way, float) @ n)); ok = (abs((q - p) @ way) < slope * L) & (L > .16)
+        if not ok.any(): return None
+        i = int(np.argmax(np.where(ok, mid @ way, -1e9))); u = unit(q[i] - p[i]); v = np.cross(n, u); v = -v if v @ way > 0 else v; st = np.c_[(p - p[i]) @ u, (p - p[i]) @ v]; h = .024 * k
+        if st[:, 1].max() < inset + h + .02: return None
+        st = clip(clip(st, 1, inset, 1), 1, inset + h, -1)
+        if len(st) < 3 or np.ptp(st[:, 0]) < .12: return None
+        lo, hi = st[:, 0].min() + .006, st[:, 0].max() - .006; st = clip(clip(st, 0, lo, 1), 0, hi, -1)
+        return p[i] + st[:, :1] * u + st[:, 1:] * v if len(st) >= 3 else None
+
+    def rail(self, band, n, k):
+        """the hazard rail on such a band, 2.5 mm proud so it never fights the plate behind it"""
+        b = np.asarray(band, float) + unit(n) * .0025; e = np.roll(b, -1, 0) - b; u = unit(e[np.argmax(np.linalg.norm(e, axis=1))]); v = np.cross(unit(n), u); self.tiled(b, 'haz', n, u, b[np.argmin(b @ v)] + unit(n) * 0, k)
 
     def box(self, a, b, part='teal'):
         """a closed axis-aligned box"""
@@ -106,7 +123,9 @@ class Board:
     def plate(s, w, h, paint="cream", x=0, y=0, d=10., z=0., part=None):      # any size: corners and screws keep their scale
         part = part or "plate_" + paint; p = s.LOW[part][0].copy(); p[..., 0] += np.sign(p[..., 0]) * (w - s.kit.PW) / 2; p[..., 1] += np.sign(p[..., 1]) * (h - s.kit.PH) / 2; p[..., 2] = np.where(p[..., 2] < -9, -d, p[..., 2]); return s.put(part, x, y, z, P=p)
     def gauge(s, x, y, d, face, v): k = d / 78; s.put("gauge", x, y, k=k); s.put("face_" + face, x, y, k=k); s.put("needle", x, y, k=k, M=rz(-s.kit.dial(face, v))); return s.put("hub", x, y, k=k)
-    def toggle(s, x, y, up=True, k=1.): s.put("nut", x, y, k=k); return s.put("lever", x, y, k * 4.6, k=k, M=rx(-26 if up else 26))
+    def toggle(s, x, y, up=True, k=1.):
+        if s.kit.kit == "cra": s.put("rockbox", x, y, k=k); return s.put("rocker", x, y, 2.8 * k, k=k, M=rx(13 if up else -13))
+        s.put("nut", x, y, k=k); return s.put("lever", x, y, k * 4.6, k=k, M=rx(-26 if up else 26))
     def guard(s, x, y, k=1.): s.put("guardbase", x, y, k=k); return s.put("guard", x, y, k=k)
     def knob(s, x, y, a=0., d=24.): return s.put("knob", x, y, k=d / 24, M=rz(-a))
     def tile(s, x, y, t, k=1.): s.put("tilebox", x, y, k=k); return s.put("tile_" + t, x, y, k=k)
@@ -132,12 +151,21 @@ class Board:
         s.plate(w, h, x=x, y=y, d=d, part="louvre"); n = max(2, round((h - 20) / 14)); p = s.LOW["slat"][0].copy(); p[..., 0] *= (w - 20) / 100
         for i in range(n): s.put("slat", x, y + (h - 20) * ((i + .5) / n - .5), P=p)
         return s
-    def keys(s, x, y, pat="oooaoooaooox", k=1.):      # 4 x 3 lit keys; o = lit, a = amber, x = dark
+    def mush(s, x, y, k=1.): s.put("mushbase", x, y, k=k); return s.put("mush", x, y, k=k)      # CRA: big red stop button
+    def leds(s, x, y, k=1.): s.put("leds", x, y, k=k); return s.put("ledface", x, y, k=k)      # CRA: strip of six circuits, red and green
+    def level(s, x, y, n=1, k=1.): s.put("level", x, y, k=k); return s.put(f"level_{n}", x, y, k=k)      # CRA: upright bar meter
+    def keys(s, x, y, pat=None, k=1.):      # 4 x 3 lit keys; NSDF: o = lit, a = amber, x = dark; CRA: letters of CRA_KEYS
+        if s.kit.kit == "cra":
+            s.put("keybox", x, y, k=k)
+            for i, c in enumerate(pat or "flwcgrgiuoxc"): s.put("key_" + CRA_KEYS[c], x + (i % 4 - 1.5) * 13.8 * k, y + (1 - i // 4) * 13.2 * k, k=k)
+            return s
+        pat = pat or "oooaoooaooox"
         s.put("keybox", x, y, k=k)
         for i, c in enumerate(pat): s.put("key_" + {"o": "on", "a": "amber", "x": "off"}[c], x + (i % 4 - 1.5) * 13.6 * k, y + (1 - i // 4) * 13. * k, k=k)
         return s
     def bar(s, x, y, n=1, k=1.): s.put("displaybox", x, y, k=k); return s.put(f"bar_{n}", x, y, k=k)
-    def crt(s, x, y, n="nav", k=1.): s.put("crt", x, y, k=k); return s.put("crt_" + n, x, y, k=k)
+    def crt(s, x, y, n="nav", k=1.):      # CRA prints nav as a terrain profile
+        n = "map" if n == "nav" and s.kit.kit == "cra" else n; s.put("crt", x, y, k=k); return s.put("crt_" + n, x, y, k=k)
     def push(s, x, y, k=1., red=False): return s.put("push_red" if red else "push", x, y, k=k)
     def square(s, x, y, on=True, k=1.): s.put("sqbox", x, y, k=k); return s.put("sq_on" if on else "sq_off", x, y, k=k)
     def hose(s, x, y, l=120., red=1, vert=False):      # three armoured hoses between two clamps; red = which one is red
@@ -148,10 +176,15 @@ class Board:
 
 
 # Ready boards; each fills a Board whose plate has the size named here (mm).
-def weapons(b, on=("GUN", "ROCKET", "SPECIAL")):      # 190 x 98
-    for i, (t, l) in enumerate(zip(on, ("CANNON", "ROCKETS", "SPECIAL"))): x = -72 + i * 40; b.tile(x, 31, t).toggle(x, 5, i < 2, 1.25).label(x, -14, l, .8)
-    return b.read(-52, -34, "rockets", .9).selector(4, -34, "arm", 1, .62).guard(66, 21, 1.1).label(66, -7, "MASTER ARM", .8).knob(66, -24, 30, 20).label(66, -41, "SALVO", .8)
-def status(b):      # 190 x 98 : NSDF keys, bar graphs and a selector / CCA twin pale dials, square lamps, push buttons
+HARD = dict(C='CANNON', R='ROCKET', M='MORTAR', S='SPECIAL')
+def weapons(b, hard='CRS'):      # 190 x 98 : one key and switch per hardpoint of the unit, never the name of a weapon: those change in play
+    n = len(hard); g, k = {4: (33, .95), 5: (27.5, .84)}.get(n, (40, 1.))
+    for i, h in enumerate(hard): x = -92 + 16.5 * k + i * g; b.tile(x, 31, HARD[h], k).toggle(x, 5, i < 2, 1.25 * k).label(x, -14, str(i + 1), 1.05)
+    b.read(-52, -34, "rockets", .9).selector(4, -34, "arm", 1, .62); b.mush(66, 17, 1.05) if b.kit.kit == "cra" else b.guard(66, 21, 1.1)
+    return b.label(66, -7, "MASTER ARM", .8).knob(66, -24, 30, 20).label(66, -41, "SALVO", .8)
+def status(b):      # 190 x 98 : NSDF and CRA lit keys and bar meters / CCA and Black Dog twin dials
+    if b.kit.kit == "cra": [b.lamp(-80 + i * 18, -36, c, 1.05) for i, c in enumerate(("green", "red", "red", "blue"))]; return b.keys(-53, 10, k=1.05).level(3, 11, 1).level(29, 11, 2).leds(68, 6, .95).label(16, -34, "SYSTEMS", 1.15)
+    if b.kit.kit == "bdog": b.gauge(-56, 9, 68, "PRESS", 32).gauge(56, 9, 68, "TEMP", 7); [b.lamp(x, 34, c, .95) for x, c in ((-10, "green"), (10, "amber"))]; [b.toggle(x, -38, u) for x, u in ((-72, True), (-44, True), (44, False), (72, True))]; return b.read(0, 8, "ammo", .6).label(0, -12, "COOLANT", .95).knob(0, -33, 40, 20)
     if b.kit.kit == "nsdf": return b.keys(-55, 14, "oooaoooxooxa").bar(24, 28, 1).bar(24, -2, 2).knob(74, 24, 40, 22).knob(74, -6, -50, 22).label(-55, -24, "SYSTEMS", 1.1).label(24, -24, "COOLANT").toggle(-70, -38, True).toggle(-48, -38, False).lamp(74, -34, "amber")
     b.gauge(-51, 11, 68, "PRESS", 32).gauge(51, 11, 68, "TEMP", 7); [b.square(0, y, u, .95) for y, u in ((30, True), (4, False))]; [b.push(-72 + i * 29, -39, .85, i == 5) for i in range(6)]; return b.toggle(0, -20, True, 1.1)
 def warnings(b, on, k=1.):      # one row of caps, 36 k mm apart
@@ -163,4 +196,5 @@ def engine(b):      # 190 x 124
     for i, (t, u, c) in enumerate((("PUMP", 1, "green"), ("HEAT", 0, "off"), ("NAV", 1, "green"), ("BEACON", 1, "amber"))): x = 7 + i * 23; b.lamp(x, 44, c, 1.1).toggle(x, 18, u, 1.2).label(x, -6 if i % 2 == 0 else -16, t, .9)
     return b.knob(18, -40, -70, 24).label(58, -40, "CABIN")
 def fuses(b, n=6):      # 150 x 110
+    if b.kit.kit == "cra": b.leds(-46, 12, 1.05).label(-46, -40, "FUSES", 1.2); [b.breaker(x, 34, 1.4) for x in (-6, 16)]; b.label(5, 14, "PUMP", .95).toggle(-6, -8, True).toggle(16, -8, False).lamp(48, 34, "amber", 1.1).knob(48, 4, 20, 22); return b.plug(5, -36, 1.1).label(46, -34, "INTERCOM")
     [b.breaker(-52 + (i % 3) * 26, 34 - (i // 3) * 24, 1.5) for i in range(n)]; b.label(-26, -9, "FUSES", 1.2); [b.plug(x, -34, 1.2) for x in (-46, -10)]; b.lamp(45, 30, "amber", 1.1).knob(45, 2, 20, 22); return b.label(40, -30, "INTERCOM")

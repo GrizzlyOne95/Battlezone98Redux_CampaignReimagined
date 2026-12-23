@@ -10,7 +10,7 @@ import tankcockpits as tank
 import cockpitsections
 import cockpitframes as frames
 
-MATERIAL='CRV/CVFighterCockpit';GUNS='CRV/CVFighterGuns'
+MATERIAL='CRV/CRACockpitKit';GUNS='CRV/CVFighterGuns'
 SILL_FIT=dict(rearLip=-.34,forwardLip=-.58)
 # Pixel-authored rectangles in the 1254-square generated master; inset gutters.
 CHARTS={'console':(24,28,1230,397),'switch':(24,436,610,706),'engine':(644,436,1230,706),'armor':(24,743,609,1227),'frame':(720,775,1150,875),'trim':(644,954,1230,1227)}
@@ -30,17 +30,7 @@ def rig(path):
 
 def geometry(source,skeleton_path):
     skeleton,world,eye,shell=rig(skeleton_path);origin,R=world[eye.handle];rows=[];indices=[]
-    def face(points,chart='trim',hint=None,uvs=None):
-        p=np.array(points,float);normal=np.cross(p[1]-p[0],p[2]-p[0]);normal/=np.linalg.norm(normal)
-        hint=-p.mean(0) if hint is None else np.array(hint)
-        if np.dot(normal,hint)<0:p=p[::-1];normal=-normal;uvs=None if uvs is None else list(reversed(uvs))
-        if uvs is None:
-            x0,y0,x1,y1=np.array(CHARTS[chart])/1254
-            uvs=[(x0,y1),(x1,y1),(x1,y0),(x0,y0)] if len(p)==4 else [(x0+(x1-x0)*(.5+.5*math.cos(2*math.pi*i/len(p))),y0+(y1-y0)*(.5+.5*math.sin(2*math.pi*i/len(p)))) for i in range(len(p))]
-        start=len(rows)
-        for v,uv in zip(p,uvs):rows.append([*(origin+R@v),*(R@normal),*uv])
-        for i in range(1,len(p)-1):indices.extend([start,start+i,start+i+1])
-    NCHARTS={k:tuple(np.array(v)/1254) for k,v in CHARTS.items()}  # frame sweeps take normalized rectangles
+    kit=__import__('kithardware').KitHardware('cvfigh',MATERIAL,origin,R,{k:tuple(np.array(v)/1254) for k,v in CHARTS.items()});rows,indices,face=kit.rows,kit.ix,kit.face;NCHARTS=kit.sweep_charts()
     def beam(a,b,width=.032,depth=.045):
         a=np.array(a,float);b=np.array(b,float);axis=b-a;axis/=np.linalg.norm(axis);across=np.cross(axis,[0,1,0] if abs(axis[1])<.92 else [1,0,0]);across/=np.linalg.norm(across);up=np.cross(axis,across)
         ring=[(-.3,-.5),(.3,-.5),(.5,-.3),(.5,.3),(.3,.5),(-.3,.5),(-.5,.3),(-.5,-.3)]
@@ -54,6 +44,7 @@ def geometry(source,skeleton_path):
     frames.sweep(face,NCHARTS,rim,RIM_W,RIM_D,closed=True,pref=rim_n,fillet=RIM_F)
     node=lambda i:tuple(frames.corner(rim,i,radius=RIM_F))
     for i in (0,2,3,4,6,7):frames.collar(face,NCHARTS,node(i),frames.node_axis(rim,i),RIM_W,RIM_D,rim_n)
+    sides=[]
     for sign in (-1,1):
         frames.sweep(face,NCHARTS,[frames.inset(node(3 if sign>0 else 7),(sign*.88,.16,-.55)),(sign*.88,.16,-.55)],.033,.049,fillet=0)
         frames.sweep(face,NCHARTS,[frames.inset(node(4 if sign>0 else 6),(sign*.64,.49,-.55)),(sign*.64,.49,-.55)],.029,.041,fillet=0)
@@ -61,16 +52,14 @@ def geometry(source,skeleton_path):
         # Keep its closed liner behind it, not a hole cut through the cabin.
         face([(sign*.74,SILL_FIT['forwardLip'],1.02),(sign*.88,SILL_FIT['rearLip'],-.40),(sign*.94,-.72,-.35),(sign*.78,-.72,.91)],'armor')
         frames.sweep(face,NCHARTS,[frames.inset(node(2 if sign>0 else 0),(sign*.74,SILL_FIT['forwardLip'],1.02)),(sign*.74,SILL_FIT['forwardLip'],1.02)],.022,.030,fillet=0)
-        face([(sign*.61,-.43,.73),(sign*.84,-.43,.17),(sign*.82,-.68,-.17),(sign*.58,-.68,.39)],'switch' if sign<0 else 'engine')
-        beam((sign*.63,-.42,.72),(sign*.85,-.42,.17),.026,.031)
+        sides.append([(sign*.61,-.43,.73),(sign*.84,-.43,.17),(sign*.82,-.68,-.17),(sign*.58,-.68,.39)])
     dash=[(-.61,-.37,1.03),(.61,-.37,1.03),(.56,-.67,.67),(-.56,-.67,.67)]
-    x0,y0,x1,y1=np.array(CHARTS['console'])/1254
-    face(dash,'console',uvs=[(x1,y0),(x0,y0),(x0,y1),(x1,y1)])
-    frames.sweep(face,NCHARTS,dash,.022,.030,closed=True,fillet=.04)
+    for housing,chart in ((dash,'console'),(sides[0],'switch'),(sides[1],'engine')):kit.cassette(housing,chart,.025)
     # Restrained split-nose apron joins the sill, not a full exterior hull merge.
     face([(-.75,-.36,1.04),(0,-.38,1.28),(.75,-.36,1.04),(.56,-.49,1.52),(0,-.53,1.64),(-.56,-.49,1.52)],'armor',hint=[0,1,0])
+    face([(-.62,-.355,1.045),(.62,-.355,1.045),(.62,-.47,1.045),(-.62,-.47,1.045)],'armor')  # closes the slot between the dash and the apron
     # The real capped wing/pod sections replace the old invented gun outriggers.
-    shell_start=len(indices);rings=[]
+    shell_start=len(indices);rings=[];kit.lining=True
     for z,w,lip in [(-.55,.88,SILL_FIT['rearLip']),(.17,.85,SILL_FIT['forwardLip']),(1.02,.76,SILL_FIT['forwardLip'])]:
         rings.append([(-w,lip,z),(-w*.97,-.72,z),(-w*.66,-1.04,z),(w*.66,-1.04,z),(w*.97,-.72,z),(w,lip,z)])
     # One continuous unwrap across the entire lower tub, not a repeated full
@@ -83,6 +72,7 @@ def geometry(source,skeleton_path):
     face(rings[0],'trim');face(rings[-1]+[(0,-.38,1.28)],'trim')
     face([rings[0][0],rings[0][-1],(.88,.16,-.55),(.64,.49,-.55),(-.64,.49,-.55),(-.88,.16,-.55)],'trim')
     face([(-.64,.49,-.55),(.64,.49,-.55),(.60,.43,.30),(0,.47,.40),(-.60,.43,.30)],'trim')
+    kit.lining=False
     # A single connected inner tub with exactly one intentional canopy loop.
     shell_tri=np.array(rows)[:,:3][np.array(indices[shell_start:]).reshape(-1,3)];edges=Counter()
     for tri in shell_tri:
@@ -96,7 +86,7 @@ def geometry(source,skeleton_path):
         p=todo.pop()
         if p not in seen:seen.add(p);todo.extend(adj[p]-seen)
     assert len(seen)==len(adj),'unintended separate tub opening'
-    parts={MATERIAL:(np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2'))}
+    parts={MATERIAL:kit.part()}
     # Keep the miniguns UNDER their real wing/pod shells, at native coordinates.
     # A sideways fit would separate their bores from the unchanged shot rays.
     body=shared.read_mesh(source).submesh_list[0];vd=body.vertex_data;p=shared.values(vd,shared.om.VES.POSITION);n=shared.values(vd,shared.om.VES.NORMAL);uv=shared.values(vd,shared.om.VES.TEXTURE_COORDINATES);t=shared.values(vd,shared.om.VES.TANGENT);tri=body.index_array.reshape(-1,3);q=p[tri]
@@ -105,6 +95,6 @@ def geometry(source,skeleton_path):
         if a.bone_index==0:weights[a.vertex_index]+=a.weight
     keep=(weights[tri]>.99).all(1)&(np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9);raw,ix,_=tank.source_part(body,keep);sections=[];exterior=[];caps=[]
     for sign in (-1,1):
-        a,b,audit=cockpitsections.section(raw,ix,np.flatnonzero(keep),[([sign,0,0],.90),([0,0,1],.80)],np.array(CHARTS['trim'])/1254);sections.append(dict(side=sign,**audit));exterior.append(a[0]);caps.append(b[0][:,:8])
+        a,b,audit=cockpitsections.section(raw,ix,np.flatnonzero(keep),[([sign,0,0],.90),([0,0,1],.80)],kit.kit.meta['rects']['armor']);sections.append(dict(side=sign,**audit));exterior.append(a[0]);caps.append(b[0][:,:8])
     data=np.concatenate(exterior);parts[GUNS]=(data,np.arange(len(data),dtype='<u2'));interior,ii=parts[MATERIAL];capdata=np.concatenate(caps);parts[MATERIAL]=(np.concatenate([interior,capdata]),np.r_[ii,np.arange(len(capdata))+len(interior)].astype('<u2'))
     return parts,skeleton,world,eye,shell,dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,gunTriangles=len(data)//3,gunSourceIndices=sorted(set(i for section in sections for i in section['sourceTriangles'])),gunPlacement=dict(inboard=0,up=0,forward=0),wingSections=sections,wingCapTriangles=len(capdata)//3,sillFit=SILL_FIT,rim=np.array(rim).tolist(),innerShell=dict(triangles=len(shell_tri),boundaryEdges=len(boundary),boundaryLoops=1))

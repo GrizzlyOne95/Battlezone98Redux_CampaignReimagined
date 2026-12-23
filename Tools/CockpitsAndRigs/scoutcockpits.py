@@ -12,7 +12,7 @@ CHARTS={'console':(.02,.02,.98,.34),'switch':(.02,.38,.48,.64),
         'frame':(.52,.68,.98,.80),'trim':(.52,.84,.98,.98)}
 CONFIG={
     'nsdf':dict(base='avfigh',shell='ara21bda',material='CRV/NSDFCockpitKit',nose='CRV/NSDFScoutNose',stem='crvascp',noseBone=2,cockpitBatch=2,front=1.03,eye=[-.004399999976158142,1.467507004737854,.7488619983196259]),
-    'bdog':dict(base='bvraz',shell='bra21bda',material='CRV/BDogScoutCockpit',nose='CRV/BDogScoutNose',stem='crvbscp',noseBone=1,cockpitBatch=1,front=.91,eye=[-.004399999976158142,1.467507004737854,.8566620051860809])}
+    'bdog':dict(base='bvraz',shell='bra21bda',material='CRV/BlackDogCockpitKit',nose='CRV/BDogScoutNose',stem='crvbscp',noseBone=1,cockpitBatch=1,front=.91,eye=[-.004399999976158142,1.467507004737854,.8566620051860809])}
 
 # Nose roll at full strafe in the normal mode: rollStrafRotator[0]=0.1 (all_decompiled.c:194995),
 # x3 per HoverCraft::UpdateGimbals (:193638) -> 5.74 deg. Index 1 (0.4, :195005; 23.6 deg) is
@@ -171,7 +171,7 @@ def geometry(source,skeleton_path,faction):
     for x,y in hull:rows.append([*(origin+R@np.array([x,y,zmin-.008])),*(R@np.array([0.,0,-1])),x0+(x1-x0)*(x-lo[0])/(hi[0]-lo[0]),y0+(y1-y0)*(y-lo[1])/(hi[1]-lo[1])])
     for i in range(1,len(hull)-1):indices.extend([cap_start,cap_start+i+1,cap_start+i])
     cap_triangles=len(hull)-2
-    if kit:kit.lining=False;before=sum(map(len,kit.kit.P));kit.kit.tiled([(x,y,zmin-.008) for x,y in hull],'teal',[0,0,-1])
+    if kit:kit.lining=False;kit.dress();kit.kit.tiled([(x,y,zmin-.008) for x,y in hull],'teal',[0,0,-1])
     parts={cfg['material']:kit.part() if kit else (np.array(rows,dtype='<f4'),np.array(indices,dtype='<u2')),cfg['nose']:parts[cfg['nose']]}
     if kit:  # the plate is laid as tiles: count the finished ones, last in the index list
         d,ix=parts[cfg['material']];q=((d[:,:3]-origin)@R)[ix.reshape(-1,3)];flat=(abs(q[:,:,2]-(zmin-.008))<1e-5).all(1);cap_triangles=int(flat.sum());assert flat[-cap_triangles:].all()

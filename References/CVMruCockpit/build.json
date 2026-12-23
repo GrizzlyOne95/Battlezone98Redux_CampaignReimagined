@@ -1,8 +1,7 @@
 {
-  "schema": 1,
-  "hullBlend": "blockout/cvmru_blockout.blend",
-  "hullBlendSha256": "2d03b3f6c77e32d7c7109e29eee59b08b7632aca3b984a686159359a70e30915",
-  "hullTriangles": 2978,
+  "schema": 2,
+  "hull": "Assets/Models/cvmru.mesh",
+  "hullSha256": "b4d9d9f90b565bdf3ae6fdeb2de9913155c5185bf416685aa6ce5d41de04e19a",
   "eye": {
     "blenderHullFrame": [
       0.0,
@@ -16,68 +15,35 @@
     ],
     "povBone": "CVM11POV",
     "shellBone": "CVM21BDA",
-    "basis": "identity (+Z forward, +X screen-left, +Y up)",
-    "fovVertical": 64.0,
-    "aspect": "16:9"
+    "basis": "identity (+Z forward, +X screen-left, +Y up)"
   },
   "materials": [
-    "CRV/CVMRUCockpit",
+    "CRV/CRACockpitKit",
     "CRV/CVMRUDeck"
   ],
-  "atlas": "crvchcp_d/N/e + crvcca_patch_s + CRV_CVBomberCockpit_ACT (existing CRA cockpit atlas)",
-  "crops": {
-    "scope": [
-      36,
-      50,
-      596,
-      305
-    ],
-    "deploy": [
-      536,
-      392,
-      1006,
-      628
-    ],
-    "pods": [
-      776,
-      56,
-      996,
-      192
-    ],
-    "gauges": [
-      20,
-      366,
-      500,
-      660
-    ],
-    "barL": [
-      52,
-      528,
-      134,
-      642
-    ],
-    "barR": [
-      386,
-      528,
-      462,
-      642
-    ]
-  },
-  "cues": {
-    "clippedPieces": 3006,
-    "rayHitTriangles": 144,
-    "triangles": 156
-  },
+  "atlas": "Modelled cockpit kit cvckit; the hull keeps its own atlas",
+  "fitted": [
+    "rail",
+    "rail",
+    "hatch",
+    "hatch",
+    "grab",
+    "stencil_CAUTION HOT",
+    "stencil_NO STEP",
+    "grab",
+    "stencil_PULL TO OPEN",
+    "stencil_DANGER"
+  ],
   "checks": {
-    "CRV/CVMRUCockpit": {
-      "vertices": 2666,
-      "triangles": 1328,
-      "minArea": 5.0754185391472684e-05
+    "CRV/CRACockpitKit": {
+      "vertices": 8356,
+      "triangles": 6324,
+      "minArea": 5.903714264910192e-07
     },
     "CRV/CVMRUDeck": {
-      "vertices": 468,
-      "triangles": 156,
-      "minArea": 8.60184370310435e-05
+      "vertices": 220,
+      "triangles": 153,
+      "minArea": 0.00010431954507339469
     },
     "linerTriangles": 392,
     "linerOpeningLoops": 7,
@@ -94,19 +60,54 @@
       -0.4,
       0.2
     ],
-    "dashLength": 0.4385796649412738,
-    "rowAheight": 0.125531914893617,
-    "rowBheight": 0.16537500000000002
+    "panels": [
+      {
+        "chart": "console",
+        "points": [
+          [
+            0.45,
+            -0.15,
+            0.56035
+          ],
+          [
+            -0.45,
+            -0.15,
+            0.56035
+          ],
+          [
+            -0.45,
+            -0.4,
+            0.2
+          ],
+          [
+            0.45,
+            -0.4,
+            0.2
+          ]
+        ],
+        "depth": 0.012,
+        "section": null,
+        "boards": [
+          "engine",
+          "scope",
+          "status",
+          "radio",
+          "nameplate",
+          "fuses"
+        ],
+        "scale": 1.397
+      }
+    ]
   },
   "glass": {
     "openFraction": 0.11875919846031925,
     "depth": [
-      0.5050685269577609,
-      0.7359129370162965
+      0.5050685318080202,
+      0.7359129362095412
     ],
     "bone": "CVM21BDA",
     "vertices": 298,
     "triangles": 448
   },
-  "meshSha256": "ced5d01de6f9ee53a4aa1e3a6a66854d16d201e8a07776d5dd6c955c13a30a96"
+  "meshSha256": "e74f9ddfc6e164c7f7fad14b0a980f933df49cf03d2e71b049a8110d8cd0cc29"
 }

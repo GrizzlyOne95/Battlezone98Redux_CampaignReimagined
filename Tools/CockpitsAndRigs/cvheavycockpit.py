@@ -6,15 +6,16 @@ import numpy as np
 import reddevilcockpit as shared
 import combatcockpits as hardware
 import tankcockpits as tank
+import kithardware
 import cockpitsections
 from lighttankmarkings import model_bytes
 
-MATERIAL='CRV/CVBomberCockpit';EXTERIOR='CRV/CVHeavyExterior';CAPS='CRV/CVHeavySectionBacks'
+MATERIAL='CRV/CRACockpitKit';EXTERIOR='CRV/CVHeavyExterior';CAPS='CRV/CVHeavySectionBacks'
 LAYOUT=dict(role='heavy',width=.80,lip=-.37,front=1.12,roof=.43,back=-.65)
 
 def geometry(source,skelpath,game,root):
     s,w,eye,shell=shared.rig(skelpath,'CEM21BDA');tank.native_eye(w,eye,game,'cvhtnk',root);origin,R=w[eye.handle]
-    h=hardware.Hardware(origin,R,hardware.CRA_CHARTS,hardware.ART_ASPECT['cra'])
+    h=kithardware.KitHardware('cvhtnk',MATERIAL,origin,R,hardware.CRA_CHARTS,hardware.ART_ASPECT['cra'])
     h.cassette([(-.63,-.39,1.09),(.63,-.39,1.09),(.56,-.69,.66),(-.56,-.69,.66)],'console',.040)
     for sign in (-1,1):
         h.cassette([(sign*.60,-.46,.70),(sign*.79,-.45,.14),(sign*.75,-.74,-.09),(sign*.54,-.75,.45)],'switch' if sign<0 else 'service',.035)
@@ -31,7 +32,7 @@ def geometry(source,skelpath,game,root):
     body=shared.read_mesh(source).submesh_list[0];p=shared.values(body.vertex_data,shared.om.VES.POSITION);tri=body.index_array.reshape(-1,3);q=p[tri];weights={a.vertex_index:a.bone_index for a in body.bone_assignments()};valid=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9
     configs=[('bow',0,[([0,0,1],1.95),([0,-1,0],-2.30)]),('portGunPod',1,[]),('starboardGunPod',3,[])];rows=[];backs=[];handles=[];cap_handles=[];sections=[]
     for name,bone,planes in configs:
-        mask=valid&np.array([all(weights.get(int(v))==bone for v in t) for t in tri]);raw,ix,_=tank.source_part(body,mask);a,b,audit=cockpitsections.section(raw,ix,np.flatnonzero(mask),planes,hardware.CRA_CHARTS['trim']);driver=shell.handle if bone==0 else bone
+        mask=valid&np.array([all(weights.get(int(v))==bone for v in t) for t in tri]);raw,ix,_=tank.source_part(body,mask);a,b,audit=cockpitsections.section(raw,ix,np.flatnonzero(mask),planes,h.kit.meta['rects']['armor']);driver=shell.handle if bone==0 else bone
         rows.append(a[0]);backs.append(b[0]);handles.extend([driver]*len(a[0]));cap_handles.extend([driver]*len(b[0]));sections.append(dict(name=name,sourceBone=bone,driver=driver,**audit))
     data=np.concatenate(rows);caps=np.concatenate(backs);parts={MATERIAL:h.part(),EXTERIOR:(data,np.arange(len(data),dtype='<u2')),CAPS:(caps,np.arange(len(caps),dtype='<u2'))}
     meta=dict(pov=eye.name,povPosition=origin.tolist(),povBasis=R.tolist(),shell=shell.name,shellHandle=shell.handle,layout=LAYOUT,panels=h.panels,innerShell=topology,sections=sections,exteriorTransform=np.eye(4).tolist(),exteriorHandles=handles,capHandles=cap_handles)

@@ -16,7 +16,7 @@ from bzmodellibs import legacy,legacy_port
 
 CONFIG={
  'avwalk':dict(faction='nsdf',shell='age21hed',material='CRV/NSDFCockpitKit',exterior='avwalk00'),
- 'bvwalk':dict(faction='bdog',shell='age21hed',material='CRV/BDogScoutCockpit',exterior='bvwalk_00')}
+ 'bvwalk':dict(faction='bdog',shell='age21hed',material='CRV/BlackDogCockpitKit',exterior='bvwalk_00')}
 ARM_NAMES=('age11lsh','age11rsh','age11tx1','age11tx2')
 LAYOUT=dict(role='walker',width=1.05,lip=-.48,front=1.22,roof=.80,back=-.80)
 ARM_FIT=dict(mode='native-firing-ray',muzzleDistance=1.60)

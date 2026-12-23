@@ -7,7 +7,7 @@
     "armFixtureSha256": "aadce998e58ea6b12f4b80cc9f3e4f2c5360a4d018d1ee65795bd9314719e4fd"
   },
   "outputs": {
-    "Assets/ModelFixes/avwalk_c.mesh": "6705f50d83508bf182efdeef8faaa05ef2bce5f14677da4b0577af71f6b23c1b",
+    "Assets/ModelFixes/avwalk_c.mesh": "88f2c7c87850af960afcad0dc75dd628bdb4f8533c9f23c355ca1dc93b6907dd",
     "Materials/CR_avwalk_cockpit.material": "0003047fd0c33a4bb2ef519c5a21bc3d866b343ac5660cb319e6ad81282dc9af"
   },
   "alignment": {
@@ -329,7 +329,7 @@
           "nameplate",
           "keys"
         ],
-        "scale": 1.289
+        "scale": 1.292
       }
     ],
     "innerShell": {
@@ -4251,15 +4251,15 @@
   "glass": {
     "openFraction": 0.48375410392845014,
     "depth": [
-      0.9280001699091398,
-      1.6504692044555884
+      0.9279653466080602,
+      1.6501340406887235
     ],
     "bone": "age21hed",
     "vertices": 611,
     "triangles": 1104
   },
   "triangles": {
-    "CRV/NSDFCockpitKit": 11630,
+    "CRV/NSDFCockpitKit": 12059,
     "CRV/avwalkGunArms": 2824,
     "CRV/avwalkJointBacks": 20
   }

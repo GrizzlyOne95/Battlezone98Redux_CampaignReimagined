@@ -14,11 +14,11 @@
     "skeletonSha256": "ec1dbc02748d5ba4f576ca6c732551df3e6a73b9ad508a4e745ea415add93cc7"
   },
   "outputs": {
-    "Assets/Models/bvraz_cockpit.mesh": "5d1c76690ef8d8822dea20b5ae4faeb33fa64dd1e36fb06734e9377f8e748c5d",
+    "Assets/Models/bvraz_cockpit.mesh": "5121f11ad613f7594d7341140e271b9f2e0f03caadaecd225a8e748886eebd38",
     "Assets/Models/bvraz_cockpit.skeleton": "ec1dbc02748d5ba4f576ca6c732551df3e6a73b9ad508a4e745ea415add93cc7",
     "Assets/Textures/crvbscp_d.dds": "c2db5d269e0887791551c2ae7b92861ababd28cf3ec3b603d7926abe276b072f",
     "Assets/Textures/crvbscp_e.dds": "623acd56e9995b5b03cf33becd39fef2ac512fab29c4b7dc8a708cda0d559d76",
-    "Materials/CR_bvraz_cockpit.material": "3c753d8ca3a843404ff10036722ad7145b80e5f7318bbf76d6dcd26ac3de9b33"
+    "Materials/CR_bvraz_cockpit.material": "2563d05865caa26311ff8b42ec026e2900b714ed187a8f830d65c16b44d13c4d"
   },
   "alignment": {
     "faction": "bdog",
@@ -795,9 +795,9 @@
     "tubFront": 0.91,
     "noseClearZ": 0.9376380503177643,
     "noseCap": {
-      "firstVertex": 5029,
+      "firstVertex": 6965,
       "vertices": 154,
-      "triangles": 152
+      "triangles": 202
     },
     "rim": [
       [
@@ -855,15 +855,15 @@
   "glass": {
     "openFraction": 0.4663194837541039,
     "depth": [
-      0.6877345100576701,
-      1.1886772940765085
+      0.6877345055336396,
+      1.188678155496414
     ],
     "bone": "bra21bda",
     "vertices": 621,
     "triangles": 1120
   },
   "triangles": {
-    "CRV/BDogScoutCockpit": 2733,
+    "CRV/BlackDogCockpitKit": 10413,
     "CRV/BDogScoutNose": 738
   }
 }

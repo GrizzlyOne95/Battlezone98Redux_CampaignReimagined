@@ -3,16 +3,16 @@
   "base": "cvltnk",
   "sources": {
     "exteriorSha256": "362f15df5a301bf2030f9638e6b5aeef3d1ad5eab2aed8132cd8af9847d8bbe8",
-    "fullRigSha256": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
-    "cockpitRigSha256": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
+    "fullRigSha256": "11b0441ca3a6ea9e21315fa0909f8a0f52e52a11c3d2ff6daa4f17a8a3dadea3",
+    "cockpitRigSha256": "11b0441ca3a6ea9e21315fa0909f8a0f52e52a11c3d2ff6daa4f17a8a3dadea3",
     "sourceCockpitSha256": "0ec42bde5ed477e628299b4177ad259e2354aa5d9e29ade6c8f1e559d6fcf620",
     "sectionFixtureSha256": "fe90d09287f1528502eae146fa62df18a3f87db1ea4211ff08a966c0ad9f4452",
     "nativeVdfSha256": "b5dea7a9629aad097293595922a57567a62afc9b002bfc6d03390bf4fba9f540"
   },
   "outputs": {
-    "Assets/Models/cvltnk_cockpit.mesh": "6c1bed319aa58c6451ca366fdbe28f34142aaf8303fdbc10b768c4f855c9a99c",
-    "Assets/Models/cvltnk_cockpit.skeleton": "1bee72c0b563c8f4b909d911968fe1c5566dcc89c3d168ecd11e6ca5b4e7c003",
-    "Materials/CR_cvltnk_cockpit.material": "02255ccb22c56af6cdcc18cc6203a0e9ebfe78563b96fdb4687962629f6cc286"
+    "Assets/Models/cvltnk_cockpit.mesh": "61772a76fff47b9ecaad8bc6f4a93d3bb9247e005465a7f8a8a3a6e834e7d688",
+    "Assets/Models/cvltnk_cockpit.skeleton": "11b0441ca3a6ea9e21315fa0909f8a0f52e52a11c3d2ff6daa4f17a8a3dadea3",
+    "Materials/CR_cvltnk_cockpit.material": "2513715e46452357ad4ca8c51b7282a078f35d31739d72b26d24ef9591a53a3e"
   },
   "alignment": {
     "pov": "CNA11POV",
@@ -75,29 +75,12 @@
         ],
         "depth": 0.024,
         "section": null,
-        "instrumentPoints": [
-          [
-            -0.11413461949409073,
-            -0.41380446482523037,
-            0.7689288137079788
-          ],
-          [
-            -0.44374821521478847,
-            -0.40523871531412514,
-            0.7374631682407831
-          ],
-          [
-            -0.43289741492877865,
-            -0.5393278201629552,
-            0.5872947889539699
-          ],
-          [
-            -0.10328381920808094,
-            -0.5478935696740604,
-            0.6187604344211657
-          ]
+        "boards": [
+          "status",
+          "press",
+          "volts"
         ],
-        "sourceAspect": 1.6428571428571428
+        "scale": 1.431
       },
       {
         "chart": "service",
@@ -125,29 +108,11 @@
         ],
         "depth": 0.02,
         "section": null,
-        "instrumentPoints": [
-          [
-            -0.4632915019555037,
-            -0.48855749971970697,
-            0.3325581709966579
-          ],
-          [
-            -0.5398344047993612,
-            -0.4773423229071304,
-            -0.02241471933634759
-          ],
-          [
-            -0.4755742340541389,
-            -0.6879456305306214,
-            -0.04292505558079179
-          ],
-          [
-            -0.39903133121028145,
-            -0.699160807343198,
-            0.3120478347522137
-          ]
+        "boards": [
+          "engine",
+          "fuses"
         ],
-        "sourceAspect": 1.6428571428571428
+        "scale": 1.199
       },
       {
         "chart": "service",
@@ -175,29 +140,11 @@
         ],
         "depth": 0.024,
         "section": null,
-        "instrumentPoints": [
-          [
-            0.11413461949409073,
-            -0.41380446482523037,
-            0.7689288137079788
-          ],
-          [
-            0.44374821521478847,
-            -0.40523871531412514,
-            0.7374631682407831
-          ],
-          [
-            0.43289741492877865,
-            -0.5393278201629552,
-            0.5872947889539699
-          ],
-          [
-            0.10328381920808094,
-            -0.5478935696740604,
-            0.6187604344211657
-          ]
+        "boards": [
+          "weapons",
+          "scope"
         ],
-        "sourceAspect": 1.6428571428571428
+        "scale": 1.269
       },
       {
         "chart": "switch",
@@ -225,29 +172,11 @@
         ],
         "depth": 0.02,
         "section": null,
-        "instrumentPoints": [
-          [
-            0.4632915019555037,
-            -0.48855749971970697,
-            0.3325581709966579
-          ],
-          [
-            0.5398344047993612,
-            -0.4773423229071304,
-            -0.02241471933634759
-          ],
-          [
-            0.4755742340541389,
-            -0.6879456305306214,
-            -0.04292505558079179
-          ],
-          [
-            0.39903133121028145,
-            -0.699160807343198,
-            0.3120478347522137
-          ]
+        "boards": [
+          "radio",
+          "louvre"
         ],
-        "sourceAspect": 1.6428571428571428
+        "scale": 1.383
       },
       {
         "chart": "armor",
@@ -275,29 +204,8 @@
         ],
         "depth": 0.012,
         "section": null,
-        "instrumentPoints": [
-          [
-            -0.5353225550527683,
-            -0.7862088938842742,
-            -0.2770032707056791
-          ],
-          [
-            -0.5044988323227334,
-            -0.79622061751071,
-            0.38189024201981603
-          ],
-          [
-            -0.42028807877245594,
-            -0.8750234474022545,
-            0.37675338605324904
-          ],
-          [
-            -0.4511118015024907,
-            -0.8650117237758186,
-            -0.2821401266722461
-          ]
-        ],
-        "sourceAspect": 5.714285714285708
+        "boards": [],
+        "scale": null
       },
       {
         "chart": "armor",
@@ -325,29 +233,8 @@
         ],
         "depth": 0.012,
         "section": null,
-        "instrumentPoints": [
-          [
-            0.5353225550527683,
-            -0.7862088938842742,
-            -0.2770032707056791
-          ],
-          [
-            0.5044988323227334,
-            -0.79622061751071,
-            0.38189024201981603
-          ],
-          [
-            0.42028807877245594,
-            -0.8750234474022545,
-            0.37675338605324904
-          ],
-          [
-            0.4511118015024907,
-            -0.8650117237758186,
-            -0.2821401266722461
-          ]
-        ],
-        "sourceAspect": 5.714285714285708
+        "boards": [],
+        "scale": null
       },
       {
         "chart": "armor",
@@ -375,29 +262,8 @@
         ],
         "depth": 0.012,
         "section": null,
-        "instrumentPoints": [
-          [
-            -0.11622912,
-            -0.32465990399999994,
-            -0.359
-          ],
-          [
-            0.11622912,
-            -0.32465990399999994,
-            -0.359
-          ],
-          [
-            0.11622912,
-            -0.365340096,
-            -0.359
-          ],
-          [
-            -0.11622912,
-            -0.365340096,
-            -0.359
-          ]
-        ],
-        "sourceAspect": 5.714285714285708
+        "boards": [],
+        "scale": null
       }
     ],
     "innerShell": {
@@ -405,7 +271,7 @@
       "boundaryLoops": 1,
       "boundaryEdges": 10
     },
-    "cabinTriangles": 5472,
+    "cabinTriangles": 10249,
     "sections": [
       {
         "name": "bow",
@@ -439,10 +305,10 @@
           ]
         ],
         "capChart": [
-          0.12,
-          0.73,
-          0.44,
-          0.91
+          0.52734375,
+          0.169921875,
+          0.6588369499742055,
+          0.3014150749742056
         ],
         "collapsedCapTriangles": 0,
         "remappedCapUVSlivers": 0,
@@ -1745,10 +1611,10 @@
           ]
         ],
         "capChart": [
-          0.54,
-          0.86,
-          0.96,
-          0.96
+          0.52734375,
+          0.169921875,
+          0.6588369499742055,
+          0.3014150749742056
         ],
         "collapsedCapTriangles": 0,
         "remappedCapUVSlivers": 0,
@@ -4694,25 +4560,9 @@
           0.0,
           -1.0
         ]
-      ],
-      "CNA21BDA": [
-        [
-          1.0,
-          0.0,
-          0.0
-        ],
-        [
-          0.0,
-          1.0,
-          0.0
-        ],
-        [
-          0.0,
-          0.0,
-          1.0
-        ]
       ]
     },
+    "poseSpace": "skeleton",
     "glassPolicy": "cabin-only",
     "fitPolicy": "source native-rest positions; inverse target bind compensation only",
     "exteriorHandlesSha256": "0ae08fa5bdbbb41d673bd4f9a8e0e2587360b7511c785e07f3665d23d4547e9c",
@@ -4721,15 +4571,15 @@
   "glass": {
     "openFraction": 0.32661609872070646,
     "depth": [
-      0.5038333834043968,
-      1.109662182318595
+      0.5038333550429303,
+      1.1096621827331246
     ],
     "bone": "CNA21BDA",
     "vertices": 461,
     "triangles": 808
   },
   "triangles": {
-    "CRV/CVBomberCockpit": 5472,
+    "CRV/CRACockpitKit": 10249,
     "CRV/cvltnkHeadHull": 2048,
     "CRV/cvltnkSectionBacks": 258
   },
