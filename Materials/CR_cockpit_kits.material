@@ -1,0 +1,18 @@
+import * from "CR_BZBase.material"
+
+// One sheet per faction for every cabin built from the modelled cockpit kits (Tools/CockpitsAndRigs/cockpitkit.py).
+material CRV/NSDFCockpitKit : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap avckit_d.dds
+    set_texture_alias NormalMap avckit_N.dds
+    set_texture_alias SpecularMap avckit_s.dds
+    set_texture_alias EmissiveMap avckit_e.dds
+}
+
+material CRV/CCACockpitKit : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap svckit_d.dds
+    set_texture_alias NormalMap svckit_N.dds
+    set_texture_alias SpecularMap svckit_s.dds
+    set_texture_alias EmissiveMap svckit_e.dds
+}

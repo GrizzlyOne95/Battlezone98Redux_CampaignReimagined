@@ -4,13 +4,12 @@ STAGE=False  # Source-reproduction checks need the pre-rig stage of the shipped 
 import sys as _sys; from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 from pathlib import Path
-import hashlib,json,sys,importlib.util
+import hashlib,json,sys
 import numpy as np
-from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import avrcktcockpit as cp
 import cockpitglass as cg
-from bcdds import bc_dds_problem
+import kitchecks
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/AVRocketCockpit';count=0
 def check(ok,message):
     global count
@@ -20,7 +19,6 @@ def sha(p):
     data=(p).read_bytes()
     return hashlib.sha256(data.replace(b'\r\n',b'\n') if p.suffix=='.material' else data).hexdigest()
 receipt=json.loads((REF/'build.json').read_text())
-check(sha(REF/'atlas-master.png')==receipt['masterSha256'],'authored bitmap pinned')
 
 skelpath=ROOT/'Assets/Models/avrckt_cockpit.skeleton'
 
@@ -78,16 +76,7 @@ if STAGE:
     check(receipt['glass']['bone']=='art21bda' and receipt['glass']['vertices']>0,'weather glass refit onto new opening')
 src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,'avrckt')
 check(kind=='separate' and Path(path).name=='avrckt_cockpit.mesh','separate first-person resource selected')
-spec=importlib.util.spec_from_file_location('build_av',ROOT/'Tools/CockpitsAndRigs/Build-AVRocketCockpit.py');build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build);d,e,mask=build.textures()
-check(np.array_equal(np.array(mask),np.array(Image.open(REF/'optical-mask.png'))),'physical optical mask reproduces')
-for channel,expected in [('d',d),('e',e)]:
-    p=ROOT/'Assets/Textures'/('crvarcp_'+channel+'.dds');check(bc_dds_problem(p.read_bytes(),1024,1024) is None,'legacy BC1 / complete mip chain')
-    a=np.array(Image.open(p).convert('RGB'));check(np.abs(a.astype(float)-np.array(expected).astype(float)).mean()<5,'DDS matches saved bitmap / emission mask')
-    if channel=='e':
-        for key in ('armor','frame','trim','back'):
-            x0,y0,x1,y1=np.array(cp.CHARTS[key])*1024;check(a[int(y0)+3:int(y1)-3,int(x0)+3:int(x1)-3].max()<12,'nonemitting structure: '+key)
-        check(((a[:,:,1]>a[:,:,0]*1.25)&(a[:,:,2]>a[:,:,0]*1.2)&(a[:,:,1]>100)).sum()>100,'cyan instruments present')
-        check(((a[:,:,0]>150)&(a[:,:,1]>80)&(a[:,:,2]<110)).sum()>100,'amber launcher lamps present')
+kitchecks.panels(check,receipt['alignment'],mesh.submesh_list[0],'avrckt')
 bad=origin+R@np.array([0,-.7,0]);distance,_=cg.cast(bad,rays(np.array([0]),0),tri[:,0],tri[:,1],tri[:,2]);check(np.isfinite(distance).all(),'moved-eye negative fixture hits dashboard')
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for relative in receipt['outputs']:check(members.get(relative)==Path(relative).name,'case-correct shipping resource: '+relative)

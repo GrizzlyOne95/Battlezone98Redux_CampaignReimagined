@@ -7,6 +7,7 @@ import io,json,hashlib,sys
 import numpy as np
 import lightwalkercockpits as cp
 import cockpitglass as cg
+import kitchecks
 import weaponrigs
 ROOT=Path(__file__).resolve().parents[2];REF=ROOT/'References/LightWalkerCockpits';checks=0;report=[]
 
@@ -30,8 +31,12 @@ def cuts_match(recorded,actual):
 def values(sub):return np.column_stack([cp.shared.values(sub.vertex_data,sem) for sem in (cp.shared.om.VES.POSITION,cp.shared.om.VES.NORMAL,cp.shared.om.VES.TEXTURE_COORDINATES,cp.shared.om.VES.TANGENT)])
 
 
-def posed_data(sub,s,rot):
-    d=values(sub);bind=cp.walkerpose.world(s);posed=cp.walkerpose.world(s,rot);result=d.copy()
+def world(s,rot,base):
+    return cp.walkerpose.world(s,rot,raw=base!='cvltnk')
+
+
+def posed_data(sub,s,rot,base):
+    d=values(sub);bind=world(s,None,base);posed=world(s,rot,base);result=d.copy()
     for a in sub.bone_assignments():
         T=posed[a.bone_index]@np.linalg.inv(bind[a.bone_index]);result[a.vertex_index:a.vertex_index+1]=cp.transform(d[a.vertex_index:a.vertex_index+1],T)
     return result
@@ -39,13 +44,18 @@ def posed_data(sub,s,rot):
 
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for base,cfg in cp.CONFIG.items():
-    ref=REF/base;receipt=json.loads((ref/'build.json').read_text());meta=receipt['alignment'];rigpath=ref/'source-rig.skeleton';s,_,eye,shell=cp.shared.rig(rigpath,cfg['shell']);rot=meta['nativeBoneRotations'];posed=cp.walkerpose.world(s,rot);bind=cp.walkerpose.world(s);origin=posed[eye.handle][:3,3];R=posed[eye.handle][:3,:3]
+    ref=REF/base;receipt=json.loads((ref/'build.json').read_text());meta=receipt['alignment'];rigpath=ref/'source-rig.skeleton' if base=='cvltnk' else ROOT/'Assets/ModelFixes'/(base+'_c.skeleton');s,_,eye,shell=cp.shared.rig(rigpath,cfg['shell']);rot=meta['nativeBoneRotations'];posed=world(s,rot,base);bind=world(s,None,base);origin=posed[eye.handle][:3,3];R=posed[eye.handle][:3,:3]
     if base=='cvltnk':
         check(sha(ROOT/'Assets/Models/cvltnk_cockpit.skeleton')==sha(rigpath),'byte-exact original light-tank rig')
     else:
-        check(sha(ROOT/'Assets/ModelFixes'/(base+'_c.skeleton'))==sha(rigpath),'byte-exact fixed walker hierarchy, POV, drivers')
+        old={b.name:b for b in weaponrigs.read_skeleton((ref/'source-rig.skeleton').read_bytes()).bones};new_rig=weaponrigs.read_skeleton(rigpath.read_bytes());new={b.name:b for b in new_rig.bones}
+        check(list(old)==list(new) and all(new[n]==old[n] for n in old if n!=shell.name),'walker hierarchy, POV and drivers unchanged except the shell '+base)
+        # The bind pose must be the one the game uses: chain the raw file bones independently of the toolkit reader.
+        want={b.handle:weaponrigs.flash.bone_world(new_rig,b.handle)[0] for b in new_rig.bones};got=world(s,None,base)
+        check(all(np.allclose(got[h][:3,3],want[h],atol=1e-4) for h in want),'bind pose matches the raw skeleton '+base)
+        check(new[shell.name].parent==eye.handle and new[shell.name].position==(0,0,0) and new[shell.name].orientation==(0,0,0,1),'shell locked to the eye bone '+base)
         native=(ROOT/'Assets/ModelFixes'/(base+'.vdf')).read_bytes()
-        mirror=np.diag([-1.,1.,1.]);expected={p.name:(mirror@np.array(p.matrix[:9]).reshape(3,3).T@mirror).tolist() for p in cp.legacy.read_vdf(native).parts if p.name.lower()!='null'};check(rot==expected,'native GEO-local rest rotations independently reproduce '+base)
+        mirror=np.diag([-1.,1.,1.]);expected={p.name:(mirror@np.array(p.matrix[:9]).reshape(3,3).T@mirror).tolist() for p in cp.legacy.read_vdf(native).band(0) if p.name.lower()!='null'};check(rot==expected,'native GEO-local rest rotations independently reproduce '+base);check(shell.name not in rot,'the engine leaves the shell at its bind rotation '+base)
     for path in receipt['outputs']:check(members.get(path)==Path(path).name,'case-correct shipping resource '+path)
     check(np.allclose(origin,meta['povPosition'],atol=1e-9) and np.allclose(R,meta['povBasis'],atol=1e-9),'full native-parent POV chain retained '+base)
     check(eye.name==('CNA11POV' if base=='cvltnk' else base[:2]+'w11POV') and shell.handle==meta['shellHandle'],'correct actual POV/shell '+base)
@@ -57,7 +67,7 @@ for base,cfg in cp.CONFIG.items():
     check([sub.material_name for sub in mesh.submesh_list]==[cfg['material'],'CRWX_CockpitGlass','CRV/'+base+'HeadHull','CRV/'+base+'SectionBacks'],'four deliberate batches '+base)
     triangles=[];labels=[];data={}
     for sub in mesh.submesh_list:
-        d=values(sub);native=posed_data(sub,rs,rot);data[sub.material_name]=native;assign=list(sub.bone_assignments());q=d[sub.index_array.reshape(-1,3),:3];p,n,uv,t=d[:,:3],d[:,3:6],d[:,6:8],d[:,8:11]
+        d=values(sub);native=posed_data(sub,rs,rot,base);data[sub.material_name]=native;assign=list(sub.bone_assignments());q=d[sub.index_array.reshape(-1,3),:3];p,n,uv,t=d[:,:3],d[:,3:6],d[:,6:8],d[:,8:11]
         check(np.isfinite(d).all() and np.isfinite(native).all(),'finite bind/native attributes '+base)
         check(np.allclose(np.linalg.norm(n,axis=1),1,atol=.004),'unit compiled normals '+base)
         check(np.allclose(np.linalg.norm(t,axis=1),1,atol=.004) and abs((n*t).sum(1)).max()<.004,'orthonormal compiled tangent basis '+base)
@@ -66,13 +76,16 @@ for base,cfg in cp.CONFIG.items():
         if sub.material_name in (cfg['material'],'CRWX_CockpitGlass'):check(all(a.bone_index==shell.handle for a in assign),'interior/glass follows original cockpit shell '+base)
         else:
             handles=[a.bone_index for a in assign]
-            check(set(handles)-rig_bones=={shell.handle if base=='cvltnk' else 4},'head pieces follow native head, not arms or legs '+base)
+            check(set(handles)-rig_bones=={shell.handle},'head pieces follow the eye-locked shell, not arms or legs '+base)
         if not sub.material_name.startswith('CRWX'):
             check(uv.min()>=0 and uv.max()<=1,'bounded compiled UVs '+base);triangles.extend(native[sub.index_array.reshape(-1,3),:3]);labels.extend([sub.material_name]*len(q))
     tr=np.array(triangles);labels=np.array(labels);interior=data[cfg['material']];charts=cp.hw.CRA_CHARTS if cfg['faction']=='cra' else cp.hw.CCA_CHARTS
-    fs,*_=cp.shared.rig(ref/'source-full-rig.skeleton',cfg['shell']);fb=cp.walkerpose.world(fs);fp=cp.walkerpose.world(fs,rot);fixtures=np.load(ref/'source-sections.npz');rows=[];backs=[];face_labels=[]
+    fs,*_=cp.shared.rig(ref/'source-full-rig.skeleton',cfg['shell']);fb=world(fs,None,base);fp=world(fs,rot,base);fixtures=np.load(ref/'source-sections.npz');rows=[];backs=[];face_labels=[]
     for record,(name,bone,seed,planes) in zip(meta['sections'],cp.configs(base,origin,R)):
-        raw=fixtures[name+'Data'];indices=fixtures[name+'Indices'];ids=fixtures[name+'SourceIds'];T=fp[bone]@np.linalg.inv(fb[bone]);check(np.allclose(T,record['sourcePose'],atol=1e-9),'native source driver transform '+name)
+        raw=fixtures[name+'Data'];indices=fixtures[name+'Indices'];ids=fixtures[name+'SourceIds'];T=fp[bone]@np.linalg.inv(fb[bone])
+        if base!='cvltnk':
+            fit=np.eye(4);fit[:3,3]=meta['fitPolicy']['eyeSpaceOffset'];T=posed[eye.handle]@fit@np.linalg.inv(bind[eye.handle])
+        check(np.allclose(T,record['sourcePose'],atol=1e-9),'native source driver transform '+name)
         a,b,audit=cp.sections.section(cp.transform(raw,T),indices,ids,planes,record['capChart']);cap,collapsed,uv_slivers=cp.stable_caps(b[0],record['capChart']);rows.append(a[0]);backs.append(cap);face_labels.extend([name]*(len(a[1])//3))
         check(record['sourceTriangles']==audit['sourceTriangles'] and record['sourceFaceIds']==audit['sourceFaceIds'],'exact intended source faces, not arbitrary material hits '+name)
         check(cuts_match(record['cuts'],audit['cuts']) and all(c['loops']>0 and c['capTriangles']>0 for c in audit['cuts']),'new cut contours explicitly closed '+name)
@@ -96,7 +109,15 @@ for base,cfg in cp.CONFIG.items():
     # of visible original outer skin. Keep that cap claim separate and ensure
     # it never hides an instrument (checked independently below).
     if base!='cvltnk':check((np.isfinite(dist)&(labels[np.maximum(hit,0)]=='CRV/'+base+'SectionBacks')).any(),'closed inner head armor visible, not counted as source skin '+base)
-    for panel in meta['panels']:
+    kit=kitchecks.is_kit(cfg['material'])
+    if kit:kitchecks.panels(check,meta,mesh.submesh_list[0],base)
+    for panel in meta['panels'] if kit else []:
+        if not panel['boards']:continue
+        p=np.array(panel['points']);grid=np.array([(1-v)*((1-u)*p[0]+u*p[1])+v*((1-u)*p[3]+u*p[2]) for u in (.2,.5,.8) for v in (.2,.5,.8)])@R.T
+        distance=np.linalg.norm(grid,axis=1);hitdist,hitface=cg.cast(origin,grid/distance[:,None],tr[:,0],tr[:,1],tr[:,2])
+        seen=(labels[np.maximum(hitface,0)]==cfg['material'])&(np.abs(hitdist-distance)<.15)
+        check(seen.sum()>=7,'instrument board not hidden by new hull/cap '+base+' '+str(seen.sum())+'/9')
+    for panel in [] if kit else meta['panels']:
         p=np.array(panel['instrumentPoints']);u=p[1]-p[0];v=p[3]-p[0];check(abs(np.dot(u,v))<1e-8 and np.allclose(p[2],p[1]+p[3]-p[0]),'planar rectangular instrument insert '+base)
         check(abs(np.linalg.norm(u)/np.linalg.norm(v)-panel['sourceAspect'])<1e-7,'original artwork proportions '+base)
         x0,y0,x1,y1=charts[panel['chart']]
@@ -109,8 +130,8 @@ for base,cfg in cp.CONFIG.items():
         wrong=cp.transform(interior,posed[shell.handle]@np.linalg.inv(bind[shell.handle]));check(np.abs(wrong[:,:3]-interior[:,:3]).max()>.10,'uncompensated-native-shell negative fixture '+base)
         # Head-pitch diagnostic: camera, visor and controls must move together.
         for angle in (-15,15):
-            a=np.radians(angle);c,z=np.cos(a),np.sin(a);pitch=np.array([[1,0,0],[0,c,-z],[0,z,c]]);r2={**rot};head=base[:2]+'w11hed';r2[head]=(np.array(rot[head])@pitch).tolist();p2=cp.walkerpose.world(s,r2);o2=p2[eye.handle][:3,3];R2=p2[eye.handle][:3,:3]
-            for sub in (mesh.submesh_list[0],mesh.submesh_list[2]):check(np.allclose((posed_data(sub,rs,r2)[:,:3]-o2)@R2,(data[sub.material_name][:,:3]-origin)@R,atol=1e-5),'synthetic head pitch preserves cockpit/head relationship '+base)
+            a=np.radians(angle);c,z=np.cos(a),np.sin(a);pitch=np.array([[1,0,0],[0,c,-z],[0,z,c]]);r2={**rot};head=base[:2]+'w11hed';r2[head]=(np.array(rot[head])@pitch).tolist();p2=world(s,r2,base);o2=p2[eye.handle][:3,3];R2=p2[eye.handle][:3,:3]
+            for sub in (mesh.submesh_list[0],mesh.submesh_list[2]):check(np.allclose((posed_data(sub,rs,r2,base)[:,:3]-o2)@R2,(data[sub.material_name][:,:3]-origin)@R,atol=1e-5),'synthetic head pitch preserves cockpit/head relationship '+base)
     material=(ROOT/'Materials'/('CR_'+base+'_cockpit.material')).read_text().split('material CRV/'+base+'SectionBacks')[1];check('EmissiveMap capblack_E.dds' in material,'cut armor never emits '+base)
     src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,base);check(Path(path).name==cfg['resource']+'.mesh' and kind==('separate' if base=='cvltnk' else 'table'),'actual fixed-table / namespaced routing '+base)
     report.append(dict(base=base,opaqueTriangles=len(tr),sourceCueSamples=part_hits,pov=eye.name,eye=origin.tolist()))

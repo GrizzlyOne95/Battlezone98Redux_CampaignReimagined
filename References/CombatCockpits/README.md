@@ -99,8 +99,9 @@ diffuse/emissive pair. Do not describe this as native 2K art.
 - Physical-lens mask: `cca/optical-mask.png`; red enamel, toggles, fuse paint,
   wiring and quiet structural swatches are explicitly excluded from emission.
 - Runtime shared maps: `crvsmcp_d.dds` / `crvsmcp_e.dds`, warm orange optics.
-- Both CCA models use `CRV/CCAMechanicalCockpit`; there are no per-model duplicate
-  atlases. Flat normal/shared legacy specular maps are reused.
+- The NSDF and CCA cabins no longer use these sheets: they are built from the
+  modelled kits in `../CockpitKits/README.md`.
+- Flat normal/shared legacy specular maps are reused.
 - NSDF and Black Dog reuse the accepted `References/ScoutCockpits/nsdf` and
   `bdog` masters/prompts and `crvascp_d/e.dds` / `crvbscp_d/e.dds` with their
   physical lens masks. Cyan NSDF, red Black Dog.

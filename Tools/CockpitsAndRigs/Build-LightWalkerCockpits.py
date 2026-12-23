@@ -19,14 +19,17 @@ def sha(path):
 def build(game):
     src=cg.Sources(game=str(game),cr=str(ROOT));native_source=legacy_port.AssetSource(folders=[ROOT/'Assets/ModelFixes',ROOT/'Assets/Models'],archives=[game/'bzone.zfs',game/'tro_cam.zfs'])
     for base,cfg in cp.CONFIG.items():
-        ref=REF/base;ref.mkdir(parents=True,exist_ok=True);source=base_asset_path(src.model(base+'.mesh')[0]);full=cp.shared.read_mesh(source);fullrig=Path(src.model(full.skeleton_name)[0]);rig=fullrig if base=='cvltnk' else Path(src.model(base+'_c.skeleton')[0]);native=native_source(base+'.vdf')
+        ref=REF/base;ref.mkdir(parents=True,exist_ok=True);source=base_asset_path(src.model(base+'.mesh')[0]);full=cp.shared.read_mesh(source);fullrig=Path(src.model(full.skeleton_name)[0]);rig=fullrig if base=='cvltnk' else ref/'source-rig.skeleton';native=native_source(base+'.vdf')
         # Keep immutable source cockpit/rig snapshots so rebuilds and tests do
         # not feed the generated _c output back into the source audit.
         if not (ref/'source-cockpit.mesh').exists():(ref/'source-cockpit.mesh').write_bytes(Path(cg.cockpit_mesh(src,base)[0]).read_bytes())
-        (ref/'source-rig.skeleton').write_bytes(rig.read_bytes())
+        if base=='cvltnk':(ref/'source-rig.skeleton').write_bytes(rig.read_bytes())
+        else:  # the original walker rig is the immutable snapshot; the shipped one has its shell locked to the eye
+            original=rig;rig=ROOT/'Assets/ModelFixes'/(base+'_c.skeleton');rig.write_bytes(cp.lock_shell(original.read_bytes(),base))
         (ref/'source-full-rig.skeleton').write_bytes(fullrig.read_bytes())
         parts,s,w,eye,shell,bind,posed,meta=cp.geometry(source,fullrig,rig,base,native);raw,glass=cp.compile_mesh(parts,s,w,eye,shell,bind,posed,meta,base);outputs={}
         modelpath=ROOT/('Assets/Models' if base=='cvltnk' else 'Assets/ModelFixes')/(cfg['resource']+'.mesh');modelpath.write_bytes(raw);outputs[modelpath.relative_to(ROOT).as_posix()]=sha(modelpath)
+        if base!='cvltnk':outputs[rig.relative_to(ROOT).as_posix()]=sha(rig)
         if base=='cvltnk':
             path=ROOT/'Assets/Models'/(cfg['resource']+'.skeleton');path.write_bytes(rig.read_bytes());outputs[path.relative_to(ROOT).as_posix()]=sha(path)
         original=(ROOT/'Materials'/(base+'.material')).read_text();block=re.search(r'material '+re.escape(cfg['exterior'])+r'\s*:[^{]+\{(.*?)\}',original,re.S)[1];aliases=re.findall(r'set_texture_alias\s+(\S+)\s+(\S+)',block)
