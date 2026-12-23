@@ -587,7 +587,8 @@ local function bindOne(r)
     if type(source) ~= "string" or source == "" then r.retry = S.Clock + 1; return end
     -- CRWetGlass owns CRWX_ materials (the cockpit glass) and finds the glass
     -- submesh by its material name: a clone would hide it from CRWetGlass.
-    if string.find(source, "^CRWX_") then r.bindIndex=index+1;return end
+    -- Not anchored: OpenShim's GPU skinning reads back as "OpenShim/GpuSkin/.../CRWX_...".
+    if string.find(source, "CRWX_", 1, true) then r.bindIndex=index+1;return end
     wetMaterial(source, r.cockpit)
     local name = "exu_surface_cr_" .. tostring(r.id) .. "_" .. tostring(index) .. (r.cockpit and "_cockpit" or "")
     if call(exu.CloneSurfaceMaterial, source, name) ~= true then r.retry = S.Clock + 1; return end
