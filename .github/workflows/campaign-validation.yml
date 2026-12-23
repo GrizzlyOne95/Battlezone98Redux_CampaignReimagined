@@ -159,6 +159,7 @@ jobs:
           python Tools/CockpitsAndRigs/Test-WalkerCockpits.py
           python Tools/CockpitsAndRigs/Test-CVHeavyCockpit.py
           python Tools/CockpitsAndRigs/Test-BomberRocketCockpits.py
+          python Tools/CockpitsAndRigs/Test-SupportCockpits.py
           python Tools/CockpitsAndRigs/Test-LightWalkerCockpits.py
           python Tools/CockpitsAndRigs/Test-CockpitSections.py
 

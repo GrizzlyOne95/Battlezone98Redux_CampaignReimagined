@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "base": "bvmru",
+  "sources": {
+    "exteriorSha256": "93aebd86c7cdb7d856aa5c3af5d74b3b02ee77220989e5973ad8cb9af864c454",
+    "bodySkeletonSha256": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
+    "rigSha256": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
+    "nativeSha256": "6c843f9ab51daf77bdde7eea5341b01d9de435cddb9646dd5657017170fcb228"
+  },
+  "outputs": {
+    "Assets/Models/bvmru_cockpit.mesh": "bec8274270d9614175dab20b702014081028eda40828f15b4ec7190304dd3826",
+    "Assets/Models/bvmru_cockpit.skeleton": "49217a557daf32446a1065cc84a7f19cc99d08b92e01f82e96d7a9ed1e5363eb",
+    "Materials/CR_bvmru_cockpit.material": "2625c5d98e2eabfabc285e1ed4ea90cd71ed97254c790cfe24d286542753b0ef"
+  },
+  "alignment": {
+    "pov": "bng11pov",
+    "povPosition": [
+      0.0,
+      1.8384008407592773,
+      1.463361144065857
+    ],
+    "povBasis": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "shell": "bng21coc",
+    "shellHandle": 14,
+    "layout": {
+      "width": 0.8,
+      "lip": -0.5,
+      "front": 1.06,
+      "roof": 0.48,
+      "back": -0.6,
+      "role": "support"
+    },
+    "panels": [
+      {
+        "chart": "console",
+        "points": [
+          [
+            -0.54,
+            -0.53,
+            1.0
+          ],
+          [
+            0.54,
+            -0.53,
+            1.0
+          ],
+          [
+            0.4968000000000001,
+            -0.74,
+            0.72
+          ],
+          [
+            -0.4968000000000001,
+            -0.74,
+            0.72
+          ]
+        ],
+        "depth": 0.03,
+        "section": null,
+        "boards": [
+          "weapons",
+          "scope",
+          "nameplate",
+          "volts"
+        ],
+        "scale": 1.445
+      },
+      {
+        "chart": "console",
+        "points": [
+          [
+            -0.6153257978681433,
+            -0.49613359997082396,
+            0.7381787387865486
+          ],
+          [
+            -0.7664576189275402,
+            -0.49439389093425345,
+            0.022069734914728117
+          ],
+          [
+            -0.6842528928218601,
+            -0.7655662209735081,
+            -0.1620885241333098
+          ],
+          [
+            -0.5235636903824568,
+            -0.8039062881214145,
+            0.5218400504320331
+          ]
+        ],
+        "depth": 0.026,
+        "section": null,
+        "boards": [
+          "engine",
+          "press"
+        ],
+        "scale": 1.6
+      },
+      {
+        "chart": "console",
+        "points": [
+          [
+            0.6153257978681433,
+            -0.49613359997082396,
+            0.7381787387865486
+          ],
+          [
+            0.7664576189275402,
+            -0.49439389093425345,
+            0.022069734914728117
+          ],
+          [
+            0.6842528928218601,
+            -0.7655662209735081,
+            -0.1620885241333098
+          ],
+          [
+            0.5235636903824568,
+            -0.8039062881214145,
+            0.5218400504320331
+          ]
+        ],
+        "depth": 0.026,
+        "section": null,
+        "boards": [
+          "radio",
+          "status"
+        ],
+        "scale": 1.537
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            -0.7480610796906351,
+            -0.7546995530868078,
+            -0.5400867435683342
+          ],
+          [
+            -0.7085966185689612,
+            -0.7661854850546342,
+            0.5501012275104918
+          ],
+          [
+            -0.5234019002223599,
+            -0.9038125217423167,
+            0.5498987398700805
+          ],
+          [
+            -0.5319404015180441,
+            -0.9153024401162414,
+            -0.5399132238122382
+          ]
+        ],
+        "depth": 0.012,
+        "section": null,
+        "boards": [],
+        "scale": null
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            0.7480610796906351,
+            -0.7546995530868078,
+            -0.5400867435683342
+          ],
+          [
+            0.7085966185689612,
+            -0.7661854850546342,
+            0.5501012275104918
+          ],
+          [
+            0.5234019002223599,
+            -0.9038125217423167,
+            0.5498987398700805
+          ],
+          [
+            0.5319404015180441,
+            -0.9153024401162414,
+            -0.5399132238122382
+          ]
+        ],
+        "depth": 0.012,
+        "section": null,
+        "boards": [],
+        "scale": null
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            -0.18,
+            -0.19,
+            -0.5549999999999999
+          ],
+          [
+            0.18,
+            -0.19,
+            -0.5549999999999999
+          ],
+          [
+            0.18,
+            -0.51,
+            -0.5549999999999999
+          ],
+          [
+            -0.18,
+            -0.51,
+            -0.5549999999999999
+          ]
+        ],
+        "depth": 0.015,
+        "section": null,
+        "boards": [],
+        "scale": null
+      }
+    ],
+    "innerShell": {
+      "triangles": 32,
+      "boundaryLoops": 1,
+      "boundaryEdges": 10
+    },
+    "hull": {
+      "triangles": {
+        "bvmru_BZBase_bvmru": {
+          "bng11bda": 160
+        }
+      },
+      "wholeParts": [],
+      "aimCorridorBlockers": [],
+      "visibleSamples": 13078
+    },
+    "hullMaterials": {
+      "CRV/bvmru_bvmru_BZBase_bvmru": "bvmru_BZBase_bvmru"
+    },
+    "cabinTriangles": 9650,
+    "dressed": [
+      "hatch",
+      "stencil_CAUTION HOT",
+      "stencil_NO STEP",
+      "grab",
+      "stencil_PULL TO OPEN",
+      "stencil_DANGER"
+    ],
+    "plaque": "REPAIR",
+    "hardpoints": "SS",
+    "glassPolicy": "cabin-only"
+  },
+  "glass": {
+    "openFraction": 0.45216800633986187,
+    "depth": [
+      0.624957917812994,
+      1.354520236569531
+    ],
+    "bone": "bng21coc",
+    "vertices": 598,
+    "triangles": 1076
+  },
+  "triangles": {
+    "CRV/BlackDogCockpitKit": 9650,
+    "CRV/bvmru_bvmru_BZBase_bvmru": 160
+  }
+}

@@ -1,0 +1,10 @@
+import * from "CR_BZBase.material"
+
+material CRV/svartl_svartl00 : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap svartl_d.dds
+    set_texture_alias NormalMap svartl_N.dds
+    set_texture_alias SpecularMap svartl_S.dds
+    set_texture_alias EmissiveMap svartl_e.dds
+    set_texture_alias ACTMap svartl00_ACT.dds
+}

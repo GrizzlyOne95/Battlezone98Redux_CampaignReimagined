@@ -25,16 +25,24 @@ EYES = {
     'svtank': ('SCZ11POV', (0.1360, 0.291, 2.472)),
 }
 
+# model -> POV bone that stock rolls half a turn, so the undeployed unit drives with the world upside down
+# (live on the shipped game 2026-12-23). A POV bone's yaw makes no difference to the view; its roll does.
+UPRIGHT = {'cvartl': 'CAR11POV'}
+
 
 def patch_skeleton(model, raw):
-    """Stock skeleton bytes with the model's POV bone moved; unchanged bytes if no override."""
-    if model not in EYES:
+    """Stock skeleton bytes with the model's POV bone moved or set upright; unchanged bytes if no override."""
+    if model not in EYES and model not in UPRIGHT:
         return raw
-    name, pos = EYES[model]
+    name, pos = EYES.get(model) or (UPRIGHT[model], None)
     skel = wr.read_skeleton(raw)
     bone = skel.bone(name)
     assert bone is not None, (model, name)
     assert not [b for b in skel.bones if b.parent == bone.handle], (model, name, 'POV has children')
     assert not [t for a in skel.animations for t in a.tracks if t.bone == bone.handle], (model, name, 'POV is animated')
-    bone.position = tuple(pos)
+    if pos is not None:
+        bone.position = tuple(pos)
+    if model in UPRIGHT:
+        assert not [b for b in skel.bones if b.handle == bone.parent and tuple(b.orientation) != (0., 0., 0., 1.)], (model, 'parent is turned')
+        bone.orientation = (0., 0., 0., 1.)
     return wr.write_skeleton(skel)

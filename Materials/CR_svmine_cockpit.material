@@ -1,0 +1,10 @@
+import * from "CR_BZBase.material"
+
+material CRV/svmine_svmine00 : CR_BZBaseCockpit
+{
+    set_texture_alias DiffuseMap svmine_d.dds
+    set_texture_alias NormalMap svmine_N.dds
+    set_texture_alias SpecularMap svmine_S.dds
+    set_texture_alias EmissiveMap svmine_e.dds
+    set_texture_alias ACTMap svmine00_ACT.dds
+}

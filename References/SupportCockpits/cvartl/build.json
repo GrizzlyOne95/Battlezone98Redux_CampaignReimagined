@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "base": "cvartl",
+  "sources": {
+    "exteriorSha256": "1bb028543ff50f09c0d220b1adb1d2e684ff70d053479a23d4808a2a6c7cd907",
+    "bodySkeletonSha256": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
+    "rigSha256": "53cfe7eace7014861b49cdd7991eb74f35ca333edd15a7f316f3a699ebe2527e",
+    "nativeSha256": "6ba0b86a03a0cfefb4011e617e6d8829d1313c4c329d5f3f003451ad656e3341"
+  },
+  "outputs": {
+    "Assets/Models/cvartl_cockpit.mesh": "b7078a7c3ae6f00125f65dd2a7a8a51871ac5d2c68af6a956e8e4a4568bbd0dd",
+    "Assets/Models/cvartl_cockpit.skeleton": "77b6a35aabecf955cb435e231ab34b146c52990c404d7da9e00821dcd5764304",
+    "Materials/CR_cvartl_cockpit.material": "fa2542f30fdeef7df04649eaa09e49ced6381a746efea3d7d4bfd4099c34c6c1"
+  },
+  "alignment": {
+    "pov": "CAR11POV",
+    "povPosition": [
+      0.0,
+      3.206890106201172,
+      1.82989501953125
+    ],
+    "povBasis": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "shell": "CAR21TY1",
+    "shellHandle": 14,
+    "layout": {
+      "width": 0.84,
+      "lip": -0.46,
+      "front": 1.12,
+      "roof": 0.48,
+      "back": -0.6,
+      "role": "support"
+    },
+    "panels": [
+      {
+        "chart": "console",
+        "points": [
+          [
+            -0.52,
+            -0.48,
+            1.05
+          ],
+          [
+            0.52,
+            -0.48,
+            1.05
+          ],
+          [
+            0.47840000000000005,
+            -0.74,
+            0.72
+          ],
+          [
+            -0.47840000000000005,
+            -0.74,
+            0.72
+          ]
+        ],
+        "depth": 0.03,
+        "section": null,
+        "boards": [
+          "weapons",
+          "scope",
+          "nameplate",
+          "crt"
+        ],
+        "scale": 1.541
+      },
+      {
+        "chart": "console",
+        "points": [
+          [
+            -0.6470781016023401,
+            -0.49581731595075595,
+            0.7380303716956349
+          ],
+          [
+            -0.8055851933795661,
+            -0.49477493062444544,
+            0.02224851755441271
+          ],
+          [
+            -0.7195443108809286,
+            -0.7651920201978991,
+            -0.1622640804310201
+          ],
+          [
+            -0.5501923941371651,
+            -0.8042157332268995,
+            0.5219851911809724
+          ]
+        ],
+        "depth": 0.026,
+        "section": null,
+        "boards": [
+          "engine",
+          "fuses"
+        ],
+        "scale": 1.508
+      },
+      {
+        "chart": "console",
+        "points": [
+          [
+            0.6470781016023401,
+            -0.49581731595075595,
+            0.7380303716956349
+          ],
+          [
+            0.8055851933795661,
+            -0.49477493062444544,
+            0.02224851755441271
+          ],
+          [
+            0.7195443108809286,
+            -0.7651920201978991,
+            -0.1622640804310201
+          ],
+          [
+            0.5501923941371651,
+            -0.8042157332268995,
+            0.5219851911809724
+          ]
+        ],
+        "depth": 0.026,
+        "section": null,
+        "boards": [
+          "radio",
+          "louvre"
+        ],
+        "scale": 1.6
+      },
+      {
+        "chart": "console",
+        "points": [
+          [
+            -0.15,
+            -0.75,
+            0.76
+          ],
+          [
+            0.15,
+            -0.75,
+            0.76
+          ],
+          [
+            0.15,
+            -0.94,
+            0.3
+          ],
+          [
+            -0.15,
+            -0.94,
+            0.3
+          ]
+        ],
+        "depth": 0.022,
+        "section": null,
+        "boards": [
+          "caps"
+        ],
+        "scale": 1.34
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            -0.7857331811560517,
+            -0.7545346782784689,
+            -0.54008941405505
+          ],
+          [
+            -0.7437367020189418,
+            -0.7664121276658826,
+            0.5501049040413936
+          ],
+          [
+            -0.5498617897985829,
+            -0.9035857406846207,
+            0.5498950610842779
+          ],
+          [
+            -0.5582683270264237,
+            -0.915467453371028,
+            -0.5399105510706215
+          ]
+        ],
+        "depth": 0.012,
+        "section": null,
+        "boards": [],
+        "scale": null
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            0.7857331811560517,
+            -0.7545346782784689,
+            -0.54008941405505
+          ],
+          [
+            0.7437367020189418,
+            -0.7664121276658826,
+            0.5501049040413936
+          ],
+          [
+            0.5498617897985829,
+            -0.9035857406846207,
+            0.5498950610842779
+          ],
+          [
+            0.5582683270264237,
+            -0.915467453371028,
+            -0.5399105510706215
+          ]
+        ],
+        "depth": 0.012,
+        "section": null,
+        "boards": [],
+        "scale": null
+      },
+      {
+        "chart": "armor",
+        "points": [
+          [
+            -0.18,
+            -0.19,
+            -0.5549999999999999
+          ],
+          [
+            0.18,
+            -0.19,
+            -0.5549999999999999
+          ],
+          [
+            0.18,
+            -0.51,
+            -0.5549999999999999
+          ],
+          [
+            -0.18,
+            -0.51,
+            -0.5549999999999999
+          ]
+        ],
+        "depth": 0.015,
+        "section": null,
+        "boards": [],
+        "scale": null
+      }
+    ],
+    "innerShell": {
+      "triangles": 32,
+      "boundaryLoops": 1,
+      "boundaryEdges": 10
+    },
+    "hull": {
+      "triangles": {
+        "cvartl": {
+          "CAR11TX1": 7187
+        }
+      },
+      "wholeParts": [
+        "CAR11TX1"
+      ],
+      "aimCorridorBlockers": [],
+      "visibleSamples": 6591
+    },
+    "hullMaterials": {
+      "CRV/cvartl_cvartl": "cvartl"
+    },
+    "cabinTriangles": 10727,
+    "dressed": [
+      "rail",
+      "rail",
+      "rail",
+      "rail",
+      "hatch",
+      "hatch",
+      "grab",
+      "stencil_CAUTION HOT",
+      "stencil_NO STEP",
+      "grab",
+      "stencil_PULL TO OPEN",
+      "stencil_DANGER"
+    ],
+    "plaque": "HOWITZER",
+    "hardpoints": "M",
+    "glassPolicy": "cabin-only"
+  },
+  "glass": {
+    "openFraction": 0.41933657873882035,
+    "depth": [
+      0.639610142059673,
+      1.4044894511637425
+    ],
+    "bone": "CAR21TY1",
+    "vertices": 557,
+    "triangles": 1000
+  },
+  "triangles": {
+    "CRV/CRACockpitKit": 10727,
+    "CRV/cvartl_cvartl": 7187
+  }
+}
