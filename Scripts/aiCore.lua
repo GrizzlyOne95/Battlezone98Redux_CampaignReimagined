@@ -6839,6 +6839,7 @@ function aiCore.ConstructorManager:FailActiveJob(reason)
     if not job then return end
     local cfg = (self.teamObj and self.teamObj.Config) or aiCore.EmptyList
     job.failures = (job.failures or 0) + 1
+    if reason == "constructor_stuck" then self.resendTravel = true end
     job.buildAttempts = 0
     job.progressAt = nil
     job.bestSiteDist, job.bestSiteDistAt = nil, nil
@@ -7043,13 +7044,26 @@ function aiCore.ConstructorManager:update()
             return
         end
         local travelling = cmd == AiCommand.GO or cmd == AiCommand.GO_TO_GEYSER
+        -- A GO still running may be for an abandoned or moved site: that rig would never turn
+        -- around (it pushed against a cliff for the rest of the game), so order it again.
+        if travelling then
+            local last = aiCore.CommandState[constructor]
+            local where = last and last.cmd == AiCommand.GO and last.where or nil
+            if self.resendTravel
+                or (where and (math.abs(where.x - posVec.x) > 1.0 or math.abs(where.z - posVec.z) > 1.0))
+                or (last and last.cmd == AiCommand.GO and not where and IsValid(last.target)) then
+                travelling = false
+            end
+        end
 
         if not travelling and GetDistance(constructor, posVec) > siteRadius then
             -- Move to site
             -- overrideProtected: a stale BUILD (protected) must not veto the move; we only get
             -- here when the constructor is not busy.
-            aiCore.TrySetCommand(constructor, AiCommand.GO, GetUncommandablePriority(), nil, posVec, nil, nil,
-                { minInterval = 1.0, overrideProtected = true })
+            if aiCore.TrySetCommand(constructor, AiCommand.GO, GetUncommandablePriority(), nil, posVec, nil, nil,
+                { minInterval = 1.0, overrideProtected = true }) then
+                self.resendTravel = nil
+            end
             if aiCore.Debug then print("Constructor GOTO " .. self.activeJob.odf .. " site.") end
         elseif GetDistance(constructor, posVec) <= siteRadius then
             -- At site, try to build
@@ -8186,6 +8200,7 @@ function aiCore.Team:new(teamNum, faction)
 
         -- Wreckers & Paratroopers
         enableWreckers = false,
+        enableArmorySuicide = true, -- 1 in 10 enemy Armories drives to the player's base and sets off 3 wreckers
         enableParatroopers = false,
         paratrooperChance = 0,
         paratrooperInterval = 600,
@@ -12908,6 +12923,7 @@ function aiCore.Team:UpdateWrecker()
 end
 
 function aiCore.Team:StartArmorySuicide(armory)
+    if self.Config.enableArmorySuicide == false then return false end
     if not IsValid(armory) or not IsAlive(armory) then return false end
     if not aiCore.IsEnemyOfPlayerTeam(self.teamNum) then return false end
     self.armorySuicideStates = self.armorySuicideStates or {}
