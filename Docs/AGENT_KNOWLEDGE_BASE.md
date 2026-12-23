@@ -2260,3 +2260,21 @@ to the ordinary GOG development mod.
   jambs and the open doors `ohp11cl1`/`ohp11cr1`); the visible doorway is unchanged.
 - Pilots climb the 0.178 m risers without a hidden ramp.
 - Test a walkway by walking it off centre as well as on centre.
+
+### Modelled cockpit kits for all four factions (2026-12-23)
+
+- 26 cabins (not the NSDF, CCA and Black Dog howitzers and turrets, which keep stock-style
+  cockpits) take their instruments from `References/CockpitKits/<kit>.npz`
+  (`avckit`, `svckit`, `cvckit`, `bvckit`) through `Tools/CockpitsAndRigs/cockpitkit.py`.
+  Weapon keys name the hardpoint type (CANNON, ROCKET, MORTAR, SPECIAL), never a weapon,
+  because the player can change the weapon.
+- A bent four-corner panel split along the wrong diagonal shades differently left and right.
+  `tiled()` folds along the shorter diagonal. Split bent panels with more corners by hand
+  into mirrored triangles; a fan from one corner is never symmetric.
+- Check centring by the cabin's edges, not its vertex average. The average moves when one
+  side has denser parts (`bvwalk`: 0.067 m off with edges at exactly +/-1.172 m).
+- `Build-WeaponRigs.py --models <unit>` also rewrites that unit's exterior. In this pass it cut the
+  headlight submesh out of the stored bounds of `cvhraz.mesh` and `cvhtnk.mesh`, and rewrote six
+  `<unit>_recoil.skeleton` files with identical bones and clips under another serializer
+  version. For a cockpit-only change, restore those files and their hashes in
+  `References/WeaponRigs/build.json`.
