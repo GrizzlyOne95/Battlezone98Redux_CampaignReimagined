@@ -93,6 +93,18 @@ H.try("scrap fields", function()
     s:PlanHotspotSilo()
     check("a silo is planned at the far field, not beside base or at the enemy's", #built == 1
         and built[1].prio == 11 and built[1].x > 690 and built[1].x < 730)
+    s.GetNearestEnemyProducerDistance = function() return 9999 end
+    s.buildingList = { [11] = { odf = aiCore.Units[s.faction].silo, path = H.vec(built[1].x, 0, 0) } }
+    s:PlanHotspotSilo()
+    check("the next silo waits until the first one stands", #built == 1)
+    s.buildingList[11].handle = handle { team = 7, odf = "svsilo", class = "scrapsilo", building = true }
+    s:PlanHotspotSilo()
+    check("then it is planned behind the rest of the base", #built == 2 and built[2].prio == nil and built[2].x > 1800)
+    s:SetConfig("scavengerCount", 4)
+    s:SetConfig("scrapHotspotMaxExtraScavengers", 5)
+    check("rich fields raise the scavengers to five at most", (s:GetDesiredScavengerCountFromHotspots()) == 5)
+    s:SetConfig("scavengerCount", 6)
+    check("a higher configured count is kept", (s:GetDesiredScavengerCountFromHotspots()) == 6)
     H.objects = {}
     aiCore.ResetObjectCacheTracking()
 end)

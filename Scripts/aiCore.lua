@@ -6398,6 +6398,7 @@ aiCore.Constants = {
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
     CONSTRUCTOR_MOVE_DISTANCE = 30.0,  -- Still driving: a road may lead away from the site for a while
+    MAX_FIELD_SCAVENGERS = 5,
     CONSTRUCTOR_DEPLOY_SECONDS = 45.0, -- A paid BuildAt that has not deployed by then is stuck
     CONSTRUCTOR_WAIT_DISTANCE = 45.0,  -- Wait for scrap this far from the site, outside its footprint
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
@@ -12605,7 +12606,20 @@ function aiCore.Team:PlanHotspotSilo()
     if not IsValid(self.constructorMgr.handle) then return end
     if IsBusy(self.constructorMgr.handle) then return end
 
-    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do
+    -- One silo trip at a time. The first comes early, the others after the base.
+    local siloOdf = aiCore.Units[self.faction].silo
+    local first = true
+    for _, building in pairs(self.buildingList) do
+        if building.odf == siloOdf then
+            if not IsValid(building.handle) and GetTime() >= (building.blockedUntil or 0.0) then return end
+            first = false
+        end
+    end
+
+    local fields = {}
+    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do fields[#fields + 1] = hotspot end
+    table.sort(fields, function(a, b) return (a.dropoffDist or 999999) < (b.dropoffDist or 999999) end)
+    for _, hotspot in ipairs(fields) do
         local totalValue = hotspot.totalValue or 0.0
         local dropoffDist = hotspot.dropoffDist or 999999
         if not hotspot.contested and totalValue >= (self.Config.scrapHotspotSiloValue or 14.0)
@@ -12614,7 +12628,7 @@ function aiCore.Team:PlanHotspotSilo()
             and not self:HasPlannedSiloNear(hotspot.position, 130.0) then
             local siloPos = self:FindSiloLocationNearHotspot(hotspot.position)
             if siloPos then
-                if self:AddBuilding(aiCore.Units[self.faction].silo, siloPos, 11) then
+                if self:AddBuilding(siloOdf, siloPos, first and 11 or nil) then
                     if aiCore.Debug then
                         print("Team " .. self.teamNum .. " planning silo near scrap field.")
                     end
@@ -12649,6 +12663,8 @@ function aiCore.Team:GetDesiredScavengerCountFromHotspots()
         end
     end
 
+    -- More than five haulers drive a team's scrap into units it does not need.
+    extraWanted = math.min(extraWanted, math.max(0, aiCore.Constants.MAX_FIELD_SCAVENGERS - baseDesired))
     return baseDesired + extraWanted, extraWanted
 end
 
