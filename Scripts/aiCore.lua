@@ -2849,6 +2849,9 @@ end
 function aiCore.ResetObjectCacheTracking()
     local cache = aiCore.ObjectCache
     cache.handles = {}
+    -- At mission start and after Load the engine lists the map's loose scrap only some ticks
+    -- later and reports it to nobody: look again on the first few slow passes.
+    cache.rescans = 3
     cache.handleSet = {}
     cache.info = {}
     cache.teamCraft = {}
@@ -2899,6 +2902,11 @@ function aiCore.RefreshObjectCache(force)
     local doFast = all or now >= ((cache.lastCraftUpdate or -999.0) + (cache.craftUpdateInterval or 1.0))
     local doSlow = all or now >= ((cache.lastObjectUpdate or -999.0) + (cache.objectUpdateInterval or 8.0))
     if not doFast and not doSlow then return end
+
+    if (cache.rescans or 0) > 0 and now >= ((cache.lastObjectUpdate or -999.0) + (cache.objectUpdateInterval or 8.0)) then
+        cache.rescans = cache.rescans - 1
+        for h in AllObjects() do aiCore.TrackWorldObject(h) end
+    end
 
     for index = #cache.handles, 1, -1 do
         local h = cache.handles[index]
@@ -12342,7 +12350,8 @@ end
 -- (fields any player knows); scrap dropped later has to be seen by its own units first.
 function aiCore.Team:GetKnownScrap()
     if not self.Config.humanRules then return aiCore.GetCachedScrapObjects() end
-    if not self.startScrap then
+    if not self.startScrapFinal then
+        self.startScrapFinal = (aiCore.ObjectCache.rescans or 0) == 0
         self.startScrap = {}
         for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do table.insert(self.startScrap, obj) end
     end

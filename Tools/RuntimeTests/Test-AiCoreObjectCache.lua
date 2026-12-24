@@ -31,6 +31,25 @@ H.try("tracking", function()
         not contains(aiCore.GetCachedTeamCraft(2), tank) and not contains(aiCore.GetCachedTeamTargets(2), tank))
 end)
 
+H.try("late map scrap", function()
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+    H.now = H.now + 100
+    aiCore.RefreshObjectCache(true)
+    local scrap = H.addObject { team = 0, odf = "npscr1", class = "scrap", building = true }
+    H.now = H.now + 9
+    aiCore.RefreshObjectCache(false)
+    check("scrap the engine lists only after the start is found", contains(aiCore.GetCachedScrapObjects(), scrap))
+    for _ = 1, 3 do H.now = H.now + 9; aiCore.RefreshObjectCache(false) end
+    local real, scans = AllObjects, 0
+    AllObjects = function() scans = scans + 1 return real() end
+    H.now = H.now + 9
+    aiCore.RefreshObjectCache(false)
+    AllObjects = real
+    check("the world is not scanned for good", scans == 0 and aiCore.ObjectCache.rescans == 0)
+    H.objects = {}
+end)
+
 H.try("revalidation", function()
     aiCore.ResetObjectCacheTracking()
     local a = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
@@ -57,16 +76,17 @@ H.try("no world scans", function()
     aiCore.ResetObjectCacheTracking()
     local h = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true }
     aiCore.AddObject(h)
-    for _ = 1, 20 do
+    for _ = 1, 60 do
         H.now = H.now + 1.0
         aiCore.RefreshObjectCache(false)
         aiCore.GetCachedTeamCraft(2)
         aiCore.GetCachedTeamTargets(2)
     end
-    check("AddObject feeds the cache and refreshes never scan the world", H.allObjectsCalls == 0
+    check("AddObject feeds the cache; refreshes scan the world only three times after a reset", H.allObjectsCalls == 3
         and contains(aiCore.GetCachedTeamCraft(2), h))
     aiCore.DeleteObject(h)
     check("DeleteObject removes the handle", not contains(aiCore.GetCachedTeamCraft(2), h))
+    H.allObjectsCalls = 0
     aiCore.Load({ teams = {}, producer = {} })
     -- Load() runs before the engine attaches AI processes, so it must not touch live objects.
     check("Load itself does not scan the world", H.allObjectsCalls == 0)

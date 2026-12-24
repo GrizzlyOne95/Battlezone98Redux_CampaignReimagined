@@ -36,8 +36,11 @@ H.try("scrap fields", function()
         H.commands = {}
         for _ = 1, seconds do H.now = H.now + 1; t:SendParkedScavengers() end
     end
-    local near, far = piece(600), piece(900)
     local t = team(5, true)
+    aiCore.ObjectCache.rescans = 1
+    t:RefreshScrapHotspots()
+    local near, far = piece(600), piece(900)
+    aiCore.ObjectCache.rescans = 0
     t:RefreshScrapHotspots()
     check("loose scrap forms fields", #t.scrapFields == 2)
     local saved = aiCore.StripCircular(t)
