@@ -15,6 +15,7 @@ M.SIGHT = 200.0                         -- picks fights this near itself or what
 M.LEASH = 300.0                         -- and drops them this far from what it guards
 M.STEER, M.STEER_RATE = 6.0, 0.6         -- weaker steering lagged and lost to the stock AI in test duels
 M.SHOTS_INHERIT = false                 -- OpenShim: shots keep the speed of the tank that fired them
+M.RESPAWN = 5.0                         -- a dead commander is back at the Recycler after this
 M.REST = 30.0                           -- s without a hit before it leaves the base unrepaired
 M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying a gun
 M.UPGRADE_RETRY, M.UPGRADE_TRIES = 25.0, 4
@@ -305,11 +306,25 @@ end
 
 local function TakeTank(team, state, tank, how)
     team.commanderPilot, team.commanderItem, team.commanderItemOdf = nil, nil, nil
+    team.commanderTankWantedUntil = nil
     team.commanderState = {}
     aiCore.AddObject(tank)
     team:SetCommander(tank)
     Stop(tank, 0)
     Log(team, "commander drives " .. Odf(tank) .. " (" .. how .. ")")
+end
+
+-- A dead player starts again on foot at the Recycler, and so does the commander.
+local function Respawn(team, state, now)
+    local units, recycler = aiCore.Units[team.faction] or {}, GetRecyclerHandle(team.teamNum)
+    state.respawnAt = now + M.RESPAWN
+    if not units.pilot or not Alive(recycler) then return end
+    local pilot = BuildObject(units.pilot, team.teamNum, GetPositionNear(GetPosition(recycler), 25.0, 45.0))
+    if not IsValid(pilot) then return end
+    aiCore.AddObject(pilot)
+    team.commanderPilot = pilot
+    state.lostAt, state.respawnAt, state.craft, state.deadSince = now, nil, nil, nil
+    Log(team, "commander is back on foot at the Recycler")
 end
 
 local function OnFoot(team, state, now)
@@ -318,6 +333,10 @@ local function OnFoot(team, state, now)
         Log(team, "lost the commander tank")
     end
     local pilot = team.commanderPilot
+    if not pilot and state.respawnAt then
+        if now >= state.respawnAt then Respawn(team, state, now) end
+        return
+    end
     if not pilot and now - state.lostAt < 10.0 then
         pilot = FindEjectedPilot(team, state)
         if pilot then
@@ -338,18 +357,23 @@ local function OnFoot(team, state, now)
             return
         else
             team.commanderPilot, pilot = nil, nil
-            state.lostAt = now
+            state.respawnAt = now + M.RESPAWN
             Log(team, "commander died on foot")
+            return
         end
     end
-    -- A living pilot must walk home first.
+    if not pilot then return Respawn(team, state, now) end -- it never got out
+    -- It must walk home first.
     local recycler = GetRecyclerHandle(team.teamNum)
-    if pilot and now - state.lostAt < M.ON_FOOT_MAX
+    if now - state.lostAt < M.ON_FOOT_MAX
         and not (Alive(recycler) and GetDistance(pilot, recycler) < 150.0) then return end
     if now >= (state.nextSearch or 0.0) then
         state.nextSearch = now + 2.0
         local tank = FindSpareTank(team)
-        if tank then return TakeTank(team, state, tank, "from the base") end
+        if tank then
+            RemoveObject(pilot) -- it is the one in the tank now
+            return TakeTank(team, state, tank, "from the base")
+        end
         team.commanderTankWantedUntil = now + 5.0 -- aiCore buys one
     end
 end

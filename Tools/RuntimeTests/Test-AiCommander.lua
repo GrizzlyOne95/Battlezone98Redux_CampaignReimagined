@@ -164,6 +164,11 @@ H.try("weapons", function()
 end)
 
 H.try("shot down", function()
+    local removed
+    RemoveObject = function(h) removed = h; h.valid, h.alive = false, false end
+    BuildObject = function(odf, team, where)
+        return obj { team = team, odf = odf, class = "person", person = true, pilot = true, pos = where }
+    end
     local t, c = fresh()
     step(t)
     local spare = tank(50)
@@ -180,6 +185,22 @@ H.try("shot down", function()
     p.pos = { x = 60, y = 0, z = 0 }
     step(t, 5)
     check("home, it takes a tank the team built", t:GetCommander() == spare and #t.pool == 0 and t.commanderPilot == nil)
+    check("and is not left standing outside as well", removed == p)
+
+    t, c = fresh()
+    step(t)
+    p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 0, y = 0, z = 0 }, pilot = true }
+    c.alive = false
+    t.pilots = { p }
+    step(t)
+    p.alive, p.valid = false, false
+    step(t)
+    check("killed on foot", t.commanderPilot == nil)
+    step(t, 6)
+    local again = t.commanderPilot
+    check("a new pilot at the Recycler is the commander", again ~= nil and again ~= p and again.odf == "sspilo" and again.team == 2)
+    step(t, 6)
+    check("one is enough", t.commanderPilot == again)
 
     t, c = fresh()
     step(t)
