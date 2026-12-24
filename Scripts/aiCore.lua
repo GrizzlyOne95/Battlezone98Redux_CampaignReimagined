@@ -9804,17 +9804,30 @@ function aiCore.Team:MissingDefenders()
     return self.missingDefenders
 end
 
--- Orders a tank, or a scout when that is quicker, for a base under attack without defenders.
--- True while all other production must wait for it.
+-- True while a commander on foot waits at home for a tank, and scrap income is safe enough to buy it.
+function aiCore.Team:CommanderNeedsTank()
+    if not self.Config.humanRules or GetTime() >= (self.commanderTankWantedUntil or 0.0) then return false end
+    if not IsValid(GetConstructorHandle(self.teamNum)) then return false end
+    local scavengers = 0
+    for _, h in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(h) and IsAlive(h) then scavengers = scavengers + 1 end
+    end
+    return scavengers >= 3
+end
+
+-- Orders a tank, or a scout when that is quicker, for a base under attack without defenders, and
+-- a tank for a commander without one. True while all other production must wait for it.
 function aiCore.Team:BuildEmergencyDefender()
     local missing = self:MissingDefenders()
+    local forCommander = missing <= 0 and self:CommanderNeedsTank()
+    if forCommander then missing = 1 end
     if missing <= 0 or GetPilot(self.teamNum) < 1 then return false end
     local units = aiCore.Units[self.faction] or aiCore.EmptyList
     local possible = false
     for _, choice in ipairs({ { "factory", units.tank }, { "factory", units.lighttank }, { "recycler", units.scout } }) do
         local manager = choice[1] == "factory" and self.factoryMgr or self.recyclerMgr
         local builder, odf = manager and manager.handle, choice[2]
-        if odf and IsValid(builder) and IsDeployed(builder) then
+        if odf and IsValid(builder) and IsDeployed(builder) and not (forCommander and choice[1] == "recycler") then
             possible = true
             local order = producer.Orders[builder]
             if order then
@@ -14596,14 +14609,16 @@ function aiCore.Team:UpdatePilots()
                 end
 
                 -- Idle Patrol / Wander (Refined: Stay near base)
-                if self.Config.autoManage and not IsBusy(p) then
+                -- Not while it aims at somebody or runs to an empty craft.
+                if self.Config.autoManage and not IsBusy(p) and not IsValid(self.sniperAttackTarget[p])
+                    and not IsValid(self.pilotStealTarget[p]) then
                     if now > (self.pilotPatrolTimer[p] or 0) then
                         self.pilotPatrolTimer[p] = now + 15.0 + math.random(10)
 
                         local base = self.recyclerMgr.handle
                         if IsValid(base) then
                             local center = GetPosition(base)
-                            local roamPos = GetPositionNear(center, 40, 150)
+                            local roamPos = GetPositionNear(center, 40, isCommander and 70 or 150)
                             aiCore.TrySetCommand(p, utility.AiCommand.GO, GetUncommandablePriority(), nil, roamPos, nil, nil,
                                 { minInterval = 1.0 })
                         end

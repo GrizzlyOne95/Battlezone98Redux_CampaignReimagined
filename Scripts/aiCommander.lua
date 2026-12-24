@@ -349,7 +349,8 @@ local function OnFoot(team, state, now)
     if now >= (state.nextSearch or 0.0) then
         state.nextSearch = now + 2.0
         local tank = FindSpareTank(team)
-        if tank then TakeTank(team, state, tank, "from the base") end
+        if tank then return TakeTank(team, state, tank, "from the base") end
+        team.commanderTankWantedUntil = now + 5.0 -- aiCore buys one
     end
 end
 

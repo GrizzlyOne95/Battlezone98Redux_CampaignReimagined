@@ -357,6 +357,14 @@ H.try("enemies in a base without defenders", function()
     own.alive = false
     foe.pos = { x = 900, y = 0, z = 0 }
     check("so does the enemy leaving", ordered(20) == units.armory)
+    local oldRig = GetConstructorHandle
+    GetConstructorHandle = function() return recycler end
+    t.commanderTankWantedUntil = H.now + 1000
+    check("one scavenger: no tank for the commander yet", ordered(20) == units.armory)
+    t.scavengers = { scav, scav, scav }
+    check("a commander on foot gets a tank first", ordered(20) == units.tank)
+    check("a scout is no use to it: it saves up", ordered(7) == nil)
+    t.commanderTankWantedUntil, GetConstructorHandle = nil, oldRig
     foe.pos = { x = 100, y = 0, z = 0 }
     t:SetConfig("humanRules", false)
     check("only under player rules", ordered(20) == units.armory)
