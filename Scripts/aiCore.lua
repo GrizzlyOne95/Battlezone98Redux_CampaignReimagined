@@ -9622,6 +9622,17 @@ function aiCore.Team:HasBuilding(typeKey)
     return false
 end
 
+-- Player rules only: true until the team has had enough units for a squad.
+function aiCore.Team:HoldsExtrasForArmy()
+    if not self.Config.humanRules or self.firstSquadReady then return false end
+    if #(self.pool or aiCore.EmptyList) < (self.Config.tacticalMinSquadUnits or 3)
+        and #(self.squads or aiCore.EmptyList) == 0 then
+        return true
+    end
+    self.firstSquadReady = true
+    return false
+end
+
 function aiCore.Team:ExpandBase()
     if not self.Config.autoBuild then return end
 
@@ -9631,13 +9642,7 @@ function aiCore.Team:ExpandBase()
     end
 
     -- Player rules: the rest costs three tanks' worth of scrap, so the first squad comes before it.
-    if self.Config.humanRules and not self.firstSquadReady then
-        if #(self.pool or aiCore.EmptyList) < (self.Config.tacticalMinSquadUnits or 3)
-            and #(self.squads or aiCore.EmptyList) == 0 then
-            return
-        end
-        self.firstSquadReady = true
-    end
+    if self:HoldsExtrasForArmy() then return end
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
         if self:PlanSupplyDepot(12) then return end
@@ -12315,6 +12320,8 @@ function aiCore.Team:UpdateForwardOutposts()
     self.forwardOutpostAt = now + (self.Config.forwardOutpostInterval or 45.0)
     if now < (self.Config.forwardOutpostDelay or 240.0) then return end
 
+    if self:HoldsExtrasForArmy() then return end
+
     local center = self:GetBaseCenter(false)
     local enemyPos = EnemyBasePosition(self:GetPrimaryEnemyTeam())
     if not center or not enemyPos then return end
@@ -12624,6 +12631,7 @@ function aiCore.Team:PlanHotspotOutpost()
                     self.scrapOutpostTimer = GetTime() + (self.Config.scrapHotspotOutpostCooldown or 10.0)
                     return
                 end
+                if self:HoldsExtrasForArmy() then return end
 
                 if powerOdf then
                     local powerCount = self:CountExistingOrPlannedBuildingsNear(anchor, supportRadius,
