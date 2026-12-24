@@ -177,6 +177,27 @@ H.try("finished building is seen at once", function()
     H.objects = {}
 end)
 
+H.try("finished tower goes to its own plan", function()
+    H.reset()
+    H.objects = {}
+    local t = aiCore.AddTeam(13, 2)
+    local near, far = H.vec(0, 0, 0), H.vec(30, 0, 0)
+    t.buildingList = { [1] = { odf = "svtowe", path = near }, [2] = { odf = "svtowe", path = far } }
+    t.constructorMgr.activeJob = { odf = "svtowe", path = near, priority = 1 }
+    t.constructorMgr.queue = { { odf = "svtowe", path = far, priority = 2 } }
+    local tower = H.addObject { team = 13, odf = "svtowe", class = "turret", craft = true }
+    t:AddObject(tower)
+    check("the neighbour's order stays and does not get the tower",
+        #t.constructorMgr.queue == 1 and t.buildingList[2].handle == nil)
+    check("the tower's own job can be completed", not t:IsObjectClaimedByOtherPlan(tower, 1, "svtowe", near))
+    t.constructorMgr.activeJob = nil
+    t.buildingList[1] = nil
+    tower = H.addObject { team = 13, odf = "svtowe", class = "turret", craft = true }
+    t:AddObject(tower)
+    check("without a nearer plan it still links", t.buildingList[2].handle == tower)
+    H.objects = {}
+end)
+
 H.try("factory before base and armory", function()
     H.reset()
     H.objects = {}

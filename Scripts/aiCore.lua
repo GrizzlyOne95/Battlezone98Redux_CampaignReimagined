@@ -14676,9 +14676,11 @@ function aiCore.Team:AddObject(h)
     link(self.recyclerBuildList, self.recyclerMgr)
     link(self.factoryBuildList, self.factoryMgr)
 
-    -- Constructor linking checks path distance
+    -- Constructor linking checks path distance. Towers are planned closer together than that, so
+    -- a building goes to its nearest plan: given to a neighbour, its own job is paid for again.
     for i, qItem in ipairs(self.constructorMgr.queue) do
-        if qItem.odf == odf and GetDistance(h, qItem.path) < aiCore.Constants.BUILDING_DETECTION_RANGE then
+        if qItem.odf == odf and GetDistance(h, qItem.path) < aiCore.Constants.BUILDING_DETECTION_RANGE
+            and not self:IsObjectClaimedByOtherPlan(h, qItem.priority, odf, ResolvePlanPosition(qItem.path)) then
             if self.buildingList[qItem.priority] then
                 self.buildingList[qItem.priority].handle = h
             end
