@@ -21,6 +21,7 @@
 --
 -- Single player only: Install does nothing in a network game.
 local aiCore = require("aiCore")
+local Commander = require("aiCommander")
 local okExu, exu = pcall(require, "exu")
 if not okExu or type(exu) ~= "table" then exu = nil end
 local okDiff, DiffUtils = pcall(require, "DiffUtils")
@@ -373,6 +374,12 @@ function CRSkirmish.Update()
         end
     end
     aiCore.Update()
+    if CRSkirmish.Mode == "strategy" then
+        for team in pairs(S.teams) do
+            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+            if t then Commander.Update(t) end
+        end
+    end
 end
 
 function CRSkirmish.AddObject(h)
@@ -384,6 +391,9 @@ function CRSkirmish.DeleteObject(h)
 end
 
 function CRSkirmish.Save()
+    for team in pairs(S.teams) do
+        if aiCore.ActiveTeams and aiCore.ActiveTeams[team] then Commander.BeforeSave(aiCore.ActiveTeams[team]) end
+    end
     return { teams = S.teams, ready = S.ready, mode = CRSkirmish.Mode, difficulty = S.difficulty },
         S.ready and aiCore.Save() or nil
 end

@@ -3027,6 +3027,29 @@ function aiCore.FindNearestSniperTarget(shooter, maxRange, preferredTeam, exclud
     return best
 end
 
+-- For the commander on foot: an enemy player in range first, then the dearest crewed enemy craft.
+function aiCore.FindBestSniperTarget(shooter, range, excluded)
+    local team, now = GetTeamNum(shooter), GetTime()
+    local best, bestValue, bestDistance = nil, -1, 0
+    for enemy = 1, 15 do
+        if enemy ~= team and not IsTeamAllied(team, enemy) then
+            for _, h in ipairs(aiCore.GetCachedTeamCraft(enemy)) do
+                if IsValid(h) and IsAlive(h) and not (excluded and (excluded[h] or 0.0) > now)
+                    and utility.CanSnipe(h) and IsAliveAndPilot(h) and not IsCloaked(h) then
+                    local distance = GetDistance(shooter, h)
+                    if distance < range then
+                        local value = aiCore.IsHumanCraft(h) and 1000
+                            or GetODFInt(h, "GameObjectClass", "scrapCost", 0) or 0
+                        if value > bestValue or (value == bestValue and distance < bestDistance) then
+                            best, bestValue, bestDistance = h, value, distance
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
 
 -- Integrated Producer Logic
 producer = {
@@ -6179,6 +6202,7 @@ function aiCore.GuardManager:UpdateCommander(constructor)
     if not commander then return end
     local charge = IsValid(constructor) and IsAlive(constructor) and constructor or GetRecyclerHandle(self.teamNum)
     if not IsValid(charge) then return end
+    if team.commanderState and team.commanderState.mode then return end -- away for repairs or ammo
     local cmd = GetCurrentCommand(commander)
     if cmd == AiCommand.NONE or (cmd == AiCommand.FOLLOW and GetCurrentWho(commander) ~= charge) then
         self:AssignGuard(commander, charge)
@@ -8908,7 +8932,7 @@ function aiCore.Team:UpdateOffensiveRetaliation()
     local retaliationCooldown = aiCore.GetRetaliationCooldown()
     local cmdPriority = GetCommandableAttackPriority()
     for _, u in ipairs(self.combatUnits) do
-        if IsValid(u) and IsAlive(u) then
+        if IsValid(u) and IsAlive(u) and u ~= self.commander then -- aiCommander picks its fights
             local cls = string.lower(utility.CleanString(GetClassLabel(u)))
             if string.find(cls, "wingman") or string.find(cls, "walker") then
                 local state = self.offensiveRetaliation[u]
@@ -10160,7 +10184,7 @@ function aiCore.Team:UpdateRetreat()
     local wm = self.wingmanMgr
     local wingmanHandled = wm and self.Config.autoRepairWingmen
     for _, u in ipairs(self.combatUnits) do
-        if IsValid(u) and IsAlive(u) and not IsBuilding(u) then
+        if IsValid(u) and IsAlive(u) and not IsBuilding(u) and u ~= self.commander then
             local cls = string.lower(utility.CleanString(GetClassLabel(u)))
             -- Artillery, minelayers and turrets do not drive to a depot; WingmanManager owns
             -- the craft it registered (it saves/restores their command itself).
@@ -14298,6 +14322,8 @@ function aiCore.Team:UpdatePilots()
                     isSniper = math.random(100) <= sniperRoleChance
                     self.sniperState[p] = isSniper
                 end
+                local isCommander = p == self.commanderPilot -- always snipes
+                if isCommander then isSniper, self.sniperState[p] = true, true end
 
                 local pos = GetPosition(p)
                 local grounded = false
@@ -14320,6 +14346,9 @@ function aiCore.Team:UpdatePilots()
                 elseif IsOccupiedSniperTarget(enemy) and dist < sniperRange and not IsBlacklisted(p, enemy) then
                     sniperCandidate = enemy
                 end
+                if isCommander and not IsOccupiedSniperTarget(attackTarget) then
+                    sniperCandidate = aiCore.FindBestSniperTarget(p, sniperRange, self.pilotBlacklist[p])
+                end
                 if not sniperCandidate and isSniper then
                     sniperCandidate = aiCore.FindNearestSniperTarget(p, sniperRange, sniperEnemyTeam,
                         self.pilotBlacklist[p])
@@ -14338,7 +14367,7 @@ function aiCore.Team:UpdatePilots()
                     -- Roll the attack chance once per candidate, not on every tick.
                     local rolled = self.sniperRolled[p]
                     if not rolled or rolled.target ~= sniperCandidate or now - (rolled.at or 0) >= 10.0 then
-                        rolled = { target = sniperCandidate, at = now, pass = math.random(100) <= sniperAttackChance }
+                        rolled = { target = sniperCandidate, at = now, pass = isCommander or math.random(100) <= sniperAttackChance }
                         self.sniperRolled[p] = rolled
                     end
                     if rolled.pass then
@@ -15145,7 +15174,9 @@ function aiCore.Team:AddObject(h)
 
     -- BUG FIX: Day Wrecker / Powerup Workaround (Team 1 + GO command)
     -- As seen in aiSpecial.CreateWrecker: projectiles need Team 1 to receive GO commands properly in BZR
-    if (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
+    if cls == "wpnpower" and self.commanderItemOdf == odf then
+        self.commanderItem, self.commanderItemOdf = h, nil -- a gun the commander tank picks up itself
+    elseif (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
         if cls == "camerapod" then
             self.liveCameras = self.liveCameras or {}
             UniqueInsert(self.liveCameras, h)
@@ -15883,4 +15914,5 @@ end
 -- GLOBAL API WRAPPERS
 ----------------------------------------------------------------------------------
 
+aiCore.AiCommand = AiCommand
 return aiCore

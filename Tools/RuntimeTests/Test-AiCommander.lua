@@ -1,0 +1,181 @@
+-- The Strategy Simulator commander tank (Scripts/aiCommander.lua).
+local H = dofile("Tools/RuntimeTests/AiCoreTestHarness.lua")
+local calls = { claims = 0, releases = 0, built = {} }
+local craft = {}
+BuildAt = function(_, odf) calls.built[#calls.built + 1] = odf end
+CanBuild = function() return true end
+GetFront = function() return H.vec(0, 0, 1) end
+local aiCore = H.load("Scripts/aiCore.lua")
+package.loaded.aiCore = aiCore
+exu.HasVehicleControl = function() return true end
+exu.ClaimVehicleControl = function() calls.claims = calls.claims + 1 return true end
+exu.SetVehicleControls = function(_, c) calls.controls = c return true end
+exu.ReleaseVehicleControl = function() calls.releases = calls.releases + 1 return true end
+package.loaded.exu = exu
+local M = dofile("Scripts/aiCommander.lua")
+local check = H.check
+local C = aiCore.AiCommand
+
+local function obj(t) t.pos = t.pos or { x = 0, y = 0, z = 0 } return H.handle(t) end
+local function tank(x, extra)
+    local t = { team = 2, odf = "svtank", class = "wingman", craft = true, pos = { x = x, y = 0, z = 0 },
+        health = 1, ammo = 1, pilot = true }
+    for k, v in pairs(extra or {}) do t[k] = v end
+    return obj(t)
+end
+aiCore.GetCachedTeamCraft = function(team) return craft[team] or {} end
+IsAliveAndPilot = function(h) return h.alive ~= false and h.pilot == true end
+GetHealth = function(h) return h.health or 1 end
+GetAmmo = function(h) return h.ammo or 1 end
+GetWeaponClass = function(h, slot) return h.weapons and h.weapons[slot] or "" end
+
+local function fresh()
+    craft = {}
+    calls.claims, calls.releases, calls.controls, calls.built = 0, 0, nil, {}
+    H.now = H.now + 1000
+    local t = aiCore.AddTeam(2, 2)
+    t.pool, t.pilots, t.commanderState, t.commanderPilot, t.commanderItem = {}, {}, nil, nil, nil
+    t:SetConfig("humanRules", true)
+    H.core.recycler[2] = obj { team = 2, odf = "svrecy", class = "recycler", craft = true }
+    H.core.constructor[2] = nil
+    H.core.armory = H.core.armory or {}
+    H.core.armory[2] = nil
+    local c = tank(20)
+    t:SetCommander(c)
+    return t, c
+end
+local function step(t, seconds) H.now = H.now + (seconds or 1) M.Update(t) end
+
+H.try("fights", function()
+    local t, c = fresh()
+    local foe = tank(120, { team = 1, odf = "avtank" })
+    craft[1] = { tank(900, { team = 1 }), foe }
+    step(t)
+    check("attacks the enemy it can see", c.command == C.ATTACK and c.target == foe)
+    c.pos = { x = 900, y = 0, z = 0 }
+    step(t)
+    check("lets go too far from what it guards", c.command ~= C.ATTACK)
+end)
+
+H.try("dodges", function()
+    local t, c = fresh()
+    step(t)
+    check("drives normally in peace", calls.claims == 0)
+    c.lastShot = H.now + 1
+    step(t)
+    step(t, 0.1)
+    check("side steps under fire", calls.claims == 1 and math.abs(calls.controls.strafe) == 1 and calls.controls.turbo)
+    step(t, 1)
+    check("then hands the tank back", calls.releases == 1)
+    c.lastShot = H.now
+    step(t, 0.1)
+    check("not again at once", calls.claims == 1)
+    c.lastShot = H.now + 2
+    step(t, 2)
+    check("but soon", calls.claims == 2)
+    M.BeforeSave(t)
+    check("a save finds no claim", calls.releases == 2 and t.commanderState.dodgeUntil == nil)
+end)
+
+H.try("withdraws", function()
+    local t, c = fresh()
+    local depot = obj { team = 2, odf = "sbhang", class = "repairdepot", building = true }
+    t.depotMgr.depots = { [depot] = { type = "repair" } }
+    craft[1] = { tank(120, { team = 1 }) }
+    c.health = 0.3
+    step(t)
+    check("hurt, it leaves the fight for the hangar", c.command == C.GET_REPAIR and c.target == depot)
+    step(t, 3)
+    check("and stays away", c.command == C.GET_REPAIR)
+    c.health = 0.9
+    step(t) step(t, 2)
+    check("repaired, it fights again", c.command == C.ATTACK)
+
+    t, c = fresh()
+    t.depotMgr.depots = {}
+    c.health = 0.3
+    step(t)
+    check("no hangar: back to the Recycler", c.command == C.FOLLOW and c.target == H.core.recycler[2])
+    step(t, 40)
+    check("but it does not hide for ever", t.commanderState.mode == nil)
+end)
+
+H.try("weapons", function()
+    local t, c = fresh()
+    H.core.armory[2] = obj { team = 2, odf = "svslf", class = "armory", craft = true }
+    GetArmoryHandle = function(team) return H.core.armory[team] end
+    OpenODF = function(name) return name end
+    GetODFInt = function() return 4 end
+    H.scrap = H.scrap or {}
+    local scrap = 30
+    GetScrap = function() return scrap end
+    step(t)
+    check("no guns before the first squad", #calls.built == 0)
+    t.firstSquadReady = true
+    scrap = 10
+    step(t, 10)
+    check("nor with the scrap needed elsewhere", #calls.built == 0)
+    scrap = 30
+    step(t, 10)
+    check("the CCA buys a Blast Cannon", calls.built[1] == "sspblst" and t.commanderItemOdf == "sspblst")
+    local item = obj { team = 2, odf = "sspblst", class = "wpnpower" }
+    t:AddObject(item)
+    check("the item is kept for the commander", t.commanderItem == item and item.team == 2)
+    step(t)
+    check("and fetched", c.command == C.GET_WEAPON and c.target == item)
+    c.weapons = { [0] = "gblast", [1] = "gblast" }
+    item.valid, item.alive = false, false
+    t.commanderItem = nil
+    step(t, 40)
+    check("then the mortar", calls.built[#calls.built] == "sspsmort")
+end)
+
+H.try("shot down", function()
+    local t, c = fresh()
+    step(t)
+    local spare = tank(50)
+    local p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 700, y = 0, z = 0 }, pilot = true }
+    c.pos = { x = 700, y = 0, z = 0 }
+    step(t)
+    c.alive = false
+    t.pilots = { p }
+    t.pool = { spare }
+    IsPerson = function(h) return h.person == true end
+    step(t)
+    check("the ejected pilot is the commander", t.commanderPilot == p)
+    step(t, 5)
+    check("and takes no tank from far away", t:GetCommander() == nil)
+    p.pos = { x = 60, y = 0, z = 0 }
+    step(t, 5)
+    check("home, it takes a tank the team built", t:GetCommander() == spare and #t.pool == 0 and t.commanderPilot == nil)
+
+    t, c = fresh()
+    step(t)
+    c.alive = false
+    p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 20, y = 0, z = 0 }, pilot = true }
+    p.pos = { x = 100, y = 0, z = 0 }
+    t.pilots = { p }
+    step(t)
+    local prize = tank(110, { odf = "avtank" })
+    t.pilotStealTarget = { [p] = prize }
+    step(t)
+    p.alive = false
+    step(t)
+    check("it drives on in the tank it took", t:GetCommander() == prize)
+end)
+
+H.try("snipes", function()
+    local p = obj { team = 2, odf = "sspilo", class = "person", person = true }
+    local scav = tank(30, { team = 1, odf = "avscav", class = "scavenger" })
+    local best = tank(90, { team = 1, odf = "avtank" })
+    craft = { [1] = { scav, best } }
+    aiCore.IsHumanCraft = function() return false end
+    GetODFInt = function(h) return h == best and 8 or 4 end
+    local source = aiCore.FindBestSniperTarget(p, 200)
+    check("the dearest target, not the nearest", source == best)
+    aiCore.IsHumanCraft = function(h) return h == scav end
+    check("the player before anything else", aiCore.FindBestSniperTarget(p, 200) == scav)
+    check("only in range", aiCore.FindBestSniperTarget(p, 10) == nil)
+end)
+
+io.write(string.format("%d aiCommander checks passed\n", H.passed or 0))
