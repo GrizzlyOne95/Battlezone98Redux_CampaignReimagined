@@ -315,6 +315,16 @@ H.try("Factory recycled for pilots", function()
     pilots = 1
     H.scrap = 1
     check("not when the new one is too expensive", not t:UpdateFactoryRecycling(factory, H.now))
+    H.core.factory[2] = factory
+    t:SetConfig("manageFactories", true)
+    H.scrap = 1
+    t.IsBuildSiteThreatened = function() return false end
+    local function reason(odf) return t:GetBuildJobDeferReason({ odf = odf, path = { x = 50, y = 0, z = 0 } }) end
+    check("meanwhile the constructor leaves the scrap alone", reason(units.supply) == "pilots_first"
+        and reason(units.silo) == nil and reason(units.barracks) == nil)
+    pilots = 3
+    check("not with pilots", reason(units.supply) ~= "pilots_first")
+    pilots = 1
     H.scrap = 4
     H.costs[units.barracks] = 8
     t.constructorMgr.activeJob = { odf = units.barracks }

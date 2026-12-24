@@ -9750,6 +9750,20 @@ function aiCore.Team:IsBaseExtra(odf)
     return false
 end
 
+-- Player rules: out of pilots, and the Factory could go now if the scrap for a new one were there.
+function aiCore.Team:WantsFactoryRecycled(factory, now)
+    if GetPilot(self.teamNum) > aiCore.Constants.RECYCLE_FACTORY_PILOTS then return false end
+    if now < (self.nextFactoryRecycle or 0.0) then return false end
+    if not IsValid(factory) or not IsDeployed(factory) or IsBusy(factory) or producer.Orders[factory] then
+        return false
+    end
+    local recycler = GetRecyclerHandle(self.teamNum)
+    if not IsValid(recycler) or not IsDeployed(recycler) then return false end
+    local odf = OpenODF(GetOdf(factory))
+    if not odf or (GetODFInt(odf, "ProducerClass", "pilotHold", 0) or 0) < 2 then return false end
+    return not self:IsBuildSiteThreatened(GetPosition(factory), aiCore.Constants.BUILD_THREAT_RADIUS)
+end
+
 -- True from the moment a Factory is packed up for recycling until the new one is built.
 function aiCore.Team:IsReplacingFactory()
     return self.factoryRecycling ~= nil or GetTime() < (self.factoryRebuildUntil or 0.0)
@@ -9780,15 +9794,8 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
     end
 
     if IsValid(factory) then self.factoryRebuildUntil = nil end -- the new one is here
-    if GetPilot(self.teamNum) > aiCore.Constants.RECYCLE_FACTORY_PILOTS then return false end
-    if now < (self.nextFactoryRecycle or 0.0) then return false end
-    if not IsValid(factory) or not IsDeployed(factory) or IsBusy(factory) or producer.Orders[factory] then
-        return false
-    end
-    local recycler = GetRecyclerHandle(self.teamNum)
-    if not IsValid(recycler) or not IsDeployed(recycler) then return false end
+    if not self:WantsFactoryRecycled(factory, now) then return false end
     local odf = OpenODF(GetOdf(factory))
-    if not odf or (GetODFInt(odf, "ProducerClass", "pilotHold", 0) or 0) < 2 then return false end
     -- The new one must be affordable at once.
     local cost = producer.GetOdfCosts(aiCore.Units[self.faction].factory)
     local refund = GetODFInt(odf, "GameObjectClass", "scrapValue", 0) or 0
@@ -9798,7 +9805,6 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
         cost = cost + (producer.GetOdfCosts(building.odf) or 0)
     end
     if GetScrap(self.teamNum) + refund < cost then return false end
-    if self:IsBuildSiteThreatened(GetPosition(factory), aiCore.Constants.BUILD_THREAT_RADIUS) then return false end
 
     self.nextFactoryRecycle = now + aiCore.Constants.RECYCLE_FACTORY_PAUSE
     self.factoryRecycling = { handle = factory, startedAt = now, packedAt = now }
@@ -14834,6 +14840,13 @@ function aiCore.Team:GetBuildJobDeferReason(job)
         if job.odf == aiCore.Units[self.faction].silo then return nil end
         job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
         if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end
+    end
+    -- Without pilots nothing can be crewed: the scrap goes to a new Factory first. The barracks
+    -- bring pilots as well, and silos pay for themselves.
+    local own = aiCore.Units[self.faction]
+    if self.Config.humanRules and self.Config.manageFactories and job.odf ~= own.silo and job.odf ~= own.barracks
+        and self:WantsFactoryRecycled(GetFactoryHandle(self.teamNum), GetTime()) then
+        return "pilots_first"
     end
     -- Gun towers and their power come from other plans than ExpandBase, so they are held here.
     if self.Config.humanRules and self:IsBaseExtra(job.odf)
