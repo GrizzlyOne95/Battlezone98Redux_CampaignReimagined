@@ -130,6 +130,44 @@ H.try("guards", function()
         not double and #guards.recyclerGuards + #guards.constructorGuards == 3)
 end)
 
+H.try("the constructor is not sent out alone", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    local rig = obj { team = 2, odf = "svcnst", class = "constructionrig", craft = true, pos = { x = 900, y = 0, z = 0 } }
+    H.core.constructor[2], t.constructorMgr.handle = rig, rig
+    t.GetBaseCenter = function() return H.vec(0, 0, 0) end
+    local guards = t.guardMgr
+    local lone = tank(10)
+    t.pool[1], t.combatUnits[1] = lone, lone
+    guards:Update(1000)
+    check("the only tank goes along", guards.constructorGuards[1] == lone and lone.command == AiCommand.FOLLOW and #t.pool == 0)
+    rig.pos = { x = 20, y = 0, z = 0 }
+    guards:Update(1000)
+    check("back home it is free again", #guards.constructorGuards == 0 and t.pool[1] == lone)
+
+    -- Scavengers for the silo it builds.
+    local units = aiCore.Units[t.faction]
+    rig.pos = { x = 700, y = 0, z = 0 }
+    t.constructorMgr.activeJob = { odf = units.silo, path = H.vec(900, 0, 0) }
+    local scrap = {}
+    for i = 1, 6 do scrap[i] = obj { team = 0, odf = "sscr_1", class = "scrap", building = true, pos = { x = 880 + i, y = 0, z = 0 } } end
+    t.GetKnownScrap = function() return scrap end
+    t.scavengers = {}
+    local oldGoto = Goto
+    Goto = function(h, target) h.command, h.target = AiCommand.GO, target end
+    for i = 1, 5 do t.scavengers[i] = obj { team = 2, odf = "svscav", class = "scavenger", craft = true, pos = { x = i * 10, y = 0, z = 0 } } end
+    local function away() local n = 0 for _, v in ipairs(t.scavengers) do if v.command == AiCommand.GO then n = n + 1 end end return n end
+    t:SendScavengersToNewSilo()
+    check("three of five scavengers go there, each to its own piece", away() == 3
+        and t.scavengers[5].target ~= t.scavengers[4].target)
+    for _, v in ipairs(t.scavengers) do v.command = AiCommand.NONE end
+    t:SendScavengersToNewSilo()
+    check("once per silo", away() == 0)
+    Goto = oldGoto
+    H.core.constructor[2] = nil
+end)
+
 H.try("raiders", function()
     local t = fresh()
     local scav = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 900, y = 0, z = 0 } }

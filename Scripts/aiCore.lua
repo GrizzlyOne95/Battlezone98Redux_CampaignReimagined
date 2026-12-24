@@ -6160,10 +6160,43 @@ function aiCore.GuardManager:Update(dt)
 
     -- Assign guards to constructor if needed (simplified - just one constructor)
     local constructor = GetConstructorHandle(self.teamNum)
+    if self:UpdateConstructorEscort(constructor) then return end
     if IsValid(constructor) and IsAlive(constructor) and GetTeamNum(constructor) == self.teamNum
         and #self.constructorGuards < self.guardsPerTarget then
         self:FindAndAssignGuards(constructor, self.constructorGuards, self.guardsPerTarget - #self.constructorGuards)
     end
+end
+
+-- Player rules: a constructor away from the base never drives alone. It takes one unit along, two
+-- once the first squad has marched, even when there is nobody to spare. They are kept out of the
+-- pool until the rig is home, so that no squad calls them off. True while the rig is away.
+function aiCore.GuardManager:UpdateConstructorEscort(constructor)
+    local team = self.teamObj
+    if not team or not team.Config or not team.Config.humanRules then return false end
+    if not IsValid(constructor) or not IsAlive(constructor) or not team:IsConstructorAway() then
+        if self.escorting then
+            self.escorting = nil
+            for _, unit in ipairs(self.constructorGuards) do
+                if IsValid(unit) and IsAlive(unit) then
+                    Stop(unit, 0)
+                    UniqueInsert(team.pool, unit)
+                end
+            end
+            self.constructorGuards = {}
+        end
+        return false
+    end
+    self.escorting = true
+    local wanted = team.firstSquadReady and 2 or 1
+    if #self.constructorGuards < wanted then
+        self:FindAndAssignGuards(constructor, self.constructorGuards, wanted - #self.constructorGuards, true)
+    end
+    for _, unit in ipairs(self.constructorGuards) do
+        RemoveFromList(team.pool, unit)
+        -- A fight or a repair stop ends the order: go on when it is over.
+        if GetCurrentCommand(unit) == AiCommand.NONE then self:AssignGuard(unit, constructor) end
+    end
+    return true
 end
 
 -- Units in a squad or on a raid.
@@ -6178,7 +6211,7 @@ function aiCore.GuardManager:GetUnitsOnDuty()
     return onDuty
 end
 
-function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
+function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed, always)
     local assigned = 0
 
     -- Look for idle combat units (Optimized to use team list)
@@ -6194,7 +6227,7 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
     -- to give: they would all stand at the base for good.
     local taken = self:GetUnitsOnDuty()
     local team = self.teamObj
-    if team then
+    if team and not always then
         local spare = #(team.pool or aiCore.EmptyList) - #self.recyclerGuards - #self.constructorGuards
             - ((team.Config and team.Config.tacticalMinSquadUnits) or 3)
         needed = math.min(needed, spare)
@@ -6209,7 +6242,8 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
             and not aiCore.IsHumanCraft(obj) then
             local cls = aiCore.NilToString(GetClassLabel(obj))
             -- Wingmen or turrets make good guards
-            if (string.find(cls, utility.ClassLabel.WINGMAN) or string.find(cls, utility.ClassLabel.TURRET))
+            if (string.find(cls, utility.ClassLabel.WINGMAN)
+                    or (not always and string.find(cls, utility.ClassLabel.TURRET))) -- too slow to escort
                 and not IsBuilding(obj) and not IsDeployed(obj) then
                 if self:AssignGuard(obj, target) then
                     table.insert(guardList, obj)
@@ -6430,6 +6464,7 @@ aiCore.Constants = {
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
+    SILO_SCAVENGER_CALL = 500.0,       -- Player rules: scavengers set out when the rig is this near a new silo
     SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
     SILO_REGION = 450.0,               -- Player rules: one silo serves the fields within this distance
     ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
@@ -10273,6 +10308,7 @@ function aiCore.Team:Update()
             if self.Config.scrapAwareness ~= false and now >= (self.scavScoutAt or 0.0) then
                 self.scavScoutAt = now + 2.0
                 self:SendParkedScavengers()
+                self:SendScavengersToNewSilo()
             end
         end
     end
@@ -12843,6 +12879,55 @@ function aiCore.Team:SendParkedScavengers()
         end
     end
     self.scavParkedSince = parked
+end
+
+-- True while the constructor is far from the base or has a job there.
+function aiCore.Team:IsConstructorAway()
+    local rig = self.constructorMgr and self.constructorMgr.handle
+    local center = self:GetBaseCenter()
+    if not IsValid(rig) or not center then return false end
+    if FlatDistance(GetPosition(rig), center) > aiCore.Constants.BUILD_REMOTE_DISTANCE then return true end
+    local job = self.constructorMgr.activeJob
+    local pos = job and ResolveJobPosition(job.path)
+    return pos ~= nil and type(pos) ~= "string"
+        and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
+end
+
+-- Player rules: scavengers go along with the constructor that builds a silo at a scrap field, so
+-- they fill up there while it goes up. Two stay with the scrap at home. Once per silo.
+function aiCore.Team:SendScavengersToNewSilo()
+    if not self.Config.humanRules or aiCore.IsHumanTeam(self.teamNum) then return end
+    local mgr = self.constructorMgr
+    local job = mgr and mgr.activeJob
+    if not job or job.scavengersSent or job.odf ~= aiCore.Units[self.faction].silo then return end
+    local site = ResolveJobPosition(job.path)
+    if not site or type(site) == "string" or not IsValid(mgr.handle) then return end
+    if FlatDistance(GetPosition(mgr.handle), site) > aiCore.Constants.SILO_SCAVENGER_CALL then return end
+
+    local now = GetTime()
+    self.scrapClaims = self.scrapClaims or {}
+    local pieces = {}
+    for _, piece in ipairs(self:GetKnownScrap()) do
+        if IsValid(piece) and now >= (self.scrapClaims[piece] or 0.0) then
+            local d = FlatDistance(GetPosition(piece), site)
+            if d <= 200.0 then pieces[#pieces + 1] = { piece = piece, dist = d } end
+        end
+    end
+    table.sort(pieces, function(a, b) return a.dist < b.dist end)
+    local scavs = {}
+    for _, scav in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(scav) and IsAlive(scav) then
+            scavs[#scavs + 1] = { scav = scav, dist = FlatDistance(GetPosition(scav), site) }
+        end
+    end
+    table.sort(scavs, function(a, b) return a.dist < b.dist end)
+    job.scavengersSent = true
+    for i = 1, math.min(#pieces, #scavs - 2) do
+        local scav, piece = scavs[i].scav, pieces[i].piece
+        self.scrapClaims[piece] = now + 90.0
+        Goto(scav, piece, 0)
+        aiCore.RecordCommand(scav, AiCommand.GO, piece)
+    end
 end
 
 function aiCore.Team:PlanHotspotOutpost()
