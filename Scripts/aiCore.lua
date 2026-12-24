@@ -3831,6 +3831,8 @@ function aiCore.ResetCombatStateAfterLoad()
         team.pilotStealTarget, team.pilotPursuit = {}, {}
         team.pilotBlacklist, team.sniperRolled, team.sniperEquipTime = {}, {}, {}
         team.bannedPlanningSites = nil
+        team.factoryRecycling, team.nextFactoryRecycle = nil, nil
+        team.armyBuildingCount, team.armyBuildingSince = nil, nil
         local states = team.attackCloseState
         if states then
             for u, st in pairs(states) do
@@ -9687,7 +9689,7 @@ end
 function aiCore.Team:CountArmy()
     local units = aiCore.Units[self.faction] or aiCore.EmptyList
     local combat, extras = {}, {}
-    for _, key in ipairs({ "scout", "tank", "lighttank", "rockettank", "bomber", "unique" }) do
+    for _, key in ipairs({ "scout", "tank", "lighttank", "rockettank", "bomber", "walker", "unique" }) do
         if units[key] then combat[string.lower(units[key])] = true end
     end
     for _, key in ipairs({ "turret", "apc", "minelayer", "howitzer" }) do
@@ -9783,6 +9785,11 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
     -- The new one must be affordable at once.
     local cost = producer.GetOdfCosts(aiCore.Units[self.faction].factory)
     local refund = GetODFInt(odf, "GameObjectClass", "scrapValue", 0) or 0
+    -- What the constructor is about to put up is paid from the same scrap.
+    local building = self.constructorMgr and self.constructorMgr.activeJob
+    if building and not IsBusy(self.constructorMgr.handle) then
+        cost = cost + (producer.GetOdfCosts(building.odf) or 0)
+    end
     if GetScrap(self.teamNum) + refund < cost then return false end
     if self:IsBuildSiteThreatened(GetPosition(factory), aiCore.Constants.BUILD_THREAT_RADIUS) then return false end
 
@@ -14807,7 +14814,9 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     if (producer.GetOdfCosts(job.odf) or 0) > GetMaxScrap(self.teamNum) then return "over_max_scrap" end
     -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts
     -- up a silo meanwhile. Capped, so a Factory that cannot be bought does not stop the base.
-    if self.Config.humanRules and self.Config.manageFactories and not IsValid(GetFactoryHandle(self.teamNum)) then
+    local factoryGone = self.factoryRecycling ~= nil or not IsValid(GetFactoryHandle(self.teamNum))
+    if not factoryGone then job.factoryDeferredAt = nil end -- a recycled Factory starts a new wait
+    if self.Config.humanRules and self.Config.manageFactories and factoryGone then
         if job.odf == aiCore.Units[self.faction].silo then return nil end
         job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
         if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end

@@ -292,6 +292,10 @@ H.try("Factory recycled for pilots", function()
     H.scrap = 1
     check("not when the new one is too expensive", not t:UpdateFactoryRecycling(factory, H.now))
     H.scrap = 4
+    H.costs[units.barracks] = 8
+    t.constructorMgr.activeJob = { odf = units.barracks }
+    check("not when the constructor needs that scrap", not t:UpdateFactoryRecycling(factory, H.now))
+    t.constructorMgr.activeJob = nil
     factory.busy = true
     check("not while it builds", not t:UpdateFactoryRecycling(factory, H.now))
     factory.busy = false
@@ -300,6 +304,18 @@ H.try("Factory recycled for pilots", function()
     t.IsBuildSiteThreatened = function() return false end
     check("out of pilots: it packs up", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command ~= AiCommand.RECYCLE)
     check("nothing else is bought meanwhile", not (t:CanIssueUnitByRules({ odf = units.tank, data = {} })))
+    H.core.factory[2] = factory
+    t:SetConfig("manageFactories", true)
+    local job = { odf = units.barracks, path = { x = 50, y = 0, z = 0 } }
+    check("nor built, though the old one still stands", t:GetBuildJobDeferReason(job) == "factory_first")
+    local run = t.factoryRecycling
+    t.factoryRecycling = nil
+    t:GetBuildJobDeferReason(job)
+    check("a standing Factory ends that wait", job.factoryDeferredAt == nil)
+    t.armyBuildingSince, t.factoryRecycling = 9999, run
+    aiCore.ResetCombatStateAfterLoad()
+    check("a load drops the timers", t.factoryRecycling == nil and t.nextFactoryRecycle == nil and t.armyBuildingSince == nil)
+    t.factoryRecycling, t.nextFactoryRecycle = run, H.now + 180
     H.now = H.now + 5
     check("then it is recycled", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command == AiCommand.RECYCLE)
     factory.alive = false
@@ -310,6 +326,10 @@ H.try("Factory recycled for pilots", function()
     H.now = H.now + 1000
     check("a normal team never does it", not t:UpdateFactoryRecycling(factory, H.now))
     GetPilot, GetODFInt, Deploy, H.recycler, H.scrap = oldPilot, oldInt, oldDeploy, nil, nil
+    H.core.factory[2] = nil
+    local before = t:CountArmy()
+    aiCore.TrackWorldObject(obj { team = 2, odf = units.walker, class = "walker", craft = true, pos = { x = 0, y = 0, z = 0 } })
+    check("walkers count as army", t:CountArmy() == before + 1)
 end)
 
 H.finish("aiCore army")
