@@ -181,6 +181,11 @@ jobs:
           lua5.1 Tools/CoopCampaignTests/Test-Chinese08.lua
           python Tools/CoopCampaignTests/Test-Chinese08SourceParity.py
 
+      - name: Test Basic Training and Combat Training walkthroughs
+        run: |
+          lua5.1 Tools/Test-Misn01Training.lua
+          lua5.1 Tools/Test-CrTrn01.lua
+
       - name: Test misn12 source port and Lua comment scanning
         run: |
           lua5.1 Tools/MissionTests/Test-Misn12.lua

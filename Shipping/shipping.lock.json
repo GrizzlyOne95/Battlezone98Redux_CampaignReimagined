@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6744,
+  "count": 6747,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -11519,6 +11519,10 @@
       "runtime": "crsetup.ini"
     },
     {
+      "source": "Config\\crtrn01.ini",
+      "runtime": "crtrn01.ini"
+    },
+    {
       "source": "Config\\durations.csv",
       "runtime": "durations.csv"
     },
@@ -15247,28 +15251,28 @@
       "runtime": "crsetup.trn"
     },
     {
-      "source": "Missions\\crtut01.bzn",
-      "runtime": "crtut01.bzn"
+      "source": "Missions\\crtrn01.bzn",
+      "runtime": "crtrn01.bzn"
     },
     {
-      "source": "Missions\\crtut01.hg2",
-      "runtime": "crtut01.hg2"
+      "source": "Missions\\crtrn01.hg2",
+      "runtime": "crtrn01.hg2"
     },
     {
-      "source": "Missions\\crtut01.lgt",
-      "runtime": "crtut01.lgt"
+      "source": "Missions\\crtrn01.lgt",
+      "runtime": "crtrn01.lgt"
     },
     {
-      "source": "Missions\\crtut01.mat",
-      "runtime": "crtut01.mat"
+      "source": "Missions\\crtrn01.mat",
+      "runtime": "crtrn01.mat"
     },
     {
-      "source": "Missions\\crtut01.trn",
-      "runtime": "crtut01.trn"
+      "source": "Missions\\crtrn01.trn",
+      "runtime": "crtrn01.trn"
     },
     {
-      "source": "Missions\\crtut01.vxt",
-      "runtime": "crtut01.vxt"
+      "source": "Missions\\crtrn01.vxt",
+      "runtime": "crtrn01.vxt"
     },
     {
       "source": "Missions\\demo01.hg2",
@@ -15473,6 +15477,10 @@
     {
       "source": "Missions\\Descriptions\\crch.des",
       "runtime": "crch.des"
+    },
+    {
+      "source": "Missions\\Descriptions\\crtrn01.des",
+      "runtime": "crtrn01.des"
     },
     {
       "source": "Missions\\Descriptions\\evolvecr.mpdes",
@@ -22647,6 +22655,10 @@
       "runtime": "CRJungleTrees17.lua"
     },
     {
+      "source": "Scripts\\CRKeyNames.lua",
+      "runtime": "CRKeyNames.lua"
+    },
+    {
       "source": "Scripts\\CRLockBadge.lua",
       "runtime": "CRLockBadge.lua"
     },
@@ -22819,8 +22831,8 @@
       "runtime": "CRTitanWeather.lua"
     },
     {
-      "source": "Scripts\\crtut01.lua",
-      "runtime": "crtut01.lua"
+      "source": "Scripts\\crtrn01.lua",
+      "runtime": "crtrn01.lua"
     },
     {
       "source": "Scripts\\CRVenusMap.lua",

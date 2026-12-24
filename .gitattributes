@@ -6,6 +6,7 @@ Missions/misns4.bzn binary
 Missions/misns6.bzn binary
 # Binary-save BZN (version 1030): CRLF only on its four text header lines, raw payload.
 Missions/misn01cr.bzn binary
+Missions/crtrn01.bzn binary
 # Terrain rasters must remain byte-exact, including light maps with no NULs.
 *.hg2 binary
 *.mat binary

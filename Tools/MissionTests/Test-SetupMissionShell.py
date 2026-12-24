@@ -60,7 +60,7 @@ assert mod_parser["WORKSHOP"]["mapType"] == '"campaign"'
 
 # Campaign progression must use the shipped Lua-backed rewrites, with setup
 # remaining independently discoverable in Instant Action. Stock training has
-# a Lua port but no CR BZN; crtut01 is not listed (never played through).
+# a Lua port but no CR BZN; crtrn01 is not listed (never played through).
 mission_sections = [section for section in mod_parser.sections() if section.startswith("MISSION")]
 assert mission_sections == [f"MISSION{i}" for i in range(1, 18)]
 campaign_maps = [mod_parser[section]["missionBZN"].strip('"') for section in mission_sections]

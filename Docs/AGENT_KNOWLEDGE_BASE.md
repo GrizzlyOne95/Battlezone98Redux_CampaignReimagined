@@ -2280,6 +2280,36 @@ to the ordinary GOG development mod.
   version. For a cockpit-only change, restore those files and their hashes in
   `References/WeaponRigs/build.json`.
 
+### Combat Training `crtrn01` replaces `crtut01` (2026-12-23)
+
+- `crtut01` shipped as Mission 1 without anyone playing it: its ships could not be boarded, its
+  objectives window was empty and its voice lines overlapped. **Do not list a mission in a menu
+  until a run in the real game has won it from start to finish.**
+- `BuildObject` puts a pilot in every craft it makes. Call `RemovePilot(h)` on a craft that the
+  player must board.
+- A pilot on foot boards an empty craft by **walking into it**. H (`abandon`) only climbs out.
+- `AddObjective(name, color, seconds, text)`: without `text` the objectives window is empty.
+- A map outside the stock set needs an `.ini` next to it. Without one the game never opens the
+  folder and logs `Could not load "<map>.bzn"`, also when started from the command line.
+- `.gitattributes` treats `*.bzn` as text. List each binary BZN there as `binary`, or its bytes
+  change at commit.
+- `Tools/MissionTests/crtrn01_bot.lua` plays the mission by itself, both offline
+  (`Tools/Test-CrTrn01.lua`) and appended to a deployed copy of the script. It presses the real
+  command-menu keys (`exu.PressCommandMenuKey`), so a wrong key number in a lesson stops the run.
+- A bot that falls back to building or killing by script hides wrong lesson text. The base lesson named
+  Rig keys 1/2/3 through several "won" runs; the Rig's real keys are 3 S-Power, 4 Gun Tower and
+  5 Comm Tower (1 is Follow Me, 2 Go To Nav). Read the log for `by script` before trusting a win.
+- The view follows the look input, not the hull: tilting the ship or pilot with `SetTransform` leaves
+  the reticle level. Hold C (`pitch_up`, looks down) or F, and check `exu.GetReticleHit()`.
+- A building can only be dropped on flat ground ("Can't Drop Off" otherwise), and the Rig's menu is
+  greyed out for a few seconds while it packs up from the last building.
+- A building needs its own bounding box plus 10 m clear on every side of other buildings. The Comm
+  Tower is 38 m wide, so put it at least 45 m from the power plant; 41 m was refused.
+- Never give the Rig a scripted `Build`/`Dropoff` while a building is picked in its menu: it builds at
+  the reticle instead. That put a Comm Tower out of power range, and the satellite never opened.
+- `Tools/MissionBuild/Build-TrainingMap.py` rebuilds the map from the stock tran03 and the CR
+  misn01 terrain, along with the marker table that the offline test reads.
+
 ### Support-unit cabins (2026-12-23)
 
 - 28 support units have their own cabins from the same kits: one `CONFIG` line each in
