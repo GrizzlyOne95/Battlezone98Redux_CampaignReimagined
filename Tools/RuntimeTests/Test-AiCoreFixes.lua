@@ -1180,6 +1180,17 @@ H.try("pilot sniper audit", function()
     tick(t, 2)
     check("A1: the original sidearm is restored, not handgun", p.weapons[0] == "aprifle")
 
+    -- In position with a shot that never goes off (a hill in between): look for another target.
+    t, p = setup("sprifle", true)
+    enemy = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, occupied = true,
+        pos = { x = 0, y = 0, z = 60 } }
+    refresh()
+    H.nearestEnemy = enemy
+    tick(t, 20)
+    check("a sniper gives a blocked shot time", t.sniperAttackTarget[p] == enemy)
+    tick(t, 14)
+    check("but not for ever", t.sniperAttackTarget[p] == nil and (t.pilotBlacklist[p][enemy] or 0) > H.now)
+
     -- A2: never snipe an allied or own-team occupied craft.
     H.allied["2:3"] = true
     t, p = setup("sprifle", true)

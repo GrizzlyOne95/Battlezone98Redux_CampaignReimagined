@@ -165,6 +165,10 @@ end)
 
 H.try("shot down", function()
     local removed
+    local findTarget = aiCore.FindBestSniperTarget
+    local pilots = 3
+    GetPilot = function() return pilots end
+    AddPilot = function(_, n) pilots = pilots + n end
     RemoveObject = function(h) removed = h; h.valid, h.alive = false, false end
     BuildObject = function(odf, team, where)
         return obj { team = team, odf = odf, class = "person", person = true, pilot = true, pos = where }
@@ -197,10 +201,20 @@ H.try("shot down", function()
     step(t)
     check("killed on foot", t.commanderPilot == nil)
     step(t, 6)
+    check("with nobody to shoot it waits inside", t.commanderPilot == nil and t.commanderTankWantedUntil ~= nil)
+    aiCore.FindBestSniperTarget = function() return spare end
+    step(t, 6)
     local again = t.commanderPilot
-    check("a new pilot at the Recycler is the commander", again ~= nil and again ~= p and again.odf == "sspilo" and again.team == 2)
+    check("an enemy at the base: it is out on foot", again ~= nil and again ~= p and again.odf == "sspilo" and again.team == 2)
+    check("for a pilot of the team", pilots == 3)
     step(t, 6)
     check("one is enough", t.commanderPilot == again)
+    again.alive, again.valid = false, false
+    aiCore.FindBestSniperTarget = findTarget
+    step(t)
+    t.pool = { tank(50) }
+    step(t, 6)
+    check("inside, it takes the next tank", t:GetCommander() ~= nil and t.commanderPilot == nil)
 
     t, c = fresh()
     step(t)

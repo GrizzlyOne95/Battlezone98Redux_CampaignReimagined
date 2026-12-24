@@ -14205,7 +14205,7 @@ function aiCore.Team:UpdatePilots()
     -- Clean stale per-pilot entries (and create the tables on first use).
     for _, key in ipairs({ "pilotActionTimer", "sniperEquipTime", "sniperState", "sniperAttackTarget",
         "sniperRetryAt", "pilotStealScanAt", "pilotPatrolTimer", "pilotOrigWeapon", "pilotStealTarget",
-        "pilotPursuit", "pilotBlacklist", "sniperRolled" }) do
+        "pilotPursuit", "pilotBlacklist", "sniperRolled", "sniperAim" }) do
         local tbl = self[key]
         if not tbl then
             tbl = {}
@@ -14317,6 +14317,7 @@ function aiCore.Team:UpdatePilots()
 
     -- 2. Individual Pilot Logic
     if self.Config.managePilotSpecials ~= false and #self.pilots > 0 then
+    local AIM_TIMEOUT = 10.0       -- in position without a shot for this long: something is in the way
     local PURSUIT_TIMEOUT = 20.0   -- seconds without closing distance before a target is given up
     local BLACKLIST_TIME = 60.0
     local MAX_PILOTS_PER_TICK = 8
@@ -14459,7 +14460,9 @@ function aiCore.Team:UpdatePilots()
                     self.sniperAttackTarget[p] = nil
                     sniperTarget = nil
                 end
+                -- An emptied craft to drive off in is worth more to the commander than the next shot.
                 if not IsValid(sniperTarget) and isSniper and actionReady and grounded and ammo >= 0.3 and
+                    not (isCommander and IsValid(self.pilotStealTarget[p])) and
                     now >= (self.sniperRetryAt[p] or 0.0) and
                     IsValid(sniperCandidate) and GetDistance(p, sniperCandidate) < sniperRange and not IsCloaked(sniperCandidate) then
                     -- Roll the attack chance once per candidate, not on every tick.
@@ -14474,8 +14477,13 @@ function aiCore.Team:UpdatePilots()
                     end
                 end
                 local targetDist = IsValid(sniperTarget) and GetDistance(p, sniperTarget) or 9999
-                if IsValid(sniperTarget)
-                    and PursuitStalled(p, sniperTarget, targetDist, targetDist <= sniperRange * 0.6, "snipe") then
+                local aim = self.sniperAim[p]
+                if IsValid(sniperTarget) and (not aim or aim.target ~= sniperTarget or aim.ammo ~= ammo) then
+                    aim = { target = sniperTarget, ammo = ammo, at = now }
+                    self.sniperAim[p] = aim
+                end
+                if IsValid(sniperTarget) and PursuitStalled(p, sniperTarget, targetDist,
+                        targetDist <= sniperRange * 0.6 and now - aim.at < AIM_TIMEOUT, "snipe") then
                     self.sniperAttackTarget[p] = nil
                     self.sniperRetryAt[p] = now + (self.Config.sniperTimeout or 8.0)
                     if cmd == utility.AiCommand.ATTACK then
