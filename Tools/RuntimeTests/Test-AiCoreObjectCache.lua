@@ -16,12 +16,13 @@ H.try("tracking", function()
     local tank2 = handle { team = 2, odf = "svfigh", class = "wingman", craft = true }
     local tower = handle { team = 2, odf = "sbtowe", class = "turret", building = true }
     local pilot = handle { team = 2, odf = "sspilo", class = "person", person = true }
-    local scrap = handle { team = 0, odf = "npscr1", class = "scrap" }
+    local scrap = handle { team = 0, odf = "npscr1", class = "scrap", building = true }
     for _, h in ipairs({ tank, tank2, tower, pilot, scrap }) do aiCore.TrackWorldObject(h) end
     check("craft, buildings, persons and scrap land in their own lists",
         contains(aiCore.GetCachedTeamCraft(2), tank) and contains(aiCore.GetCachedBuildings(2), tower)
         and contains(aiCore.GetCachedPilotPersons(), pilot) and contains(aiCore.GetCachedScrapObjects(), scrap)
         and not contains(aiCore.GetCachedTeamCraft(2), tower))
+    check("scrap, a building to the engine, is not listed as one", not contains(aiCore.GetCachedBuildings(), scrap))
     check("the most recently tracked craft comes first", aiCore.GetCachedTeamCraft(2)[1] == tank2)
     local targets = aiCore.GetCachedTeamTargets(2)
     check("team targets are the team's craft plus buildings", #targets == 3 and contains(targets, tower))

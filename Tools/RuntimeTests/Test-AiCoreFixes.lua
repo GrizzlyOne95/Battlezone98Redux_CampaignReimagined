@@ -584,14 +584,14 @@ H.try("bug 33", function()
     aiCore.CommandState[dead] = { time = 0 }
     aiCore.CountermeasureState[dead] = {}
     t.producerDeployState[dead] = {}
-    t.scrapOrderState[dead] = {}
+    t.scrapClaims[dead] = {}
     dead.valid = false
     aiCore._commandStateCleanupTimer = 0
     aiCore.UpdateCombatOnly()
     check("bug 33: the shared 60 s cleanup drops dead handles from every state table",
         aiCore.DecoyState[dead] == nil and aiCore.CommandState[dead] == nil
         and aiCore.CountermeasureState[dead] == nil and t.producerDeployState[dead] == nil
-        and t.scrapOrderState[dead] == nil and aiCore.DecoyState[live] ~= nil)
+        and t.scrapClaims[dead] == nil and aiCore.DecoyState[live] ~= nil)
     aiCore.DeleteObject(live)
     check("bug 33: DeleteObject clears the decoy state", aiCore.DecoyState[live] == nil)
     aiCore.ActiveTeams[2] = nil
@@ -2065,24 +2065,6 @@ H.try("review rest", function()
     for _, u in ipairs(t.pool) do if u == tank then pooled = true end end
     check("review 10: a produced unit with no build-list slot joins the pool", pooled)
 
-    -- 12: a scavenger collecting elsewhere is not pulled to another hotspot.
-    H.reset()
-    local scrap1 = H.addObject { team = 0, odf = "npscr1", pos = { x = 0, y = 0, z = 0 } }
-    local scrap2 = H.addObject { team = 0, odf = "npscr1", pos = { x = 500, y = 0, z = 0 } }
-    local scav = H.addObject { team = 2, odf = "svscav", class = "scavenger", craft = true,
-        command = AiCommand.SCAVENGE, target = scrap1 }
-    t.scavengers = { scav }
-    t.scrapHotspots = { { position = H.vec(500, 0, 0), totalValue = 24 } }
-    t.GetBestAvailableHotspotScrap = function() return scrap2 end
-    local realSelected = IsSelected
-    IsSelected = function() return false end
-    H.commands = {}
-    t:AssignScavengersToHotspots()
-    check("review 12: a busy scavenger keeps its scrap", #H.commands == 0)
-    scav.command, scav.target = AiCommand.NONE, nil
-    t:AssignScavengersToHotspots()
-    check("review 12: an idle scavenger is still assigned", #H.commands == 1)
-    IsSelected = realSelected
     resetBuildingWorld()
     H.reset()
 end)

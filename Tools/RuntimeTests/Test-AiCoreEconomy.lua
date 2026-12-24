@@ -1,0 +1,180 @@
+-- A team's income and builder must not stop for good: parked scavengers drive to known scrap
+-- fields, silos go up at them, and a constructor stuck on a build order is freed.
+local H = dofile("Tools/RuntimeTests/AiCoreTestHarness.lua")
+IsSelected = function() return false end
+GetScrap = function() return H.scrap or 100 end
+Goto = function(h, target, priority)
+    h.command, h.target = AiCommand.GO, target
+    table.insert(H.commands, { handle = h, command = AiCommand.GO, target = target, priority = priority })
+end
+local stops = {}
+Stop = function(h) h.command, h.busy = AiCommand.NONE, false; stops[#stops + 1] = h end
+
+local aiCore = H.load(arg and arg[1] or "Scripts/aiCore.lua")
+local check, handle = H.check, H.handle
+
+H.try("scrap fields", function()
+    H.reset()
+    aiCore.ResetObjectCacheTracking()
+    -- As in the engine, loose scrap is a building with the class label "scrap".
+    local function piece(x)
+        local h = H.addObject { class = "scrap", odf = "npscr1", building = true, team = 0, pos = { x = x, y = 0, z = 0 } }
+        aiCore.TrackWorldObject(h)
+        return h
+    end
+    local function team(n, rules)
+        local t = aiCore.AddTeam(n, 2)
+        t:SetConfig("humanRules", rules)
+        t.GetNearestFriendlyScrapDropoff = function(_, pos) return nil, math.abs(pos.x) end
+        t.GetNearestEnemyProducerDistance = function(_, pos) return math.abs(2000 - pos.x) end
+        t.GetRelaxedThreatAtPosition = function() return 0 end
+        t.scavengers = {}
+        for i = 1, 3 do t.scavengers[i] = handle { team = n, odf = "svscav", class = "scavenger", craft = true } end
+        return t
+    end
+    local function run(t, seconds)
+        H.commands = {}
+        for _ = 1, seconds do H.now = H.now + 1; t:SendParkedScavengers() end
+    end
+    local near, far = piece(600), piece(900)
+    local t = team(5, true)
+    t:RefreshScrapHotspots()
+    check("loose scrap forms fields", #t.scrapFields == 2)
+    local saved = aiCore.StripCircular(t)
+    check("saves leave the fields out but keep what lay there at the start",
+        saved.scrapFields == nil and saved.scrapHotspots == nil and #saved.startScrap == 2)
+
+    t.scavengers[3].vel = { x = 10, y = 0, z = 0 }
+    run(t, 5)
+    check("a scavenger that just parked is left alone", #H.commands == 0)
+    run(t, 10)
+    local a, b = H.commands[1], H.commands[2]
+    check("both parked scavengers go, the moving one does not", #H.commands == 2 and a.handle ~= b.handle
+        and a.handle ~= t.scavengers[3] and b.handle ~= t.scavengers[3])
+    check("nearest piece first, each its own piece, by Goto", a.target == near and b.target == far
+        and a.command == AiCommand.GO)
+    run(t, 30)
+    check("a scavenger on its way is not ordered again", #H.commands == 0)
+
+    -- Later scrap: unknown to a team under player rules, known to the others.
+    near.valid, far.valid = false, false
+    piece(50)
+    local other = team(6, false)
+    for _, x in ipairs({ t, other }) do x:RefreshScrapHotspots() end
+    check("scrap dropped later is only known without player rules", #t.scrapFields == 0 and #other.scrapFields == 1)
+
+    H.scrap = GetMaxScrap(6)
+    run(other, 20)
+    check("nobody is sent while the scrap store is full", #H.commands == 0)
+    H.scrap = nil
+    other.scrapFields[1].contested = true
+    run(other, 20)
+    check("nobody is sent to a field the enemy holds", #H.commands == 0)
+
+    -- Silos go to rich fields far from a dropoff, on our side of the map, in any mode.
+    H.reset()
+    aiCore.ResetObjectCacheTracking()
+    for i = 0, 19 do piece(700 + i); piece(1900 + i); piece(100 + i) end
+    local s = team(7, false)
+    s:SetConfig("autoBuild", true)
+    s:SetConfig("manageConstructor", true)
+    s.constructorMgr.handle = handle { team = 7, odf = "svcnst", class = "constructionrig", craft = true }
+    s.FindSiloLocationNearHotspot = function(_, pos) return pos end
+    local built = {}
+    s.AddBuilding = function(_, odf, pos, prio) built[#built + 1] = { odf = odf, x = pos.x, prio = prio }; return true end
+    s:RefreshScrapHotspots()
+    for _, f in ipairs(s.scrapHotspots) do f.contested = true end
+    s:PlanHotspotSilo()
+    check("no silo where the enemy stands", #built == 0)
+    for _, f in ipairs(s.scrapHotspots) do f.contested = false end
+    s:PlanHotspotSilo()
+    check("a silo is planned at the far field, not beside base or at the enemy's", #built == 1
+        and built[1].prio == 11 and built[1].x > 690 and built[1].x < 730)
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+end)
+
+H.try("scavenger count", function()
+    local t = aiCore.AddTeam(13, 2)
+    t.scavengers = {}
+    for i = 1, 3 do t.scavengers[i] = handle { team = 13, odf = "svscav", class = "scavenger", craft = true } end
+    t.naturalProducerObjects = { [t.scavengers[1]] = true }
+    check("scripted units are exempt from the caps", t:GetUnitCountByCategory("scavenger") == 1)
+    t:SetConfig("humanRules", true)
+    check("under player rules every scavenger counts", t:GetUnitCountByCategory("scavenger") == 3)
+end)
+
+local function builder(n, fields)
+    local t = aiCore.AddTeam(n, 2)
+    fields.team, fields.odf, fields.class, fields.craft, fields.canBuild = n, "svcnst", "constructionrig", true, true
+    local con = handle(fields)
+    H.core.constructor[n] = con
+    t.CanIssueBuildingByRules = function() return true end
+    t.ValidateBuildingPlacement = function() return true end
+    t.constructorMgr.handle = con
+    t.constructorMgr.pulseTimer = 0
+    H.costs.svtowe = 10
+    H.now = H.now + 100
+    return t.constructorMgr, con
+end
+local function run(mgr, seconds) for _ = 1, seconds do H.now = H.now + 1; mgr:update() end end
+
+H.try("constructor lost on a build order", function()
+    H.reset()
+    local mgr, con = builder(9, {})
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    run(mgr, 1)
+    check("the build is ordered", #H.buildAts == 1)
+    con.command, con.busy, con.pos = AiCommand.BUILD, true, { x = 190, y = 0, z = 0 }
+    stops = {}
+    run(mgr, 60)
+    check("a rig that drifted away busy is freed once", #stops == 1)
+    check("and it is ordered back to work", con.command ~= AiCommand.BUILD)
+end)
+
+H.try("constructor never deploys at the site", function()
+    H.reset()
+    local mgr, con = builder(10, {})
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    run(mgr, 1)
+    con.command, con.busy = AiCommand.BUILD, true
+    stops = {}
+    run(mgr, 30)
+    check("a slow start is given time", #stops == 0)
+    run(mgr, 40)
+    check("a rig that never deploys is freed once", #stops == 1)
+    con.command, con.busy = AiCommand.NONE, false
+    H.now = H.now + 60
+    run(mgr, 5)
+    con.command, con.busy = AiCommand.BUILD, true
+    run(mgr, 20)
+    check("its next build is left to start", #H.buildAts >= 2 and #stops == 1)
+
+    H.reset()
+    mgr, con = builder(11, {})
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    run(mgr, 1)
+    con.command, con.busy, con.deployed = AiCommand.BUILD, true, true
+    stops = {}
+    run(mgr, 200)
+    check("a deployed rig is building and is never interrupted", #stops == 0)
+end)
+
+H.try("waiting for scrap", function()
+    H.reset()
+    H.scrap = 5
+    local mgr, con = builder(12, { command = AiCommand.GO, pos = { x = 55, y = 0, z = 0 } })
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    stops = {}
+    run(mgr, 1)
+    check("still driving in at 55 m", #stops == 0)
+    con.pos = { x = 40, y = 0, z = 0 }
+    run(mgr, 5)
+    check("waits outside the footprint", #stops == 1 and #H.buildAts == 0)
+    H.scrap = 50
+    run(mgr, 1)
+    check("builds from there once it can pay", #H.buildAts == 1)
+    H.scrap = nil
+end)
+
+H.finish("aiCore economy")
