@@ -328,9 +328,14 @@ local function OnFoot(team, state, now)
     end
     if pilot then
         if Alive(pilot) then
+            state.deadSince = nil
             state.craft = team.pilotStealTarget and team.pilotStealTarget[pilot] or state.craft
         elseif Alive(state.craft) and GetTeamNum(state.craft) == team.teamNum and IsAliveAndPilot(state.craft) then
             return TakeTank(team, state, state.craft, "taken")
+        elseif IsValid(pilot) and now - (state.deadSince or now) < 2.0 then
+            -- A pilot can read as dead for a moment while it is thrown clear.
+            state.deadSince = state.deadSince or now
+            return
         else
             team.commanderPilot, pilot = nil, nil
             state.lostAt = now

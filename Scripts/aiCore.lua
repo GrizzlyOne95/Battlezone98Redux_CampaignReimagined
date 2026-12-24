@@ -3294,6 +3294,7 @@ function producer.ProcessQueues(teamObj)
         end
     end
 
+    if teamObj.BuildEmergencyDefender and teamObj:BuildEmergencyDefender() then return end
     if #queue == 0 then return end
 
     producer.SortQueue(team, teamObj)
@@ -6506,6 +6507,8 @@ aiCore.Constants = {
     BUILDING_DETECTION_RANGE = 60,     -- Range to check for existing buildings (completion == adoption radius)
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
+    BASE_EMERGENCY_RADIUS = 250.0,     -- Player rules: enemy fighters this close to the Recycler
+    BASE_EMERGENCY_MAX = 3,            -- ...are answered with new units before anything else, up to this many
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
     SILO_SCAVENGER_CALL = 500.0,       -- Player rules: scavengers set out when the rig is this near a new silo
     SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
@@ -9756,6 +9759,82 @@ function aiCore.Team:HasBuilding(typeKey)
         end
     end
 
+    return false
+end
+
+local NOT_A_FIGHTER = { scavenger = true, constructionrig = true, tug = true, recycler = true, factory = true,
+    armory = true, minelayer = true, apc = true }
+local function IsFighter(h)
+    return IsValid(h) and IsAlive(h) and IsCraft(h) and IsAliveAndPilot(h)
+        and not NOT_A_FIGHTER[string.lower(utility.CleanString(GetClassLabel(h) or ""))]
+end
+
+-- Player rules: how many fighters the team is short of while enemy fighters are at its Recycler.
+-- 0 when nobody is there or its own units and turrets match them.
+function aiCore.Team:MissingDefenders()
+    if not self.Config.humanRules then return 0 end
+    local now = GetTime()
+    if self.missingDefendersAt and now >= self.missingDefendersAt and now < self.missingDefendersAt + 1.0 then
+        return self.missingDefenders
+    end
+    self.missingDefendersAt, self.missingDefenders = now, 0
+    local recycler = GetRecyclerHandle(self.teamNum)
+    if not IsValid(recycler) then return 0 end
+    local foes, own = 0, 0
+    for enemy = 1, 15 do
+        if not self:IsFriendlyTeam(enemy) then
+            for _, h in ipairs(aiCore.GetCachedTeamCraft(enemy)) do
+                if IsFighter(h) and GetDistance(h, recycler) < aiCore.Constants.BASE_EMERGENCY_RADIUS then
+                    foes = foes + 1
+                end
+            end
+        end
+    end
+    if foes > 0 then
+        for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+            if IsFighter(h) then own = own + 1 end
+        end
+        self.missingDefenders = math.max(0, math.min(foes, aiCore.Constants.BASE_EMERGENCY_MAX) - own)
+    end
+    if (self.missingDefenders > 0) ~= (self.baseEmergency == true) then
+        self.baseEmergency = self.missingDefenders > 0
+        print(string.format("aiCore: Team %d base emergency %s (%d enemies, %d fighters)", self.teamNum,
+            self.baseEmergency and "on" or "over", foes, own))
+    end
+    return self.missingDefenders
+end
+
+-- Orders a tank, or a scout when that is quicker, for a base under attack without defenders.
+-- True while all other production must wait for it.
+function aiCore.Team:BuildEmergencyDefender()
+    local missing = self:MissingDefenders()
+    if missing <= 0 or GetPilot(self.teamNum) < 1 then return false end
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local possible = false
+    for _, choice in ipairs({ { "factory", units.tank }, { "factory", units.lighttank }, { "recycler", units.scout } }) do
+        local manager = choice[1] == "factory" and self.factoryMgr or self.recyclerMgr
+        local builder, odf = manager and manager.handle, choice[2]
+        if odf and IsValid(builder) and IsDeployed(builder) then
+            possible = true
+            local order = producer.Orders[builder]
+            if order then
+                if order.job and order.job.data and order.job.data.emergency then missing = missing - 1 end
+                if missing <= 0 then return true end
+            elseif not IsBusy(builder) and producer.GetOdfCosts(odf) <= GetScrap(self.teamNum) then
+                Build(builder, odf)
+                producer.Orders[builder] = { issuedAt = GetTime(), team = self.teamNum,
+                    baseCount = producer.CountNearbyOdf(builder, odf, self.teamNum),
+                    job = { odf = odf, data = { producer = choice[1], type = "unit", priority = 0, emergency = true } } }
+                print("aiCore: Team " .. self.teamNum .. " emergency build " .. odf)
+                return true
+            end
+        end
+    end
+    if not possible then return false end
+    -- Saving up needs an income: without a scavenger one may still be bought.
+    for _, h in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(h) and IsAlive(h) then return true end
+    end
     return false
 end
 
@@ -15002,6 +15081,7 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     local pos = ResolvePlanPosition(job.path)
     if not pos or type(pos) == "string" then return nil end
     if self:IsBuildSiteThreatened(pos, aiCore.Constants.BUILD_THREAT_RADIUS) then return "site_threat" end
+    if self:MissingDefenders() > 0 then return "base_emergency" end
     -- Never affordable with today's storage: the rig would wait at the site for ever.
     if (producer.GetOdfCosts(job.odf) or 0) > GetMaxScrap(self.teamNum) then return "over_max_scrap" end
     -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts

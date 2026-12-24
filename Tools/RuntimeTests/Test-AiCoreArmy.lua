@@ -321,6 +321,48 @@ H.try("buying without pilots", function()
     GetPilot, H.scrap = oldPilot, nil
 end)
 
+H.try("enemies in a base without defenders", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    H.costs[units.tank], H.costs[units.lighttank], H.costs[units.scout], H.costs[units.armory] = 8, 8, 6, 10
+    aiCore.producer.CostCache = {}
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    local factory = obj { team = 2, odf = units.factory, class = "factory", craft = true, deployed = true, pos = { x = 50, y = 0, z = 0 } }
+    t.recyclerMgr.handle, t.factoryMgr.handle, H.recycler = recycler, factory, recycler
+    local scav = obj { team = 2, odf = units.scavenger, class = "scavenger", craft = true, pos = { x = 20, y = 0, z = 0 } }
+    t.scavengers = { scav }
+    t.CanIssueUnitByRules = function() return true end
+    local oldPilot, oldBuild, built = GetPilot, Build, nil
+    GetPilot = function() return 5 end
+    Build = function(_, odf) built = odf end
+    local function ordered(scrap)
+        H.now, H.scrap, built = H.now + 2, scrap, nil
+        aiCore.producer.Orders = {}
+        aiCore.producer.Queue[2] = { { odf = units.armory, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return built
+    end
+    check("in peace the Armory is built", ordered(20) == units.armory)
+    local harmless = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 100, y = 0, z = 0 } }
+    check("an enemy scavenger is no emergency", ordered(20) == units.armory)
+    local foe = obj { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 100, y = 0, z = 0 } }
+    check("an enemy tank in the base: a tank before the Armory", ordered(20) == units.tank)
+    check("a scout when that is all it can pay", ordered(7) == units.scout)
+    check("else it saves up", ordered(5) == nil)
+    check("buildings wait as well", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(900, 0, 0) }) == "base_emergency")
+    local own = tank(30)
+    check("a defender ends it", ordered(20) == units.armory)
+    own.alive = false
+    foe.pos = { x = 900, y = 0, z = 0 }
+    check("so does the enemy leaving", ordered(20) == units.armory)
+    foe.pos = { x = 100, y = 0, z = 0 }
+    t:SetConfig("humanRules", false)
+    check("only under player rules", ordered(20) == units.armory)
+    GetPilot, Build, H.recycler, H.scrap = oldPilot, oldBuild, nil, nil
+end)
+
 H.try("spare pilots", function()
     local t = fresh()
     t:SetConfig("autoBuild", true)
