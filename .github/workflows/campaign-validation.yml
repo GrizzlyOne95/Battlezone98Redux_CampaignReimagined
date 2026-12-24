@@ -397,6 +397,7 @@ jobs:
           "$LUA" Tools/RuntimeTests/Test-AiCoreDecoy.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreHumanRules.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreEconomy.lua
+          "$LUA" Tools/RuntimeTests/Test-AiCoreArmy.lua
 
       - name: Test aiCore human-team handling
         shell: bash
