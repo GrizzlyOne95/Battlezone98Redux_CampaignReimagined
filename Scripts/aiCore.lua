@@ -1310,16 +1310,6 @@ function aiCore.TryPickup(h, target, priority, opts)
     return true
 end
 
-function aiCore.TryScavenge(h, target, priority, opts)
-    if not IsValid(h) or not IsValid(target) then return false end
-    if not aiCore.CanIssueCommand(h, AiCommand.SCAVENGE, opts) then return false end
-    if GetCurrentCommand(h) == AiCommand.SCAVENGE and GetCurrentWho(h) == target then return false end
-    priority = NormalizeScriptPriority(h, priority)
-    SetCommand(h, AiCommand.SCAVENGE, priority, target, nil, nil, nil)
-    aiCore.RecordCommand(h, AiCommand.SCAVENGE, target)
-    return true
-end
-
 function aiCore.TrySetCommand(h, command, priority, who, where, when, param, opts)
     if not IsValid(h) then return false end
     if not aiCore.CanIssueCommand(h, command, opts) then return false end
@@ -2781,6 +2771,10 @@ local function ClassifyCacheEntry(h)
         if team and team >= 0 then return "craft", team, true end
         return "none", nil, true
     elseif IsBuilding(h) then
+        -- The engine calls loose scrap a building too.
+        if string.lower(utility.CleanString(GetClassLabel(h))) == utility.ClassLabel.SCRAP then
+            return "scrap", nil, false
+        end
         local team = GetTeamNum(h)
         return "building", (team and team >= 0) and team or nil, false, aiCore.IsGeyserObject(h)
     elseif IsPerson(h) then
@@ -2855,6 +2849,9 @@ end
 function aiCore.ResetObjectCacheTracking()
     local cache = aiCore.ObjectCache
     cache.handles = {}
+    -- At mission start and after Load the engine lists the map's loose scrap only some ticks
+    -- later and reports it to nobody: look again on the first few slow passes.
+    cache.rescans = 3
     cache.handleSet = {}
     cache.info = {}
     cache.teamCraft = {}
@@ -2905,6 +2902,11 @@ function aiCore.RefreshObjectCache(force)
     local doFast = all or now >= ((cache.lastCraftUpdate or -999.0) + (cache.craftUpdateInterval or 1.0))
     local doSlow = all or now >= ((cache.lastObjectUpdate or -999.0) + (cache.objectUpdateInterval or 8.0))
     if not doFast and not doSlow then return end
+
+    if (cache.rescans or 0) > 0 and now >= ((cache.lastObjectUpdate or -999.0) + (cache.objectUpdateInterval or 8.0)) then
+        cache.rescans = cache.rescans - 1
+        for h in AllObjects() do aiCore.TrackWorldObject(h) end
+    end
 
     for index = #cache.handles, 1, -1 do
         local h = cache.handles[index]
@@ -3581,7 +3583,8 @@ function aiCore.StripCircular(data, seen)
     for k, v in pairs(data) do
         -- Skip keys known to contain circular references
         -- teamObj points from manager to team; team points to managers
-        if k ~= "teamObj" then
+        -- The scrap fields hold a handle per piece and are rebuilt every few seconds.
+        if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots" then
             res[k] = aiCore.StripCircular(v, seen)
         end
     end
@@ -6394,6 +6397,12 @@ aiCore.Constants = {
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
+    CONSTRUCTOR_MOVE_DISTANCE = 30.0,  -- Still driving: a road may lead away from the site for a while
+    MAX_FIELD_SCAVENGERS = 5,
+    EARLY_SILO_DISTANCE = 1000.0,
+    FACTORY_FIRST_MAX = 240.0,
+    CONSTRUCTOR_DEPLOY_SECONDS = 45.0, -- A paid BuildAt that has not deployed by then is stuck
+    CONSTRUCTOR_WAIT_DISTANCE = 45.0,  -- Wait for scrap this far from the site, outside its footprint
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
     BUILDING_SPACING = 50,             -- Spacing between buildings
     STRATEGY_ROTATION_INTERVAL = 120,  -- Seconds between strategy re-evaluations (not forced changes)
@@ -6845,6 +6854,7 @@ function aiCore.ConstructorManager:FailActiveJob(reason)
     if reason == "constructor_stuck" then self.resendTravel = true end
     job.buildAttempts = 0
     job.progressAt = nil
+    job.undeployedSince = nil
     job.bestSiteDist, job.bestSiteDistAt = nil, nil
     job.placementValidUntil = nil
     if job.failures >= (cfg.constructorJobMaxFailures or 3) then
@@ -6878,7 +6888,11 @@ function aiCore.ConstructorManager:update()
 
     -- Check if the active job has been completed
     local siteRadius = aiCore.Constants.BUILDING_DETECTION_RANGE
-    if self.activeJob and GetTime() >= (self.activeJob.completionCheckAt or 0.0) then
+    -- The rig falls idle in the very update its building appears. Look at once then: the placement
+    -- check further down would find the new building in the way and move the plan next to it.
+    local justIdle = self.activeJob and self.activeJob.wasBusy and not IsBusy(self.handle)
+    if self.activeJob and (justIdle or GetTime() >= (self.activeJob.completionCheckAt or 0.0)) then
+        self.activeJob.wasBusy = nil
         self.activeJob.completionCheckAt = GetTime() + aiCore.Constants.CONSTRUCTOR_COMPLETION_INTERVAL
         local posVec = ResolveJobPosition(self.activeJob.path)
         local building_exists = false
@@ -6946,9 +6960,28 @@ function aiCore.ConstructorManager:update()
             local travelling = siteDist ~= nil and siteDist > aiCore.Constants.CONSTRUCTOR_TRAVEL_THRESHOLD
             -- Busy at the site means it is building. Busy while travelling proves nothing (a
             -- wedged unit stays "busy"), so travel is judged by the distance actually closed.
-            if IsBusy(constructor) and not travelling then job.progressAt = now end
+            if IsBusy(constructor) and not travelling then
+                job.progressAt = now
+                -- Paid for but never deployed: the engine's drive to the site has no time limit.
+                if IsDeployed(constructor) or not job.buildIssuedAt then
+                    job.undeployedSince = nil
+                else
+                    job.undeployedSince = job.undeployedSince or now
+                    if now - job.undeployedSince > aiCore.Constants.CONSTRUCTOR_DEPLOY_SECONDS then
+                        self:FailActiveJob("constructor_stuck")
+                        return
+                    end
+                end
+            end
             if travelling then
                 if CanBuild(constructor) then
+                    -- A detour closes no distance, but a rig that covers ground is not wedged. One
+                    -- that drives in circles still runs into constructorJobTimeout.
+                    if not job.bestSiteDist or not job.movedFrom
+                        or GetDistance(constructor, job.movedFrom) > aiCore.Constants.CONSTRUCTOR_MOVE_DISTANCE then
+                        job.movedFrom = GetPosition(constructor)
+                        job.bestSiteDistAt = now
+                    end
                     if not job.bestSiteDist
                         or siteDist < job.bestSiteDist - aiCore.Constants.CONSTRUCTOR_STUCK_DISTANCE then
                         job.bestSiteDist = siteDist
@@ -6972,6 +7005,15 @@ function aiCore.ConstructorManager:update()
 
         -- If constructor is busy OR cannot build (e.g. deploying), do nothing and let it finish.
         if not CanBuild(constructor) or IsBusy(constructor) then
+            self.activeJob.wasBusy = true
+            -- After a stuck job the rig can stay "busy" with that BUILD for the rest of the game.
+            -- Stop cancels it and the engine refunds it in full; the next pass orders it again.
+            if self.resendTravel and IsBusy(constructor) and not IsDeployed(constructor)
+                and GetCurrentCommand(constructor) == AiCommand.BUILD then
+                Stop(constructor, 0)
+                self.resendTravel = nil -- one cancel per stuck job, never the next job's build
+                print("aiCore: constructor of team " .. tostring(self.team) .. " was stuck on a build order, cancelled it")
+            end
             return
         end
 
@@ -7104,6 +7146,7 @@ function aiCore.ConstructorManager:update()
                                 GetScrap(self.team), scrapCost))
                         end
                         BuildAt(constructor, self.activeJob.odf, buildPos)
+                        self.resendTravel = nil
                         self.activeJob.buildIssuedAt = GetTime()
                         self.activeJob.buildAttempts = (self.activeJob.buildAttempts or 0) + 1
                         if not self.activeJob.spendRecorded then
@@ -7119,6 +7162,11 @@ function aiCore.ConstructorManager:update()
             else
                 -- Waiting for scrap is not a stall: keep the job's timeout from running.
                 self.activeJob.progressAt = GetTime()
+                -- Waiting on the site itself makes the build start with backing out of its own
+                -- footprint, where the rig can get lost.
+                if travelling and GetDistance(constructor, posVec) <= aiCore.Constants.CONSTRUCTOR_WAIT_DISTANCE then
+                    Stop(constructor, 0)
+                end
             end
         end
     else
@@ -7903,7 +7951,7 @@ aiCore.Team = {
     scrapMemory = {},
     scrapHotspotTimer = 0.0,
     scrapTrackedUnits = {},
-    scrapOrderState = {},
+    scrapClaims = {},
     scrapOutpostTimer = 0.0,
     producerDeployState = {},
     buildAccountWeights = {},
@@ -8138,7 +8186,6 @@ function aiCore.Team:new(teamNum, faction)
         scrapHotspotBattleWeight = 1.4,
         scrapHotspotSiloValue = 14.0,
         scrapHotspotSiloDropoffDistance = 260.0,
-        scrapHotspotClaimRadius = 200.0,
         scrapHotspotExtraScavengerValue = 16.0,
         scrapHotspotExtraScavengerStep = 10.0,
         scrapHotspotMaxExtraScavengers = 3,
@@ -8261,7 +8308,7 @@ function aiCore.Team:new(teamNum, faction)
     t.scrapMemory = {}
     t.scrapHotspotTimer = 0.0
     t.scrapTrackedUnits = {}
-    t.scrapOrderState = {}
+    t.scrapClaims = {}
     t.scrapOutpostTimer = 0.0
     t.armorySuicideStates = {}
     t.producerDeployState = {}
@@ -8360,7 +8407,8 @@ end
 
 -- Per-team tables that used to be shared class-level tables (every team wrote into the
 -- same pilots/basePositions/... lists). Idempotent so Load can repair old saves.
-local TeamInstanceTables = { "pilots", "basePositions", "activeTugJobs", "cargoJobs", "assistedUnits", "enemyTargets" }
+local TeamInstanceTables = { "pilots", "basePositions", "activeTugJobs", "cargoJobs", "assistedUnits", "enemyTargets",
+    "scrapClaims" }
 function aiCore.Team.EnsureInstanceTables(t)
     for _, key in ipairs(TeamInstanceTables) do
         if rawget(t, key) == nil then rawset(t, key, {}) end
@@ -9933,7 +9981,13 @@ function aiCore.Team:Update()
     -- Periodically update scavenger micro
     if now >= (self.scavMicroAt or 0.0) then
         self.scavMicroAt = now + 0.5
-        if manageBase then self:UpdateScavengerFieldMicro() end
+        if manageBase then
+            self:UpdateScavengerFieldMicro()
+            if self.Config.scrapAwareness ~= false and now >= (self.scavScoutAt or 0.0) then
+                self.scavScoutAt = now + 2.0
+                self:SendParkedScavengers()
+            end
+        end
     end
 end
 
@@ -10596,7 +10650,8 @@ function aiCore.Team:UpdateBaseMaintenance()
         end
     else
         local odf = aiCore.Units[self.faction].armory
-        if odf and QueueProducerIfMissing(armory, odf, 0.5) then
+        -- Only once the Factory stands: the cheaper Armory took the scrap the Factory waited for.
+        if odf and IsValid(factory) and QueueProducerIfMissing(armory, odf, 0.5) then
             if aiCore.Debug then print("Team " .. self.teamNum .. " ordering replacement Armory.") end
         end
     end
@@ -11851,15 +11906,19 @@ function aiCore.Team:ResolveStrategicGoalTarget(goalState)
     return best
 end
 
+aiCore.OdfScrapValue = {} -- odf name -> scrap value (a field holds many pieces of a few odfs)
 function aiCore.Team:GetObjectScrapValue(obj)
     if not IsValid(obj) then return 0.0 end
-    local odf = OpenODF(GetOdf(obj))
+    local name = GetOdf(obj)
+    if aiCore.OdfScrapValue[name] then return aiCore.OdfScrapValue[name] end
+    local odf = OpenODF(name)
     if not odf then return 1.0 end
     local value = GetODFInt(odf, "GameObjectClass", "scrapValue", 0)
     if value <= 0 then
         value = GetODFInt(odf, "GameObjectClass", "scrapCost", 0)
     end
-    return math.max(1.0, value)
+    aiCore.OdfScrapValue[name] = math.max(1.0, value)
+    return aiCore.OdfScrapValue[name]
 end
 
 function aiCore.Team:AddScrapMemory(pos, value, sourceTag)
@@ -12296,6 +12355,18 @@ function aiCore.Team:GetEnemyScrapDenyTarget(centerPos, radius)
     return best, bestScore
 end
 
+-- Loose scrap this team may plan with. Under player rules only what lay on the map at the start
+-- (fields any player knows); scrap dropped later has to be seen by its own units first.
+function aiCore.Team:GetKnownScrap()
+    if not self.Config.humanRules then return aiCore.GetCachedScrapObjects() end
+    if not self.startScrapFinal then
+        self.startScrapFinal = (aiCore.ObjectCache.rescans or 0) == 0
+        self.startScrap = {}
+        for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do table.insert(self.startScrap, obj) end
+    end
+    return self.startScrap
+end
+
 function aiCore.Team:RefreshScrapHotspots()
     self.scrapHotspots = {}
     self.scrapMemory = self.scrapMemory or {}
@@ -12313,8 +12384,8 @@ function aiCore.Team:RefreshScrapHotspots()
     local minValue = self.Config.scrapHotspotMinValue or 8.0
     local clusters = {}
 
-    for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do
-        if IsValid(obj) and IsAlive(obj) then
+    for _, obj in ipairs(self:GetKnownScrap()) do
+        if IsValid(obj) then
             local pos = GetPosition(obj)
             local value = self:GetObjectScrapValue(obj)
             local chosen = nil
@@ -12351,6 +12422,7 @@ function aiCore.Team:RefreshScrapHotspots()
         end
     end
 
+    self.scrapFields = clusters -- every field, also those too small to plan around
     for _, cluster in ipairs(clusters) do
         local battleValue = 0.0
         for _, memory in ipairs(self.scrapMemory) do
@@ -12385,78 +12457,46 @@ function aiCore.Team:RefreshScrapHotspots()
     table.sort(self.scrapHotspots, function(a, b) return (a.score or 0.0) > (b.score or 0.0) end)
 end
 
-function aiCore.Team:GetBestAvailableHotspotScrap(hotspot, seeker, claimed)
-    if not hotspot or not seeker then return nil end
-
-    local bestScrap = nil
-    local bestDist = 999999
-    for _, obj in ipairs(hotspot.scrapHandles or aiCore.EmptyList) do
-        if IsValid(obj) and IsAlive(obj) and (not claimed or not claimed[obj]) then
-            local d = DistanceBetweenRefs(seeker, obj)
-            if d < bestDist then
-                bestDist = d
-                bestScrap = obj
-            end
-        end
-    end
-
-    if IsValid(bestScrap) then
-        return bestScrap
-    end
-
-    if IsValid(hotspot.targetScrap) and IsAlive(hotspot.targetScrap) and (not claimed or not claimed[hotspot.targetScrap]) then
-        return hotspot.targetScrap
-    end
-
-    return nil
-end
-
-function aiCore.Team:AssignScavengersToHotspots()
+-- The engine's scavengers find work by themselves, but only among scrap their team has seen: with
+-- the fields around the base empty they park for good. As a player would, drive a parked one to
+-- the nearest known piece with Goto; it collects there and comes home by itself. (A SCAVENGE
+-- order ignores its target.) Fields held by the enemy are left alone.
+function aiCore.Team:SendParkedScavengers()
     if not self.scavengers or #self.scavengers == 0 then return end
-    if not self.scrapHotspots or #self.scrapHotspots == 0 then return end
+    if aiCore.IsHumanTeam(self.teamNum) then return end -- a player may have parked it on purpose
+    local now = GetTime()
+    self.scrapClaims = self.scrapClaims or {}
+    local since = self.scavParkedSince or {}
+    local parked = {}
+    local full = GetScrap(self.teamNum) >= GetMaxScrap(self.teamNum)
 
-    self.scrapOrderState = self.scrapOrderState or {}
-    local claimed = {}
-
-    for _, hotspot in ipairs(self.scrapHotspots) do
-        local assigned = 0
-        local maxAssignments = math.min(3, math.max(1, math.floor((hotspot.totalValue or 0.0) / 8.0)))
-
-        for _, scav in ipairs(self.scavengers) do
-            if assigned >= maxAssignments then break end
-            if IsValid(scav) and IsAlive(scav) and not IsSelected(scav) then
-                local currentCmd = GetCurrentCommand(scav)
-                local currentWho = GetCurrentWho(scav)
-                local currentState = self.scrapOrderState[scav]
-                local busyOnThisHotspot = currentState and currentState.hotspotPos and
-                    DistanceBetweenRefs(currentState.hotspotPos, hotspot.position) <= 40.0 and
-                    currentCmd == AiCommand.SCAVENGE and IsValid(currentWho)
-
-                -- A scavenger already collecting live scrap elsewhere (another hotspot, or local
-                -- scrap) keeps working; only idle or wandering ones are (re)assigned.
-                local busyElsewhere = not busyOnThisHotspot and currentCmd == AiCommand.SCAVENGE and IsValid(currentWho)
-                if busyOnThisHotspot then
-                    assigned = assigned + 1
-                elseif busyElsewhere then
-                    -- leave it
-                elseif currentCmd == AiCommand.NONE or currentCmd == AiCommand.SCAVENGE or currentCmd == AiCommand.GO then
-                    local bestScrap = self:GetBestAvailableHotspotScrap(hotspot, scav, claimed)
-                    if IsValid(bestScrap) then
-                        if aiCore.TryScavenge(scav, bestScrap, GetUncommandablePriority(),
-                                { minInterval = 1.0, overrideProtected = true }) then
-                            claimed[bestScrap] = true
-                            self.scrapOrderState[scav] = {
-                                hotspotPos = hotspot.position,
-                                target = bestScrap,
-                                issuedAt = GetTime()
-                            }
-                            assigned = assigned + 1
+    for _, scav in ipairs(self.scavengers) do
+        if not full and IsValid(scav) and IsAlive(scav) and not IsSelected(scav)
+            and GetCurrentCommand(scav) == AiCommand.NONE then
+            local v = GetVelocity(scav)
+            if v.x * v.x + v.z * v.z < 2.25 then parked[scav] = since[scav] or now end
+        end
+        if parked[scav] and now - parked[scav] >= 8.0 then
+            local best, bestDist = nil, math.huge
+            for _, field in ipairs(self.scrapFields or aiCore.EmptyList) do
+                if not field.contested then
+                    for _, piece in ipairs(field.scrapHandles) do
+                        if IsValid(piece) and now >= (self.scrapClaims[piece] or 0.0) then
+                            local d = GetDistance(scav, piece)
+                            if d < bestDist then best, bestDist = piece, d end
                         end
                     end
                 end
             end
+            if best and aiCore.CanIssueCommand(scav, AiCommand.GO) then
+                self.scrapClaims[best] = now + 90.0
+                Goto(scav, best, 0)
+                aiCore.RecordCommand(scav, AiCommand.GO, best)
+                parked[scav] = nil
+            end
         end
     end
+    self.scavParkedSince = parked
 end
 
 function aiCore.Team:PlanHotspotOutpost()
@@ -12488,8 +12528,9 @@ function aiCore.Team:PlanHotspotOutpost()
             if anchor then
                 local needSilo = not self:HasPlannedSiloNear(anchor, supportRadius)
                 if needSilo and siloOdf then
+                    -- The silo's income pays for the rest of the outpost, so it goes ahead of it.
                     local added = self:AddBuilding(siloOdf,
-                        aiCore.BuildDirectionalMatrix(anchor, Normalize(hotspot.position - anchor)))
+                        aiCore.BuildDirectionalMatrix(anchor, Normalize(hotspot.position - anchor)), 11)
                     if not added then
                         -- Rejected: drop the cached anchor and ban it so the next pass picks another.
                         self:BanPlanningSite(anchor)
@@ -12573,17 +12614,38 @@ function aiCore.Team:PlanHotspotSilo()
     if not IsValid(self.constructorMgr.handle) then return end
     if IsBusy(self.constructorMgr.handle) then return end
 
-    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do
+    -- One silo trip at a time. The first comes early unless it is a long drive, the others
+    -- after the base.
+    local siloOdf = aiCore.Units[self.faction].silo
+    local first = true
+    for _, building in pairs(self.buildingList) do
+        if building.odf == siloOdf then
+            -- A plan that waits out a cooldown or an enemy at its site must not hold up the others.
+            if not IsValid(building.handle) and GetTime() >= (building.blockedUntil or 0.0)
+                and GetTime() >= (building.rebuildAfter or 0.0)
+                and not self:IsPlanSiteThreatened(building) then
+                return
+            end
+            first = false
+        end
+    end
+
+    local fields = {}
+    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do fields[#fields + 1] = hotspot end
+    table.sort(fields, function(a, b) return (a.dropoffDist or 999999) < (b.dropoffDist or 999999) end)
+    for _, hotspot in ipairs(fields) do
         local totalValue = hotspot.totalValue or 0.0
         local dropoffDist = hotspot.dropoffDist or 999999
-        if totalValue >= (self.Config.scrapHotspotSiloValue or 14.0)
+        if not hotspot.contested and totalValue >= (self.Config.scrapHotspotSiloValue or 14.0)
             and dropoffDist >= (self.Config.scrapHotspotSiloDropoffDistance or 260.0)
+            and dropoffDist < self:GetNearestEnemyProducerDistance(hotspot.position) -- not the enemy's own field
             and not self:HasPlannedSiloNear(hotspot.position, 130.0) then
             local siloPos = self:FindSiloLocationNearHotspot(hotspot.position)
+            local early = first and dropoffDist <= aiCore.Constants.EARLY_SILO_DISTANCE
             if siloPos then
-                if self:AddBuilding(aiCore.Units[self.faction].silo, siloPos, 11) then
+                if self:AddBuilding(siloOdf, siloPos, early and 11 or nil) then
                     if aiCore.Debug then
-                        print("Team " .. self.teamNum .. " planning silo near contested scrap field.")
+                        print("Team " .. self.teamNum .. " planning silo near scrap field.")
                     end
                     return
                 end
@@ -12616,6 +12678,8 @@ function aiCore.Team:GetDesiredScavengerCountFromHotspots()
         end
     end
 
+    -- More than five haulers drive a team's scrap into units it does not need.
+    extraWanted = math.min(extraWanted, math.max(0, aiCore.Constants.MAX_FIELD_SCAVENGERS - baseDesired))
     return baseDesired + extraWanted, extraWanted
 end
 
@@ -12671,18 +12735,6 @@ function aiCore.Team:UpdateScavengerFieldMicro()
                 local nearScrap = IsValid(target) and string.lower(utility.CleanString(GetClassLabel(target))) == utility.ClassLabel.SCRAP and GetDistance(scav, target) <= 45.0
                 shouldTurbo = not (nearDropoff or nearScrap)
 
-                if not IsValid(target) then
-                    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do
-                        if DistanceBetweenRefs(scav, hotspot.position) <= (self.Config.scrapHotspotClaimRadius or 200.0) then
-                            local bestScrap = self:GetBestAvailableHotspotScrap(hotspot, scav)
-                            if IsValid(bestScrap) then
-                                aiCore.TryScavenge(scav, bestScrap, GetUncommandablePriority(),
-                                    { minInterval = 1.0, overrideProtected = true })
-                                break
-                            end
-                        end
-                    end
-                end
             end
 
             aiCore.TrySetTurbo(scav, shouldTurbo)
@@ -12702,7 +12754,6 @@ function aiCore.Team:UpdateScrapAwareness()
     self.scrapHotspotTimer = GetTime() + (self.Config.scrapHotspotInterval or 12.0)
 
     self:RefreshScrapHotspots()
-    self:AssignScavengersToHotspots()
     self:UpdateScavengerProductionFromHotspots()
     self:PlanHotspotOutpost()
     self:PlanHotspotSilo()
@@ -14172,6 +14223,8 @@ end
 function aiCore.Team:GetUnitCountByCategory(category)
     local count = 0
     local naturalObjects = self.naturalProducerObjects or aiCore.EmptyList
+    -- A player's limits count every unit; otherwise scripted waves are exempt.
+    local everyUnit = self.Config.humanRules
     -- Treat 'heavy' as 'walker' and 'siege' as 'howitzer' for ODF lookup
     local effectiveCategory = category
     if category == "heavy" then
@@ -14182,7 +14235,7 @@ function aiCore.Team:GetUnitCountByCategory(category)
     local odfToMatch = aiCore.Units[self.faction][effectiveCategory]
     local seen = {}
     local function CountUnit(unit)
-        if naturalObjects[unit] and odfToMatch and IsValid(unit) and IsAlive(unit)
+        if (everyUnit or naturalObjects[unit]) and odfToMatch and IsValid(unit) and IsAlive(unit)
             and not seen[unit] and IsOdf(unit, odfToMatch) then
             seen[unit] = true
             count = count + 1
@@ -14190,7 +14243,7 @@ function aiCore.Team:GetUnitCountByCategory(category)
     end
     local function CountNaturalList(list)
         for _, unit in ipairs(list or aiCore.EmptyList) do
-            if naturalObjects[unit] and IsValid(unit) and IsAlive(unit) and not seen[unit] then
+            if (everyUnit or naturalObjects[unit]) and IsValid(unit) and IsAlive(unit) and not seen[unit] then
                 seen[unit] = true
                 count = count + 1
             end
@@ -14379,6 +14432,10 @@ function aiCore.Team:IsBuildSiteThreatened(pos, radius)
     return false
 end
 
+function aiCore.Team:IsPlanSiteThreatened(plan)
+    return self:IsBuildSiteThreatened(ResolvePlanPosition(plan.path), aiCore.Constants.BUILD_THREAT_RADIUS)
+end
+
 -- True while an unbuilt, not-cooling-down plan other than `exceptPriority` lies within `radius`
 -- of `center`.
 function aiCore.Team:HasUnbuiltBasePlanNear(center, radius, exceptPriority)
@@ -14401,6 +14458,13 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     local pos = ResolvePlanPosition(job.path)
     if not pos or type(pos) == "string" then return nil end
     if self:IsBuildSiteThreatened(pos, aiCore.Constants.BUILD_THREAT_RADIUS) then return "site_threat" end
+    -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts
+    -- up a silo meanwhile. Capped, so a Factory that cannot be bought does not stop the base.
+    if self.Config.humanRules and self.Config.manageFactories and not IsValid(GetFactoryHandle(self.teamNum)) then
+        if job.odf == aiCore.Units[self.faction].silo then return nil end
+        job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
+        if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end
+    end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
         and self:HasUnbuiltBasePlanNear(center, aiCore.Constants.BUILD_REMOTE_DISTANCE, job.priority) then
@@ -14612,9 +14676,11 @@ function aiCore.Team:AddObject(h)
     link(self.recyclerBuildList, self.recyclerMgr)
     link(self.factoryBuildList, self.factoryMgr)
 
-    -- Constructor linking checks path distance
+    -- Constructor linking checks path distance. Towers are planned closer together than that, so
+    -- a building goes to its nearest plan: given to a neighbour, its own job is paid for again.
     for i, qItem in ipairs(self.constructorMgr.queue) do
-        if qItem.odf == odf and GetDistance(h, qItem.path) < aiCore.Constants.BUILDING_DETECTION_RANGE then
+        if qItem.odf == odf and GetDistance(h, qItem.path) < aiCore.Constants.BUILDING_DETECTION_RANGE
+            and not self:IsObjectClaimedByOtherPlan(h, qItem.priority, odf, ResolvePlanPosition(qItem.path)) then
             if self.buildingList[qItem.priority] then
                 self.buildingList[qItem.priority].handle = h
             end
@@ -14968,7 +15034,7 @@ function aiCore.PruneCombatState()
     end
     for _, team in pairs(aiCore.ActiveTeams or aiCore.EmptyList) do
         for _, state in ipairs({ team.producerDeployState or aiCore.EmptyList,
-                                 team.scrapOrderState or aiCore.EmptyList }) do
+                                 team.scrapClaims or aiCore.EmptyList }) do
             for h in pairs(state) do
                 if not IsValid(h) then state[h] = nil end
             end
@@ -15017,6 +15083,7 @@ function aiCore.Update()
         Step("EnsureHumanTeams", aiCore.EnsureHumanTeams)
     end
 
+    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
@@ -15068,9 +15135,35 @@ function aiCore.Update()
     end
 end
 
+-- The engine reports a new unit before it sets the unit's independence: GetIndependence then
+-- returns whatever was in memory, and a value <= 0 looks like a script's lock. Look again on the
+-- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose.
+local PENDING_ADD_SECONDS = 1.0
+aiCore.PendingAdds = aiCore.PendingAdds or {}
+
+function aiCore.ProcessPendingAdds()
+    local now, ready = GetTime(), nil
+    for h, giveUpAt in pairs(aiCore.PendingAdds) do
+        if not IsValid(h) then
+            aiCore.PendingAdds[h] = nil
+        elseif not IsIndependenceLocked(h) then
+            aiCore.PendingAdds[h] = nil
+            ready = ready or {}
+            ready[#ready + 1] = h
+        elseif now >= giveUpAt then
+            aiCore.PendingAdds[h] = nil
+        end
+    end
+    -- Separate pass: AddObject may add entries.
+    for _, h in ipairs(ready or aiCore.EmptyList) do aiCore.AddObject(h) end
+end
+
 function aiCore.AddObject(h)
     if not IsValid(h) then return end
-    if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then return end
+    if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then
+        aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        return
+    end
     aiCore.TrackWorldObject(h)
 
     -- Apply Dynamic Mass to all crafts registered
@@ -15205,6 +15298,7 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
+    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)

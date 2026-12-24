@@ -16,18 +16,65 @@ H.try("tracking", function()
     local tank2 = handle { team = 2, odf = "svfigh", class = "wingman", craft = true }
     local tower = handle { team = 2, odf = "sbtowe", class = "turret", building = true }
     local pilot = handle { team = 2, odf = "sspilo", class = "person", person = true }
-    local scrap = handle { team = 0, odf = "npscr1", class = "scrap" }
+    local scrap = handle { team = 0, odf = "npscr1", class = "scrap", building = true }
     for _, h in ipairs({ tank, tank2, tower, pilot, scrap }) do aiCore.TrackWorldObject(h) end
     check("craft, buildings, persons and scrap land in their own lists",
         contains(aiCore.GetCachedTeamCraft(2), tank) and contains(aiCore.GetCachedBuildings(2), tower)
         and contains(aiCore.GetCachedPilotPersons(), pilot) and contains(aiCore.GetCachedScrapObjects(), scrap)
         and not contains(aiCore.GetCachedTeamCraft(2), tower))
+    check("scrap, a building to the engine, is not listed as one", not contains(aiCore.GetCachedBuildings(), scrap))
     check("the most recently tracked craft comes first", aiCore.GetCachedTeamCraft(2)[1] == tank2)
     local targets = aiCore.GetCachedTeamTargets(2)
     check("team targets are the team's craft plus buildings", #targets == 3 and contains(targets, tower))
     aiCore.UntrackWorldObject(tank)
     check("untracking removes the handle from every list and from the target list",
         not contains(aiCore.GetCachedTeamCraft(2), tank) and not contains(aiCore.GetCachedTeamTargets(2), tank))
+end)
+
+H.try("late map scrap", function()
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+    H.now = H.now + 100
+    aiCore.RefreshObjectCache(true)
+    local scrap = H.addObject { team = 0, odf = "npscr1", class = "scrap", building = true }
+    H.now = H.now + 9
+    aiCore.RefreshObjectCache(false)
+    check("scrap the engine lists only after the start is found", contains(aiCore.GetCachedScrapObjects(), scrap))
+    for _ = 1, 3 do H.now = H.now + 9; aiCore.RefreshObjectCache(false) end
+    local real, scans = AllObjects, 0
+    AllObjects = function() scans = scans + 1 return real() end
+    H.now = H.now + 9
+    aiCore.RefreshObjectCache(false)
+    AllObjects = real
+    check("the world is not scanned for good", scans == 0 and aiCore.ObjectCache.rescans == 0)
+    H.objects = {}
+end)
+
+H.try("independence not set yet", function()
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+    local real, value, added = GetIndependence, {}, {}
+    GetIndependence = function(h) return value[h] or 1 end
+    local realMass = aiCore.ApplyDynamicMass
+    aiCore.ApplyDynamicMass = function(h) added[h] = (added[h] or 0) + 1 end
+    local new = H.addObject { team = 2, odf = "svmuf", class = "factory", craft = true }
+    local locked = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true }
+    value[new], value[locked] = 0, 0
+    aiCore.AddObject(new)
+    aiCore.AddObject(locked)
+    check("a unit that reads as locked is not registered yet", not added[new] and not added[locked])
+    value[new] = 3
+    H.now = H.now + 0.05
+    aiCore.ProcessPendingAdds()
+    aiCore.ProcessPendingAdds()
+    check("it is registered once its independence is set", added[new] == 1 and not added[locked])
+    H.now = H.now + 2
+    aiCore.ProcessPendingAdds()
+    value[locked] = 1
+    aiCore.ProcessPendingAdds()
+    check("a unit a script locked stays out", not added[locked] and next(aiCore.PendingAdds) == nil)
+    GetIndependence, aiCore.ApplyDynamicMass = real, realMass
+    H.objects = {}
 end)
 
 H.try("revalidation", function()
@@ -56,16 +103,17 @@ H.try("no world scans", function()
     aiCore.ResetObjectCacheTracking()
     local h = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true }
     aiCore.AddObject(h)
-    for _ = 1, 20 do
+    for _ = 1, 60 do
         H.now = H.now + 1.0
         aiCore.RefreshObjectCache(false)
         aiCore.GetCachedTeamCraft(2)
         aiCore.GetCachedTeamTargets(2)
     end
-    check("AddObject feeds the cache and refreshes never scan the world", H.allObjectsCalls == 0
+    check("AddObject feeds the cache; refreshes scan the world only three times after a reset", H.allObjectsCalls == 3
         and contains(aiCore.GetCachedTeamCraft(2), h))
     aiCore.DeleteObject(h)
     check("DeleteObject removes the handle", not contains(aiCore.GetCachedTeamCraft(2), h))
+    H.allObjectsCalls = 0
     aiCore.Load({ teams = {}, producer = {} })
     -- Load() runs before the engine attaches AI processes, so it must not touch live objects.
     check("Load itself does not scan the world", H.allObjectsCalls == 0)
