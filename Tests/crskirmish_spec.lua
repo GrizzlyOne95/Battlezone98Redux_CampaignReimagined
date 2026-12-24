@@ -199,6 +199,28 @@ GetRecyclerHandle = function() return nil end
 check(boostsIn("units") == 0, "units: no scrap bonus once the Recycler is gone")
 GetRecyclerHandle = keepRecycler
 
+-- "strategy": the whole brain, under the player's rules, even on Very Hard
+check(S.ModeFromIni("[Skirmish]\nAiMode = strategy\n") == "strategy", "strategy: read from the ini")
+package.loaded.DiffUtils.ApplyAiCoreDifficulty = function(t)
+  t:SetConfig("enableParatroopers", true); t:SetConfig("resourceBoost", true)
+  t:SetConfig("unitCaps", { tank = 16, scavenger = 9 }); t:SetConfig("scavengerCount", 6)
+end
+package.loaded.aiCore.AddTeam = function() return fakeTeam end
+local function activate(mode)
+  for k in pairs(config) do config[k] = nil end
+  dofile("Scripts/CRSkirmish.lua").Install(mode, "[Skirmish]\nAiDifficulty=4\n")
+  now = now + 10; Update()
+end
+activate("strategy")
+check(config.humanRules == true and config.autoBuild == true and config.autoManage == true,
+  "strategy: whole brain on, player rules on")
+check(config.enableParatroopers == false and config.enableArmorySuicide == false,
+  "strategy: no free paratroopers or Armory attack")
+check(config.unitCaps.tank == nil and config.unitCaps.scavenger == 5 and config.scavengerCount == 5
+  and config.minScavengers == 4, "strategy: four to five scavengers, no other per-type cap")
+activate("full")
+check(config.humanRules == nil and config.enableParatroopers == true, "full: unchanged by strategy")
+
 -- "aip": aiCore stays off
 calls.update = 0
 local A = dofile("Scripts/CRSkirmish.lua")

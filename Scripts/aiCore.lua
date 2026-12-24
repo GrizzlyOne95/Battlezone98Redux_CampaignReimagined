@@ -2139,6 +2139,8 @@ aiCore.DecoyState = aiCore.DecoyState or {}
 function aiCore.TryDeployDecoy(h, cooldown)
     if not IsValid(h) or not IsAlive(h) or not IsCraft(h) then return false end
     if aiCore.IsHumanCraft(h) then return false end
+    local owner = aiCore.ActiveTeams and aiCore.ActiveTeams[GetTeamNum(h)]
+    if owner and owner.Config and owner.Config.humanRules then return false end
     local now = GetTime()
     local state = aiCore.DecoyState[h] or { nextTime = 0.0 }
     aiCore.DecoyState[h] = state
@@ -6067,6 +6069,7 @@ function aiCore.DepotManager:Update()
     self.updateTimer = 0.0
     -- No registered depots: nothing to scan (this runs for every team 0-15).
     if next(self.depots) == nil then return end
+    if self.teamObj and self.teamObj.Config and self.teamObj.Config.humanRules then return end
 
     for h, data in pairs(self.depots) do
         if not IsValid(h) or not IsAlive(h) or GetTeamNum(h) ~= self.teamNum then
@@ -7016,8 +7019,10 @@ function aiCore.ConstructorManager:update()
                         self.activeJob.bestSiteDist, self.activeJob.bestSiteDistAt = nil, nil
                         if planned then planned.path = relocated end
                         if aiCore.Debug then
+                            local newPos = ResolveJobPosition(relocated) or posVec
                             print("aiCore: relocated " .. tostring(self.activeJob.odf)
-                                .. " after placement check " .. tostring(placementReason))
+                                .. " after placement check " .. tostring(placementReason)
+                                .. string.format(" (%.0f,%.0f) -> (%.0f,%.0f)", posVec.x, posVec.z, newPos.x, newPos.z))
                         end
                         return
                     end
@@ -7093,7 +7098,11 @@ function aiCore.ConstructorManager:update()
                         -- Keep waiting
                     else
                         -- Issue BuildAt command
-                        if aiCore.Debug then print("Constructor issuing BuildAt for " .. self.activeJob.odf) end
+                        if aiCore.Debug then
+                            print(string.format("Constructor issuing BuildAt for %s at (%.0f,%.0f), try %d, scrap %d, cost %d",
+                                self.activeJob.odf, posVec.x, posVec.z, (self.activeJob.buildAttempts or 0) + 1,
+                                GetScrap(self.team), scrapCost))
+                        end
                         BuildAt(constructor, self.activeJob.odf, buildPos)
                         self.activeJob.buildIssuedAt = GetTime()
                         self.activeJob.buildAttempts = (self.activeJob.buildAttempts or 0) + 1
@@ -8066,6 +8075,9 @@ function aiCore.Team:new(teamNum, faction)
         },
 
         -- Toggles
+        -- Strategy Simulator: the team plays by the player's rules. No free scrap, pilots,
+        -- technicians, mines, decoys, paratroopers or healing, and scavengers use utility slots.
+        humanRules = false,
         passiveRegen = false,
         autoManage = false,
         manageBase = true,
@@ -10415,7 +10427,7 @@ end
 
 -- resourceBoostLevel (0..4) is set by CRSkirmish; nil follows the game difficulty.
 function aiCore.Team:UpdateResourceBoosting()
-    if not self.Config.resourceBoost then return end
+    if not self.Config.resourceBoost or self.Config.humanRules then return end
 
     if GetTime() > (self.resourceBoostTimer or 0) then
         local m = DiffUtils.Get(self.resourceBoostLevel)
@@ -10593,6 +10605,7 @@ end
 -- Configuration / Dynamic Difficulty Hooks
 
 local BackfilledConfigKeys = {
+    humanRules = true,
     naturalProducerUnitClamp = true,
     enforcePlayerBuildingRules = true,
     buildingPlacementPadding = true,
@@ -10772,6 +10785,7 @@ function aiCore.Team:GetRuleUnitRoleBucket(category, odf)
         return nil
     end
     if normalized == "scavenger" then
+        if self.Config.humanRules then return "utility" end -- a player's scavengers use utility slots
         return "economy" -- own bucket, no clamp: unitCaps.scavenger bounds it, and utility units must not starve it
     end
     if normalized == "tug" or normalized == "apc" or normalized == "minelayer" then
@@ -10794,7 +10808,9 @@ function aiCore.Team:GetRuleUnitRoleBucketForHandle(h)
     if cls == utility.ClassLabel.FACTORY then return "factory" end
     if cls == utility.ClassLabel.ARMORY then return "armory" end
     if cls == utility.ClassLabel.CONSTRUCTOR then return "constructor" end
-    if string.find(cls, utility.ClassLabel.SCAVENGER) then return "economy" end
+    if string.find(cls, utility.ClassLabel.SCAVENGER) then
+        return self.Config.humanRules and "utility" or "economy"
+    end
     if string.find(cls, utility.ClassLabel.TUG)
         or string.find(cls, utility.ClassLabel.APC) or string.find(cls, utility.ClassLabel.MINELAYER) then
         return "utility"
@@ -12695,6 +12711,7 @@ end
 -- Building Spacing Helper (from aiBuildOS)
 
 function aiCore.Team:UpdateRegen()
+    if self.Config.humanRules then return end
     -- Consolidated Regen: Recycler/Factory (High Rate) + Combat Units (Low Rate)
     -- regenRate is health per second (the old per-frame 0.05 factor assumed ~20 Hz).
     local now = GetTime()
@@ -12725,7 +12742,7 @@ end
 
 function aiCore.Team:UpdateDynamicMinefields()
     -- Ported from Misn07: Spawn mines near enemies in designated zones
-    if #self.Config.minefields == 0 then return end
+    if self.Config.humanRules or #self.Config.minefields == 0 then return end
     if GetTime() < (self.dynamicMinefieldAt or 0.0) then return end
     self.dynamicMinefieldAt = GetTime() + 0.75
 
@@ -12846,7 +12863,7 @@ function aiCore.Team:SetDoubleWeaponMask(h, rate, popgunrate)
 end
 
 function aiCore.Team:UpdateParatroopers()
-    if not self.Config.enableParatroopers or (self.Config.paratrooperChance or 0) <= 0 then return end
+    if self.Config.humanRules or not self.Config.enableParatroopers or (self.Config.paratrooperChance or 0) <= 0 then return end
 
     -- Unarmed (0): the first roll waits paratrooperFirstDelay, so a drop can't
     -- land on an undeployed Recycler at the start of a match.
@@ -12985,7 +13002,7 @@ function aiCore.Team:UpdateArmorySuicide()
 
                 if state.stage == "detonate" then
                     if not state.granted then
-                        AddScrap(self.teamNum, 60)
+                        if not self.Config.humanRules then AddScrap(self.teamNum, 60) end
                         state.granted = true
                         state.nextBuildAt = 0.0
                     end
@@ -13547,7 +13564,7 @@ function aiCore.Team:UpdatePilots()
         self.cachedBarracks = barracks
     end
 
-    if allowPilotSupport and #barracks > 0 then
+    if allowPilotSupport and #barracks > 0 and not self.Config.humanRules then
         local dispensingBarracks = barracks[math.random(#barracks)]
 
         -- A. Technician Spawning (from Barracks)

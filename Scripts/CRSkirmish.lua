@@ -29,7 +29,8 @@ if not okDiff then DiffUtils = nil end
 local CRSkirmish = {}
 
 CRSkirmish.Mode = "units"
-local MODES = { aip = true, units = true, full = true }
+-- OpenShim looks for "strategy = true" in this file before it offers the mode.
+local MODES = { aip = true, units = true, full = true, strategy = true }
 
 local function ReadFile(path)
     if io and type(io.open) == "function" then
@@ -162,6 +163,17 @@ local FULL_CONFIG = {
     dynamicDefense = true,          -- towers/power where attacks reach the base
     forwardOutposts = true,         -- fortified point toward the enemy base
 }
+-- "strategy" (Strategy Simulator): FULL_CONFIG, then the player's own rules. The ten slots per
+-- group replace the difficulty's per-type caps; a player keeps four or five scavengers.
+local STRATEGY_CONFIG = {
+    humanRules = true,
+    enableParatroopers = false,
+    enableArmorySuicide = false,    -- it needs 60 free scrap
+    unitCaps = { scavenger = 5 },
+    scavengerCount = 5,
+    scrapHotspotMaxExtraScavengers = 0,
+}
+local STRATEGY_MIN_SCAVENGERS = 4
 local FULL_STRATEGY = "Balanced"  -- aiCore rotates strategies from here every 180 s
 local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 
@@ -275,12 +287,23 @@ local function Activate(team, faction, odf)
         DiffUtils.ApplyAiCoreDifficulty(t, "enemy", team, level)
     end
     local entry = { faction = faction, odf = odf, perimeterPending = false }
-    if CRSkirmish.Mode == "full" then
+    if CRSkirmish.Mode == "full" or CRSkirmish.Mode == "strategy" then
         t:SetStrategy(FULL_STRATEGY)
         for key, value in pairs(FULL_CONFIG) do t:SetConfig(key, value) end
         -- Economy first, as the native AIPs do: turrets and scouts wait for the
         -- difficulty's scavenger count (DiffUtils: 2..6).
         t:SetConfig("minScavengers", (t.Config and t.Config.scavengerCount) or 4)
+        if CRSkirmish.Mode == "strategy" then
+            for key, value in pairs(STRATEGY_CONFIG) do
+                if type(value) == "table" then  -- never share a table between two AI teams
+                    local copy = {}
+                    for k, v in pairs(value) do copy[k] = v end
+                    value = copy
+                end
+                t:SetConfig(key, value)
+            end
+            t:SetConfig("minScavengers", STRATEGY_MIN_SCAVENGERS)
+        end
         -- Power and towers face the enemy base; planned once the Recycler is down.
         entry.perimeterPending = true
     else
