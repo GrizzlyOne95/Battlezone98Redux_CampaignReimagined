@@ -227,6 +227,30 @@ H.try("scrap for the building being started", function()
     H.scrap = nil
 end)
 
+H.try("buying without pilots", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    t.recyclerMgr.handle = recycler
+    t.CanIssueUnitByRules = function() return true end
+    local oldPilot, pilots = GetPilot, 0
+    GetPilot = function() return pilots end
+    H.scrap = 30
+    local function bought(odf)
+        aiCore.producer.Orders = {}
+        aiCore.producer.Queue[2] = { { odf = odf, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return #aiCore.producer.Queue[2] == 0
+    end
+    check("a scavenger needs a pilot", not bought(units.scavenger))
+    check("a constructor does not", bought(units.constructor))
+    pilots = 1
+    check("with one the scavenger is bought", bought(units.scavenger))
+    GetPilot, H.scrap = oldPilot, nil
+end)
+
 H.try("spare pilots", function()
     local t = fresh()
     t:SetConfig("autoBuild", true)

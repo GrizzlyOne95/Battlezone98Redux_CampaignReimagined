@@ -3323,10 +3323,10 @@ function producer.ProcessQueues(teamObj)
         end
         local cost, pilotCost = producer.GetOdfCosts(job.odf)
         local factionUnits = aiCore.Units and aiCore.Units[teamObj.faction] or nil
-        -- Most craft take a pilot without saying so in their ODF. Producers take none.
+        -- Most craft take a pilot without saying so in their ODF. Producers and constructors take none.
         if pilotCost == 0 and not isBuildingJob and factionUnits and teamObj.Config and teamObj.Config.humanRules
             and job.odf ~= factionUnits.factory and job.odf ~= factionUnits.armory
-            and job.odf ~= factionUnits.recycler then
+            and job.odf ~= factionUnits.recycler and job.odf ~= factionUnits.constructor then
             pilotCost = 1
         end
         local constructorOdf = factionUnits and factionUnits.constructor or nil
