@@ -171,10 +171,71 @@ H.try("spending", function()
     check("player rules: the first squad comes before the rest of the base", #planned == 0)
     for i = 1, 3 do t.pool[i] = tank(i * 10) end
     t:ExpandBase()
+    check("units that wait do not count as a squad", #planned == 0)
+    local units = aiCore.Units[t.faction]
+    local function allowed(odf) return (t:CanIssueUnitByRules({ odf = odf, data = {} })) end
+    check("no APC or minelayer before the first squad", not allowed(units.apc) and not allowed(units.minelayer))
+    check("tanks and a first turret are allowed", allowed(units.tank) and allowed(units.turret))
+    tank(500, units.turret, "turrettank")
+    check("a second turret waits", not allowed(units.turret))
+    t.squads = { {} }
+    t:ExpandBase()
+    check("with the squad on its way APCs are allowed", allowed(units.apc) and allowed(units.turret))
+    t.squads = {}
     t.pool = {}
     planned = {}
     t:ExpandBase()
     check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot CommTower Hangar")
+end)
+
+H.try("hold limit", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    check("other spending waits for the first squad", t:HoldsExtrasForArmy())
+    H.now = H.now + 500
+    check("but not forever", not t:HoldsExtrasForArmy())
+    t = fresh()
+    check("only under player rules", not t:HoldsExtrasForArmy())
+end)
+
+H.try("scrap for the building being started", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    H.costs[units.barracks], H.costs[units.turret] = 8, 6
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    local rig = obj { team = 2, odf = units.constructor, class = "constructionrig", craft = true, pos = { x = 10, y = 0, z = 0 } }
+    t:SetConfig("manageFactories", true)
+    t.recyclerMgr.handle, t.constructorMgr.handle = recycler, rig
+    t.constructorMgr.activeJob = { odf = units.barracks, path = H.vec(20, 0, 0), buildAttempts = 1 }
+    t.CanIssueUnitByRules = function() return true end
+    local function turretBought()
+        aiCore.producer.Orders = {}
+        aiCore.producer.Queue[2] = { { odf = units.turret, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return #aiCore.producer.Queue[2] == 0
+    end
+    H.scrap = 10
+    check("the ordered building keeps its scrap until work starts", not turretBought())
+    rig.busy = true
+    check("once work has started it is paid for", turretBought())
+    rig.busy = false
+    H.scrap = 14
+    check("scrap above that is free", turretBought())
+    H.scrap = nil
+end)
+
+H.try("spare pilots", function()
+    local t = fresh()
+    t:SetConfig("autoBuild", true)
+    t:SetConfig("manageFactories", true)
+    local asked = 0
+    t.recyclerMgr.addUnit = function() asked = asked + 1 end
+    t:UpdatePilotResources()
+    check("a normal team tops up spare pilots", asked == 1)
+    t:SetConfig("humanRules", true)
+    H.now = H.now + 100
+    t:UpdatePilotResources()
+    check("a team under player rules keeps them for tanks", asked == 1)
 end)
 
 H.finish("aiCore army")

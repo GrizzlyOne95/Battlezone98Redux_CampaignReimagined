@@ -3300,14 +3300,15 @@ function producer.ProcessQueues(teamObj)
     local reserve = 0
     local reservedUnaffordable = false
     local activeBuild = teamObj.constructorMgr and teamObj.constructorMgr.activeJob or nil
-    if activeBuild and (activeBuild.buildAttempts or 0) == 0 then
+    local cHandle = teamObj.constructorMgr and teamObj.constructorMgr.handle
+    if activeBuild and IsValid(cHandle) and not ((activeBuild.buildAttempts or 0) > 0 and IsBusy(cHandle)) then
         -- Reserve only once the constructor is at the site (about to build), not while it
-        -- travels or the job is deferred.
-        local cHandle = teamObj.constructorMgr.handle
+        -- travels or the job is deferred. The game takes the scrap when the work starts, not
+        -- with the order: a unit bought in between left the constructor waiting for minutes.
         local sitePos = ResolveJobPosition(activeBuild.path)
         -- A silo is cheap and pays for itself, so its scrap is kept during the drive as well.
         local silo = aiCore.Units[teamObj.faction] and aiCore.Units[teamObj.faction].silo
-        if IsValid(cHandle) and sitePos and type(sitePos) ~= "string"
+        if sitePos and type(sitePos) ~= "string"
             and ((silo and activeBuild.odf == silo)
                 or GetDistance(cHandle, sitePos) <= aiCore.Constants.BUILDING_DETECTION_RANGE) then
             reserve = reserve + (producer.GetOdfCosts(activeBuild.odf))
@@ -6416,6 +6417,7 @@ aiCore.Constants = {
     BUILDING_DETECTION_RANGE = 60,     -- Range to check for existing buildings (completion == adoption radius)
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
+    ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
     UNAFFORDABLE_RESERVE_DELAY = 20.0, -- Seconds a head unit job may be unaffordable before its scrap is reserved
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
@@ -9637,15 +9639,30 @@ function aiCore.Team:HasBuilding(typeKey)
     return false
 end
 
--- Player rules only: true until the team has had enough units for a squad.
+-- Player rules only: true until the first squad has marched. Having enough units is not enough:
+-- the target may ask for more. After ARMY_HOLD_LIMIT the rest goes ahead anyway.
 function aiCore.Team:HoldsExtrasForArmy()
     if not self.Config.humanRules or self.firstSquadReady then return false end
-    if #(self.pool or aiCore.EmptyList) < (self.Config.tacticalMinSquadUnits or 3)
-        and #(self.squads or aiCore.EmptyList) == 0 then
+    self.armyHoldSince = self.armyHoldSince or GetTime()
+    if #(self.squads or aiCore.EmptyList) == 0
+        and GetTime() - self.armyHoldSince < aiCore.Constants.ARMY_HOLD_LIMIT then
         return true
     end
     self.firstSquadReady = true
     return false
+end
+
+-- Units that wait while HoldsExtrasForArmy: they never join a squad. One turret is allowed.
+function aiCore.Team:IsArmyExtra(odf)
+    local units = aiCore.Units[self.faction]
+    if not units or not odf then return false end
+    if odf == units.turret then
+        for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+            if IsValid(h) and IsAlive(h) and IsOdf(h, odf) then return true end
+        end
+        return false
+    end
+    return odf == units.apc or odf == units.minelayer or odf == units.howitzer
 end
 
 function aiCore.Team:ExpandBase()
@@ -9833,6 +9850,9 @@ function aiCore.Team:UpdateRaiders()
             end
         end
     end
+
+    -- Player rules: every unit counts until the first squad has marched.
+    if self:HoldsExtrasForArmy() then return end
 
     -- One raider per squad's worth of units, so raids do not eat up the army.
     local minSquad = math.max(1, self.Config.tacticalMinSquadUnits or 3)
@@ -11174,6 +11194,7 @@ end
 
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
+    if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)
     if bucket and cap and self:GetRuleUnitRoleCount(bucket, job) >= cap then
@@ -13359,6 +13380,8 @@ function aiCore.Team:UpdatePilotResources()
     -- Do not accumulate pilot producer jobs for player/script-owned teams when
     -- factory management is disabled.
     if not self.Config.autoBuild or not self.Config.manageFactories then return end
+    -- Player rules: pilots are few and each spare one is a tank less.
+    if self.Config.humanRules then return end
     if GetTime() > (self.pilotResTimer or 0) then
         self.pilotResTimer = GetTime() + aiCore.Constants.PILOT_RESOURCE_INTERVAL
         aiCore.RemoveDead(self.pilots)
