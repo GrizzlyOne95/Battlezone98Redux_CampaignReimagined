@@ -386,6 +386,12 @@ function CRSkirmish.AddObject(h)
     if S.ready then aiCore.AddObject(h) end
 end
 
+-- The game calls only CreateObject, not AddObject, for a pilot that ejects. It is not ready yet
+-- at that moment (independence 0), so aiCore adds it on a next update.
+function CRSkirmish.CreateObject(h)
+    if S.ready and CRSkirmish.Mode == "strategy" and IsValid(h) and IsPerson(h) then aiCore.AddObject(h) end
+end
+
 function CRSkirmish.DeleteObject(h)
     if S.ready then aiCore.DeleteObject(h) end
 end
@@ -437,6 +443,7 @@ function CRSkirmish.Install(mode, iniText)
     function Start() ClampFogToTerrainHorizon() end
     function Update() CRSkirmish.Update() end
     function AddObject(h) CRSkirmish.AddObject(h) end
+    function CreateObject(h) CRSkirmish.CreateObject(h) end
     function DeleteObject(h) CRSkirmish.DeleteObject(h) end
     function Save() return CRSkirmish.Save() end
     function Load(state, aiData) CRSkirmish.Load(state, aiData) end

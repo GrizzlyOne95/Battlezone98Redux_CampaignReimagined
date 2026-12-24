@@ -196,9 +196,11 @@ IsAlly = function(a, b) return GetTeamNum(a) == GetTeamNum(b) end
 CanBuild = function(h) return valid(h) and h.canBuild ~= false end
 OpenODF = function(odf)
     H.openOdfCalls[odf] = (H.openOdfCalls[odf] or 0) + 1
-    return { odf = odf }
+    return { odf = odf, isOdf = true }
 end
 GetODFInt = function(handle, _, key, default)
+    -- The game raises an error for a unit; it wants what OpenODF returned.
+    assert(type(handle) == "table" and handle.isOdf, "GetODFInt: ParameterDB expected")
     if key == "scrapCost" then return H.costs[handle.odf] or 0 end
     if key == "pilotCost" then return 0 end
     return default

@@ -3039,7 +3039,7 @@ function aiCore.FindBestSniperTarget(shooter, range, excluded)
                     local distance = GetDistance(shooter, h)
                     if distance < range then
                         local value = aiCore.IsHumanCraft(h) and 1000
-                            or GetODFInt(h, "GameObjectClass", "scrapCost", 0) or 0
+                            or producer.GetOdfCosts(GetOdf(h))
                         if value > bestValue or (value == bestValue and distance < bestDistance) then
                             best, bestValue, bestDistance = h, value, distance
                         end

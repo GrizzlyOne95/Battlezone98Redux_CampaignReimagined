@@ -24,11 +24,6 @@ local function tank(x, extra)
     return obj(t)
 end
 aiCore.GetCachedTeamCraft = function(team) return craft[team] or {} end
-local nearby = {} -- the people around; the game never passes an ejected pilot to AddObject
-ObjectsInRange = function()
-    local i = 0
-    return function() i = i + 1 return nearby[i] end
-end
 IsPerson = function(h) return h.person == true end
 IsAliveAndPilot = function(h) return h.alive ~= false and h.pilot == true end
 GetHealth = function(h) return h.health or 1 end
@@ -36,7 +31,7 @@ GetAmmo = function(h) return h.ammo or 1 end
 GetWeaponClass = function(h, slot) return h.weapons and h.weapons[slot] or "" end
 
 local function fresh()
-    craft, nearby = {}, {}
+    craft = {}
     calls.claims, calls.releases, calls.controls, calls.built = 0, 0, nil, {}
     H.now = H.now + 1000
     local t = aiCore.AddTeam(2, 2)
@@ -176,11 +171,10 @@ H.try("shot down", function()
     c.pos = { x = 700, y = 0, z = 0 }
     step(t)
     c.alive = false
-    nearby = { p }
+    t.pilots = { p }
     t.pool = { spare }
     step(t)
     check("the ejected pilot is the commander", t.commanderPilot == p)
-    check("and aiCore looks after it", t.pilots[1] == p)
     step(t, 5)
     check("and takes no tank from far away", t:GetCommander() == nil)
     p.pos = { x = 60, y = 0, z = 0 }
@@ -194,7 +188,7 @@ H.try("shot down", function()
     c.alive = false
     p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 20, y = 0, z = 0 }, pilot = true }
     p.pos = { x = 100, y = 0, z = 0 }
-    nearby = { p }
+    t.pilots = { p }
     step(t)
     local prize = tank(110, { odf = "avtank" })
     t.pilotStealTarget = { [p] = prize }
@@ -210,7 +204,12 @@ H.try("snipes", function()
     local best = tank(90, { team = 1, odf = "avtank" })
     craft = { [1] = { scav, best } }
     aiCore.IsHumanCraft = function() return false end
-    GetODFInt = function(h) return h == best and 8 or 4 end
+    producer.CostCache = {}
+    OpenODF = function(name) return { file = name } end
+    GetODFInt = function(file) -- the game raises an error for a unit
+        assert(file.file, "ParameterDB expected")
+        return string.find(file.file, "avtank", 1, true) and 8 or 4
+    end
     local source = aiCore.FindBestSniperTarget(p, 200)
     check("the dearest target, not the nearest", source == best)
     aiCore.IsHumanCraft = function(h) return h == scav end

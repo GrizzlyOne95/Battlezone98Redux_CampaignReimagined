@@ -275,18 +275,16 @@ end
 ----------------------------------------------------------------------------------
 -- On foot, and back in a tank
 ----------------------------------------------------------------------------------
--- The engine never calls AddObject for a pilot that ejects (measured in game), so look for the
--- new person of the team where the tank blew up, and register it with aiCore here.
+-- CRSkirmish hands ejected pilots to aiCore, which lists them a moment later.
 local function FindEjectedPilot(team, state)
     local best, bestDist, known = nil, 150.0, {}
     for _, p in ipairs(state.oldPilots or {}) do known[p] = true end
-    for h in ObjectsInRange(bestDist, SetVector(state.x, state.y, state.z)) do
-        if IsPerson(h) and Alive(h) and GetTeamNum(h) == team.teamNum and not known[h] then
-            local d = GetDistance(h, SetVector(state.x, state.y, state.z))
-            if d < bestDist then best, bestDist = h, d end
+    for _, p in ipairs(team.pilots or {}) do
+        if Alive(p) and IsPerson(p) and GetTeamNum(p) == team.teamNum and not known[p] then
+            local d = GetDistance(p, SetVector(state.x, state.y, state.z))
+            if d < bestDist then best, bestDist = p, d end
         end
     end
-    if best then aiCore.AddObject(best) end
     return best
 end
 
@@ -371,9 +369,7 @@ function M.Update(team)
     local pos = GetPosition(tank)
     state.x, state.y, state.z = pos.x, pos.y, pos.z
     state.oldPilots = {}
-    for h in ObjectsInRange(150.0, pos) do
-        if IsPerson(h) then state.oldPilots[#state.oldPilots + 1] = h end
-    end
+    for i, p in ipairs(team.pilots or {}) do state.oldPilots[i] = p end
 
     -- After a rest without repairs it fights on hurt, until there is a hangar.
     if (state.mode or now >= (state.ignoreUntil or 0.0) or NearestDepot(team, tank, "repair")) and Withdraw(team, state, tank, now) then
