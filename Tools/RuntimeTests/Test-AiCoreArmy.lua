@@ -70,6 +70,41 @@ H.try("squads", function()
     check("and breaks up when there is nothing left to fight", result == "disband")
 end)
 
+H.try("squad orders", function()
+    local t = fresh()
+    local target = enemyRecycler()
+    t.Config.flankAttackChance, t.Config.flankFormationRushChance = 0, 0
+    for i = 1, 6 do t.pool[i] = tank(i * 10) end
+    t:UpdateSquads()
+    local squad = t.squads[1]
+    check("six tanks form a squad", squad ~= nil)
+    for _ = 1, 5 do H.now = H.now + 1 t:UpdateSquads() end
+    local behind = 0
+    for _, m in ipairs(squad.members) do if m.command ~= AiCommand.ATTACK then behind = behind + 1 end end
+    check("the whole squad attacks, not only its leader", #squad.members > 0 and behind == 0)
+
+    target.alive = false
+    obj { team = 1, odf = "proxmine", class = "weaponmine", building = true, pos = { x = 3010, y = 0, z = 0 } }
+    obj { team = 1, odf = "abspow", class = "powerplant", building = true, pos = { x = -6000, y = 0, z = 0 } }
+    check("a mine is no goal", #t:RecomputeStrategicGoals(true) == 1)
+    local result
+    for _ = 1, 60 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("a squad whose goal is gone does not go on across the map", result == "disband")
+
+    t = fresh()
+    target = enemyRecycler()
+    squad = aiCore.Squad:new(tank(0))
+    squad.teamObj = t
+    squad:AddMember(tank(10))
+    squad:SetStrategicGoal({ mode = "attack", target = target, anchor = target, position = target.pos, radius = 260, key = target }, t)
+    squad.state = "attacking"
+    result = nil
+    for _ = 1, 90 do H.now = H.now + 1 squad.leader.pos.x = squad.leader.pos.x + 5 result = squad:Update() if result == "disband" then break end end
+    check("a squad that keeps moving goes on", result ~= "disband")
+    for _ = 1, 90 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("one that stands far away for a minute breaks up", result == "disband")
+end)
+
 H.try("guards", function()
     local t = fresh()
     t:SetConfig("manageFactories", true)

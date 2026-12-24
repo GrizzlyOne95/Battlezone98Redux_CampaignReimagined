@@ -5658,9 +5658,13 @@ function aiCore.MinelayerManager:UpdateMinelayer(h)
             self.mineOrderTime[h] = GetTime() + 7.0
             if aiCore.Debug then print("Minelayer laying mines") end
         elseif not self.reloading[h] and GetCurrentCommand(h) ~= AiCommand.GO then
-            -- The order was refused or replaced: without a new one it stood still for good.
-            aiCore.TrySetCommand(h, AiCommand.GO, GetUncommandablePriority(), nil, fieldPos, nil, nil,
-                { minInterval = 5.0 })
+            -- The order was refused, replaced or dropped (no route): without a new one it stood
+            -- still for good. Try the next field, this one may be out of reach.
+            local nextField = (self.currentField[h] % #self.minefields) + 1
+            if aiCore.TrySetCommand(h, AiCommand.GO, GetUncommandablePriority(), nil, self.minefields[nextField],
+                    nil, nil, { minInterval = 5.0 }) then
+                self.currentField[h] = nextField
+            end
         end
     end
 
@@ -6118,17 +6122,18 @@ function aiCore.GuardManager:Update(dt)
     if self.updateTimer < self.updatePeriod then return end
     self.updateTimer = 0.0
 
-    -- Clean up invalid guards
+    -- Clean up invalid guards, and those a squad or raid has taken since
+    local onDuty = self:GetUnitsOnDuty()
     for i = #self.recyclerGuards, 1, -1 do
         if not IsValid(self.recyclerGuards[i]) or not IsAlive(self.recyclerGuards[i])
-            or GetTeamNum(self.recyclerGuards[i]) ~= self.teamNum then
+            or GetTeamNum(self.recyclerGuards[i]) ~= self.teamNum or onDuty[self.recyclerGuards[i]] then
             table.remove(self.recyclerGuards, i)
         end
     end
 
     for i = #self.constructorGuards, 1, -1 do
         if not IsValid(self.constructorGuards[i]) or not IsAlive(self.constructorGuards[i])
-            or GetTeamNum(self.constructorGuards[i]) ~= self.teamNum then
+            or GetTeamNum(self.constructorGuards[i]) ~= self.teamNum or onDuty[self.constructorGuards[i]] then
             table.remove(self.constructorGuards, i)
         end
     end
@@ -6148,6 +6153,18 @@ function aiCore.GuardManager:Update(dt)
     end
 end
 
+-- Units in a squad or on a raid.
+function aiCore.GuardManager:GetUnitsOnDuty()
+    local onDuty = {}
+    local team = self.teamObj or aiCore.EmptyList
+    for _, squad in ipairs(team.squads or aiCore.EmptyList) do
+        if squad.leader then onDuty[squad.leader] = true end
+        for _, m in ipairs(squad.members or aiCore.EmptyList) do onDuty[m] = true end
+    end
+    for _, raider in ipairs(team.activeRaiders or aiCore.EmptyList) do onDuty[raider.unit] = true end
+    return onDuty
+end
+
 function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
     local assigned = 0
 
@@ -6162,14 +6179,9 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
 
     -- Units with a task of their own are not free, and an army too small for a squad has no guards
     -- to give: they would all stand at the base for good.
-    local taken = {}
+    local taken = self:GetUnitsOnDuty()
     local team = self.teamObj
     if team then
-        for _, squad in ipairs(team.squads or aiCore.EmptyList) do
-            if squad.leader then taken[squad.leader] = true end
-            for _, m in ipairs(squad.members or aiCore.EmptyList) do taken[m] = true end
-        end
-        for _, raider in ipairs(team.activeRaiders or aiCore.EmptyList) do taken[raider.unit] = true end
         local spare = #(team.pool or aiCore.EmptyList) - #self.recyclerGuards - #self.constructorGuards
             - ((team.Config and team.Config.tacticalMinSquadUnits) or 3)
         needed = math.min(needed, spare)
@@ -6408,6 +6420,9 @@ aiCore.Constants = {
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
     SQUAD_IDLE_DISBAND = 20.0,         -- Seconds a squad may sit with nothing to fight before it rejoins the pool
+    SQUAD_STUCK_RANGE = 600.0,         -- Leader this far from its target ...
+    SQUAD_STUCK_MOVE = 40.0,           -- ... that has not covered this distance ...
+    SQUAD_STUCK_SECONDS = 60.0,        -- ... for this long: no way there, disband
     REBUILD_COOLDOWN = 25.0,           -- Seconds before a destroyed planned building is queued again
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
@@ -7357,7 +7372,8 @@ function aiCore.Squad:ResolveStrategicTarget()
         return self.goalTarget
     end
     if self.teamObj and self.teamObj.ResolveStrategicGoalTarget then
-        self.goalTarget = self.teamObj:ResolveStrategicGoalTarget(self)
+        -- Only around the goal: a new target across the map would keep the squad out for good.
+        self.goalTarget = self.teamObj:ResolveStrategicGoalTarget(self, (self.goalRadius or 220.0) * 2.0)
         if IsValid(self.goalTarget) then
             self.currentTarget = self.goalTarget
             return self.goalTarget
@@ -7399,6 +7415,29 @@ end
 local function LeaderHasNoOrder(leader)
     local cmd = GetCurrentCommand(leader)
     return cmd == AiCommand.NONE or cmd == AiCommand.STOP
+end
+
+-- Members still on the FOLLOW from joining (it throttles the attack order given right after it), or
+-- without an order, stayed behind while the leader attacked alone.
+function aiCore.Squad:HasStragglers()
+    for _, m in ipairs(self.members) do
+        if IsValid(m) and IsAlive(m) then
+            local cmd = GetCurrentCommand(m)
+            if cmd == AiCommand.NONE or cmd == AiCommand.STOP or cmd == AiCommand.FOLLOW then return true end
+        end
+    end
+    return false
+end
+
+-- True when the leader has an order but has not come any closer from afar for a long time.
+function aiCore.Squad:IsLeaderStuck(target)
+    local now = GetTime()
+    if GetDistance(self.leader, target) < aiCore.Constants.SQUAD_STUCK_RANGE or not self.stuckFrom
+        or GetDistance(self.leader, self.stuckFrom) > aiCore.Constants.SQUAD_STUCK_MOVE then
+        self.stuckFrom, self.stuckSince = GetPosition(self.leader), now
+        return false
+    end
+    return now - self.stuckSince >= aiCore.Constants.SQUAD_STUCK_SECONDS
 end
 
 function aiCore.Squad:Update()
@@ -7464,7 +7503,8 @@ function aiCore.Squad:Update()
         end
     elseif self.state == "attacking" then
         local enemy = self:ResolveStrategicTarget()
-        if IsValid(enemy) and (LeaderHasNoOrder(self.leader) or GetCurrentWho(self.leader) ~= enemy) then
+        if IsValid(enemy) and (LeaderHasNoOrder(self.leader) or GetCurrentWho(self.leader) ~= enemy
+                or self:HasStragglers()) then
             self:IssueAttackOrders(enemy)
         elseif self.goalMode == "defend" and LeaderHasNoOrder(self.leader) then
             self:IssueDefendOrders()
@@ -7495,7 +7535,9 @@ function aiCore.Squad:Update()
         for _, m in ipairs(self.members) do if IsValid(m) and IsAlive(m) then living = living + 1 end end
         if living > 0 then self.hadMembers = true end
         if living == 0 and self.hadMembers then return "disband" end
-        if IsValid(self:ResolveStrategicTarget()) and not LeaderHasNoOrder(self.leader) then
+        local target = self:ResolveStrategicTarget()
+        if IsValid(target) and self:IsLeaderStuck(target) then return "disband" end
+        if IsValid(target) and not LeaderHasNoOrder(self.leader) then
             self.idleSince = nil
         else
             self.idleSince = self.idleSince or GetTime()
@@ -11673,8 +11715,9 @@ end
 
 -- Recycler, Factory and Armory are craft to the engine, not buildings, and the best goals of all.
 local function IsStrategicGoalObject(obj)
-    if IsBuilding(obj) then return true end
     local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
+    if cls == "weaponmine" then return false end -- a building to the engine, but no goal
+    if IsBuilding(obj) then return true end
     return cls == utility.ClassLabel.RECYCLER or cls == utility.ClassLabel.FACTORY or cls == utility.ClassLabel.ARMORY
 end
 
@@ -11909,12 +11952,17 @@ function aiCore.Team:BuildSquadFromPoolForGoal(goal)
     return squad, leader, totalStrength
 end
 
-function aiCore.Team:ResolveStrategicGoalTarget(goalState)
+local function IsMine(obj)
+    return string.lower(utility.CleanString(GetClassLabel(obj))) == "weaponmine"
+end
+
+function aiCore.Team:ResolveStrategicGoalTarget(goalState, reach)
     local mode = goalState.goalMode or goalState.mode or "attack"
     local anchor = goalState.goalAnchor or goalState.anchor
     local pos = goalState.goalPos or goalState.position or ResolveReferencePosition(anchor)
     local radius = goalState.goalRadius or goalState.radius or self.Config.tacticalGoalRadius or 260.0
     if not pos then return nil end
+    if mode == "defend" then reach = radius end
 
     local enemyTeam = self:GetPrimaryEnemyTeam()
     if enemyTeam < 0 then enemyTeam = (self.teamNum == 1) and 2 or 1 end
@@ -11922,9 +11970,9 @@ function aiCore.Team:ResolveStrategicGoalTarget(goalState)
     local best = nil
     local bestScore = 999999
     for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) then
+        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) and not IsMine(obj) then
             local d = DistanceBetweenRefs(obj, pos)
-            if mode ~= "defend" or d <= radius then
+            if not reach or d <= reach then
                 local score = d
                 if IsBuilding(obj) then score = score - 20.0 end
                 if mode ~= "defend" then
