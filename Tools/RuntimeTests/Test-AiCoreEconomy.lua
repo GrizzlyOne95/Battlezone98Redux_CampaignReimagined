@@ -230,16 +230,16 @@ H.try("factory before base and armory", function()
     local orders = {}
     t.recyclerMgr.addUnit = function(_, odf) orders[odf] = true end
     local units = aiCore.Units[t.faction]
-    local power = { odf = units.sPower or "sbspow", path = H.vec(0, 0, 0) }
+    local barracks = { odf = units.barracks, path = H.vec(0, 0, 0) }
     local silo = { odf = units.silo, path = H.vec(900, 0, 0) }
-    check("without player rules the base does not wait", t:GetBuildJobDeferReason(power) == nil)
+    check("without player rules the base does not wait", t:GetBuildJobDeferReason(barracks) == nil)
     t:SetConfig("humanRules", true)
     check("under player rules it waits for the factory, a silo does not",
-        t:GetBuildJobDeferReason(power) == "factory_first" and t:GetBuildJobDeferReason(silo) == nil)
+        t:GetBuildJobDeferReason(barracks) == "factory_first" and t:GetBuildJobDeferReason(silo) == nil)
     t:UpdateBaseMaintenance()
     check("the factory is ordered, the armory is not", orders[units.factory] and not orders[units.armory])
     H.now = H.now + 300
-    check("the wait is capped", t:GetBuildJobDeferReason(power) == nil)
+    check("the wait is capped", t:GetBuildJobDeferReason(barracks) == nil)
     H.core.factory[12] = handle { team = 12, odf = units.factory, class = "factory", craft = true, deployed = true }
     H.now = H.now + 60
     t:UpdateBaseMaintenance()

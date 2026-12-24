@@ -9716,15 +9716,31 @@ end
 -- each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
 function aiCore.Team:BaseWaitsForArmy()
     if not self.Config.humanRules then return false end
+    -- Standing ones only: a planned one must not raise the bar for itself.
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
     local built = 0
-    for _, key in ipairs({ "supply", "commTower", "hangar" }) do
-        if self:HasBuilding(key) then built = built + 1 end
+    for _, obj in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
+        if IsValid(obj) and IsAlive(obj) then
+            for _, key in ipairs({ "supply", "commTower", "hangar", "gunTower" }) do
+                if units[key] and IsOdf(obj, units[key]) then built = built + 1 break end
+            end
+        end
     end
     if self.armyBuildingCount ~= built then
         self.armyBuildingCount, self.armyBuildingSince = built, GetTime()
     end
     return self:CountArmy() < 4 + 2 * built
         and GetTime() - self.armyBuildingSince < aiCore.Constants.ARMY_BUILDING_PAUSE
+end
+
+-- The buildings that BaseWaitsForArmy is about; silos, barracks and producers are not.
+function aiCore.Team:IsBaseExtra(odf)
+    local units = aiCore.Units[self.faction]
+    if not units or not odf then return false end
+    for _, key in ipairs({ "supply", "commTower", "hangar", "gunTower", "gunTower2", "sPower", "lPower", "wPower" }) do
+        if units[key] == odf then return true end
+    end
+    return false
 end
 
 -- Player rules: a Factory brings pilots with it, so a team that has run out packs it up, recycles
@@ -9759,7 +9775,7 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
     local recycler = GetRecyclerHandle(self.teamNum)
     if not IsValid(recycler) or not IsDeployed(recycler) then return false end
     local odf = OpenODF(GetOdf(factory))
-    if not odf or (GetODFInt(odf, "GameObjectClass", "pilotHold", 0) or 0) < 2 then return false end
+    if not odf or (GetODFInt(odf, "ProducerClass", "pilotHold", 0) or 0) < 2 then return false end
     -- The new one must be affordable at once.
     local cost = producer.GetOdfCosts(aiCore.Units[self.faction].factory)
     local refund = GetODFInt(odf, "GameObjectClass", "scrapValue", 0) or 0
@@ -14714,6 +14730,11 @@ function aiCore.Team:GetBuildJobDeferReason(job)
         if job.odf == aiCore.Units[self.faction].silo then return nil end
         job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
         if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end
+    end
+    -- Gun towers and their power come from other plans than ExpandBase, so they are held here.
+    if self.Config.humanRules and self:IsBaseExtra(job.odf)
+        and (self:HoldsExtrasForArmy() or self:BaseWaitsForArmy()) then
+        return "army_first"
     end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE

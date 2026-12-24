@@ -256,10 +256,17 @@ H.try("extras grow with the army", function()
     tank(510, units.turret, "turrettank")
     check("but no third", not allowed(units.turret) and allowed(units.tank))
 
-    t.HasBuilding = function(_, key) return key == "supply" end
-    check("the next base building waits for more units", t:BaseWaitsForArmy())
+    check("four units: the first base building may start", not t:BaseWaitsForArmy())
+    obj { team = 2, odf = units.supply, class = "supplydepot", building = true, pos = { x = 0, y = 0, z = 50 } }
+    check("the next one waits for more units", t:BaseWaitsForArmy())
+    t.IsBuildSiteThreatened = function() return false end
+    t.GetBaseCenter = function() return nil end
+    t:SetConfig("manageFactories", false)
+    check("so do gun towers and power", t:GetBuildJobDeferReason({ odf = units.gunTower, path = H.vec(0, 0, 0) }) == "army_first"
+        and t:GetBuildJobDeferReason({ odf = units.sPower, path = H.vec(0, 0, 0) }) == "army_first")
+    check("silos do not", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(0, 0, 0) }) == nil)
     H.now = H.now + 200
-    check("but not forever", not t:BaseWaitsForArmy())
+    check("and nothing waits forever", not t:BaseWaitsForArmy())
 end)
 
 H.try("Factory recycled for pilots", function()
@@ -271,8 +278,8 @@ H.try("Factory recycled for pilots", function()
     local pilots, toggles = 5, 0
     GetPilot = function() return pilots end
     GetODFInt = function(o, s, k, d)
-        if k == "pilotHold" then return 5, true end
-        if k == "scrapValue" then return 8, true end
+        if k == "pilotHold" then return s == "ProducerClass" and 5 or d, true end
+        if k == "scrapValue" then return s == "GameObjectClass" and 8 or d, true end
         return oldInt(o, s, k, d)
     end
     local factory = obj { team = 2, odf = units.factory, class = "factory", craft = true, deployed = true, pos = { x = 100, y = 0, z = 0 } }
