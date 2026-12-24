@@ -157,6 +157,24 @@ H.try("constructor lost on a build order", function()
     check("and it is ordered back to work", con.command ~= AiCommand.BUILD)
 end)
 
+H.try("build site without a route", function()
+    H.reset()
+    H.objects = {}
+    local mgr, con = builder(16, { pos = { x = 75, y = 0, z = 0 } })
+    local plan = { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 }
+    mgr.teamObj.buildingList = { [1] = { odf = "svtowe", path = plan.path } }
+    mgr.queue = { plan }
+    local waited = 0
+    local function drive(seconds) -- the engine drops the order each time
+        for _ = 1, seconds do con.command = AiCommand.NONE run(mgr, 1) end
+    end
+    while plan.blockedReason == nil and waited < 60 do drive(1) waited = waited + 1 end
+    check("a dropped drive order is noticed soon", plan.blockedReason == "no_route" and waited <= 15)
+    drive(8)
+    local site = mgr.teamObj.buildingList[1].path
+    check("the plan moves to where the rig got to", GetDistance(H.vec(site.x, site.y, site.z), H.vec(75, 0, 0)) <= 30 and plan.path == site)
+end)
+
 H.try("finished building is seen at once", function()
     H.reset()
     local mgr, con = builder(15, {})
