@@ -3301,7 +3301,8 @@ function producer.ProcessQueues(teamObj)
     local reservedUnaffordable = false
     local activeBuild = teamObj.constructorMgr and teamObj.constructorMgr.activeJob or nil
     local cHandle = teamObj.constructorMgr and teamObj.constructorMgr.handle
-    if activeBuild and IsValid(cHandle) and not ((activeBuild.buildAttempts or 0) > 0 and IsBusy(cHandle)) then
+    if activeBuild and IsValid(cHandle) and not (teamObj.IsReplacingFactory and teamObj:IsReplacingFactory())
+        and not ((activeBuild.buildAttempts or 0) > 0 and IsBusy(cHandle)) then
         -- Reserve only once the constructor is at the site (about to build), not while it
         -- travels or the job is deferred. The game takes the scrap when the work starts, not
         -- with the order: a unit bought in between left the constructor waiting for minutes.
@@ -3831,7 +3832,7 @@ function aiCore.ResetCombatStateAfterLoad()
         team.pilotStealTarget, team.pilotPursuit = {}, {}
         team.pilotBlacklist, team.sniperRolled, team.sniperEquipTime = {}, {}, {}
         team.bannedPlanningSites = nil
-        team.factoryRecycling, team.nextFactoryRecycle = nil, nil
+        team.factoryRecycling, team.nextFactoryRecycle, team.factoryRebuildUntil = nil, nil, nil
         team.armyBuildingCount, team.armyBuildingSince = nil, nil
         local states = team.attackCloseState
         if states then
@@ -9749,6 +9750,11 @@ function aiCore.Team:IsBaseExtra(odf)
     return false
 end
 
+-- True from the moment a Factory is packed up for recycling until the new one is built.
+function aiCore.Team:IsReplacingFactory()
+    return self.factoryRecycling ~= nil or GetTime() < (self.factoryRebuildUntil or 0.0)
+end
+
 -- Player rules: a Factory brings pilots with it, so a team that has run out packs it up, recycles
 -- it and builds another, as players do. UpdateBaseMaintenance orders the new one. True while the
 -- old one is on its way out.
@@ -9773,6 +9779,7 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
         return true
     end
 
+    if IsValid(factory) then self.factoryRebuildUntil = nil end -- the new one is here
     if GetPilot(self.teamNum) > aiCore.Constants.RECYCLE_FACTORY_PILOTS then return false end
     if now < (self.nextFactoryRecycle or 0.0) then return false end
     if not IsValid(factory) or not IsDeployed(factory) or IsBusy(factory) or producer.Orders[factory] then
@@ -9795,6 +9802,8 @@ function aiCore.Team:UpdateFactoryRecycling(factory, now)
 
     self.nextFactoryRecycle = now + aiCore.Constants.RECYCLE_FACTORY_PAUSE
     self.factoryRecycling = { handle = factory, startedAt = now, packedAt = now }
+    -- The refund must still be there when the replacement is ordered. Capped, like factory_first.
+    self.factoryRebuildUntil = now + aiCore.Constants.FACTORY_FIRST_MAX
     if aiCore.Debug then print("Team " .. self.teamNum .. " recycles its Factory for new pilots.") end
     Deploy(factory)
     return true
@@ -10802,7 +10811,7 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- Only runs if we have a Recycler
     local recycler = GetRecyclerHandle(self.teamNum)
     if not IsValid(recycler) then
-        self.factoryRecycling = nil -- nowhere to recycle: the Factory stays
+        self.factoryRecycling, self.factoryRebuildUntil = nil, nil -- nowhere to recycle: the Factory stays
         return
     end
     if not self.Config.autoBuild then return end
@@ -11340,7 +11349,12 @@ end
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
     if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
-    if self.factoryRecycling then return false, "new Factory comes first" end
+    if self:IsReplacingFactory() then
+        local units = aiCore.Units[self.faction] or aiCore.EmptyList
+        if job.odf ~= units.factory and job.odf ~= units.scavenger and job.odf ~= units.constructor then
+            return false, "new Factory comes first"
+        end
+    end
     if self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)

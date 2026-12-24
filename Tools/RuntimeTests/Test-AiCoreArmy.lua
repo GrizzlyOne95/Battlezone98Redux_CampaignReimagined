@@ -343,7 +343,15 @@ H.try("Factory recycled for pilots", function()
     H.now = H.now + 5
     check("then it is recycled", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command == AiCommand.RECYCLE)
     factory.alive = false
+    t.factoryRebuildUntil = H.now + 200
     check("and done when it is gone", not t:UpdateFactoryRecycling(factory, H.now) and t.factoryRecycling == nil)
+    factory.valid = false
+    t:UpdateFactoryRecycling(factory, H.now)
+    check("its scrap is kept until the new one is ordered", not (t:CanIssueUnitByRules({ odf = units.scout, data = {} }))
+        and (t:CanIssueUnitByRules({ odf = units.factory, data = {} })) and (t:CanIssueUnitByRules({ odf = units.scavenger, data = {} })))
+    factory.valid, factory.alive = true, true
+    t:UpdateFactoryRecycling(factory, H.now)
+    check("the new one ends that", not t:IsReplacingFactory())
     factory.alive, factory.deployed = true, true
     check("not again right away", not t:UpdateFactoryRecycling(factory, H.now))
     t:SetConfig("humanRules", false)
