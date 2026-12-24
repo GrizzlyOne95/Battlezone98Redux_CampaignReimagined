@@ -175,6 +175,30 @@ for _, mode in ipairs({ "units", "full" }) do
   check(wreck == true and suicide == nil, mode .. ": AiWreckers 1 changes nothing")
 end
 
+-- aiCore's scrap bonus: CRSkirmish pays it in "units" (base management is off,
+-- so aiCore does not); in "full" aiCore pays it itself.
+local boosts = 0
+local boostTeam = { SetConfig = function() end, SetStrategy = function() end,
+  PlanDefensivePerimeter = function() end,
+  UpdateResourceBoosting = function() boosts = boosts + 1 end }
+package.loaded.aiCore.AddTeam = function(team)
+  package.loaded.aiCore.ActiveTeams = { [team] = boostTeam }; return boostTeam end
+local function boostsIn(mode)
+  boosts, boostTeam.resourceBoostLevel = 0, nil
+  dofile("Scripts/CRSkirmish.lua").Install(mode, "[Skirmish]\nAi2=off\nAiDifficulty=2\n")
+  now = now + 10; Update()
+  return boosts
+end
+local keepRecycler = GetRecyclerHandle
+GetRecyclerHandle = function() return {} end
+check(boostsIn("units") == 1, "units: the AI team gets its scrap bonus")
+check(boostTeam.resourceBoostLevel == 2, "units: the bonus follows the AI's own difficulty")
+check(boostsIn("full") == 0, "full: the scrap bonus is left to aiCore")
+check(boostTeam.resourceBoostLevel == 2, "full: the bonus follows the AI's own difficulty")
+GetRecyclerHandle = function() return nil end
+check(boostsIn("units") == 0, "units: no scrap bonus once the Recycler is gone")
+GetRecyclerHandle = keepRecycler
+
 -- "aip": aiCore stays off
 calls.update = 0
 local A = dofile("Scripts/CRSkirmish.lua")

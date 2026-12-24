@@ -7826,6 +7826,7 @@ end
 ---@field strategyTimer number
 ---@field weaponTimer number
 ---@field resourceBoostTimer number
+---@field resourceBoostLevel number?
 ---@field techTimer number
 ---@field pilotResTimer number
 ---@field rescueTimer number
@@ -10412,13 +10413,14 @@ function aiCore.Team:UpdateStickToPlayer()
     self.stickAssistState = nextState
 end
 
+-- resourceBoostLevel (0..4) is set by CRSkirmish; nil follows the game difficulty.
 function aiCore.Team:UpdateResourceBoosting()
     if not self.Config.resourceBoost then return end
 
     if GetTime() > (self.resourceBoostTimer or 0) then
-        local m = DiffUtils.Get()
+        local m = DiffUtils.Get(self.resourceBoostLevel)
         -- Randomize next interval around 120s, scaled by timer difficulty
-        local interval = DiffUtils.ScaleTimer(120.0) + math.random(-20, 40)
+        local interval = 120.0 * m.timer + math.random(-20, 40)
         self.resourceBoostTimer = GetTime() + interval
 
         local scrapBoost = math.floor(20 * m.enemy)
