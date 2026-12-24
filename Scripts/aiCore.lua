@@ -3834,6 +3834,8 @@ function aiCore.ResetCombatStateAfterLoad()
         team.bannedPlanningSites = nil
         team.factoryRecycling, team.nextFactoryRecycle, team.factoryRebuildUntil = nil, nil, nil
         team.armyBuildingCount, team.armyBuildingSince = nil, nil
+        team.scrapHotspotTimer = 0.0
+        if team.constructorMgr then team.constructorMgr.pickJobAt = nil end
         local states = team.attackCloseState
         if states then
             for u, st in pairs(states) do
@@ -6962,13 +6964,20 @@ function aiCore.ConstructorManager:update()
         end
         if building_exists then
             if aiCore.Debug then print("Constructor job " .. self.activeJob.odf .. " verified complete.") end
+            local team = self.teamObj
+            if team and team.Config and team.Config.humanRules
+                and self.activeJob.odf == (aiCore.Units[team.faction] or aiCore.EmptyList).silo then
+                -- Plan the next silo before the drive home, while the rig is still out there.
+                team.scrapHotspotTimer = 0.0
+                self.pickJobAt = GetTime() + 4.0
+            end
             self.activeJob = nil
             self.jobState = nil
         end
     end
 
     -- If no active job, try to get one from the queue
-    if not self.activeJob and #self.queue > 0 then
+    if not self.activeJob and #self.queue > 0 and GetTime() >= (self.pickJobAt or 0.0) then
         table.sort(self.queue, function(one, two)
             local ap = one.priority or 999999
             local bp = two.priority or 999999
@@ -8564,6 +8573,17 @@ function aiCore.Team:ShouldDeferProducerDeploy(h, now)
     if cmd == AiCommand.GO or cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
         state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + self:GetProducerDeployGrace())
         state.command = cmd
+        state.unfoldHeld = nil
+    elseif not state.unfoldHeld and (state.command == AiCommand.GO or state.command == AiCommand.GO_TO_GEYSER) then
+        -- It has arrived and unfolds. On a slow computer that takes far longer than the grace,
+        -- because the clock runs on while the game does not keep up.
+        for _, geyser in ipairs(aiCore.GetCachedGeyserObjects()) do
+            if IsValid(geyser) and GetDistance(h, geyser) <= 25.0 then
+                state.unfoldHeld = true
+                state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + 60.0)
+                break
+            end
+        end
     end
 
     if currentTime < (state.holdUntil or 0.0) then
@@ -12988,7 +13008,7 @@ function aiCore.Team:PlanHotspotSilo()
         for _, field in ipairs(self:GetRegionalSiloFields()) do
             local siloPos = self:FindSiloLocationNearHotspot(field.position)
             if siloPos then
-                if self:AddBuilding(siloOdf, siloPos, 11) then
+                if self:AddBuilding(siloOdf, siloPos, 9) then -- ahead of the barracks (10)
                     if aiCore.Debug then print("Team " .. self.teamNum .. " planning another silo.") end
                     return
                 end

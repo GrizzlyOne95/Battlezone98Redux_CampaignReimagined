@@ -133,7 +133,7 @@ H.try("scrap fields", function()
     check("a single field of ten is not worth a silo", #built == 0)
     s.scrapFields = { field(600), field(900), field(1200), field(3000, true) }
     s:PlanHotspotSilo()
-    check("three near each other are, in the middle and ahead of the base", #built == 1 and built[1].x == 900 and built[1].prio == 11)
+    check("three near each other are, in the middle and ahead of the base", #built == 1 and built[1].x == 900 and built[1].prio == 9)
     s:SetConfig("humanRules", false)
 
     s:SetConfig("scavengerCount", 4)
@@ -219,6 +219,53 @@ H.try("finished building is seen at once", function()
     for _ = 1, 3 do H.now = H.now + 0.05; mgr:update() end
     check("the job is done and the plan stays where it is", mgr.activeJob == nil and moved == 0)
     H.objects = {}
+end)
+
+H.try("from one silo to the next", function()
+    for _, rules in ipairs({ true, false }) do
+        H.reset()
+        H.objects = {}
+        local mgr, con = builder(15, {})
+        local team = mgr.teamObj
+        team.Config = team.Config or {}
+        team.Config.humanRules = rules
+        team.faction = team.faction or 2
+        H.core.factory[15] = handle { team = 15, odf = "svmuf", class = "factory", craft = true, deployed = true }
+        team.scrapHotspotTimer = H.now + 12
+        local silo = aiCore.Units[team.faction].silo
+        mgr.activeJob = { odf = silo, path = H.vec(0, 0, 0), priority = 11, wasBusy = true }
+        H.addObject { team = 15, odf = silo, class = "scrapsilo", building = true }
+        mgr.queue = { { odf = "svbarr", path = H.vec(500, 0, 0), priority = 10 } }
+        mgr:update()
+        if rules then
+            check("a finished silo has the next one planned before the drive home",
+                mgr.activeJob == nil and team.scrapHotspotTimer == 0)
+            H.now = H.now + 5
+            mgr:update()
+            check("then the rig takes its next job", mgr.activeJob ~= nil)
+        else
+            check("without player rules it goes on at once", mgr.activeJob ~= nil and team.scrapHotspotTimer > H.now)
+        end
+    end
+    H.objects = {}
+end)
+
+H.try("an unfolding Factory gets no second order", function()
+    H.reset()
+    aiCore.ResetObjectCacheTracking()
+    local t = aiCore.AddTeam(12, 2)
+    aiCore.TrackWorldObject(handle { team = 0, odf = "eggeizr1", class = "geyser" })
+    local fac = handle { team = 12, odf = "svmuf", class = "factory", craft = true, command = AiCommand.GO_TO_GEYSER }
+    t:ShouldDeferProducerDeploy(fac, H.now)
+    fac.command = AiCommand.NONE
+    local first = H.now
+    check("held on arrival", t:ShouldDeferProducerDeploy(fac, first + 5))
+    check("still held when the game runs slowly", t:ShouldDeferProducerDeploy(fac, first + 60))
+    check("but not for ever", not t:ShouldDeferProducerDeploy(fac, first + 66))
+    local lost = handle { team = 12, odf = "svmuf", class = "factory", craft = true, command = AiCommand.GO_TO_GEYSER, pos = { x = 500, y = 0, z = 0 } }
+    t:ShouldDeferProducerDeploy(lost, first)
+    lost.command = AiCommand.NONE
+    check("one that stopped elsewhere is ordered again soon", not t:ShouldDeferProducerDeploy(lost, first + 20))
 end)
 
 H.try("finished tower goes to its own plan", function()
