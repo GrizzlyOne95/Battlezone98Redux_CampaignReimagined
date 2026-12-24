@@ -6399,6 +6399,8 @@ aiCore.Constants = {
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
     CONSTRUCTOR_MOVE_DISTANCE = 30.0,  -- Still driving: a road may lead away from the site for a while
     MAX_FIELD_SCAVENGERS = 5,
+    EARLY_SILO_DISTANCE = 1000.0,
+    FACTORY_FIRST_MAX = 240.0,
     CONSTRUCTOR_DEPLOY_SECONDS = 45.0, -- A paid BuildAt that has not deployed by then is stuck
     CONSTRUCTOR_WAIT_DISTANCE = 45.0,  -- Wait for scrap this far from the site, outside its footprint
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
@@ -6886,7 +6888,11 @@ function aiCore.ConstructorManager:update()
 
     -- Check if the active job has been completed
     local siteRadius = aiCore.Constants.BUILDING_DETECTION_RANGE
-    if self.activeJob and GetTime() >= (self.activeJob.completionCheckAt or 0.0) then
+    -- The rig falls idle in the very update its building appears. Look at once then: the placement
+    -- check further down would find the new building in the way and move the plan next to it.
+    local justIdle = self.activeJob and self.activeJob.wasBusy and not IsBusy(self.handle)
+    if self.activeJob and (justIdle or GetTime() >= (self.activeJob.completionCheckAt or 0.0)) then
+        self.activeJob.wasBusy = nil
         self.activeJob.completionCheckAt = GetTime() + aiCore.Constants.CONSTRUCTOR_COMPLETION_INTERVAL
         local posVec = ResolveJobPosition(self.activeJob.path)
         local building_exists = false
@@ -6999,6 +7005,7 @@ function aiCore.ConstructorManager:update()
 
         -- If constructor is busy OR cannot build (e.g. deploying), do nothing and let it finish.
         if not CanBuild(constructor) or IsBusy(constructor) then
+            self.activeJob.wasBusy = true
             -- After a stuck job the rig can stay "busy" with that BUILD for the rest of the game.
             -- Stop cancels it and the engine refunds it in full; the next pass orders it again.
             if self.resendTravel and IsBusy(constructor) and not IsDeployed(constructor)
@@ -10643,7 +10650,8 @@ function aiCore.Team:UpdateBaseMaintenance()
         end
     else
         local odf = aiCore.Units[self.faction].armory
-        if odf and QueueProducerIfMissing(armory, odf, 0.5) then
+        -- Only once the Factory stands: the cheaper Armory took the scrap the Factory waited for.
+        if odf and IsValid(factory) and QueueProducerIfMissing(armory, odf, 0.5) then
             if aiCore.Debug then print("Team " .. self.teamNum .. " ordering replacement Armory.") end
         end
     end
@@ -12606,7 +12614,8 @@ function aiCore.Team:PlanHotspotSilo()
     if not IsValid(self.constructorMgr.handle) then return end
     if IsBusy(self.constructorMgr.handle) then return end
 
-    -- One silo trip at a time. The first comes early, the others after the base.
+    -- One silo trip at a time. The first comes early unless it is a long drive, the others
+    -- after the base.
     local siloOdf = aiCore.Units[self.faction].silo
     local first = true
     for _, building in pairs(self.buildingList) do
@@ -12627,8 +12636,9 @@ function aiCore.Team:PlanHotspotSilo()
             and dropoffDist < self:GetNearestEnemyProducerDistance(hotspot.position) -- not the enemy's own field
             and not self:HasPlannedSiloNear(hotspot.position, 130.0) then
             local siloPos = self:FindSiloLocationNearHotspot(hotspot.position)
+            local early = first and dropoffDist <= aiCore.Constants.EARLY_SILO_DISTANCE
             if siloPos then
-                if self:AddBuilding(siloOdf, siloPos, first and 11 or nil) then
+                if self:AddBuilding(siloOdf, siloPos, early and 11 or nil) then
                     if aiCore.Debug then
                         print("Team " .. self.teamNum .. " planning silo near scrap field.")
                     end
@@ -14439,6 +14449,13 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     local pos = ResolvePlanPosition(job.path)
     if not pos or type(pos) == "string" then return nil end
     if self:IsBuildSiteThreatened(pos, aiCore.Constants.BUILD_THREAT_RADIUS) then return "site_threat" end
+    -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts
+    -- up a silo meanwhile. Capped, so a Factory that cannot be bought does not stop the base.
+    if self.Config.humanRules and self.Config.manageFactories and not IsValid(GetFactoryHandle(self.teamNum)) then
+        if job.odf == aiCore.Units[self.faction].silo then return nil end
+        job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
+        if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end
+    end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
         and self:HasUnbuiltBasePlanNear(center, aiCore.Constants.BUILD_REMOTE_DISTANCE, job.priority) then

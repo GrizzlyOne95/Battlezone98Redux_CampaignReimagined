@@ -100,6 +100,10 @@ H.try("scrap fields", function()
     s.buildingList[11].handle = handle { team = 7, odf = "svsilo", class = "scrapsilo", building = true }
     s:PlanHotspotSilo()
     check("then it is planned behind the rest of the base", #built == 2 and built[2].prio == nil and built[2].x > 1800)
+    s.buildingList, built = {}, {}
+    for _, f in ipairs(s.scrapHotspots) do f.dropoffDist = f.dropoffDist + 1000 end
+    s:PlanHotspotSilo()
+    check("a first silo a long drive away waits for the base too", #built == 1 and built[1].prio == nil)
     s:SetConfig("scavengerCount", 4)
     s:SetConfig("scrapHotspotMaxExtraScavengers", 5)
     check("rich fields raise the scavengers to five at most", (s:GetDesiredScavengerCountFromHotspots()) == 5)
@@ -145,6 +149,56 @@ H.try("constructor lost on a build order", function()
     run(mgr, 60)
     check("a rig that drifted away busy is freed once", #stops == 1)
     check("and it is ordered back to work", con.command ~= AiCommand.BUILD)
+end)
+
+H.try("finished building is seen at once", function()
+    H.reset()
+    local mgr, con = builder(15, {})
+    local moved = 0
+    H.objects = {}
+    mgr.teamObj.ValidateBuildingPlacement = function() return #H.objects == 0, "object-obstruction" end
+    mgr.teamObj.FindAlternateBuildingPlacement = function() moved = moved + 1 return H.vec(30, 0, 0) end
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    run(mgr, 1)
+    check("the tower is ordered", #H.buildAts == 1)
+    con.command, con.busy, con.deployed = AiCommand.BUILD, true, true
+    for _ = 1, 80 do H.now = H.now + 0.05; mgr:update() end
+    mgr.activeJob.completionCheckAt = H.now + 0.4 -- the regular scan is not due yet
+    H.addObject { team = 15, odf = "svtowe", class = "turret", craft = true }
+    con.busy, con.deployed = false, false
+    for _ = 1, 3 do H.now = H.now + 0.05; mgr:update() end
+    check("the job is done and the plan stays where it is", mgr.activeJob == nil and moved == 0)
+    H.objects = {}
+end)
+
+H.try("factory before base and armory", function()
+    H.reset()
+    H.objects = {}
+    local t = aiCore.AddTeam(12, 2)
+    t.IsBuildSiteThreatened = function() return false end
+    t.GetBaseCenter = function() return nil end
+    t:SetConfig("manageFactories", true)
+    t:SetConfig("manageConstructor", false)
+    t:SetConfig("autoBuild", true)
+    H.core.recycler[12] = handle { team = 12, odf = "svrecy", class = "recycler", craft = true, deployed = true }
+    H.core.factory[12] = nil
+    local orders = {}
+    t.recyclerMgr.addUnit = function(_, odf) orders[odf] = true end
+    local units = aiCore.Units[t.faction]
+    local power = { odf = units.sPower or "sbspow", path = H.vec(0, 0, 0) }
+    local silo = { odf = units.silo, path = H.vec(900, 0, 0) }
+    check("without player rules the base does not wait", t:GetBuildJobDeferReason(power) == nil)
+    t:SetConfig("humanRules", true)
+    check("under player rules it waits for the factory, a silo does not",
+        t:GetBuildJobDeferReason(power) == "factory_first" and t:GetBuildJobDeferReason(silo) == nil)
+    t:UpdateBaseMaintenance()
+    check("the factory is ordered, the armory is not", orders[units.factory] and not orders[units.armory])
+    H.now = H.now + 300
+    check("the wait is capped", t:GetBuildJobDeferReason(power) == nil)
+    H.core.factory[12] = handle { team = 12, odf = units.factory, class = "factory", craft = true, deployed = true }
+    H.now = H.now + 60
+    t:UpdateBaseMaintenance()
+    check("with a factory the armory follows", orders[units.armory] == true)
 end)
 
 H.try("constructor on a winding road", function()
