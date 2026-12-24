@@ -327,7 +327,7 @@ local function WaitAtBase(team, state, now)
     -- Meanwhile it comes out on foot only for somebody to snipe: without orders the game takes it back in.
     local units = aiCore.Units[team.faction] or {}
     if not units.pilot or not aiCore.FindBestSniperTarget(recycler, M.SNIPE_FROM_BASE) then return end
-    local pilot = BuildObject(units.pilot, team.teamNum, GetPositionNear(GetPosition(recycler), 25.0, 45.0))
+    local pilot = BuildObject(units.pilot, team.teamNum, GetPositionNear(GetPosition(recycler), 45.0, 65.0))
     if not IsValid(pilot) then return end
     if GetPilot(team.teamNum) > 0 then AddPilot(team.teamNum, -1) end -- it comes back when it goes in again
     aiCore.AddObject(pilot)
@@ -361,7 +361,7 @@ local function OnFoot(team, state, now)
         state.deadSince = state.deadSince or now
         if IsValid(pilot) and now - state.deadSince < 2.0 then return end
         team.commanderPilot, state.waiting = nil, true
-        state.nextSearch = state.nearHome and now or now + M.RESPAWN
+        state.nextSearch = now + (state.nearHome and 2.0 or M.RESPAWN)
         Log(team, state.nearHome and "commander is home" or "commander died on foot")
         return
     end

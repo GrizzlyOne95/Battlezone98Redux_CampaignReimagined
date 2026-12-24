@@ -14348,10 +14348,17 @@ function aiCore.Team:UpdatePilots()
         return bl ~= nil and (bl[target] or 0.0) > now
     end
 
+    -- The game says a craft without a pilot is not alive and has independence 0, which is also how a mission
+    -- locks one. Only the Strategy Simulator, which has no story craft, may take those.
+    local takesEmptied = self.Config.humanRules
+    local function IsUsableHull(c)
+        return IsCraft(c) and (IsAlive(c) or (takesEmptied and (GetHealth(c) or 0) > 0))
+    end
+
     -- An empty craft a pilot may take: never an ally's (only neutral/own team), never locked,
     -- and it must carry a weapon.
     local function CanStealCraft(c)
-        if not (IsCraft(c) and IsAlive(c)) or IsIndependenceLocked(c) then return false end
+        if not IsUsableHull(c) or (IsIndependenceLocked(c) and not takesEmptied) then return false end
         local craftTeam = GetTeamNum(c)
         if craftTeam ~= 0 and craftTeam ~= self.teamNum and IsTeamAllied(self.teamNum, craftTeam) then
             return false
@@ -14556,7 +14563,7 @@ function aiCore.Team:UpdatePilots()
                 if self.Config.sniperSteal and not focusingSniperCombat then
                     local target = self.pilotStealTarget[p]
                     local function StealTargetValid(c)
-                        return IsValid(c) and IsCraft(c) and IsAlive(c) and not IsAliveAndPilot(c)
+                        return IsValid(c) and IsUsableHull(c) and not IsAliveAndPilot(c)
                             and not IsBlacklisted(p, c) and (claimed[c] == nil or claimed[c] == p)
                     end
                     if not StealTargetValid(target) then

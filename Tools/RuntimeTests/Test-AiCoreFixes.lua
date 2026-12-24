@@ -1226,6 +1226,24 @@ H.try("pilot sniper audit", function()
     check("A6: a second pilot takes a different craft",
         t.pilotStealTarget[p2] == farEmpty and t.pilotStealTarget[p] == nearEmpty)
 
+    -- As the game reports a sniped craft: not alive, independence 0. A mission locks its story craft the same way.
+    t, p = setup("sprifle", false)
+    local emptied = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, alive = false, health = 0.9,
+        independence = 0, weapons = { [0] = "gatstab" }, pos = { x = 60, y = 0, z = 0 } }
+    local realHealth, realIndependence = GetHealth, GetIndependence
+    GetHealth = function(h) return h.health or 1.0 end
+    GetIndependence = function(h) return h.independence or 1 end
+    refresh()
+    tick(t, 3)
+    check("a locked empty craft is left alone", t.pilotStealTarget[p] == nil)
+    t.Config.humanRules = true
+    tick(t, 3)
+    check("the Strategy Simulator takes a sniped craft", t.pilotStealTarget[p] == emptied and gos(emptied) == 1)
+    emptied.health = 0
+    tick(t, 1)
+    check("but not a wreck", t.pilotStealTarget[p] == nil)
+    GetHealth, GetIndependence = realHealth, realIndependence
+
     -- A5: no progress for 20 s blacklists the target for this pilot for ~60 s.
     t, p = setup("sprifle", false)
     local stuck = H.addObject { team = 0, odf = "avtank", class = "wingman", craft = true,
