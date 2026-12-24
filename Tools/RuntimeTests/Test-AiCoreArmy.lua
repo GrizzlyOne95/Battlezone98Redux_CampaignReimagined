@@ -351,6 +351,12 @@ H.try("enemies in a base without defenders", function()
     check("an enemy tank in the base: a tank before the Armory", ordered(20) == units.tank)
     check("a scout when that is all it can pay", ordered(7) == units.scout)
     check("else it saves up", ordered(5) == nil)
+    local second = obj { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 120, y = 0, z = 0 } }
+    H.now, H.scrap, built = H.now + 2, 20, nil
+    aiCore.producer.Orders = { [factory] = { job = { odf = units.tank, data = { emergency = true } } } }
+    t:BuildEmergencyDefender()
+    check("two enemies, one tank on order: a scout as well", built == units.scout)
+    second.alive, second.pos = false, { x = 900, y = 0, z = 0 }
     check("buildings wait as well", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(900, 0, 0) }) == "base_emergency")
     local own = tank(30)
     check("a defender ends it", ordered(20) == units.armory)

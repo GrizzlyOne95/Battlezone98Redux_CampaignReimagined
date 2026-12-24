@@ -1186,9 +1186,9 @@ H.try("pilot sniper audit", function()
         pos = { x = 0, y = 0, z = 60 } }
     refresh()
     H.nearestEnemy = enemy
-    tick(t, 20)
+    tick(t, 8)
     check("a sniper gives a blocked shot time", t.sniperAttackTarget[p] == enemy)
-    tick(t, 14)
+    tick(t, 4)
     check("but not for ever", t.sniperAttackTarget[p] == nil and (t.pilotBlacklist[p][enemy] or 0) > H.now)
 
     -- A2: never snipe an allied or own-team occupied craft.
@@ -1239,6 +1239,18 @@ H.try("pilot sniper audit", function()
     t.Config.humanRules = true
     tick(t, 3)
     check("the Strategy Simulator takes a sniped craft", t.pilotStealTarget[p] == emptied and gos(emptied) == 1)
+    local realAdd, added = aiCore.AddObject, nil
+    aiCore.AddObject = function(h) added = h end
+    p.valid, p.alive, emptied.team, emptied.alive, emptied.occupied = false, false, 2, true, true
+    tick(t, 1)
+    check("and the team gets it as a unit", added == emptied)
+    aiCore.AddObject = realAdd
+    t, p = setup("sprifle", false)
+    t.Config.humanRules = true
+    emptied = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, alive = false, health = 0.9,
+        independence = 0, weapons = { [0] = "gatstab" }, pos = { x = 60, y = 0, z = 0 } }
+    refresh()
+    tick(t, 3)
     emptied.health = 0
     tick(t, 1)
     check("but not a wreck", t.pilotStealTarget[p] == nil)

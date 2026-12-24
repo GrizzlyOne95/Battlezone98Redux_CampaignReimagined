@@ -16,6 +16,7 @@ M.LEASH = 300.0                         -- and drops them this far from what it 
 M.STEER, M.STEER_RATE = 6.0, 0.6         -- weaker steering lagged and lost to the stock AI in test duels
 M.SHOTS_INHERIT = false                 -- OpenShim: shots keep the speed of the tank that fired them
 M.SNIPE_FROM_BASE = 150.0               -- waiting at base, it comes out on foot for an enemy this close
+M.SORTIE_REST = 30.0                    -- s between two such sorties: each one comes with three new shots
 M.RESPAWN = 5.0                         -- a dead commander is back at the Recycler after this
 M.REST = 30.0                           -- s without a hit before it leaves the base unrepaired
 M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying a gun
@@ -326,10 +327,11 @@ local function WaitAtBase(team, state, now)
     team.commanderTankWantedUntil = now + 5.0 -- aiCore buys one
     -- Meanwhile it comes out on foot only for somebody to snipe: without orders the game takes it back in.
     local units = aiCore.Units[team.faction] or {}
-    if not units.pilot or not aiCore.FindBestSniperTarget(recycler, M.SNIPE_FROM_BASE) then return end
+    if not units.pilot or now < (state.sortieAt or 0.0) or GetPilot(team.teamNum) < 1
+        or not aiCore.FindBestSniperTarget(recycler, M.SNIPE_FROM_BASE) then return end
     local pilot = BuildObject(units.pilot, team.teamNum, GetPositionNear(GetPosition(recycler), 45.0, 65.0))
     if not IsValid(pilot) then return end
-    if GetPilot(team.teamNum) > 0 then AddPilot(team.teamNum, -1) end -- it comes back when it goes in again
+    AddPilot(team.teamNum, -1) -- it comes back when it goes in again
     aiCore.AddObject(pilot)
     team.commanderPilot = pilot
     state.lostAt, state.waiting, state.craft, state.deadSince = now, nil, nil, nil
@@ -361,6 +363,7 @@ local function OnFoot(team, state, now)
         state.deadSince = state.deadSince or now
         if IsValid(pilot) and now - state.deadSince < 2.0 then return end
         team.commanderPilot, state.waiting = nil, true
+        if state.nearHome then state.sortieAt = now + M.SORTIE_REST end
         state.nextSearch = now + (state.nearHome and 2.0 or M.RESPAWN)
         Log(team, state.nearHome and "commander is home" or "commander died on foot")
         return
@@ -391,6 +394,9 @@ function M.Update(team)
     local now, state = GetTime(), State(team)
     local tank = team:GetCommander()
     if not tank then return OnFoot(team, state, now) end
+    if state.lostAt then -- another pilot of the team has recovered its tank
+        state.lostAt, state.waiting, state.craft, team.commanderPilot = nil, nil, nil, nil
+    end
 
     if now >= (state.ejectAt or 0.0) then
         state.ejectAt = now + 10.0

@@ -9823,7 +9823,7 @@ function aiCore.Team:BuildEmergencyDefender()
     if forCommander then missing = 1 end
     if missing <= 0 or GetPilot(self.teamNum) < 1 then return false end
     local units = aiCore.Units[self.faction] or aiCore.EmptyList
-    local possible = false
+    local possible, counted = false, {}
     for _, choice in ipairs({ { "factory", units.tank }, { "factory", units.lighttank }, { "recycler", units.scout } }) do
         local manager = choice[1] == "factory" and self.factoryMgr or self.recyclerMgr
         local builder, odf = manager and manager.handle, choice[2]
@@ -9831,7 +9831,10 @@ function aiCore.Team:BuildEmergencyDefender()
             possible = true
             local order = producer.Orders[builder]
             if order then
-                if order.job and order.job.data and order.job.data.emergency then missing = missing - 1 end
+                if not counted[builder] and order.job and order.job.data and order.job.data.emergency then
+                    counted[builder] = true -- the Factory is asked twice
+                    missing = missing - 1
+                end
                 if missing <= 0 then return true end
             elseif not IsBusy(builder) and producer.GetOdfCosts(odf) <= GetScrap(self.teamNum) then
                 Build(builder, odf)
@@ -14202,6 +14205,16 @@ function aiCore.Team:UpdatePilots()
     local sniperAttackChance = aiCore.GetSniperAttackChancePercent(self)
     local sniperRange = self.Config.sniperRange or 200
     local sniperEnemyTeam = self:GetPrimaryEnemyTeam()
+    -- A pilot that got into the craft it went for: that craft is one of the team's units now.
+    -- The commander's own is aiCommander's business.
+    if self.Config.humanRules then
+        for p, craft in pairs(self.pilotStealTarget or aiCore.EmptyList) do
+            if not IsValid(p) and p ~= self.commanderPilot and craft ~= (self.commanderState or aiCore.EmptyList).craft
+                and IsValid(craft) and GetTeamNum(craft) == self.teamNum and IsAliveAndPilot(craft) then
+                aiCore.AddObject(craft)
+            end
+        end
+    end
     -- Clean stale per-pilot entries (and create the tables on first use).
     for _, key in ipairs({ "pilotActionTimer", "sniperEquipTime", "sniperState", "sniperAttackTarget",
         "sniperRetryAt", "pilotStealScanAt", "pilotPatrolTimer", "pilotOrigWeapon", "pilotStealTarget",
@@ -14369,6 +14382,15 @@ function aiCore.Team:UpdatePilots()
         return false
     end
 
+    local function GiveUp(p, target)
+        local bl = self.pilotBlacklist[p] or {}
+        self.pilotBlacklist[p] = bl
+        for h, untilTime in pairs(bl) do
+            if untilTime <= now then bl[h] = nil end
+        end
+        bl[target] = now + BLACKLIST_TIME
+    end
+
     -- True once a pilot has failed to close on its target for PURSUIT_TIMEOUT; the target is then
     -- blacklisted for this pilot. `arrived` counts as progress (a sniper already in position).
     local function PursuitStalled(p, target, dist, arrived, kind)
@@ -14388,15 +14410,7 @@ function aiCore.Team:UpdatePilots()
             return false
         end
         if now - st.at < PURSUIT_TIMEOUT then return false end
-        local bl = self.pilotBlacklist[p]
-        if not bl then
-            bl = {}
-            self.pilotBlacklist[p] = bl
-        end
-        for h, untilTime in pairs(bl) do
-            if untilTime <= now then bl[h] = nil end
-        end
-        bl[target] = now + BLACKLIST_TIME
+        GiveUp(p, target)
         byKind[kind] = nil
         return true
     end
@@ -14489,9 +14503,12 @@ function aiCore.Team:UpdatePilots()
                     aim = { target = sniperTarget, ammo = ammo, at = now }
                     self.sniperAim[p] = aim
                 end
-                if IsValid(sniperTarget) and PursuitStalled(p, sniperTarget, targetDist,
-                        targetDist <= sniperRange * 0.6 and now - aim.at < AIM_TIMEOUT, "snipe") then
-                    self.sniperAttackTarget[p] = nil
+                local inPosition = targetDist <= sniperRange * 0.6
+                local blocked = IsValid(sniperTarget) and inPosition and now - aim.at >= AIM_TIMEOUT
+                if blocked then GiveUp(p, sniperTarget) end
+                if blocked or (IsValid(sniperTarget)
+                        and PursuitStalled(p, sniperTarget, targetDist, inPosition, "snipe")) then
+                    self.sniperAttackTarget[p], self.sniperAim[p] = nil, nil
                     self.sniperRetryAt[p] = now + (self.Config.sniperTimeout or 8.0)
                     if cmd == utility.AiCommand.ATTACK then
                         Stop(p)

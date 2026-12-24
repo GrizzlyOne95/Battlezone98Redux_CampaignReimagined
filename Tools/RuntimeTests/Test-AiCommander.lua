@@ -209,7 +209,14 @@ H.try("shot down", function()
     check("for a pilot of the team", pilots == 3)
     step(t, 6)
     check("one is enough", t.commanderPilot == again)
+    again.pos = { x = 20, y = 0, z = 0 }
+    step(t)
     again.alive, again.valid = false, false
+    step(t, 20)
+    check("home again, it does not come straight out with a full rifle", t.commanderPilot == nil)
+    step(t, 31)
+    check("later it does", t.commanderPilot ~= nil)
+    t.commanderPilot.alive, t.commanderPilot.valid = false, false
     aiCore.FindBestSniperTarget = findTarget
     step(t)
     t.pool = { tank(50) }
