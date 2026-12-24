@@ -323,6 +323,14 @@ H.try("Factory recycled for pilots", function()
     check("meanwhile the constructor leaves the scrap alone", reason(units.supply) == "pilots_first"
         and reason(units.silo) == nil and reason(units.barracks) == nil)
     pilots = 3
+    t.GetBaseCenter = function() return { x = 0, y = 0, z = 0 } end
+    t.HasUnbuiltBasePlanNear = function() return true end
+    local function remote(odf) return t:GetBuildJobDeferReason({ odf = odf, path = { x = 900, y = 0, z = 0 } }) end
+    check("a far silo does not wait for the base, other buildings do",
+        remote(units.silo) == nil and remote(units.supply) == "base_plans_first")
+    t:SetConfig("humanRules", false)
+    check("without player rules it does", remote(units.silo) == "base_plans_first")
+    t:SetConfig("humanRules", true)
     check("not with pilots", reason(units.supply) ~= "pilots_first")
     pilots = 1
     H.scrap = 4

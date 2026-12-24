@@ -14853,6 +14853,9 @@ function aiCore.Team:GetBuildJobDeferReason(job)
         and (self:HoldsExtrasForArmy() or self:BaseWaitsForArmy()) then
         return "army_first"
     end
+    -- Player rules: scrap is the income, so the constructor goes on from one silo to the next
+    -- instead of driving home for the base first.
+    if self.Config.humanRules and job.odf == own.silo then return nil end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
         and self:HasUnbuiltBasePlanNear(center, aiCore.Constants.BUILD_REMOTE_DISTANCE, job.priority) then
