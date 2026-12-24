@@ -6173,7 +6173,9 @@ end
 
 -- The commander tank stays with the constructor, or with the Recycler while there is none.
 function aiCore.GuardManager:UpdateCommander(constructor)
-    local commander = self.teamObj and self.teamObj:GetCommander()
+    local team = self.teamObj
+    if not team or not team.Config or not team.Config.humanRules then return end
+    local commander = team:GetCommander()
     if not commander then return end
     local charge = IsValid(constructor) and IsAlive(constructor) and constructor or GetRecyclerHandle(self.teamNum)
     if not IsValid(charge) then return end
