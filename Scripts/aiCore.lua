@@ -1329,7 +1329,10 @@ function aiCore.TrySetTurbo(h, enabled)
     else
         -- Same source as the other difficulty scaling (DiffUtils copies exu.GetDifficulty into
         -- Team.Config.difficulty, but unconfigured teams kept the constructor default of 1).
-        if aiCore.GetDifficultyLevel() < 4 then
+        local team = aiCore.ActiveTeams and aiCore.ActiveTeams[teamNum]
+        if team and team.commander == h then
+            enabled = true -- it stands in for a player, who always has it
+        elseif aiCore.GetDifficultyLevel() < 4 then
             enabled = false
         end
     end
@@ -6160,10 +6163,23 @@ function aiCore.GuardManager:Update(dt)
 
     -- Assign guards to constructor if needed (simplified - just one constructor)
     local constructor = GetConstructorHandle(self.teamNum)
+    self:UpdateCommander(constructor)
     if self:UpdateConstructorEscort(constructor) then return end
     if IsValid(constructor) and IsAlive(constructor) and GetTeamNum(constructor) == self.teamNum
         and #self.constructorGuards < self.guardsPerTarget then
         self:FindAndAssignGuards(constructor, self.constructorGuards, self.guardsPerTarget - #self.constructorGuards)
+    end
+end
+
+-- The commander tank stays with the constructor, or with the Recycler while there is none.
+function aiCore.GuardManager:UpdateCommander(constructor)
+    local commander = self.teamObj and self.teamObj:GetCommander()
+    if not commander then return end
+    local charge = IsValid(constructor) and IsAlive(constructor) and constructor or GetRecyclerHandle(self.teamNum)
+    if not IsValid(charge) then return end
+    local cmd = GetCurrentCommand(commander)
+    if cmd == AiCommand.NONE or (cmd == AiCommand.FOLLOW and GetCurrentWho(commander) ~= charge) then
+        self:AssignGuard(commander, charge)
     end
 end
 
@@ -6187,7 +6203,7 @@ function aiCore.GuardManager:UpdateConstructorEscort(constructor)
         return false
     end
     self.escorting = true
-    local wanted = team.firstSquadReady and 2 or 1
+    local wanted = (team.firstSquadReady and 2 or 1) - (team:GetCommander() and 1 or 0)
     if #self.constructorGuards < wanted then
         self:FindAndAssignGuards(constructor, self.constructorGuards, wanted - #self.constructorGuards, true)
     end
@@ -6203,6 +6219,7 @@ end
 function aiCore.GuardManager:GetUnitsOnDuty()
     local onDuty = {}
     local team = self.teamObj or aiCore.EmptyList
+    if team.commander then onDuty[team.commander] = true end
     for _, squad in ipairs(team.squads or aiCore.EmptyList) do
         if squad.leader then onDuty[squad.leader] = true end
         for _, m in ipairs(squad.members or aiCore.EmptyList) do onDuty[m] = true end
@@ -9742,6 +9759,19 @@ end
 
 -- Living combat units (tanks, scouts, bombers, walkers), in a squad or not, and living extras
 -- (turrets, APCs, minelayers, howitzers).
+-- The one tank the team starts with, as a player does. Squads, raids and rescues leave it alone.
+function aiCore.Team:SetCommander(h)
+    self.commander = h
+    RemoveFromList(self.pool, h)
+    aiCore.TrySetTurbo(h, true)
+end
+
+function aiCore.Team:GetCommander()
+    local h = self.commander
+    if h and IsValid(h) and IsAlive(h) and GetTeamNum(h) == self.teamNum then return h end
+    return nil
+end
+
 function aiCore.Team:CountArmy()
     local units = aiCore.Units[self.faction] or aiCore.EmptyList
     local combat, extras = {}, {}
@@ -9753,7 +9783,7 @@ function aiCore.Team:CountArmy()
     end
     local army, extra = 0, 0
     for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
-        if IsValid(h) and IsAlive(h) then
+        if IsValid(h) and IsAlive(h) and h ~= self.commander then
             local odf = string.lower(utility.CleanString(GetOdf(h) or ""))
             if combat[odf] then army = army + 1 elseif extras[odf] then extra = extra + 1 end
         end
@@ -13922,7 +13952,7 @@ function aiCore.Team:UpdateUnitRoles()
 
     local processed = {}
     for _, u in ipairs(self.combatUnits) do
-        if not processed[u] and not squadUnits[u] then
+        if not processed[u] and not squadUnits[u] and u ~= self.commander then
             processed[u] = true
             AssignRole(u)
         end
@@ -15279,7 +15309,7 @@ function aiCore.Team:AddObject(h)
             string.find(cls, utility.ClassLabel.CONSTRUCTOR) or
             isSpecializedPoolUnit
 
-        if not isSupport then
+        if not isSupport and h ~= self.commander then
             local inPool = false
             for _, pooled in ipairs(self.pool) do
                 if pooled == h then

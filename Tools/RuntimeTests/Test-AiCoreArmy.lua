@@ -168,6 +168,32 @@ H.try("the constructor is not sent out alone", function()
     H.core.constructor[2] = nil
 end)
 
+H.try("the commander tank", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    t.GetBaseCenter = function() return H.vec(0, 0, 0) end
+    local recycler = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[2], H.core.constructor[2] = recycler, nil
+    local commander, scout = tank(20), tank(30)
+    t.combatUnits = { commander, scout }
+    t.pool = { commander, scout }
+    t:SetCommander(commander)
+    check("no squad gets the commander", #t.pool == 1 and t.pool[1] == scout)
+    t.guardMgr:Update(1000)
+    check("it stays with the Recycler at first", commander.command == AiCommand.FOLLOW and GetCurrentWho(commander) == recycler)
+    local rig = obj { team = 2, odf = "svcnst", class = "constructionrig", craft = true, pos = { x = 900, y = 0, z = 0 } }
+    H.core.constructor[2], t.constructorMgr.handle = rig, rig
+    H.now = H.now + 5
+    t.guardMgr:Update(1000)
+    check("then with the constructor, and is escort enough", GetCurrentWho(commander) == rig
+        and #t.guardMgr.constructorGuards == 0 and t.pool[1] == scout)
+    commander.alive = false
+    t.guardMgr:Update(1000)
+    check("without it another unit goes", t:GetCommander() == nil and t.guardMgr.constructorGuards[1] == scout)
+    H.core.constructor[2] = nil
+end)
+
 H.try("raiders", function()
     local t = fresh()
     local scav = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 900, y = 0, z = 0 } }

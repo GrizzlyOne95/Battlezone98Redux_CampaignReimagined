@@ -280,6 +280,23 @@ local function FindNewAiTeams()
     return found
 end
 
+-- A player starts with a tank and a Recycler, so each Strategy Simulator AI does too.
+local COMMANDER_DISTANCE_MIN, COMMANDER_DISTANCE_MAX = 25.0, 45.0
+local function SpawnCommander(t, team, faction)
+    local recycler = GetRecyclerHandle(team)
+    local units = aiCore.Units[faction]
+    if not IsValid(recycler) or not units or not units.tank then return nil end
+    local where = GetPositionNear(GetPosition(recycler), COMMANDER_DISTANCE_MIN, COMMANDER_DISTANCE_MAX)
+    local tank = BuildObject(units.tank, team, where)
+    if not IsValid(tank) then
+        Log(string.format("team %d got no commander tank", team))
+        return nil
+    end
+    t:SetCommander(tank)
+    Log(string.format("team %d commander tank %s", team, units.tank))
+    return tank
+end
+
 local function Activate(team, faction, odf)
     local t = aiCore.AddTeam(team, faction)
     local level = S.difficulty[team]
@@ -315,6 +332,7 @@ local function Activate(team, faction, odf)
         t:SetConfig("enableArmorySuicide", false)
     end
     S.teams[team] = entry
+    if CRSkirmish.Mode == "strategy" then SpawnCommander(t, team, faction) end
     Log(string.format("aiCore team %d faction %d (%s), mode %s, difficulty %s%s", team, faction, odf or "?",
         CRSkirmish.Mode, level ~= nil and tostring(level) or "game", S.wreckers and "" or ", no wreckers"))
 end
