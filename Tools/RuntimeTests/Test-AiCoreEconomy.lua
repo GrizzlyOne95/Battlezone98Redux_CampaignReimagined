@@ -95,8 +95,14 @@ H.try("scrap fields", function()
         and built[1].prio == 11 and built[1].x > 690 and built[1].x < 730)
     s.GetNearestEnemyProducerDistance = function() return 9999 end
     s.buildingList = { [11] = { odf = aiCore.Units[s.faction].silo, path = H.vec(built[1].x, 0, 0) } }
+    local threatened = false
+    s.IsBuildSiteThreatened = function() return threatened end
     s:PlanHotspotSilo()
     check("the next silo waits until the first one stands", #built == 1)
+    threatened = true
+    s:PlanHotspotSilo()
+    check("but not for one whose site the enemy holds", #built == 2)
+    threatened, built[2] = false, nil
     s.buildingList[11].handle = handle { team = 7, odf = "svsilo", class = "scrapsilo", building = true }
     s:PlanHotspotSilo()
     check("then it is planned behind the rest of the base", #built == 2 and built[2].prio == nil and built[2].x > 1800)

@@ -12620,7 +12620,12 @@ function aiCore.Team:PlanHotspotSilo()
     local first = true
     for _, building in pairs(self.buildingList) do
         if building.odf == siloOdf then
-            if not IsValid(building.handle) and GetTime() >= (building.blockedUntil or 0.0) then return end
+            -- A plan that waits out a cooldown or an enemy at its site must not hold up the others.
+            if not IsValid(building.handle) and GetTime() >= (building.blockedUntil or 0.0)
+                and GetTime() >= (building.rebuildAfter or 0.0)
+                and not self:IsPlanSiteThreatened(building) then
+                return
+            end
             first = false
         end
     end
@@ -14425,6 +14430,10 @@ function aiCore.Team:IsBuildSiteThreatened(pos, radius)
         end
     end
     return false
+end
+
+function aiCore.Team:IsPlanSiteThreatened(plan)
+    return self:IsBuildSiteThreatened(ResolvePlanPosition(plan.path), aiCore.Constants.BUILD_THREAT_RADIUS)
 end
 
 -- True while an unbuilt, not-cooling-down plan other than `exceptPriority` lies within `radius`
