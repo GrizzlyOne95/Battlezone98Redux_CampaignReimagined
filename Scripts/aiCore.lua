@@ -7707,6 +7707,8 @@ end
 
 function aiCore.WingmanManager:AddObject(h)
     if not IsValid(h) or GetTeamNum(h) ~= self.teamNum then return end
+    local team = aiCore.ActiveTeams and aiCore.ActiveTeams[self.teamNum]
+    if team and team.commander == h then return end -- aiCommander sends it to repairs itself
 
     local cls = string.lower(utility.CleanString(GetClassLabel(h) or ""))
 
@@ -9789,12 +9791,13 @@ end
 function aiCore.Team:SetCommander(h)
     self.commander = h
     RemoveFromList(self.pool, h)
+    if self.wingmanMgr then self.wingmanMgr.wingmen[h] = nil end
     aiCore.TrySetTurbo(h, true)
 end
 
 function aiCore.Team:GetCommander()
     local h = self.commander
-    if h and IsValid(h) and IsAlive(h) and GetTeamNum(h) == self.teamNum then return h end
+    if h and IsValid(h) and IsAliveAndPilot(h) and GetTeamNum(h) == self.teamNum then return h end
     return nil
 end
 
@@ -10497,7 +10500,7 @@ function aiCore.Team:UpdateAttackClose()
     -- Mission-scripted objects keep their own orders (they stay in range gating only).
     local special = self.specialTrackedSet or aiCore.EmptyList
     for _, u in ipairs(self:CollectCombatCraft()) do
-        if not states[u] and not special[u] and IsValid(u) and IsAlive(u) and IsCraft(u) and not IsDeployed(u)
+        if not states[u] and not special[u] and u ~= self.commander and IsValid(u) and IsAlive(u) and IsCraft(u) and not IsDeployed(u)
             and not aiCore.IsHumanCraft(u) and GetCurrentCommand(u) == AiCommand.ATTACK then
             local target = GetCurrentWho(u)
             if IsValid(target) and IsAlive(target) and IsCraft(target) and not IsAlly(u, target)
@@ -13977,6 +13980,9 @@ function aiCore.Team:UpdateUnitRoles()
     end
 
     local processed = {}
+    if self.guardMgr and self.guardMgr.escorting then
+        for _, u in ipairs(self.guardMgr.constructorGuards) do processed[u] = true end
+    end
     for _, u in ipairs(self.combatUnits) do
         if not processed[u] and not squadUnits[u] and u ~= self.commander then
             processed[u] = true

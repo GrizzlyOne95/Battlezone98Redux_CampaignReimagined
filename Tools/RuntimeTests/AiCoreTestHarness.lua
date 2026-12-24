@@ -102,6 +102,7 @@ for name, value in pairs(AiCommand) do AiCommand[value] = name end
 GetTime = function() return H.now end
 GetTimeStep = function() return H.timeStep end
 IsValid, IsAlive = valid, alive
+IsAliveAndPilot = alive -- a test with empty craft sets its own
 IsCraft = function(h) return valid(h) and h.craft == true end
 IsBuilding = function(h) return valid(h) and h.building == true end
 IsPerson = function(h) return valid(h) and h.person == true end

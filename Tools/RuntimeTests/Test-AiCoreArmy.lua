@@ -142,6 +142,12 @@ H.try("the constructor is not sent out alone", function()
     t.pool[1], t.combatUnits[1] = lone, lone
     guards:Update(1000)
     check("the only tank goes along", guards.constructorGuards[1] == lone and lone.command == AiCommand.FOLLOW and #t.pool == 0)
+    lone.command = AiCommand.NONE
+    H.core.recycler[2] = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    t.roleTimer, H.now = 0, H.now + 30
+    t:UpdateUnitRoles()
+    H.core.recycler[2] = nil
+    check("an idle escort gets no other job", lone.command == AiCommand.NONE)
     rig.pos = { x = 20, y = 0, z = 0 }
     guards:Update(1000)
     check("back home it is free again", #guards.constructorGuards == 0 and t.pool[1] == lone)

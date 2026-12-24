@@ -98,6 +98,12 @@ H.try("withdraws", function()
     check("no hangar: back to the Recycler", c.command == C.FOLLOW and c.target == H.core.recycler[2])
     step(t, 40)
     check("but it does not hide for ever", t.commanderState.mode == nil)
+    c.health = 0.1
+    step(t, 2)
+    check("even near death", t.commanderState.mode == nil)
+    t.depotMgr.depots = { [depot] = { type = "repair" } }
+    step(t, 2)
+    check("a new hangar is used at once", c.command == C.GET_REPAIR)
 end)
 
 H.try("weapons", function()
@@ -106,6 +112,12 @@ H.try("weapons", function()
     GetArmoryHandle = function(team) return H.core.armory[team] end
     OpenODF = function(name) return name end
     GetODFInt = function() return 4 end
+    local odfs = { -- stock names; CR's Armory lists sspblst and sspsmort
+        ["svslf.odf"] = { cannonItem1 = "spmini", cannonItem2 = "spblst", mortarItem1 = "spmort" },
+        ["spmini.odf"] = { weaponName = "gminisov" }, ["spblst.odf"] = { weaponName = "gblast" },
+        ["spmort.odf"] = { weaponName = "gmortar" },
+    }
+    GetODFString = function(file, _, key) return odfs[file] and odfs[file][key] or "" end
     H.scrap = H.scrap or {}
     local scrap = 30
     GetScrap = function() return scrap end
@@ -117,8 +129,8 @@ H.try("weapons", function()
     check("nor with the scrap needed elsewhere", #calls.built == 0)
     scrap = 30
     step(t, 10)
-    check("the CCA buys a Blast Cannon", calls.built[1] == "sspblst" and t.commanderItemOdf == "sspblst")
-    local item = obj { team = 2, odf = "sspblst", class = "wpnpower" }
+    check("the CCA buys a Blast Cannon", calls.built[1] == "spblst" and t.commanderItemOdf == "spblst")
+    local item = obj { team = 2, odf = "spblst", class = "wpnpower" }
     t:AddObject(item)
     check("the item is kept for the commander", t.commanderItem == item and item.team == 2)
     step(t)
@@ -127,7 +139,7 @@ H.try("weapons", function()
     item.valid, item.alive = false, false
     t.commanderItem = nil
     step(t, 40)
-    check("then the mortar", calls.built[#calls.built] == "sspsmort")
+    check("then the mortar", calls.built[#calls.built] == "spmort")
 end)
 
 H.try("shot down", function()
@@ -151,6 +163,8 @@ H.try("shot down", function()
 
     t, c = fresh()
     step(t)
+    c.pilot = false
+    check("an emptied tank is no commander", t:GetCommander() == nil)
     c.alive = false
     p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 20, y = 0, z = 0 }, pilot = true }
     p.pos = { x = 100, y = 0, z = 0 }

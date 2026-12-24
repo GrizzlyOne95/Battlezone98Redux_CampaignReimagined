@@ -20,17 +20,19 @@ M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying 
 M.UPGRADE_RETRY, M.UPGRADE_TRIES = 25.0, 4
 M.ON_FOOT_MAX = 120.0                   -- s after which it takes another tank from the base anyway
 
--- Guns to buy, per faction, in order: Armory item, its weapon, how many of them.
-local SP, BLAST = "gspstab", "gblast"
+-- Guns to buy, by the first letter of the tank's ODF: how many, and the weapons that count.
+-- The Armory's own list says which item holds one: stock and CR name the items differently.
+local SP, BLAST, MORTAR = { gspstab = true, gspstabb = true }, { gblast = true }, { gmortar = true, gsmort = true }
 M.Loadouts = {
-    a = { { "napsstb", SP, 2 }, { "napmort", "gmortar", 1 } },
-    s = { { "sspblst", BLAST, 2 }, { "sspsmort", "gsmort", 1 } },
-    c = { { "ccpsstb", "gspstabb", 2 }, { "cspmort", "gmortar", 1 } },
-    b = { { "bapsstb", SP, 2 }, { "bapmort", "gmortar", 1 } },
+    a = { { 2, SP }, { 1, MORTAR } },
+    s = { { 2, BLAST }, { 1, MORTAR } },
+    c = { { 2, SP }, { 1, MORTAR } },
+    b = { { 2, SP }, { 1, MORTAR } },
 }
 
 local function Alive(h) return h ~= nil and IsValid(h) and IsAlive(h) end
-local function Odf(h) return string.lower(string.gsub(tostring(GetOdf(h) or ""), "%z.*", "")) end
+local function Clean(text) return string.lower((string.gsub(tostring(text or ""), "%z.*", ""))) end
+local function Odf(h) return Clean(GetOdf(h)) end
 local function Log(team, text) print("[aiCommander] team " .. team.teamNum .. " " .. text) end
 
 local function State(team)
@@ -145,7 +147,6 @@ local function Withdraw(team, state, tank, now)
     local done
     if repair then done = health >= M.REPAIRED else done = ammo >= M.LOADED end
     if done or (not depot and now - state.restFrom > M.REST) then
-        -- With nowhere to repair, only a much worse hit sends it home again.
         state.mode, state.restFrom = nil, nil
         state.ignoreUntil = not done and now + 90.0 or nil
         Stop(tank, 0)
@@ -167,18 +168,33 @@ end
 ----------------------------------------------------------------------------------
 -- Weapons
 ----------------------------------------------------------------------------------
-local function CountWeapon(tank, weapon)
+local function CountWeapon(tank, weapons)
     local n = 0
     for slot = 0, 4 do
-        local name = GetWeaponClass(tank, slot)
-        if name and string.lower(string.gsub(tostring(name), "%z.*", "")) == weapon then n = n + 1 end
+        if weapons[Clean(GetWeaponClass(tank, slot))] then n = n + 1 end
     end
     return n
 end
 
-local function ItemCost(item)
-    local odf = OpenODF(item)
-    return odf and GetODFInt(odf, "GameObjectClass", "scrapCost", 0) or 0
+-- The guns an Armory sells: a list of { item, weapon, cost }, read once per Armory ODF.
+local stock = {}
+local function ArmoryGuns(armory)
+    local name = Odf(armory)
+    if stock[name] then return stock[name] end
+    local guns, odf = {}, OpenODF(name .. ".odf")
+    for _, kind in ipairs({ "cannonItem", "mortarItem" }) do
+        for i = 1, 10 do
+            local item = odf and Clean(GetODFString(odf, "ArmoryClass", kind .. i, "")) or ""
+            local file = item ~= "" and OpenODF(item .. ".odf")
+            if file then
+                guns[#guns + 1] = { item = item,
+                    weapon = Clean(GetODFString(file, "WeaponPowerupClass", "weaponName", "")),
+                    cost = GetODFInt(file, "GameObjectClass", "scrapCost", 0) or 0 }
+            end
+        end
+    end
+    stock[name] = guns
+    return guns
 end
 
 local function Upgrade(team, state, tank, now)
@@ -203,15 +219,17 @@ local function Upgrade(team, state, tank, now)
     if not Alive(armory) or not CanBuild(armory) then return end
     state.tries = state.tries or {}
     for _, want in ipairs(M.Loadouts[Odf(tank):sub(1, 1)] or {}) do
-        local odf, weapon, count = want[1], want[2], want[3]
-        if CountWeapon(tank, weapon) < count and (state.tries[odf] or 0) < M.UPGRADE_TRIES then
-            if GetScrap(team.teamNum) < ItemCost(odf) + M.UPGRADE_SPARE then return end
-            state.tries[odf] = (state.tries[odf] or 0) + 1
-            state.nextUpgrade, state.itemUntil, state.nextOrder = now + M.UPGRADE_RETRY, now + M.UPGRADE_RETRY, 0.0
-            team.commanderItemOdf = odf -- aiCore's AddObject hands the item over
-            BuildAt(armory, odf, tank, 1)
-            Log(team, "orders " .. odf .. ", has " .. CountWeapon(tank, weapon) .. " " .. weapon)
-            return
+        local has = CountWeapon(tank, want[2])
+        for _, gun in ipairs(has < want[1] and ArmoryGuns(armory) or {}) do
+            if want[2][gun.weapon] and (state.tries[gun.item] or 0) < M.UPGRADE_TRIES then
+                if GetScrap(team.teamNum) < gun.cost + M.UPGRADE_SPARE then return end
+                state.tries[gun.item] = (state.tries[gun.item] or 0) + 1
+                state.nextUpgrade, state.itemUntil, state.nextOrder = now + M.UPGRADE_RETRY, now + M.UPGRADE_RETRY, 0.0
+                team.commanderItemOdf = gun.item -- aiCore's AddObject hands the item over
+                BuildAt(armory, gun.item, tank, 1)
+                Log(team, "orders " .. gun.item .. ", has " .. has .. " of " .. want[1])
+                return
+            end
         end
     end
 end
@@ -237,7 +255,7 @@ local function FindSpareTank(team)
     local recycler = GetRecyclerHandle(team.teamNum)
     for _, key in ipairs({ "tank", "lighttank" }) do
         for _, h in ipairs(team.pool or {}) do
-            if units[key] and Alive(h) and Odf(h) == string.lower(units[key]) and Alive(recycler)
+            if units[key] and Alive(h) and IsAliveAndPilot(h) and Odf(h) == string.lower(units[key]) and Alive(recycler)
                 and GetDistance(h, recycler) < 400.0 then
                 return h
             end
@@ -300,9 +318,9 @@ function M.Update(team)
     local tank = team:GetCommander()
     if not tank then return OnFoot(team, state, now) end
 
-    if not state.started then
-        state.started = true
-        -- A player always ejects.
+    if now >= (state.ejectAt or 0.0) then
+        state.ejectAt = now + 10.0
+        -- A player always ejects. Again now and then: a loaded game may have forgotten it.
         if exu and exu.SetPersonEjectRatio then pcall(exu.SetPersonEjectRatio, tank, 1.0) end
     end
     Dodge(team, state, tank, now, state.mode ~= nil)
@@ -314,8 +332,8 @@ function M.Update(team)
     state.oldPilots = {}
     for i, p in ipairs(team.pilots or {}) do state.oldPilots[i] = p end
 
-    local critical = GetHealth(tank) < M.HURT * 0.5
-    if (state.mode or critical or now >= (state.ignoreUntil or 0.0)) and Withdraw(team, state, tank, now) then
+    -- After a rest without repairs it fights on hurt, until there is a hangar.
+    if (state.mode or now >= (state.ignoreUntil or 0.0) or NearestDepot(team, tank, "repair")) and Withdraw(team, state, tank, now) then
         return
     end
     local charge = Charge(team)
