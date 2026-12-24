@@ -37,6 +37,7 @@ local function World(opts)
     print = function(text)
         w.log[#w.log + 1] = text
         if text:find("KEY 48") then w.hop() end
+        if text:find("KEY 08") then w.sat = 1 - w.sat end
         if text:find("KEY 43") then w.look = w.now + 3 end -- C looks down while it is held
         if opts.verbose then realPrint((text:gsub("\n", ""))) end
     end
@@ -145,7 +146,6 @@ local function World(opts)
     exu = {
         GetRadarState = function() return w.radar end, SetRadarState = function(v) w.radar = v end,
         GetSatState = function() return w.sat end,
-        ActivateSatellite = function() w.sat = 1 end, DeactivateSatellite = function() w.sat = 0 end,
         IsPowered = function() return true end, SetSubEntityMaterial = function() end,
         GetReticleHit = function()
             local at = w.reticle()

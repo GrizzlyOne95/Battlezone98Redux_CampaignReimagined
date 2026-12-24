@@ -2303,6 +2303,10 @@ to the ordinary GOG development mod.
   the reticle level. Hold C (`pitch_up`, looks down) or F, and check `exu.GetReticleHit()`.
 - A building can only be dropped on flat ground ("Can't Drop Off" otherwise), and the Rig's menu is
   greyed out for a few seconds while it packs up from the last building.
+- A building needs its own bounding box plus 10 m clear on every side of other buildings. The Comm
+  Tower is 38 m wide, so put it at least 45 m from the power plant; 41 m was refused.
+- Never give the Rig a scripted `Build`/`Dropoff` while a building is picked in its menu: it builds at
+  the reticle instead. That put a Comm Tower out of power range, and the satellite never opened.
 - `Tools/MissionBuild/Build-TrainingMap.py` rebuilds the map from the stock tran03 and the CR
   misn01 terrain, along with the marker table that the offline test reads.
 

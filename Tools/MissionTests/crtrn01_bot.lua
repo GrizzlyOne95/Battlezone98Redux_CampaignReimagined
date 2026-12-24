@@ -137,12 +137,9 @@ do
     -- and press Space. One key press per 1.5 s, as a player would.
     local place
     function place(rig, digit, odf, dx, dz)
-        if GetTime() - bot.since > 90 then
-            bot.hold = nil
-            return bot.raise(rig, odf, dx, dz)
-        end
         if not bot.place then
-            if not once(35) then return end
+            -- The menu stays greyed out while the Rig packs up from the last building.
+            if GetTime() - bot.since < 6 or not once(35) then return end
             bot.place = { at = 0, step = 0 }
         end
         local q, at = bot.place, GetPosition("tower", 0)
@@ -169,20 +166,6 @@ do
             key("43L")
         end
     end
-    function bot.raise(rig, odf, dx, dz)
-        if GetTime() - bot.acted > 70 then p("no building yet, placing %s by script", odf) end
-        if bot.site then
-            Dropoff(rig, bot.site, 0)
-            bot.site = nil
-        elseif once(70) then
-            local at = GetPosition("tower", 0)
-            local v = SetVector(at.x + dx, 0, at.z + dz)
-            v.y = GetTerrainHeightAndNormal(v)
-            bot.site = v
-            Build(rig, odf, 0)
-        end
-    end
-
     local play = {
         function(s) if GetTime() - bot.since > 4 then walkInto(s.ride) end end,
         function(s) drive(s.beacon, 1) end,
@@ -272,9 +255,9 @@ do
             if s.step == 0 then menu(s.recycler, 8)
             elseif s.step == 1 then place(rig, 3, "abspow", 0, 0)
             elseif s.step == 2 then place(rig, 4, "abtowe", 0, -35)
-            elseif s.step == 3 then place(rig, 5, "abcomm", -40, 25)
+            elseif s.step == 3 then place(rig, 5, "abcomm", -65, 10)
             elseif once(3) then
-                if exu.GetSatState() == 1 then exu.DeactivateSatellite() else exu.ActivateSatellite() end
+                key("08")
             end
         end,
         function(s) shoot(s.foes, 40) end,
@@ -292,7 +275,7 @@ do
         end
         if s.stage ~= bot.stage or s.step ~= bot.step then
             if bot.stage == 6 and t - bot.since > 85 then p("STUCK no pod was picked up") end
-            bot.stage, bot.step, bot.since, bot.acted, bot.keys, bot.site, bot.ordering, bot.place, bot.hold = s.stage, s.step, t, -100
+            bot.stage, bot.step, bot.since, bot.acted, bot.keys, bot.ordering, bot.place, bot.hold = s.stage, s.step, t, -100
             p("stage %d step %d scrap %d pilot %d", s.stage, s.step, GetScrap(1), GetPilot(1))
         elseif t - bot.since > 200 then
             bot.since = t

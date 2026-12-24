@@ -764,7 +764,7 @@ STAGES = {
             function() return "Select the Recycler and press 8 to build a Constructor.", "It is a rig that puts up buildings." end,
             function() return "Select the Rig, press 3 for S-Power, and place it.", "Aim at flat ground. Says Drop Off? Press " .. keys.command .. "." end,
             function() return "Select the Rig, press 4 for a Gun Tower, and place it.", "Keep it next to the power plant or it won't work." end,
-            function() return "Select the Rig, press 5 for a Comm Tower, and place it.", "It needs power too." end,
+            function() return "Select the Rig, press 5 for a Comm Tower, and place it.", "It's big: leave a wide gap. It needs power too." end,
             function() return "Press Backspace for the satellite view.", "Press it again to come back." end,
         },
         enter = function()
@@ -801,7 +801,7 @@ STAGES = {
                 if Valid(tower) then
                     if Exu("IsPowered", tower) ~= false or Waited(180.0) then
                         SetStep(3)
-                        Tip("That tower will hold the line. Now a Comm Tower, key 5, near the power plant.")
+                        Tip("That tower will hold the line. Now a Comm Tower, key 5. It is a big one, so put it well clear of the other buildings.")
                     elseif S.coldTower ~= tower then
                         S.coldTower = tower
                         Tip("That tower has no power. Build another one closer to the power plant.")
