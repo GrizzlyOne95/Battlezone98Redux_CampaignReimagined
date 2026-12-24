@@ -789,7 +789,7 @@ H.try("bug 42", function()
     local t = newTeam(2, 2)
     local victim = handle { team = 1, odf = "avscav", class = "scavenger", craft = true }
     t.scrapHotspots = { { denyTarget = victim } }
-    local r = handle { team = 2, odf = "svtank", class = "wingman", craft = true, command = AiCommand.NONE }
+    local r = handle { team = 2, odf = "svfigh", class = "wingman", craft = true, command = AiCommand.NONE }
     t.pool = { r }
     H.now = H.now + 100
     aiCore.CommandState[r] = { time = H.now, cmd = AiCommand.FOLLOW }   -- throttled: TryAttack fails

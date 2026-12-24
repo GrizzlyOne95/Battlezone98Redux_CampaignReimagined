@@ -1,0 +1,180 @@
+-- The army must be used: squads form against a Recycler, stay together on the way, are not taken
+-- for guard duty, and one damaged building or the Armory does not disturb them.
+local H = dofile("Tools/RuntimeTests/AiCoreTestHarness.lua")
+IsSelected = function() return false end
+GetScrap = function() return H.scrap or 100 end
+GetMaxScrap = function() return H.maxScrap or 200 end
+
+local aiCore = H.load(arg and arg[1] or "Scripts/aiCore.lua")
+local check = H.check
+
+local function obj(t)
+    if t.alive == nil then t.alive = true end
+    local h = H.addObject(t)
+    aiCore.TrackWorldObject(h)
+    return h
+end
+local function tank(x, odf, class)
+    return obj { team = 2, odf = odf or "svtank", class = class or "wingman", craft = true, pos = { x = x, y = 0, z = 0 } }
+end
+local function fresh()
+    H.reset()
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+    aiCore.ActiveTeams[2] = nil
+    H.now = H.now + 1000
+    local t = aiCore.AddTeam(2, 2)
+    t:SetConfig("autoManage", true)
+    return t
+end
+local function enemyRecycler()
+    return obj { team = 1, odf = "avrecy", class = "recycler", craft = true, pos = { x = 3000, y = 0, z = 0 } }
+end
+
+H.try("goals", function()
+    local t = fresh()
+    enemyRecycler()
+    local goals = t:RecomputeStrategicGoals(true)
+    check("a lone enemy Recycler is an attack goal", #goals == 1 and goals[1].mode == "attack")
+    local power = obj { team = 2, odf = "sbspow", class = "powerplant", building = true, health = 0.5, pos = { x = 0, y = 0, z = 0 } }
+    GetCurHealth = function(h) return h == power and 50 or 100 end
+    GetMaxHealth = function() return 100 end
+    local defend = 0
+    for _, g in ipairs(t:RecomputeStrategicGoals(true)) do if g.mode == "defend" then defend = defend + 1 end end
+    check("a damaged building without an enemy near is no alarm", defend == 0)
+end)
+
+H.try("squads", function()
+    local t = fresh()
+    local goal = { mode = "attack", key = "k", requiredMinForce = 0.0 }
+    for i = 1, 12 do t.pool[i] = tank(i * 10) end
+    local one = aiCore.EstimateCombatStrength(t.pool[1])
+    goal.requiredMinForce = one * 8 - 0.1
+    local squad, leader = t:BuildSquadFromPoolForGoal(goal)
+    check("a goal that needs eight tanks gets eight", leader ~= nil and #squad.members == 7 and #t.pool == 4)
+
+    t = fresh()
+    local target = enemyRecycler()
+    local lead = tank(0)
+    squad = aiCore.Squad:new(lead)
+    squad.teamObj = t
+    for i = 1, 2 do squad:AddMember(tank(i * 10)) end
+    squad:SetStrategicGoal({ mode = "attack", target = target, anchor = target, position = target.pos, radius = 260, key = target }, t)
+    squad.state = "attacking"
+    squad:IssueAttackOrders(target)
+    local result
+    for _ = 1, 60 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("a squad on its way to the target stays together", result ~= "disband")
+    target.alive = false
+    for _ = 1, 60 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("and breaks up when there is nothing left to fight", result == "disband")
+end)
+
+H.try("squad orders", function()
+    local t = fresh()
+    local target = enemyRecycler()
+    t.Config.flankAttackChance, t.Config.flankFormationRushChance = 0, 0
+    for i = 1, 6 do t.pool[i] = tank(i * 10) end
+    t:UpdateSquads()
+    local squad = t.squads[1]
+    check("six tanks form a squad", squad ~= nil)
+    for _ = 1, 5 do H.now = H.now + 1 t:UpdateSquads() end
+    local behind = 0
+    for _, m in ipairs(squad.members) do if m.command ~= AiCommand.ATTACK then behind = behind + 1 end end
+    check("the whole squad attacks, not only its leader", #squad.members > 0 and behind == 0)
+
+    target.alive = false
+    obj { team = 1, odf = "proxmine", class = "weaponmine", building = true, pos = { x = 3010, y = 0, z = 0 } }
+    obj { team = 1, odf = "abspow", class = "powerplant", building = true, pos = { x = -6000, y = 0, z = 0 } }
+    check("a mine is no goal", #t:RecomputeStrategicGoals(true) == 1)
+    local result
+    for _ = 1, 60 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("a squad whose goal is gone does not go on across the map", result == "disband")
+
+    t = fresh()
+    target = enemyRecycler()
+    squad = aiCore.Squad:new(tank(0))
+    squad.teamObj = t
+    squad:AddMember(tank(10))
+    squad:SetStrategicGoal({ mode = "attack", target = target, anchor = target, position = target.pos, radius = 260, key = target }, t)
+    squad.state = "attacking"
+    result = nil
+    for _ = 1, 90 do H.now = H.now + 1 squad.leader.pos.x = squad.leader.pos.x + 5 result = squad:Update() if result == "disband" then break end end
+    check("a squad that keeps moving goes on", result ~= "disband")
+    for _ = 1, 90 do H.now = H.now + 1 result = squad:Update() if result == "disband" then break end end
+    check("one that stands far away for a minute breaks up", result == "disband")
+end)
+
+H.try("guards", function()
+    local t = fresh()
+    t:SetConfig("manageFactories", true)
+    H.core.recycler[2] = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    H.core.constructor[2] = obj { team = 2, odf = "svcnst", class = "constructionrig", craft = true, pos = { x = 50, y = 0, z = 0 } }
+    local guards
+    for _, m in pairs(t) do if type(m) == "table" and rawget(m, "recyclerGuards") then guards = m end end
+    check("the team has a guard manager", guards ~= nil)
+    for i = 1, 3 do t.pool[i] = tank(i * 10) t.combatUnits[i] = t.pool[i] end
+    guards:Update(1000)
+    check("three tanks are a squad, not guards", #guards.recyclerGuards + #guards.constructorGuards == 0)
+    for i = 4, 7 do t.pool[i] = tank(i * 10) t.combatUnits[i] = t.pool[i] end
+    local raider = table.remove(t.pool, 1)
+    t.activeRaiders = { { unit = raider } }
+    guards:Update(1000)
+    local seen, double = {}, false
+    for _, list in ipairs({ guards.recyclerGuards, guards.constructorGuards }) do
+        for _, g in ipairs(list) do double = double or seen[g] or g == raider seen[g] = true end
+    end
+    check("only spare units guard, each one thing, never a raider",
+        not double and #guards.recyclerGuards + #guards.constructorGuards == 3)
+end)
+
+H.try("raiders", function()
+    local t = fresh()
+    local scav = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 900, y = 0, z = 0 } }
+    t.scrapHotspots = { { denyTarget = scav } }
+    local a, b, scout = tank(0), tank(10), tank(20, "svfigh")
+    for _, h in ipairs({ a, b, scout }) do h.command = AiCommand.DEFEND end
+    t.pool = { a, b }
+    t:UpdateRaiders()
+    check("two tanks wait for a squad", #t.pool == 2)
+    t.pool = { a, b, scout }
+    H.now = H.now + 20
+    t:UpdateRaiders()
+    check("a scout on DEFEND goes raiding", #t.pool == 2 and scout.command == AiCommand.ATTACK)
+    local armory = obj { team = 2, odf = "svslf", class = "armory", craft = true }
+    t:AddObject(armory)
+    local fights = false
+    for _, u in ipairs(t.combatUnits) do fights = fights or u == armory end
+    for _, u in ipairs(t.pool) do fights = fights or u == armory end
+    check("the Armory is no combat unit", not fights)
+end)
+
+H.try("spending", function()
+    local t = fresh()
+    t.IsBuildSiteThreatened = function() return false end
+    t.GetBaseCenter = function() return nil end
+    H.costs.sbhqcp, H.costs.sbsilo = 50, 4
+    H.maxScrap = 45
+    local hq = { odf = "sbhqcp", path = H.vec(0, 0, 0) }
+    check("a building above the storage limit waits", t:GetBuildJobDeferReason(hq) == "over_max_scrap")
+    H.maxScrap = 60
+    check("until storage has grown", t:GetBuildJobDeferReason(hq) == nil)
+
+    t:SetConfig("autoBuild", true)
+    t:SetConfig("humanRules", true)
+    local planned = {}
+    for _, n in ipairs({ "Barracks", "SupplyDepot", "CommTower", "Hangar", "HQ" }) do
+        t["Plan" .. n] = function() planned[#planned + 1] = n return false end
+    end
+    t.HasBuilding = function(_, key) return key == "barracks" end
+    t:ExpandBase()
+    check("player rules: the first squad comes before the rest of the base", #planned == 0)
+    for i = 1, 3 do t.pool[i] = tank(i * 10) end
+    t:ExpandBase()
+    t.pool = {}
+    planned = {}
+    t:ExpandBase()
+    check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot CommTower Hangar")
+end)
+
+H.finish("aiCore army")

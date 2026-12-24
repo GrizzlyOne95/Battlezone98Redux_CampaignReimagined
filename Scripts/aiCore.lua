@@ -3305,8 +3305,11 @@ function producer.ProcessQueues(teamObj)
         -- travels or the job is deferred.
         local cHandle = teamObj.constructorMgr.handle
         local sitePos = ResolveJobPosition(activeBuild.path)
+        -- A silo is cheap and pays for itself, so its scrap is kept during the drive as well.
+        local silo = aiCore.Units[teamObj.faction] and aiCore.Units[teamObj.faction].silo
         if IsValid(cHandle) and sitePos and type(sitePos) ~= "string"
-            and GetDistance(cHandle, sitePos) <= aiCore.Constants.BUILDING_DETECTION_RANGE then
+            and ((silo and activeBuild.odf == silo)
+                or GetDistance(cHandle, sitePos) <= aiCore.Constants.BUILDING_DETECTION_RANGE) then
             reserve = reserve + (producer.GetOdfCosts(activeBuild.odf))
         end
     end
@@ -4163,7 +4166,7 @@ aiCore.Units[aiCore.Factions.BDOG] = {
 aiCore.Strategies = {
     Balanced = {
         Recycler = { "turret", "turret", "turret", "turret", "scout", "scout", "scavenger", "scavenger", "scavenger", "scavenger", "scavenger", "scavenger" },
-        Factory = { "howitzer", "unique", "unique", "rockettank", "rockettank", "bomber", "bomber", "bomber", "apc", "apc", "lighttank", "lighttank", "lighttank", "scout", "scout", "scout", "tank", "tank", "tank", "tank", "tank", "tank", "minelayer" }
+        Factory = { "howitzer", "unique", "unique", "rockettank", "rockettank", "bomber", "bomber", "bomber", "apc", "apc", "minelayer", "lighttank", "lighttank", "lighttank", "scout", "scout", "scout", "tank", "tank", "tank", "tank", "tank", "tank" }
     },
     APC_Heavy = {
         Recycler = { "scout", "scout", "turret", "turret", "turret", "turret", "turret", "turret", "scout", "scout", "scavenger", "scavenger", "scavenger", "scavenger", "scavenger", "scavenger" },
@@ -5654,6 +5657,14 @@ function aiCore.MinelayerManager:UpdateMinelayer(h)
             end
             self.mineOrderTime[h] = GetTime() + 7.0
             if aiCore.Debug then print("Minelayer laying mines") end
+        elseif not self.reloading[h] and GetCurrentCommand(h) ~= AiCommand.GO then
+            -- The order was refused, replaced or dropped (no route): without a new one it stood
+            -- still for good. Try the next field, this one may be out of reach.
+            local nextField = (self.currentField[h] % #self.minefields) + 1
+            if aiCore.TrySetCommand(h, AiCommand.GO, GetUncommandablePriority(), nil, self.minefields[nextField],
+                    nil, nil, { minInterval = 5.0 }) then
+                self.currentField[h] = nextField
+            end
         end
     end
 
@@ -6111,17 +6122,18 @@ function aiCore.GuardManager:Update(dt)
     if self.updateTimer < self.updatePeriod then return end
     self.updateTimer = 0.0
 
-    -- Clean up invalid guards
+    -- Clean up invalid guards, and those a squad or raid has taken since
+    local onDuty = self:GetUnitsOnDuty()
     for i = #self.recyclerGuards, 1, -1 do
         if not IsValid(self.recyclerGuards[i]) or not IsAlive(self.recyclerGuards[i])
-            or GetTeamNum(self.recyclerGuards[i]) ~= self.teamNum then
+            or GetTeamNum(self.recyclerGuards[i]) ~= self.teamNum or onDuty[self.recyclerGuards[i]] then
             table.remove(self.recyclerGuards, i)
         end
     end
 
     for i = #self.constructorGuards, 1, -1 do
         if not IsValid(self.constructorGuards[i]) or not IsAlive(self.constructorGuards[i])
-            or GetTeamNum(self.constructorGuards[i]) ~= self.teamNum then
+            or GetTeamNum(self.constructorGuards[i]) ~= self.teamNum or onDuty[self.constructorGuards[i]] then
             table.remove(self.constructorGuards, i)
         end
     end
@@ -6141,6 +6153,18 @@ function aiCore.GuardManager:Update(dt)
     end
 end
 
+-- Units in a squad or on a raid.
+function aiCore.GuardManager:GetUnitsOnDuty()
+    local onDuty = {}
+    local team = self.teamObj or aiCore.EmptyList
+    for _, squad in ipairs(team.squads or aiCore.EmptyList) do
+        if squad.leader then onDuty[squad.leader] = true end
+        for _, m in ipairs(squad.members or aiCore.EmptyList) do onDuty[m] = true end
+    end
+    for _, raider in ipairs(team.activeRaiders or aiCore.EmptyList) do onDuty[raider.unit] = true end
+    return onDuty
+end
+
 function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
     local assigned = 0
 
@@ -6153,25 +6177,28 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
         sourceList = aiCore.GetCachedTeamCraft(self.teamNum)
     end
 
+    -- Units with a task of their own are not free, and an army too small for a squad has no guards
+    -- to give: they would all stand at the base for good.
+    local taken = self:GetUnitsOnDuty()
+    local team = self.teamObj
+    if team then
+        local spare = #(team.pool or aiCore.EmptyList) - #self.recyclerGuards - #self.constructorGuards
+            - ((team.Config and team.Config.tacticalMinSquadUnits) or 3)
+        needed = math.min(needed, spare)
+    end
+    for _, guard in ipairs(self.recyclerGuards) do taken[guard] = true end
+    for _, guard in ipairs(self.constructorGuards) do taken[guard] = true end
+
     for _, obj in pairs(sourceList) do
         if assigned >= needed then break end
 
-        if IsValid(obj) and GetTeamNum(obj) == self.teamNum and not IsBusy(obj)
+        if IsValid(obj) and not taken[obj] and GetTeamNum(obj) == self.teamNum
             and not aiCore.IsHumanCraft(obj) then
             local cls = aiCore.NilToString(GetClassLabel(obj))
             -- Wingmen or turrets make good guards
             if (string.find(cls, utility.ClassLabel.WINGMAN) or string.find(cls, utility.ClassLabel.TURRET))
                 and not IsBuilding(obj) and not IsDeployed(obj) then
-                -- Make sure not already guarding
-                local alreadyGuarding = false
-                for _, guard in ipairs(guardList) do
-                    if guard == obj then
-                        alreadyGuarding = true
-                        break
-                    end
-                end
-
-                if not alreadyGuarding and self:AssignGuard(obj, target) then
+                if self:AssignGuard(obj, target) then
                     table.insert(guardList, obj)
                     assigned = assigned + 1
                 end
@@ -6393,6 +6420,9 @@ aiCore.Constants = {
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
     SQUAD_IDLE_DISBAND = 20.0,         -- Seconds a squad may sit with nothing to fight before it rejoins the pool
+    SQUAD_STUCK_RANGE = 600.0,         -- Leader this far from its target ...
+    SQUAD_STUCK_MOVE = 40.0,           -- ... that has not covered this distance ...
+    SQUAD_STUCK_SECONDS = 60.0,        -- ... for this long: no way there, disband
     REBUILD_COOLDOWN = 25.0,           -- Seconds before a destroyed planned building is queued again
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
@@ -7357,7 +7387,8 @@ function aiCore.Squad:ResolveStrategicTarget()
         return self.goalTarget
     end
     if self.teamObj and self.teamObj.ResolveStrategicGoalTarget then
-        self.goalTarget = self.teamObj:ResolveStrategicGoalTarget(self)
+        -- Only around the goal: a new target across the map would keep the squad out for good.
+        self.goalTarget = self.teamObj:ResolveStrategicGoalTarget(self, (self.goalRadius or 220.0) * 2.0)
         if IsValid(self.goalTarget) then
             self.currentTarget = self.goalTarget
             return self.goalTarget
@@ -7392,6 +7423,36 @@ function aiCore.Squad:IssueDefendOrders()
             end
         end
     end
+end
+
+-- IsBusy is for producers: a tank that drives or fights is not "busy", so squads broke up 20 s
+-- into every attack.
+local function LeaderHasNoOrder(leader)
+    local cmd = GetCurrentCommand(leader)
+    return cmd == AiCommand.NONE or cmd == AiCommand.STOP
+end
+
+-- Members still on the FOLLOW from joining (it throttles the attack order given right after it), or
+-- without an order, stayed behind while the leader attacked alone.
+function aiCore.Squad:HasStragglers()
+    for _, m in ipairs(self.members) do
+        if IsValid(m) and IsAlive(m) then
+            local cmd = GetCurrentCommand(m)
+            if cmd == AiCommand.NONE or cmd == AiCommand.STOP or cmd == AiCommand.FOLLOW then return true end
+        end
+    end
+    return false
+end
+
+-- True when the leader has an order but has not come any closer from afar for a long time.
+function aiCore.Squad:IsLeaderStuck(target)
+    local now = GetTime()
+    if GetDistance(self.leader, target) < aiCore.Constants.SQUAD_STUCK_RANGE or not self.stuckFrom
+        or GetDistance(self.leader, self.stuckFrom) > aiCore.Constants.SQUAD_STUCK_MOVE then
+        self.stuckFrom, self.stuckSince = GetPosition(self.leader), now
+        return false
+    end
+    return now - self.stuckSince >= aiCore.Constants.SQUAD_STUCK_SECONDS
 end
 
 function aiCore.Squad:Update()
@@ -7457,13 +7518,14 @@ function aiCore.Squad:Update()
         end
     elseif self.state == "attacking" then
         local enemy = self:ResolveStrategicTarget()
-        if IsValid(enemy) and (not IsBusy(self.leader) or GetCurrentWho(self.leader) ~= enemy) then
+        if IsValid(enemy) and (LeaderHasNoOrder(self.leader) or GetCurrentWho(self.leader) ~= enemy
+                or self:HasStragglers()) then
             self:IssueAttackOrders(enemy)
-        elseif self.goalMode == "defend" and not IsBusy(self.leader) then
+        elseif self.goalMode == "defend" and LeaderHasNoOrder(self.leader) then
             self:IssueDefendOrders()
         end
 
-        if not IsBusy(self.leader) then
+        if not IsValid(enemy) or LeaderHasNoOrder(self.leader) then
             if not IsValid(enemy) and self.goalMode ~= "defend" then
                 -- Attack squads may pick up a nearby enemy around their goal, not one across the map.
                 local near = GetNearestEnemy(self.leader)
@@ -7488,7 +7550,9 @@ function aiCore.Squad:Update()
         for _, m in ipairs(self.members) do if IsValid(m) and IsAlive(m) then living = living + 1 end end
         if living > 0 then self.hadMembers = true end
         if living == 0 and self.hadMembers then return "disband" end
-        if IsBusy(self.leader) then
+        local target = self:ResolveStrategicTarget()
+        if IsValid(target) and self:IsLeaderStuck(target) then return "disband" end
+        if IsValid(target) and not LeaderHasNoOrder(self.leader) then
             self.idleSince = nil
         else
             self.idleSince = self.idleSince or GetTime()
@@ -9573,6 +9637,17 @@ function aiCore.Team:HasBuilding(typeKey)
     return false
 end
 
+-- Player rules only: true until the team has had enough units for a squad.
+function aiCore.Team:HoldsExtrasForArmy()
+    if not self.Config.humanRules or self.firstSquadReady then return false end
+    if #(self.pool or aiCore.EmptyList) < (self.Config.tacticalMinSquadUnits or 3)
+        and #(self.squads or aiCore.EmptyList) == 0 then
+        return true
+    end
+    self.firstSquadReady = true
+    return false
+end
+
 function aiCore.Team:ExpandBase()
     if not self.Config.autoBuild then return end
 
@@ -9580,6 +9655,9 @@ function aiCore.Team:ExpandBase()
     if not self:HasBuilding("barracks") then
         if self:PlanBarracks(10) then return end
     end
+
+    -- Player rules: the rest costs three tanks' worth of scrap, so the first squad comes before it.
+    if self:HoldsExtrasForArmy() then return end
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
         if self:PlanSupplyDepot(12) then return end
@@ -9594,7 +9672,8 @@ function aiCore.Team:ExpandBase()
         if self:PlanHangar(20) then return end
     end
 
-    if not self:HasBuilding("hq") then
+    -- The HQ costs as much as six tanks and gives a team that lives by player rules nothing.
+    if not self.Config.humanRules and not self:HasBuilding("hq") then
         if self:PlanHQ(30) then return end
     end
 end
@@ -9755,28 +9834,26 @@ function aiCore.Team:UpdateRaiders()
         end
     end
 
-    if #denyTargets > 0 and #self.pool > 0 then
-        -- Detach unit from pool to hunt
-        local raider = nil
-        -- Prefer Scouts, then Tanks
+    -- One raider per squad's worth of units, so raids do not eat up the army.
+    local minSquad = math.max(1, self.Config.tacticalMinSquadUnits or 3)
+    local maxRaiders = 1 + math.floor(#self.pool / minSquad)
+    if #denyTargets > 0 and #self.pool > 0 and #self.activeRaiders < maxRaiders then
+        -- Scouts first; another unit only if the pool still makes a squad without it. Idle units
+        -- are mostly on DEFEND or patrol (AssignRole), not without an order.
+        local scoutOdf = aiCore.Units[self.faction] and aiCore.Units[self.faction].scout
+        local raiderIndex = nil
         for i, u in ipairs(self.pool) do
-            if IsValid(u) and GetCurrentCommand(u) == AiCommand.NONE then
-                local label = string.lower(GetClassLabel(u))
-                if string.find(label, "wingman") or string.find(label, "scout") then
-                    raider = table.remove(self.pool, i)
+            local cmd = IsValid(u) and GetCurrentCommand(u) or nil
+            if cmd == AiCommand.NONE or cmd == AiCommand.DEFEND or cmd == AiCommand.GO or cmd == AiCommand.PATROL then
+                if scoutOdf and IsOdf(u, scoutOdf) then
+                    raiderIndex = i
                     break
+                elseif not raiderIndex and #self.pool > minSquad then
+                    raiderIndex = i
                 end
             end
         end
-
-        if not raider and #self.pool > 0 then
-            for i, u in ipairs(self.pool) do
-                if IsValid(u) and GetCurrentCommand(u) == AiCommand.NONE then
-                    raider = table.remove(self.pool, i)
-                    break
-                end
-            end
-        end
+        local raider = raiderIndex and table.remove(self.pool, raiderIndex) or nil
 
         if raider and IsValid(raider) then
             local target = denyTargets[math.random(#denyTargets)]
@@ -11656,6 +11733,14 @@ function aiCore.Team:FinalizeStrategicGoal(goal)
     return goal
 end
 
+-- Recycler, Factory and Armory are craft to the engine, not buildings, and the best goals of all.
+local function IsStrategicGoalObject(obj)
+    local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
+    if cls == "weaponmine" then return false end -- a building to the engine, but no goal
+    if IsBuilding(obj) then return true end
+    return cls == utility.ClassLabel.RECYCLER or cls == utility.ClassLabel.FACTORY or cls == utility.ClassLabel.ARMORY
+end
+
 function aiCore.Team:RecomputeStrategicGoals(force)
     local now = GetTime()
     if not force and now < (self.strategicGoalTimer or 0.0) and self.strategicGoalCache then
@@ -11668,7 +11753,7 @@ function aiCore.Team:RecomputeStrategicGoals(force)
     local goalRadius = self.Config.tacticalGoalRadius or 260.0
 
     for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and IsBuilding(obj) then
+        if IsValid(obj) and IsAlive(obj) and IsStrategicGoalObject(obj) then
             local pos = GetPosition(obj)
             local threat = 0.0
             local siegeRisk = 0.0
@@ -11697,13 +11782,14 @@ function aiCore.Team:RecomputeStrategicGoals(force)
     end
 
     for _, obj in ipairs(aiCore.GetCachedTeamTargets(self.teamNum)) do
-        if IsValid(obj) and IsAlive(obj) and IsBuilding(obj) then
+        if IsValid(obj) and IsAlive(obj) and IsStrategicGoalObject(obj) then
             local pos = GetPosition(obj)
             local threat, attacker = self:GetRelaxedThreatAtPosition(pos, enemyTeam, self.Config.tacticalThreatRadius or 220.0)
             local healthRatio = Clamp((GetCurHealth(obj) or GetMaxHealth(obj) or 1.0) / math.max(GetMaxHealth(obj) or 1.0, 1.0), 0.0,
                 1.0)
             local pressure = (1.0 - healthRatio) * 4.0
-            if threat > 0.0 or pressure > 0.25 then
+            -- Old damage raises a threat, it is none by itself: it held the army at home.
+            if threat > 0.0 then
                 table.insert(goals, self:FinalizeStrategicGoal({
                     key = "defend:" .. tostring(obj),
                     mode = "defend",
@@ -11850,10 +11936,9 @@ function aiCore.Team:BuildSquadFromPoolForGoal(goal)
     for _, entry in ipairs(ranked) do
         table.insert(chosen, entry.unit)
         totalStrength = totalStrength + entry.strength
-        if #chosen >= maxUnits then break end
-        if #chosen >= minUnits and totalStrength >= neededForce then
-            break
-        end
+        -- The goal was picked with the whole pool in mind, so a big one gets a big squad.
+        if #chosen >= minUnits and totalStrength >= neededForce then break end
+        if #chosen >= maxUnits and neededForce <= 0.0 then break end
     end
 
     if #chosen < minUnits then
@@ -11887,12 +11972,17 @@ function aiCore.Team:BuildSquadFromPoolForGoal(goal)
     return squad, leader, totalStrength
 end
 
-function aiCore.Team:ResolveStrategicGoalTarget(goalState)
+local function IsMine(obj)
+    return string.lower(utility.CleanString(GetClassLabel(obj))) == "weaponmine"
+end
+
+function aiCore.Team:ResolveStrategicGoalTarget(goalState, reach)
     local mode = goalState.goalMode or goalState.mode or "attack"
     local anchor = goalState.goalAnchor or goalState.anchor
     local pos = goalState.goalPos or goalState.position or ResolveReferencePosition(anchor)
     local radius = goalState.goalRadius or goalState.radius or self.Config.tacticalGoalRadius or 260.0
     if not pos then return nil end
+    if mode == "defend" then reach = radius end
 
     local enemyTeam = self:GetPrimaryEnemyTeam()
     if enemyTeam < 0 then enemyTeam = (self.teamNum == 1) and 2 or 1 end
@@ -11900,9 +11990,9 @@ function aiCore.Team:ResolveStrategicGoalTarget(goalState)
     local best = nil
     local bestScore = 999999
     for _, obj in ipairs(aiCore.GetCachedTeamTargets(enemyTeam)) do
-        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) then
+        if IsValid(obj) and IsAlive(obj) and (IsCraft(obj) or IsBuilding(obj)) and not IsMine(obj) then
             local d = DistanceBetweenRefs(obj, pos)
-            if mode ~= "defend" or d <= radius then
+            if not reach or d <= reach then
                 local score = d
                 if IsBuilding(obj) then score = score - 20.0 end
                 if mode ~= "defend" then
@@ -12245,6 +12335,8 @@ function aiCore.Team:UpdateForwardOutposts()
     self.forwardOutpostAt = now + (self.Config.forwardOutpostInterval or 45.0)
     if now < (self.Config.forwardOutpostDelay or 240.0) then return end
 
+    if self:HoldsExtrasForArmy() then return end
+
     local center = self:GetBaseCenter(false)
     local enemyPos = EnemyBasePosition(self:GetPrimaryEnemyTeam())
     if not center or not enemyPos then return end
@@ -12554,6 +12646,7 @@ function aiCore.Team:PlanHotspotOutpost()
                     self.scrapOutpostTimer = GetTime() + (self.Config.scrapHotspotOutpostCooldown or 10.0)
                     return
                 end
+                if self:HoldsExtrasForArmy() then return end
 
                 if powerOdf then
                     local powerCount = self:CountExistingOrPlannedBuildingsNear(anchor, supportRadius,
@@ -12908,8 +13001,10 @@ function aiCore.Team:SetDoubleWeaponMask(h, rate, popgunrate)
     popgunrate = popgunrate or (self.Config.popgunRate or 50)
     if math.random(100) <= popgunrate then
         local popMask = aiCore.GetWeaponMask(h, "gpopgun")
-        if popMask > 0 then
-            newMask = newMask + popMask
+        for _, bit in ipairs({ 1, 2, 4, 8, 16 }) do -- merge: a bit set in both must not carry
+            if math.floor(popMask / bit) % 2 == 1 and math.floor(newMask / bit) % 2 == 0 then
+                newMask = newMask + bit
+            end
         end
     end
 
@@ -14188,11 +14283,11 @@ function aiCore.Team:UpdateUpgrades()
             for obj in ObjectsInRange(500, armory) do -- Range check optimization
                 if GetTeamNum(obj) == self.teamNum then
                     local isBuilding = IsBuilding(obj)
-                    if GetHealth(obj) < 0.5 then
+                    if not isBuilding and GetHealth(obj) < 0.5 then -- a building cannot take a pod
                         target = obj
                         powerup = aiCore.GetArmoryItem(armory, "repair", units.repair or "aprepa")
                         break
-                    elseif not isBuilding and GetAmmo(obj) < 0.3 then
+                    elseif not isBuilding and (GetMaxAmmo(obj) or 0) > 0 and GetAmmo(obj) < 0.3 then
                         target = obj
                         powerup = aiCore.GetArmoryItem(armory, "ammo", units.ammo or "apammo")
                         break
@@ -14473,6 +14568,8 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     local pos = ResolvePlanPosition(job.path)
     if not pos or type(pos) == "string" then return nil end
     if self:IsBuildSiteThreatened(pos, aiCore.Constants.BUILD_THREAT_RADIUS) then return "site_threat" end
+    -- Never affordable with today's storage: the rig would wait at the site for ever.
+    if (producer.GetOdfCosts(job.odf) or 0) > GetMaxScrap(self.teamNum) then return "over_max_scrap" end
     -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts
     -- up a silo meanwhile. Capped, so a Factory that cannot be bought does not stop the base.
     if self.Config.humanRules and self.Config.manageFactories and not IsValid(GetFactoryHandle(self.teamNum)) then
@@ -14781,6 +14878,7 @@ function aiCore.Team:AddObject(h)
         not string.find(cls, utility.ClassLabel.SCAVENGER) and
         not string.find(cls, utility.ClassLabel.RECYCLER) and
         not string.find(cls, utility.ClassLabel.FACTORY) and
+        not string.find(cls, utility.ClassLabel.ARMORY) and
         not string.find(cls, utility.ClassLabel.CONSTRUCTOR) and
         not string.find(cls, utility.ClassLabel.TUG) and
         not isApc and
@@ -14793,6 +14891,7 @@ function aiCore.Team:AddObject(h)
         local isSupport = string.find(cls, utility.ClassLabel.SCAVENGER) or
             string.find(cls, utility.ClassLabel.RECYCLER) or
             string.find(cls, utility.ClassLabel.FACTORY) or
+            string.find(cls, utility.ClassLabel.ARMORY) or
             string.find(cls, utility.ClassLabel.CONSTRUCTOR) or
             isSpecializedPoolUnit
 
