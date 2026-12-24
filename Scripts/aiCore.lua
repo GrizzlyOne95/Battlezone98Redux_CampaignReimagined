@@ -10412,13 +10412,14 @@ function aiCore.Team:UpdateStickToPlayer()
     self.stickAssistState = nextState
 end
 
-function aiCore.Team:UpdateResourceBoosting()
+-- level (0..4) defaults to the game difficulty; skirmish passes the team's own.
+function aiCore.Team:UpdateResourceBoosting(level)
     if not self.Config.resourceBoost then return end
 
     if GetTime() > (self.resourceBoostTimer or 0) then
-        local m = DiffUtils.Get()
+        local m = DiffUtils.Get(level)
         -- Randomize next interval around 120s, scaled by timer difficulty
-        local interval = DiffUtils.ScaleTimer(120.0) + math.random(-20, 40)
+        local interval = 120.0 * m.timer + math.random(-20, 40)
         self.resourceBoostTimer = GetTime() + interval
 
         local scrapBoost = math.floor(20 * m.enemy)

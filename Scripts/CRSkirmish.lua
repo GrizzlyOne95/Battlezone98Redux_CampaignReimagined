@@ -312,9 +312,16 @@ function CRSkirmish.Update()
     end
     if not S.ready then return end
     for team, entry in pairs(S.teams) do
+        local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+        -- aiCore pays its periodic scrap and pilot bonus (Medium and up) only to
+        -- teams whose base it manages. "units" turns that off for the AIP, so pay
+        -- it here: far from scrap (Duel) the AIP otherwise stops building for minutes.
+        if CRSkirmish.Mode == "units" and t and t.UpdateResourceBoosting
+            and IsValid(GetRecyclerHandle(team)) then
+            t:UpdateResourceBoosting(S.difficulty[team])
+        end
         if entry.perimeterPending then
             local recycler = GetRecyclerHandle(team)
-            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
             if t and IsValid(recycler) and IsDeployed(recycler) then
                 entry.perimeterPending = false
                 t:PlanDefensivePerimeter(PERIMETER_POWERS, PERIMETER_TOWERS)
