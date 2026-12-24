@@ -4,6 +4,8 @@ local H = dofile("Tools/RuntimeTests/AiCoreTestHarness.lua")
 IsSelected = function() return false end
 GetScrap = function() return H.scrap or 100 end
 GetMaxScrap = function() return H.maxScrap or 200 end
+local harnessRecycler = GetRecyclerHandle
+GetRecyclerHandle = function(team) return H.recycler or harnessRecycler and harnessRecycler(team) or nil end
 
 local aiCore = H.load(arg and arg[1] or "Scripts/aiCore.lua")
 local check = H.check
@@ -178,6 +180,7 @@ H.try("spending", function()
     check("tanks and a first turret are allowed", allowed(units.tank) and allowed(units.turret))
     tank(500, units.turret, "turrettank")
     check("a second turret waits", not allowed(units.turret))
+    for i = 4, 5 do tank(i * 10) end
     t.squads = { {} }
     t:ExpandBase()
     check("with the squad on its way APCs are allowed", allowed(units.apc) and allowed(units.turret))
@@ -236,6 +239,69 @@ H.try("spare pilots", function()
     H.now = H.now + 100
     t:UpdatePilotResources()
     check("a team under player rules keeps them for tanks", asked == 1)
+end)
+
+H.try("extras grow with the army", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    local function allowed(odf) return (t:CanIssueUnitByRules({ odf = odf, data = {} })) end
+    t.firstSquadReady = true
+    tank(500, units.turret, "turrettank")
+    check("a normal team is not limited", allowed(units.turret))
+    t:SetConfig("humanRules", true)
+    for i = 1, 3 do tank(i * 10) end
+    check("three combat units: one turret", not allowed(units.turret) and not allowed(units.apc))
+    tank(40)
+    check("four: a second one", allowed(units.turret))
+    tank(510, units.turret, "turrettank")
+    check("but no third", not allowed(units.turret) and allowed(units.tank))
+
+    t.HasBuilding = function(_, key) return key == "supply" end
+    check("the next base building waits for more units", t:BaseWaitsForArmy())
+    H.now = H.now + 200
+    check("but not forever", not t:BaseWaitsForArmy())
+end)
+
+H.try("Factory recycled for pilots", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    H.costs[units.factory] = 10
+    local oldPilot, oldInt, oldDeploy = GetPilot, GetODFInt, Deploy
+    local pilots, toggles = 5, 0
+    GetPilot = function() return pilots end
+    GetODFInt = function(o, s, k, d)
+        if k == "pilotHold" then return 5, true end
+        if k == "scrapValue" then return 8, true end
+        return oldInt(o, s, k, d)
+    end
+    local factory = obj { team = 2, odf = units.factory, class = "factory", craft = true, deployed = true, pos = { x = 100, y = 0, z = 0 } }
+    H.recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    Deploy = function(h) toggles = toggles + 1 h.deployed = not h.deployed end
+    H.scrap = 4
+    check("not while there are pilots", not t:UpdateFactoryRecycling(factory, H.now))
+    pilots = 1
+    H.scrap = 1
+    check("not when the new one is too expensive", not t:UpdateFactoryRecycling(factory, H.now))
+    H.scrap = 4
+    factory.busy = true
+    check("not while it builds", not t:UpdateFactoryRecycling(factory, H.now))
+    factory.busy = false
+    t.IsBuildSiteThreatened = function() return true end
+    check("not with an enemy near", not t:UpdateFactoryRecycling(factory, H.now))
+    t.IsBuildSiteThreatened = function() return false end
+    check("out of pilots: it packs up", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command ~= AiCommand.RECYCLE)
+    check("nothing else is bought meanwhile", not (t:CanIssueUnitByRules({ odf = units.tank, data = {} })))
+    H.now = H.now + 5
+    check("then it is recycled", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command == AiCommand.RECYCLE)
+    factory.alive = false
+    check("and done when it is gone", not t:UpdateFactoryRecycling(factory, H.now) and t.factoryRecycling == nil)
+    factory.alive, factory.deployed = true, true
+    check("not again right away", not t:UpdateFactoryRecycling(factory, H.now))
+    t:SetConfig("humanRules", false)
+    H.now = H.now + 1000
+    check("a normal team never does it", not t:UpdateFactoryRecycling(factory, H.now))
+    GetPilot, GetODFInt, Deploy, H.recycler, H.scrap = oldPilot, oldInt, oldDeploy, nil, nil
 end)
 
 H.finish("aiCore army")

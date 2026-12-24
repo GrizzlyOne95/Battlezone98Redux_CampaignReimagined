@@ -3323,6 +3323,12 @@ function producer.ProcessQueues(teamObj)
         end
         local cost, pilotCost = producer.GetOdfCosts(job.odf)
         local factionUnits = aiCore.Units and aiCore.Units[teamObj.faction] or nil
+        -- Most craft take a pilot without saying so in their ODF. Producers take none.
+        if pilotCost == 0 and not isBuildingJob and factionUnits and teamObj.Config and teamObj.Config.humanRules
+            and job.odf ~= factionUnits.factory and job.odf ~= factionUnits.armory
+            and job.odf ~= factionUnits.recycler then
+            pilotCost = 1
+        end
         local constructorOdf = factionUnits and factionUnits.constructor or nil
         local scavengerOdf = factionUnits and factionUnits.scavenger or nil
         local constructorReady = teamObj.constructorMgr and IsValid(teamObj.constructorMgr.handle)
@@ -6418,6 +6424,11 @@ aiCore.Constants = {
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
+    ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
+    ARMY_BUILDING_PAUSE = 180.0,       -- Player rules: longest wait of the next base building for the army
+    RECYCLE_FACTORY_PILOTS = 1,        -- Player rules: recycle the Factory for new pilots at this many left
+    RECYCLE_FACTORY_PAUSE = 180.0,     -- Shortest time between two of these
+    RECYCLE_FACTORY_TIMEOUT = 60.0,    -- Give up when the Factory is still there after this long
     UNAFFORDABLE_RESERVE_DELAY = 20.0, -- Seconds a head unit job may be unaffordable before its scrap is reserved
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
@@ -6715,6 +6726,9 @@ function aiCore.FactoryManager:update()
 
     -- Deployment is still managed here if needed
     if self.teamObj and self.teamObj.Config and not self.teamObj.Config.manageFactories then return end
+
+    if self.teamObj and self.teamObj.factoryRecycling
+        and self.teamObj.factoryRecycling.handle == self.handle then return end
 
     if not IsDeployed(self.handle) then
         local currentTime = GetTime()
@@ -9665,6 +9679,100 @@ function aiCore.Team:IsArmyExtra(odf)
     return odf == units.apc or odf == units.minelayer or odf == units.howitzer
 end
 
+-- Living combat units (tanks, scouts, bombers, walkers), in a squad or not, and living extras
+-- (turrets, APCs, minelayers, howitzers).
+function aiCore.Team:CountArmy()
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local combat, extras = {}, {}
+    for _, key in ipairs({ "scout", "tank", "lighttank", "rockettank", "bomber", "unique" }) do
+        if units[key] then combat[string.lower(units[key])] = true end
+    end
+    for _, key in ipairs({ "turret", "apc", "minelayer", "howitzer" }) do
+        if units[key] then extras[string.lower(units[key])] = true end
+    end
+    local army, extra = 0, 0
+    for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+        if IsValid(h) and IsAlive(h) then
+            local odf = string.lower(utility.CleanString(GetOdf(h) or ""))
+            if combat[odf] then army = army + 1 elseif extras[odf] then extra = extra + 1 end
+        end
+    end
+    return army, extra
+end
+
+-- Player rules: turrets and other extras grow with the army instead of taking its scrap.
+function aiCore.Team:IsExtraOverBudget(odf)
+    if not self.Config.humanRules then return false end
+    local units = aiCore.Units[self.faction]
+    if not units or not odf then return false end
+    if odf ~= units.turret and odf ~= units.apc and odf ~= units.minelayer and odf ~= units.howitzer then
+        return false
+    end
+    local army, extra = self:CountArmy()
+    return extra >= 1 + math.floor(army / aiCore.Constants.ARMY_PER_EXTRA)
+end
+
+-- Player rules: base buildings take turns with new combat units (four for the first, two more for
+-- each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
+function aiCore.Team:BaseWaitsForArmy()
+    if not self.Config.humanRules then return false end
+    local built = 0
+    for _, key in ipairs({ "supply", "commTower", "hangar" }) do
+        if self:HasBuilding(key) then built = built + 1 end
+    end
+    if self.armyBuildingCount ~= built then
+        self.armyBuildingCount, self.armyBuildingSince = built, GetTime()
+    end
+    return self:CountArmy() < 4 + 2 * built
+        and GetTime() - self.armyBuildingSince < aiCore.Constants.ARMY_BUILDING_PAUSE
+end
+
+-- Player rules: a Factory brings pilots with it, so a team that has run out packs it up, recycles
+-- it and builds another, as players do. UpdateBaseMaintenance orders the new one. True while the
+-- old one is on its way out.
+function aiCore.Team:UpdateFactoryRecycling(factory, now)
+    if not self.Config.humanRules then return false end
+    local run = self.factoryRecycling
+    if run then
+        if run.handle ~= factory or not IsValid(factory) or not IsAlive(factory)
+            or now - run.startedAt > aiCore.Constants.RECYCLE_FACTORY_TIMEOUT then
+            self.factoryRecycling = nil
+            return false
+        end
+        if IsDeployed(factory) then
+            -- Deploy is a toggle: once more only after the packing had time to run.
+            if now - run.packedAt > 12.0 then
+                run.packedAt = now
+                Deploy(factory)
+            end
+        elseif now - run.packedAt >= 4.0 and GetCurrentCommand(factory) ~= AiCommand.RECYCLE then
+            SetCommand(factory, AiCommand.RECYCLE, 1)
+        end
+        return true
+    end
+
+    if GetPilot(self.teamNum) > aiCore.Constants.RECYCLE_FACTORY_PILOTS then return false end
+    if now < (self.nextFactoryRecycle or 0.0) then return false end
+    if not IsValid(factory) or not IsDeployed(factory) or IsBusy(factory) or producer.Orders[factory] then
+        return false
+    end
+    local recycler = GetRecyclerHandle(self.teamNum)
+    if not IsValid(recycler) or not IsDeployed(recycler) then return false end
+    local odf = OpenODF(GetOdf(factory))
+    if not odf or (GetODFInt(odf, "GameObjectClass", "pilotHold", 0) or 0) < 2 then return false end
+    -- The new one must be affordable at once.
+    local cost = producer.GetOdfCosts(aiCore.Units[self.faction].factory)
+    local refund = GetODFInt(odf, "GameObjectClass", "scrapValue", 0) or 0
+    if GetScrap(self.teamNum) + refund < cost then return false end
+    if self:IsBuildSiteThreatened(GetPosition(factory), aiCore.Constants.BUILD_THREAT_RADIUS) then return false end
+
+    self.nextFactoryRecycle = now + aiCore.Constants.RECYCLE_FACTORY_PAUSE
+    self.factoryRecycling = { handle = factory, startedAt = now, packedAt = now }
+    if aiCore.Debug then print("Team " .. self.teamNum .. " recycles its Factory for new pilots.") end
+    Deploy(factory)
+    return true
+end
+
 function aiCore.Team:ExpandBase()
     if not self.Config.autoBuild then return end
 
@@ -9674,7 +9782,7 @@ function aiCore.Team:ExpandBase()
     end
 
     -- Player rules: the rest costs three tanks' worth of scrap, so the first squad comes before it.
-    if self:HoldsExtrasForArmy() then return end
+    if self:HoldsExtrasForArmy() or self:BaseWaitsForArmy() then return end
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
         if self:PlanSupplyDepot(12) then return end
@@ -10661,7 +10769,10 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- Ensure critical units exist (Constructor, Factory, Armory)
     -- Only runs if we have a Recycler
     local recycler = GetRecyclerHandle(self.teamNum)
-    if not IsValid(recycler) then return end
+    if not IsValid(recycler) then
+        self.factoryRecycling = nil -- nowhere to recycle: the Factory stays
+        return
+    end
     if not self.Config.autoBuild then return end
     self.recyclerMgr.handle = recycler
 
@@ -10729,7 +10840,9 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- 2. Factory
     local factory = GetFactoryHandle(self.teamNum)
     self.factoryMgr.handle = factory
-    if IsValid(factory) then
+    if self:UpdateFactoryRecycling(factory, now) then
+        -- On its way out: no deploy order, and nothing is built with the scrap for the new one.
+    elseif IsValid(factory) then
         local allowRelocation = self.Config.allowProducerRelocation ~= false
         local deployCommand = allowRelocation and AiCommand.GO_TO_GEYSER or AiCommand.DEPLOY
         local deferDeploy = self:ShouldDeferProducerDeploy(factory, now)
@@ -11195,6 +11308,8 @@ end
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
     if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
+    if self.factoryRecycling then return false, "new Factory comes first" end
+    if self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)
     if bucket and cap and self:GetRuleUnitRoleCount(bucket, job) >= cap then

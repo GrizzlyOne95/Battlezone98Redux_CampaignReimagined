@@ -95,7 +95,7 @@ AiCommand = {
     NONE = 0, BUILD = 1, GO = 2, GET_REPAIR = 3, GET_RELOAD = 4,
     DEPLOY = 5, UNDEPLOY = 6, GO_TO_GEYSER = 7, DEFEND = 8, FOLLOW = 9,
     ATTACK = 10, FORMATION = 11, RESCUE = 12, PICKUP = 13, STOP = 14, HUNT = 15,
-    PATROL = 16, SCAVENGE = 17
+    PATROL = 16, SCAVENGE = 17, RECYCLE = 18
 }
 for name, value in pairs(AiCommand) do AiCommand[value] = name end
 
