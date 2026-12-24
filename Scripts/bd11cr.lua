@@ -123,6 +123,7 @@ local function NewState()
         cameraReady = {[0] = false, [1] = false},
         cameraComplete = {[0] = false, [1] = false},
         apcWantsToTransferPilot = false, pilotTransferring = false,
+        pilotBoarding = false, boardDeadline = NEVER,
         toldToGo = false, attacksSent = false, navDistanceOk = false,
         retreatSpawned = false, sound4Played = false, sound5Played = false,
         sound6Played = false, cockpitTimerActive = false,
@@ -632,12 +633,12 @@ function Update(dt)
             if Valid(M.pilot) and Valid(M.recycler) and not M.lost and GetDistance(M.pilot, M.recycler) < 25.0 then
                 M.pilotTransferring = false
                 M.objective1Complete = true
-                RemoveObject(M.pilot)
-                M.pilot = nil
-                -- STOCK ADAPTATION: native curPilot assignment / AiProcess::Attach is
-                -- represented by SetPilotClass. Goto below supplies the scripted AI command;
-                -- no extra pilot, boarding delay, health reset or recycler replacement occurs.
-                SetPilotClass(M.recycler, "bspilo")
+                -- STOCK ADAPTATION: the DLL assigns curPilot and calls AiProcess::Attach. SetPilotClass
+                -- does only the first half, and the map's Recycler is saved without an AI process, so it
+                -- ignored every order. GetIn is a real boarding: it attaches the AI and consumes the pilot.
+                GetIn(M.pilot, M.recycler, 1)
+                M.pilotBoarding = true
+                M.boardDeadline = GetTime() + 10.0
 
                 M.recyclerGoTime = GetTime() + 2.0
                 -- STOCK BUG FIX: the waves (and so the portal and the win) arm only when the Recycler
@@ -648,7 +649,26 @@ function Update(dt)
             end
         end
 
-        if M.recyclerGoTime < GetTime() then
+        if M.pilotBoarding and Valid(M.recycler) then
+            local boarded = not Valid(M.pilot) and IsAliveAndPilot(M.recycler)
+            if not boarded and M.boardDeadline < GetTime() then
+                -- The pilot never reached the hatch: put a crewed Recycler in the empty one's place
+                -- (an object built by script has its pilot and AI from the start).
+                if Valid(M.pilot) then RemoveObject(M.pilot) end
+                local transform = GetTransform(M.recycler)
+                RemoveObject(M.recycler)
+                M.recycler = BuildObject("bvrecya", 1, transform)
+                if Valid(M.recycler) then SetLabel(M.recycler, "recycler") end
+                boarded = true
+            end
+            if boarded then
+                M.pilotBoarding = false
+                M.pilot = nil
+                if Valid(M.recycler) then SetPilotClass(M.recycler, "bspilo") end
+            end
+        end
+
+        if M.recyclerGoTime < GetTime() and not M.pilotBoarding then
             M.toldToGo = true
             if Valid(M.recycler) then SetTeamNum(M.recycler, 1) end
             M.recyclerGoTime = NEVER

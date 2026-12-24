@@ -77,6 +77,9 @@ Reinforcements stop for good once the mission is won or lost (`endedFlags`).
 
 ## Humans' result
 
+- The six end guards enter 35-99 m from `nav_end` and the body asks for them at 170 m, inside the 460 m no-pop-in
+  radius. The CR layer asks at 650 m, so they take their authored places unseen, and holds their attack orders until a
+  human is within 170 m. They are always their own scaling event.
 - Win: the body's test (nearest human within 50 m of `nav_end`, relic APC down, all six end guards dead) plus two co-op conditions in
   the CR layer: **every human within 60 m of `nav_end`** (a human without a live ship counts as far) and **the first end guard's
   extras dead**. They are enforced through `IsAlive` of the last end guard (`Restored.HoldExtraction`), so the body is not edited: it

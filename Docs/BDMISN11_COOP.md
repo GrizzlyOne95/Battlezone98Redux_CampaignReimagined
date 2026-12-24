@@ -122,6 +122,12 @@ running and the destruction shot if it was running. A load never replays a spawn
   the ordered stream on every peer; the five blasts (`xpltrsk` at `dw_1`..`dw_4`, `xpltrso` at the portal) are made by the
   host (with their damage) and **shown** by the guests as a presentation op (`BD11Boom`) that only guests apply.
 
+## The pilot's boarding
+
+The map's Recycler is empty and has no AI. `SetPilotClass` only names a pilot, so the Recycler ignored its orders. The
+pilot now boards with `GetIn`; the Recycler gets `recycler_path` only once it has a crew. If the pilot has not boarded
+after 10 seconds, a crewed Recycler replaces the empty one in the same place.
+
 ## Restored content [owner decision 2026-11-01]
 
 Cut-content restorations live only in the CR layer, apply offline and in co-op, and sit behind `RESTORED_*` flags (top of

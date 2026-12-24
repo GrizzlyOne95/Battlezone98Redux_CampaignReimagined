@@ -478,4 +478,26 @@ check((client.env.Save().coopUnresolved or 0) == unresolved + 1, "the timeout is
 local logged = false
 for _, line in ipairs(client.printed) do logged = logged or line:find("%[coop%] unresolved") ~= nil end
 check(logged, "the timeout logs a loud [coop] unresolved line")
+-- A load keeps the objective marker on the scavenger to escort: nothing marks it again.
+reset()
+do
+    local p = makePeer(10, 1, false)
+    for _ = 1, 5 do tick(0.1) end
+    p.audioDone = true; tick(0.1); tick(0.1); tick(11); tick(0.1); tick(0.1)
+    p.audioDone = false
+    local escort = p.env.BuildObject("avscav", 1, "start")
+    tick(0.1); tick(0.1)
+    local function marked()
+        local on = false
+        for _, c in ipairs(p.calls) do
+            if c[2] == escort and c[1] == "SetObjectiveOn" then on = true end
+            if c[2] == escort and c[1] == "SetObjectiveOff" then on = false end
+        end
+        return on
+    end
+    check(marked(), "the escorted scavenger is marked")
+    p.env.Load(p.env.Save())
+    for _ = 1, 60 do tick(0.1) end
+    check(marked(), "and still marked after a load")
+end
 print("misn02b co-op: " .. checks .. " complete-script Lua 5.1 checks passed")

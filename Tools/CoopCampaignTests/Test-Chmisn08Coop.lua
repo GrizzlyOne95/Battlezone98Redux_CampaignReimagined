@@ -297,6 +297,69 @@ do
     check(F.last(p[1], "FailMission")[3] == "ch08lsef.des", "the timer-expiry debrief")
 end
 
+-- the window survives a save and load, where the engine's own cockpit timer reads 0
+for n = 1, 2 do
+    local w, p, m = setup(n, {})
+    toConvoy(w, m)
+    capture(w, m, p[1])
+    F.board(p[1], p[1].player)
+    F.run(1)
+    bang(w, m)
+    assaultFort(w, m, p[1].player, "nw_trigger")
+    F.kill("west_power")
+    F.run(60)
+    for i, q in ipairs(p) do check(F.count(q, "StartCockpitTimer") == 1, "the clock shows on peer " .. i) end
+    w.realTimer, w.timer = true, nil -- the engine forgets its cockpit timer
+    p[1].env.GetCockpitTimer = function() return 0 end
+    for _, q in ipairs(p) do q.env.Load(q.env.Save()) end
+    if n > 1 then F.connect() end
+    m = p[1].env.Save()
+    F.run(5)
+    check(m.missionState == 23 and F.count(p[1], "FailMission") == 0, "a load during the window does not fail the mission")
+    local shown = F.last(p[1], "StartCockpitTimer")[2]
+    check(shown > 200 and shown < 215, "the clock comes back with the time that was left: " .. shown)
+    F.run(200)
+    check(m.missionState == 23, "the rest of the window is still there")
+    F.run(15)
+    check(m.missionState == 100 and F.last(p[1], "FailMission")[3] == "ch08lsef.des", "and it still ends on time")
+end
+
+-- ------------------------------------------------------------------ before anyone has captured APC #5
+for n = 1, 2 do
+    local w, p, m = setup(n, {})
+    check(F.count(p[1], "Attack") == 26, "the 26 snipers get their orders at the start with " .. n .. " human(s): " .. F.count(p[1], "Attack"))
+    local who = p[n].player -- online: a guest, not the host
+    F.nearTo("west_1_1", "cut_trigger", 0, 0)
+    F.run(1)
+    w.objects[who].cloaked = true
+    F.nearTo(who, "east_cloak", 100, 0)
+    F.run(1)
+    check(m.userCloakState == 1 and not F.cloaked(who), "the cloak zone decloaks a human before the capture")
+    F.run(1)
+    w.objects[who].cloaked = true
+    F.run(1)
+    check(not F.cloaked(who), "and cloaking stays broken outside the zone's first beat")
+end
+
+-- ------------------------------------------------------------------ packets that reach a guest before its own Start
+do
+    local w = F.reset(); w.audioBusy = false
+    local p = {}
+    for i = 1, 2 do p[i] = F.makePeer(i, i, true, { noStart = true }) end
+    F.connect()
+    F.start(p[1])
+    p[1].env.Receive(2, "A", 0)
+    p[2].env.Receive(1, "E", p[1].runtime and 1 or 1, "ClearObjectives", 5) -- the host's first event, too early
+    check(F.count(p[2], "ClearObjectives") == 0, "nothing is applied before the guest's Start")
+    F.run(1)
+    F.start(p[2])
+    F.run(1)
+    toConvoy(w, p[1].env.Save())
+    F.run(3)
+    check(F.count(p[1], "AddObjective") > 0 and F.count(p[2], "AddObjective") == F.count(p[1], "AddObjective"),
+        "a guest that starts late still gets every event")
+end
+
 -- ------------------------------------------------------------------ out of lives: the runtime, not the body, fails
 do
     local w, p, m = setup(2, {})

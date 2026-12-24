@@ -155,7 +155,21 @@ local NativeGetCurAmmo, NativeGetMaxAmmo, NativeSetCurAmmo = GetCurAmmo, GetMaxA
 local PLAYERS = campaignRuntime and campaignRuntime.PLAYERS
 -- The body's "player" is one handle (M.user). Co-op answers with the PLAYERS token: distances are the nearest human's.
 local GetPlayerHandle = campaignRuntime and campaignRuntime.GetPlayerHandle or GetPlayerHandle
-local GetDistance = campaignRuntime and campaignRuntime.WrapDistance(campaignRuntime.GetDistance) or GetDistance
+-- The six end guards enter 35-99 m from nav_end and the body asks for them when the player is 170 m from it, so
+-- the concealment rule (no spawn within 460 m of a human) sent every one of them to a fallback entry 2.3 km away.
+-- Ask at END_GUARD_REQUEST instead: they take their authored places unseen and get their orders at 170 m.
+local END_GUARD_TRIGGER, END_GUARD_REQUEST = 170.0, 650.0
+local BodyDistance
+if campaignRuntime then BodyDistance = campaignRuntime.WrapDistance(campaignRuntime.GetDistance) end
+local GetDistance = campaignRuntime and function(from, to)
+    local distance = BodyDistance(from, to)
+    if from == PLAYERS and to == "nav_end" and M.objective3Complete and not M.snipersSpawned
+        and distance >= END_GUARD_TRIGGER and distance < END_GUARD_REQUEST then
+        Restored.HoldGuards()
+        return END_GUARD_TRIGGER - 1.0
+    end
+    return distance
+end or GetDistance
 local IsAlive = campaignRuntime and function(h)
     local alive = campaignRuntime.IsAlive(h)
     -- The extraction test asks about the six end guards one by one: the last one also answers for the co-op extras
@@ -201,7 +215,8 @@ local BuildObject = campaignRuntime and function(odf, team, where, point)
     end
     if SCALED_ODFS[odf] then
         local now = GetTime()
-        if eventFrame ~= now then
+        -- The end guards are always their own event: their extras hold the extraction, whatever else enters this frame.
+        if eventFrame ~= now or where == "snip_end_1_spn" then
             eventFrame = now
             campaignRuntime.BeginEvent()
         end
@@ -210,6 +225,7 @@ local BuildObject = campaignRuntime and function(odf, team, where, point)
 end or BuildObject
 -- Orders aimed at "the player" go to the human nearest to the unit (or to its entry, while it is a ticket).
 local Attack = campaignRuntime and function(h, target, priority)
+    if Restored.GuardHeld(h) then return end
     if target == PLAYERS then target = Restored.TargetFor(h) end
     if target == nil then return end
     return campaignRuntime.Attack(h, target, priority)
@@ -354,6 +370,20 @@ if campaignRuntime then
             r.endExtras[#r.endExtras + 1] = h
         end
     end
+    -- Guards requested early stand at the drop zone until a human is as near as the body's own trigger.
+    function Restored.HoldGuards() RState().guardsHeld = true end
+    function Restored.GuardHeld(h)
+        if h == nil or not RState().guardsHeld then return false end
+        for i = 0, 5 do if M.endGuy[i] == h then return true end end
+        return false
+    end
+    function Restored.ReleaseGuards(r)
+        if not r.guardsHeld or not M.snipersSpawned then return end
+        if BodyDistance(PLAYERS, "nav_end") >= END_GUARD_TRIGGER then return end
+        r.guardsHeld = nil
+        for i = 0, 5 do if runtime.IsAlive(M.endGuy[i]) then Attack(M.endGuy[i], PLAYERS, 1) end end
+        for _, h in ipairs(r.endExtras or {}) do if runtime.IsAlive(h) then Attack(h, PLAYERS, 1) end end
+    end
     local function AllHumansNear(where, radius)
         if coop.IsNetworkGame() and not coop.HasAllPlayerHandles() then return false end
         local list, near = Humans(), true
@@ -428,6 +458,7 @@ if campaignRuntime then
         else
             r.burglarSince = nil
         end
+        Restored.ReleaseGuards(r)
     end
     local failed
     function Restored.Run()

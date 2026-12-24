@@ -942,6 +942,17 @@ local function OrderPrescott(platoon)
     end
 end
 
+-- The engine hands back VECTOR_3D userdata, not tables: read the fields inside a pcall and return a plain
+-- table (nil unless x and z are numbers).
+local function ReadVector(p)
+    if p == nil then return nil end
+    local ok, x, y, z = pcall(function() return p.x, p.y, p.z end)
+    if ok and type(x) == "number" and type(z) == "number" then
+        return { x = x, y = tonumber(y) or 0.0, z = z }
+    end
+    return nil
+end
+
 -- Every living unit of the convoy: tug, escort, APCs and the scaling extras.
 local function LivingConvoyUnits()
     local list = ConvoyCombatUnits()
@@ -980,7 +991,8 @@ local function StoreConvoyRear()
     local pos = GetPosition(rear)
     local stored = { x = pos.x, z = pos.z }
     local okFront, front = pcall(GetFront, rear)
-    if okFront and type(front) == "table" then stored.fx, stored.fz = front.x, front.z end
+    front = okFront and ReadVector(front) or nil
+    if front ~= nil then stored.fx, stored.fz = front.x, front.z end
     M.convoy_rear = stored
 end
 
@@ -992,7 +1004,8 @@ local function RoutePoints()
     local points = {}
     for i = 0, count - 1 do
         local okPoint, p = pcall(GetPosition, CONVOY_ROUTE, i)
-        if not okPoint or type(p) ~= "table" or type(p.x) ~= "number" then return nil end
+        p = okPoint and ReadVector(p) or nil
+        if p == nil then return nil end
         points[i] = p
     end
     return points, count

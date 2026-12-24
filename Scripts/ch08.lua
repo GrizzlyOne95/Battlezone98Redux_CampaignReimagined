@@ -195,7 +195,7 @@ end
 
 local function CheckSpawns()
     local function near(path)
-        local temp = GetNearestUnitOnTeam(path, 1)
+        local temp = GetNearestUnitOnTeam(path, 0, 1) -- path, point, team
         return Valid(temp) and Distance(temp, path) < 100
     end
 

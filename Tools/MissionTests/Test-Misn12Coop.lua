@@ -1140,4 +1140,28 @@ do
     check(s.razor_state == "none", "no guide for a blown mission, even when a CCA unit hits someone")
 end
 
+-- Leaving the key ship for another craft: only a co-op player before the uplink must infiltrate again.
+for _, case in ipairs({
+    { network = false, humans = 1, uplink = false, blown = false, name = "offline before the uplink" },
+    { network = false, humans = 1, uplink = true, blown = false, name = "offline after the uplink" },
+    { network = true, humans = 2, uplink = true, blown = false, name = "co-op after the uplink" },
+    { network = true, humans = 2, uplink = false, blown = true, name = "co-op before the uplink" },
+}) do
+    local host, guests = session(case.network, case.humans)
+    local s = host.state; disableMovies(host); run(2)
+    local who = guests[1] or host
+    board(who, slotShip(host, 1)); awayAll()
+    check((case.network and humanState(host, who) or s).key_captured, case.name .. ": the key ship is captured")
+    s.interface_complete = case.uplink
+    objects[who.player].alive = false
+    local pilot = spawn("aspilo", who.team, FAR, FAR); objects[pilot].person = true
+    for _, q in pairs(peers) do q.env.IsPerson = function(h) return objects[h] ~= nil and objects[h].person == true end end
+    who.player = pilot; run(2)
+    objects[pilot].alive = false
+    who.player = spawn("avtank", who.team, FAR, FAR); run(2)
+    objects[who.player].health = 0.8; run(15)
+    check((s.game_blown == true) == case.blown, case.name .. ": game_blown is " .. tostring(s.game_blown))
+    check((count(host, "FailMission") > 0) == case.blown, case.name .. ": the mission result")
+end
+
 print("misn12 co-op: " .. checks .. " multi-peer Lua 5.1 mock-engine checks passed")

@@ -26,7 +26,10 @@ function GetDistance(h, t)
     assert(objs[h], "GetDistance on invalid handle")
     return dist[tostring(h) .. ":" .. tostring(t)] or dist[tostring(t)] or 10000
 end
-function GetNearestUnitOnTeam(path, team) log("GetNearestUnitOnTeam", path, team); return nearest[path] end
+function GetNearestUnitOnTeam(path, point, team)
+    assert(point == 0 and team == 1, "GetNearestUnitOnTeam(path, point, team)")
+    log("GetNearestUnitOnTeam", path, team); return nearest[path]
+end
 function BuildObject(odf, team, path)
     local h = new(odf); log("BuildObject", odf, team, path); return h
 end

@@ -302,6 +302,7 @@ function F.makePeer(id, team, network, options)
         local h = "built" .. W.nextObject
         local pos = F.posOf(where)
         newObject(h, odf, objectTeam, {pos.x, pos.y, pos.z})
+        W.objects[h].crewed = true
         record("BuildObject", h, odf, objectTeam, where, point)
         for _, peer in pairs(W.peers) do if peer.env then peer.env.AddObject(h) end end
         return h
@@ -313,7 +314,17 @@ function F.makePeer(id, team, network, options)
     e.IsAudioMessageDone = function() return not W.audioBusy end
     e.GetHealth = function(h) assert(e.IsValid(h), "GetHealth on an invalid handle"); return W.objects[h].health end
     e.GiveMaxHealth = function(h) assert(e.IsValid(h)); W.objects[h].health = 1; record("GiveMaxHealth", h) end
+    -- Engine: only a boarding (GetIn) or a scripted build gives a craft its AI process; SetPilotClass does not.
     e.SetPilotClass = function(h, odf) assert(e.IsValid(h)); record("SetPilotClass", h, odf) end
+    e.IsAliveAndPilot = function(h) return e.IsValid(h) and W.objects[h].crewed == true end
+    e.GetTransform = function(h) assert(e.IsValid(h)); return F.posOf(h) end
+    e.GetIn = function(pilot, vehicle, priority)
+        assert(e.IsValid(pilot) and e.IsValid(vehicle), "GetIn on an invalid handle")
+        record("GetIn", pilot, vehicle, priority)
+        if W.noBoarding then return end
+        W.objects[pilot].alive = false
+        W.objects[vehicle].crewed = true
+    end
     e.SetPerceivedTeam = function(h, team) record("SetPerceivedTeam", h, team) end
     e.MakeExplosion = function(odf, where) record("MakeExplosion", odf, where) end
     e.ColorFade = function(...) record("ColorFade", ...) end

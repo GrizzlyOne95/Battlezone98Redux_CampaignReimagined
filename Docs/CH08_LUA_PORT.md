@@ -107,7 +107,7 @@ objective) and these map paths the script never names: `east_scout`,
 - `MakeExplosion(location, odf)` is reversed for stock Lua (`odf, location`).
 - `SetName` is used (stock alias of `SetObjectiveName`); colours are `"white"`
   and `"green"`; `isCloaked/enableCloaking` become `IsCloaked/EnableCloaking`.
-- `GetNearestUnitOnTeam(path, 0, 1)` becomes `GetNearestUnitOnTeam(path, 1)`.
+- `GetNearestUnitOnTeam(path, 0, 1)` keeps its three arguments: Lua's form is (path, point, team).
 - APC #2..#4 spawn cases share one Lua branch (names `apc_2..apc_4`).
 - Save/Load persists the single state table through LuaMission serialization
   and does not replay spawns, cameras or audio.
@@ -129,7 +129,6 @@ is), the same as for the other Chinese ports.
 Risks: only API doubles were run; there is no engine playtest. English stock
 objectives `ch08003..07.otf` and `ch08lsea/lseb/lseg/win.des` are empty, so
 those objective panels and fail/win texts show blank in English until replaced.
-`GetNearestUnitOnTeam` is assumed to accept a path name in the stock Lua build.
 A modified map missing the stock labels would silently skip the affected steps.
 
 Checklist (with a LuaMission BZN bound to the script):

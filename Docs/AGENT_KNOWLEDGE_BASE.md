@@ -2340,3 +2340,16 @@ to the ordinary GOG development mod.
   strip. Pull the dash in and raise its lip to the hood's own sight line instead.
 - `Build-WeaponRigs.py` finds gun parts in a cabin by material name. A cabin whose hull
   material has no "gun" or "exterior" in its name needs `cockpit_materials` on each channel.
+
+## Engine Lua traps behind the 2026-12-24 audit fixes
+
+- A string `where` in `BuildObject` is a path name only. An object label builds nothing and returns nil; pass the handle.
+- `SetPilotClass` names a pilot but attaches no AI. An empty map craft ignores orders until a pilot boards (`GetIn`) or
+  a script builds it.
+- Positions, fronts and matrices' vectors are `VECTOR_3D` userdata. `type(v) == "table"` rejects every real one; test
+  fixtures that return tables hide it.
+- `GetNearestUnitOnTeam(path, point, team)`: with two arguments the team is read as the point.
+- The cockpit timer is not saved: `GetCockpitTimer()` reads 0 after a load. Keep the end time in mission state.
+- A `CRCCARuntime` event that arrives before the peer's own `Start` must not be acknowledged, or it is lost.
+- In CRCCARuntime missions, enemies authored within 460 m of their trigger never use their authored entry. Ask for them
+  earlier and hold their orders.
