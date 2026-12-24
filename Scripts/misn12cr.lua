@@ -994,10 +994,13 @@ local function SwitchSlot(index)
     M.scur = index
 end
 
--- A respawned human arrives in a fresh NSDF craft: they must infiltrate again.
+-- Co-op: a respawned human arrives in a fresh NSDF craft and must infiltrate again. Offline there is no
+-- respawn (leaving the key ship for another craft looks the same here), and after the uplink exposure no
+-- longer matters.
 local function CheckRespawn(entry)
     local last = M.hcraft[entry.id]
     M.hcraft[entry.id] = entry.handle
+    if not CRCoop.IsNetworkGame() or M.interface_complete then return end
     if last == nil or last == entry.handle or not M.key_captured then return end
     if IsAlive(last) then return end
     if type(IsPerson) == "function" and IsPerson(entry.handle) then return end

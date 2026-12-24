@@ -227,7 +227,9 @@ fresh(); state(16); Save().recycler = add(nil, "bvrecy"); objects[Save().recycle
 apc = add(nil, "bvapc"); step(1); check(count("fail") == 0 and Save().missionState == 16, "existing APC permits recovery after recycler loss")
 fresh(); state(20); Save().apchandle = add(nil, "bvapc"); objects[labels.portal].alive = false
 step(1); check(count("fail", "bd06lseb.des") == 1 and count("success") == 0, "portal failure preempts victory")
-fresh(); state(20); Save().apchandle = nil; step(1); check(count("success") == 0, "invalid exit APC no false win")
+fresh(); state(20); Save().apchandle = nil; step(1); check(count("success", "bd06wina.des") == 1, "a missing exit APC wins, as in the source")
+fresh(); state(20); Save().apchandle = add(nil, "bvapc"); objects[Save().apchandle].alive = false
+step(1); check(count("success", "bd06wina.des") == 1, "an exit APC destroyed on the way wins, as in the source")
 fresh(); state(12); audioMissing["bd06003.wav"] = true; Save().soundhandle = AudioMessage("bd06003.wav")
 step(1); check(Save().missionState == 13, "missing sound3 unblocks same gate")
 fresh(); state(16); Save().recycler = add(nil, "bvrecy")

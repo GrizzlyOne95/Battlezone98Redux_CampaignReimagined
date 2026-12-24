@@ -61,7 +61,8 @@ for n, odf, team, path, command, target in groups:
     call += ')'
     assert f'for i = 0, {n - 1} do ' in active and call in active, (path, n)
 assert 'Spawn("bvrecy", 1, "recycler_spawn", Goto, "recycler_path")' in active
-assert 'Spawn("bvapc", 1, "portal", Goto, "apc_out")' in active
+assert 'BuildObject("bvapc", 1, "portal")' in source  # an object label: Lua needs a path, so the port uses apc_out
+assert 'Spawn("bvapc", 1, "apc_out", Goto, "apc_out")' in active
 assert 'for i = 0, 9 do' in active and 'for i = 0, 5 do' in active
 for label in re.findall(r'h2bdest\[\d\] = GetHandle\("([^"]+)"\)', source):
     assert f'"{label}"' in active

@@ -373,13 +373,16 @@ function Update(dt)
         end
     elseif M.missionState == MS_WAITAPCFINISHED then
         if M.apcEntered and M.stateTimer2 < GetTime() then
-            M.apchandle = Spawn("bvapc", 1, "portal", Goto, "apc_out")
+            -- PORT FIX: the source names "portal", which is the portal object's label. Lua BuildObject
+            -- resolves a string only as a path and the map has no path of that name, so nothing was built.
+            -- apc_out starts at the mouth of the portal.
+            M.apchandle = Spawn("bvapc", 1, "apc_out", Goto, "apc_out")
             M.missionState = MS_WAITAPCOUT
         end
     elseif M.missionState == MS_WAITAPCOUT then
-        -- PORT FIX: a null/destroyed exit APC must not masquerade as CMD_NONE
-        -- and grant victory. No new loss condition is invented by this guard.
-        if Valid(M.apchandle) and GetCurrentCommand(M.apchandle) == AiCommand.NONE then
+        -- Source: GetCurrentCommand of a null or destroyed APC is CMD_NONE, so losing the exit APC
+        -- also ends the mission as a victory. This state has no other exit; never wait for a dead APC.
+        if not Alive(M.apchandle) or GetCurrentCommand(M.apchandle) == AiCommand.NONE then
             SucceedMission(GetTime() + 10, "bd06wina.des")
             M.lost = true
         end

@@ -171,7 +171,8 @@ do
     check(m.pilotTransferring and pilot ~= nil and F.count(p[1], "Stop", "apc") == 1, "the APC stops and the pilot gets out")
     F.nearTo(pilot, "recycler", 5, 0)
     F.run(1)
-    check(m.objective1Complete and F.count(p[1], "SetPilotClass", "recycler") == 1, "the pilot boards")
+    check(m.objective1Complete and F.count(p[1], "GetIn", pilot) == 1 and F.count(p[1], "SetPilotClass", "recycler") == 1, "the pilot boards")
+    check(w.objects.recycler.crewed and F.count(p[1], "RemoveObject", "recycler") == 0, "the Recycler has a crew and so an AI to order")
     heardAll(p, "bd11002.wav")
     F.run(3)
     local order = F.last(p[1], "Goto")
@@ -181,6 +182,22 @@ do
     F.run(1)
     check(F.count(p[2], "AddObjective", "bd11002.otf") == 1 and F.count(p[2], "AddObjective", "bd11001.otf") >= 2, "at the geyser: objective 1 green, objective 2 white (guests too)")
     guestsPassive(p)
+end
+do -- a pilot who never reaches the hatch: a crewed Recycler replaces the empty one and the mission goes on
+    local w, p, m = setup(2, {})
+    finishIntro(w)
+    w.noBoarding = true
+    F.nearTo("apc", "recycler", 40, 0)
+    F.run(1)
+    local pilot = pilotOf(w)
+    F.nearTo(pilot, "recycler", 5, 0)
+    F.run(8)
+    check(m.pilotBoarding and F.count(p[1], "Goto") == 0, "no order while the Recycler is empty")
+    F.run(4)
+    check(not m.pilotBoarding and not F.alive(pilot) and m.recycler ~= "recycler", "the Recycler is replaced after ten seconds")
+    check(w.objects[m.recycler].crewed and w.objects[m.recycler].odf == "bvrecya" and F.team(m.recycler) == 1, "by a crewed one of the same kind")
+    check(F.last(p[1], "Goto")[2] == m.recycler and F.last(p[1], "Goto")[3] == "recycler_path", "which sets off along the path")
+    check(F.count(p[1], "FailMission") == 0 and not m.lost, "the swap is no loss")
 end
 do -- losses: one shared failure per cause, with the right debrief
     local function lose(setupFn, file)
