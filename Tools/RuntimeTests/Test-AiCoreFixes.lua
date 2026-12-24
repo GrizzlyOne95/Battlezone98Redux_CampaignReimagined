@@ -1448,7 +1448,11 @@ H.try("building 5", function()
     check("building 5: scrap held for the constructor's building is not spent by a lower job", #H.builds == 0)
     t.constructorMgr.activeJob.buildAttempts = 1
     producer.ProcessQueues(t)
-    check("building 5: once the building order is issued the reserve is released", #H.builds == 1)
+    check("building 5: the order alone does not release the reserve, the scrap is not taken yet", #H.builds == 0)
+    t.constructorMgr.handle.busy = true
+    producer.ProcessQueues(t)
+    check("building 5: once the constructor works on it the reserve is released", #H.builds == 1)
+    t.constructorMgr.handle.busy = nil
     t.constructorMgr.activeJob = nil
 
     -- Local scrap decrement: two producers, 100 scrap, 60 + 60.
