@@ -3594,7 +3594,8 @@ function aiCore.StripCircular(data, seen)
         -- Skip keys known to contain circular references
         -- teamObj points from manager to team; team points to managers
         -- The scrap fields hold a handle per piece and are rebuilt every few seconds.
-        if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots" then
+        if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots"
+            and k ~= "knownScrap" and k ~= "seenScrap" then
             res[k] = aiCore.StripCircular(v, seen)
         end
     end
@@ -6424,6 +6425,8 @@ aiCore.Constants = {
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
+    SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
+    SILO_REGION = 450.0,               -- Player rules: one silo serves the fields within this distance
     ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
     ARMY_BUILDING_PAUSE = 180.0,       -- Player rules: longest wait of the next base building for the army
     RECYCLE_FACTORY_PILOTS = 1,        -- Player rules: recycle the Factory for new pilots at this many left
@@ -12628,11 +12631,42 @@ function aiCore.Team:GetKnownScrap()
         self.startScrapFinal = (aiCore.ObjectCache.rescans or 0) == 0
         self.startScrap = {}
         for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do table.insert(self.startScrap, obj) end
+        return self.startScrap
     end
-    return self.startScrap
+    return self.knownScrap or self.startScrap
+end
+
+-- Player rules: wreckage counts once one of the team's own craft has been near it. The list is
+-- rebuilt from handles, so it need not be saved: what is still in sight is found again.
+function aiCore.Team:LookForScrap()
+    if not self.Config.humanRules or not self.startScrapFinal then return end
+    local seen = self.seenScrap or {}
+    local start = {}
+    for _, obj in ipairs(self.startScrap) do start[obj] = true end
+    local craft = aiCore.GetCachedTeamCraft(self.teamNum)
+    local known, stillSeen = {}, {}
+    for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do
+        if IsValid(obj) then
+            local ok = start[obj] or seen[obj]
+            if not ok then
+                for _, h in ipairs(craft) do
+                    if IsValid(h) and IsAlive(h) and GetDistance(h, obj) <= aiCore.Constants.SCRAP_SIGHT then
+                        ok = true
+                        break
+                    end
+                end
+            end
+            if ok then
+                known[#known + 1] = obj
+                if not start[obj] then stillSeen[obj] = true end
+            end
+        end
+    end
+    self.seenScrap, self.knownScrap = stillSeen, known
 end
 
 function aiCore.Team:RefreshScrapHotspots()
+    self:LookForScrap()
     self.scrapHotspots = {}
     self.scrapMemory = self.scrapMemory or {}
 
@@ -12875,6 +12909,33 @@ function aiCore.Team:PlanHotspotOutpost()
     end
 end
 
+-- Player rules: fields can be small and many, so a further silo goes where it saves the scavengers
+-- the most driving over all fields around it. Returns the fields worth one, the best first.
+function aiCore.Team:GetRegionalSiloFields()
+    local out = {}
+    for _, field in ipairs(self.scrapFields or aiCore.EmptyList) do
+        local dropoff = field.dropoffDist or 999999
+        if not field.contested and dropoff >= (self.Config.scrapHotspotSiloDropoffDistance or 260.0)
+            and dropoff < self:GetNearestEnemyProducerDistance(field.position)
+            and not self:HasPlannedSiloNear(field.position, 130.0) then
+            local value, saved = 0.0, 0.0
+            for _, other in ipairs(self.scrapFields) do
+                local dist = DistanceBetweenRefs(field.position, other.position)
+                local gain = (other.dropoffDist or 999999) - dist
+                if not other.contested and dist <= aiCore.Constants.SILO_REGION and gain > 0 then
+                    value = value + (other.totalValue or 0.0)
+                    saved = saved + (other.totalValue or 0.0) * gain
+                end
+            end
+            if value >= (self.Config.scrapHotspotSiloValue or 14.0) then
+                out[#out + 1] = { position = field.position, saved = saved }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.saved > b.saved end)
+    return out
+end
+
 function aiCore.Team:PlanHotspotSilo()
     if not self.Config.autoBuild or not self.Config.manageConstructor then return end
     if not IsValid(self.constructorMgr.handle) then return end
@@ -12894,6 +12955,20 @@ function aiCore.Team:PlanHotspotSilo()
             end
             first = false
         end
+    end
+
+    if self.Config.humanRules and not first then
+        for _, field in ipairs(self:GetRegionalSiloFields()) do
+            local siloPos = self:FindSiloLocationNearHotspot(field.position)
+            if siloPos then
+                if self:AddBuilding(siloOdf, siloPos, 11) then
+                    if aiCore.Debug then print("Team " .. self.teamNum .. " planning another silo.") end
+                    return
+                end
+                self:BanPlanningSite(siloPos)
+            end
+        end
+        return
     end
 
     local fields = {}

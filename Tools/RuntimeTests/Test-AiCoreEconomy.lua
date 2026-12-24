@@ -66,6 +66,16 @@ H.try("scrap fields", function()
     for _, x in ipairs({ t, other }) do x:RefreshScrapHotspots() end
     check("scrap dropped later is only known without player rules", #t.scrapFields == 0 and #other.scrapFields == 1)
 
+    local scout = handle { team = 5, odf = "svfigh", craft = true }
+    aiCore.TrackWorldObject(scout)
+    t:RefreshScrapHotspots()
+    check("under player rules it counts once an own craft was near it", #t.scrapFields == 1)
+    scout.alive = false
+    t:RefreshScrapHotspots()
+    check("and is remembered", #t.scrapFields == 1)
+    saved = aiCore.StripCircular(t)
+    check("without going into the save", saved.knownScrap == nil and saved.seenScrap == nil)
+
     H.scrap = GetMaxScrap(6)
     run(other, 20)
     check("nobody is sent while the scrap store is full", #H.commands == 0)
@@ -110,6 +120,22 @@ H.try("scrap fields", function()
     for _, f in ipairs(s.scrapHotspots) do f.dropoffDist = f.dropoffDist + 1000 end
     s:PlanHotspotSilo()
     check("a first silo a long drive away waits for the base too", #built == 1 and built[1].prio == nil)
+
+    -- Player rules: many small fields, one more silo in the middle of those it saves driving for.
+    s:SetConfig("humanRules", true)
+    s.HasPlannedSiloNear = function() return false end
+    s.GetNearestEnemyProducerDistance = function() return 5000 end
+    s.buildingList = { [11] = { odf = aiCore.Units[s.faction].silo, path = H.vec(0, 0, 0),
+        handle = handle { team = 7, odf = "sbsilo", class = "scrapsilo", building = true } } }
+    local function field(x, contested) return { position = H.vec(x, 0, 0), totalValue = 10, dropoffDist = x, contested = contested } end
+    s.scrapFields, built = { field(600) }, {}
+    s:PlanHotspotSilo()
+    check("a single field of ten is not worth a silo", #built == 0)
+    s.scrapFields = { field(600), field(900), field(1200), field(3000, true) }
+    s:PlanHotspotSilo()
+    check("three near each other are, in the middle and ahead of the base", #built == 1 and built[1].x == 900 and built[1].prio == 11)
+    s:SetConfig("humanRules", false)
+
     s:SetConfig("scavengerCount", 4)
     s:SetConfig("scrapHotspotMaxExtraScavengers", 5)
     check("rich fields raise the scavengers to five at most", (s:GetDesiredScavengerCountFromHotspots()) == 5)
