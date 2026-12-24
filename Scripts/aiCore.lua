@@ -6396,6 +6396,8 @@ aiCore.Constants = {
     REBUILD_COOLDOWN = 25.0,           -- Seconds before a destroyed planned building is queued again
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
+    CONSTRUCTOR_NO_ROUTE_SECONDS = 10.0, -- Same, while the engine keeps dropping the drive order
+    NO_ROUTE_MOVE_DISTANCE = 160.0,    -- Site this near to where the route ended: move the plan there
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
     CONSTRUCTOR_MOVE_DISTANCE = 30.0,  -- Still driving: a road may lead away from the site for a while
     MAX_FIELD_SCAVENGERS = 5,
@@ -6987,6 +6989,18 @@ function aiCore.ConstructorManager:update()
                         job.bestSiteDist = siteDist
                         job.bestSiteDistAt = now
                         job.progressAt = now
+                    elseif GetCurrentCommand(constructor) == AiCommand.NONE
+                        and (now - (job.bestSiteDistAt or now)) > aiCore.Constants.CONSTRUCTOR_NO_ROUTE_SECONDS then
+                        -- The engine drops the order once the rig stands as near as it can get:
+                        -- the site has no route. Look for a spot around the rig instead.
+                        local item = self.teamObj and self.teamObj.buildingList
+                            and self.teamObj.buildingList[job.priority]
+                        if item and item.odf == job.odf and siteDist <= aiCore.Constants.NO_ROUTE_MOVE_DISTANCE then
+                            item.siteBanned = true
+                            item.reachedPos = GetPosition(constructor)
+                        end
+                        self:FailActiveJob("no_route")
+                        return
                     elseif (now - (job.bestSiteDistAt or now)) > aiCore.Constants.CONSTRUCTOR_STUCK_SECONDS then
                         self:FailActiveJob("constructor_stuck")
                         return
@@ -7046,7 +7060,8 @@ function aiCore.ConstructorManager:update()
                 local placementOptions = {
                     ignorePriority = self.activeJob.priority,
                     ignoreObject = constructor,
-                    includePlannedPower = false
+                    includePlannedPower = false,
+                    searchFrom = planned and planned.reachedPos or nil
                 }
                 local placementOk, placementReason = self.teamObj:ValidateBuildingPlacement(
                     self.activeJob.odf, buildPos, placementOptions)
@@ -7054,7 +7069,7 @@ function aiCore.ConstructorManager:update()
                     and self.teamObj.FindAlternateBuildingPlacement then
                     local relocated = self.teamObj:FindAlternateBuildingPlacement(
                         self.activeJob.odf, buildPos, placementOptions)
-                    if planned then planned.siteBanned = nil end
+                    if planned then planned.siteBanned, planned.reachedPos = nil, nil end
                     if relocated then
                         self.activeJob.path = relocated
                         self.activeJob.placementValidUntil = nil
@@ -7110,8 +7125,8 @@ function aiCore.ConstructorManager:update()
             if aiCore.TrySetCommand(constructor, AiCommand.GO, GetUncommandablePriority(), nil, posVec, nil, nil,
                 { minInterval = 1.0, overrideProtected = true }) then
                 self.resendTravel = nil
+                if aiCore.Debug then print("Constructor GOTO " .. self.activeJob.odf .. " site.") end
             end
-            if aiCore.Debug then print("Constructor GOTO " .. self.activeJob.odf .. " site.") end
         elseif GetDistance(constructor, posVec) <= siteRadius then
             -- At site, try to build
             -- Pre-build checks
@@ -9255,7 +9270,7 @@ end
 
 function aiCore.Team:FindAlternateBuildingPlacement(odf, reference, options)
     options = options or {}
-    local origin = ResolveBuildingPosition(reference)
+    local origin = options.searchFrom or ResolveBuildingPosition(reference)
     if not origin then return nil end
 
     local maxRadius = self.Config.buildingPlacementRelocationRadius or 100.0
