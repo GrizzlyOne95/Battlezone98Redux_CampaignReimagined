@@ -24,13 +24,19 @@ local function tank(x, extra)
     return obj(t)
 end
 aiCore.GetCachedTeamCraft = function(team) return craft[team] or {} end
+local nearby = {} -- the people around; the game never passes an ejected pilot to AddObject
+ObjectsInRange = function()
+    local i = 0
+    return function() i = i + 1 return nearby[i] end
+end
+IsPerson = function(h) return h.person == true end
 IsAliveAndPilot = function(h) return h.alive ~= false and h.pilot == true end
 GetHealth = function(h) return h.health or 1 end
 GetAmmo = function(h) return h.ammo or 1 end
 GetWeaponClass = function(h, slot) return h.weapons and h.weapons[slot] or "" end
 
 local function fresh()
-    craft = {}
+    craft, nearby = {}, {}
     calls.claims, calls.releases, calls.controls, calls.built = 0, 0, nil, {}
     H.now = H.now + 1000
     local t = aiCore.AddTeam(2, 2)
@@ -57,24 +63,37 @@ H.try("fights", function()
     check("lets go too far from what it guards", c.command ~= C.ATTACK)
 end)
 
-H.try("dodges", function()
+H.try("aims for itself", function()
     local t, c = fresh()
+    local axes = { right_x = 1, right_y = 0, right_z = 0, up_x = 0, up_y = 1, up_z = 0, front_x = 0, front_y = 0, front_z = 1 }
+    GetTransform = function() return axes end
+    local seen = true
+    exu.HasLineOfSight = function() return seen end
     step(t)
     check("drives normally in peace", calls.claims == 0)
-    c.lastShot = H.now + 1
-    step(t)
+    local foe = tank(20, { team = 1, odf = "avtank" })
+    foe.pos = { x = 20, y = 0, z = 100 }
+    craft[1] = { foe }
+    step(t) step(t, 0.1)
+    local o = calls.controls
+    check("in range it takes the controls", calls.claims == 1 and math.abs(o.strafe) == 1)
+    check("and fires at what is in front", o.fire and math.abs(o.steer) < 0.01)
+    foe.pos = { x = 80, y = 0, z = 60 }
     step(t, 0.1)
-    check("side steps under fire", calls.claims == 1 and math.abs(calls.controls.strafe) == 1 and calls.controls.turbo)
-    step(t, 1)
-    check("then hands the tank back", calls.releases == 1)
-    c.lastShot = H.now
-    step(t, 0.1)
-    check("not again at once", calls.claims == 1)
-    c.lastShot = H.now + 2
-    step(t, 2)
-    check("but soon", calls.claims == 2)
+    check("turns right (negative) to a target on the right, without firing", calls.controls.steer < -0.5 and not calls.controls.fire)
+    local side, turned = calls.controls.strafe, false
+    for _ = 1, 20 do step(t, 0.1) turned = turned or calls.controls.strafe ~= side end
+    check("slides both ways", turned)
+    seen = false
+    step(t, 0.6)
+    check("no clear shot: the stock AI drives", calls.releases == 1)
+    seen = true
+    step(t, 0.6)
     M.BeforeSave(t)
-    check("a save finds no claim", calls.releases == 2 and t.commanderState.dodgeUntil == nil)
+    check("a save finds no claim", calls.releases == 2 and not t.commanderState.fighting)
+    c.health = 0.3
+    step(t) step(t, 0.1)
+    check("leaving, the stock AI drives", not t.commanderState.fighting)
 end)
 
 H.try("withdraws", function()
@@ -138,6 +157,8 @@ H.try("weapons", function()
     c.weapons = { [0] = "gblast", [1] = "gblast" }
     item.valid, item.alive = false, false
     t.commanderItem = nil
+    step(t)
+    check("a finished pickup does not leave it standing", c.command ~= C.GET_WEAPON)
     step(t, 40)
     check("then the mortar", calls.built[#calls.built] == "spmort")
 end)
@@ -150,11 +171,11 @@ H.try("shot down", function()
     c.pos = { x = 700, y = 0, z = 0 }
     step(t)
     c.alive = false
-    t.pilots = { p }
+    nearby = { p }
     t.pool = { spare }
-    IsPerson = function(h) return h.person == true end
     step(t)
     check("the ejected pilot is the commander", t.commanderPilot == p)
+    check("and aiCore looks after it", t.pilots[1] == p)
     step(t, 5)
     check("and takes no tank from far away", t:GetCommander() == nil)
     p.pos = { x = 60, y = 0, z = 0 }
@@ -168,7 +189,7 @@ H.try("shot down", function()
     c.alive = false
     p = obj { team = 2, odf = "sspilo", class = "person", person = true, pos = { x = 20, y = 0, z = 0 }, pilot = true }
     p.pos = { x = 100, y = 0, z = 0 }
-    t.pilots = { p }
+    nearby = { p }
     step(t)
     local prize = tank(110, { odf = "avtank" })
     t.pilotStealTarget = { [p] = prize }

@@ -1,5 +1,5 @@
 -- aiCommander: the one tank a Strategy Simulator AI starts with, played as a player would play it.
--- It fights near what it guards, dodges with EXU's vehicle control, leaves for repairs when hurt,
+-- It fights near what it guards, sliding and aiming through EXU's vehicle control, leaves for repairs when hurt,
 -- buys better guns from the Armory, snipes when shot down, and comes back in a tank of its own team.
 -- CRSkirmish calls Update for each team; aiCore's GuardManager gives it its place to be.
 -- All state is in team.commanderState (plain values and handles), so aiCore saves it.
@@ -13,8 +13,7 @@ M.HURT, M.REPAIRED = 0.45, 0.85         -- health
 M.EMPTY, M.LOADED = 0.15, 0.85          -- ammo
 M.SIGHT = 200.0                         -- picks fights this near itself or what it guards
 M.LEASH = 300.0                         -- and drops them this far from what it guards
-M.UNDER_FIRE = 1.5                      -- s since the last enemy hit
-M.DODGE_TIME, M.DODGE_GAP = 0.7, 1.4    -- s of side step, s of normal driving in between
+M.STEER, M.STEER_RATE = 6.0, 0.6         -- weaker steering lagged and lost to the stock AI in test duels
 M.REST = 30.0                           -- s without a hit before it leaves the base unrepaired
 M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying a gun
 M.UPGRADE_RETRY, M.UPGRADE_TRIES = 25.0, 4
@@ -65,57 +64,91 @@ local function FindFoe(team, tank, charge)
 end
 
 ----------------------------------------------------------------------------------
--- Dodging
+-- Gunnery
 ----------------------------------------------------------------------------------
-local function EndDodge(state, tank, now)
-    if state.dodgeUntil then
-        state.dodgeUntil, state.nextDodge = nil, now + M.DODGE_GAP
+local shots = {}
+local function Shot(tank)
+    local name = Clean(GetWeaponClass(tank, 0))
+    if not shots[name] then
+        local gun = name ~= "" and OpenODF(name .. ".odf")
+        local round = gun and OpenODF(Clean(GetODFString(gun, "WeaponClass", "ordName", "")) .. ".odf")
+        local speed = round and GetODFFloat(round, "OrdnanceClass", "shotSpeed", 0.0) or 0.0
+        local life = round and GetODFFloat(round, "OrdnanceClass", "lifeSpan", 0.0) or 0.0
+        if not speed or speed <= 0.0 then speed, life = 150.0, 1.0 end
+        shots[name] = { speed = speed, reach = math.min(speed * (life or 1.0), 200.0) }
+    end
+    return shots[name]
+end
+
+local function Clamp(v, limit) return math.max(-limit, math.min(limit, v)) end
+
+-- The controls that aim at a target and lead it while the tank slides from side to side.
+-- No turbo here: it made the aim worse and lost duels.
+-- Signs measured in game: steer +1 turns left at 1.6 rad/s, pitch +1 raises the guns 0.5 rad.
+local function Strafe(state, tank, foe, now)
+    local shot, m = Shot(tank), GetTransform(tank)
+    local mine, theirs, v = GetPosition(tank), GetPosition(foe), GetVelocity(foe)
+    local flight = math.min(GetDistance(tank, foe) / shot.speed, 1.5)
+    local dx, dy, dz = theirs.x + v.x * flight - mine.x, theirs.y + v.y * flight - mine.y, theirs.z + v.z * flight - mine.z
+    local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    local right = dx * m.right_x + dy * m.right_y + dz * m.right_z
+    local up = dx * m.up_x + dy * m.up_y + dz * m.up_z
+    local front = dx * m.front_x + dy * m.front_y + dz * m.front_z
+    local yaw, pitch = math.atan2(right, front), math.atan2(up, math.sqrt(right * right + front * front))
+    local dt = now - (state.aimAt or -1.0)
+    local rate = dt > 0.0 and dt < 0.2 and (yaw - state.aimYaw) / dt or 0.0
+    state.aimAt, state.aimYaw = now, yaw
+    if now >= (state.sideUntil or 0.0) then
+        state.side = state.side == 1 and -1 or 1
+        state.sideUntil = now + 0.5 + math.random(100) * 0.008
+    end
+    return {
+        steer = -Clamp(M.STEER * yaw + M.STEER_RATE * rate, 1.0), pitch = Clamp(pitch / 0.5, 1.0), strafe = state.side,
+        throttle = dist > 0.8 * shot.reach and 1.0 or dist < 0.4 * shot.reach and -0.6 or 0.2,
+        fire = math.abs(yaw) < math.max(0.03, 4.0 / dist) and dist < shot.reach,
+        timeout = 0.25,
+    }
+end
+
+-- Give the tank back to the stock AI, which still has its Attack order.
+local function EndFight(state, tank)
+    if state.fighting then
+        state.fighting = nil
         if exu and exu.ReleaseVehicleControl then pcall(exu.ReleaseVehicleControl, tank) end
     end
 end
 
--- Side step with jets for a moment, then drive and aim normally for a moment. The stock AI does
--- the aiming, so the tank only fires in a side step while its gun already points at the target.
-local function Dodge(team, state, tank, now, leaving)
+-- In range and with a clear shot the script drives and aims; the stock AI does the rest.
+local function Fight(team, state, tank, now)
     if not (exu and exu.HasVehicleControl and exu.ClaimVehicleControl and exu.SetVehicleControls) then return end
-    if not state.dodgeUntil then
-        if now < (state.nextDodge or 0.0) or now - GetLastEnemyShot(tank) > M.UNDER_FIRE then return end
+    local foe = GetCurrentCommand(tank) == AiCommand.ATTACK and not state.mode and GetCurrentWho(tank) or nil
+    if not Alive(foe) or GetTeamNum(foe) == team.teamNum
+        or GetDistance(tank, foe) > Shot(tank).reach * (state.fighting and 1.3 or 1.0) then
+        return EndFight(state, tank)
+    end
+    if now >= (state.lookAt or 0.0) then
+        state.lookAt, state.clear = now + 0.5, true
+        if exu.HasLineOfSight then
+            local a, b = GetPosition(tank), GetPosition(foe)
+            local ok, clear = pcall(exu.HasLineOfSight, SetVector(a.x, a.y + 1.0, a.z), SetVector(b.x, b.y + 1.0, b.z), { tank, foe })
+            state.clear = not ok or clear ~= false
+        end
+    end
+    if not state.clear then return EndFight(state, tank) end
+    if not state.fighting then
+        if now < (state.nextClaim or 0.0) then return end
         local ok, has = pcall(exu.HasVehicleControl)
-        if not ok or not has then return end
-        local called, claimed = pcall(exu.ClaimVehicleControl, tank)
+        local called, claimed = false, false
+        if ok and has then called, claimed = pcall(exu.ClaimVehicleControl, tank) end
         if not called or not claimed then
-            state.nextDodge = now + 5.0
+            state.nextClaim = now + 5.0
             return
         end
-        state.dodgeUntil = now + M.DODGE_TIME
-        state.dodgeSide = (state.dodgeSide or 1) * (math.random(100) <= 70 and -1 or 1)
-        state.dodgeJump = math.random(100) <= 50
-        state.dodges = (state.dodges or 0) + 1
-        if state.dodges == 1 then Log(team, "dodges") end
-    elseif now >= state.dodgeUntil then
-        EndDodge(state, tank, now)
-        return
+        state.fighting, state.fights = true, (state.fights or 0) + 1
+        if state.fights == 1 then Log(team, "aims for itself") end
     end
-    local target = GetCurrentWho(tank)
-    local fire, throttle = false, 1.0
-    if not leaving then
-        throttle = 0.3
-        if Alive(target) then
-            local mine, theirs, front = GetPosition(tank), GetPosition(target), GetFront(tank)
-            local dx, dz = theirs.x - mine.x, theirs.z - mine.z
-            local flat, len = math.sqrt(dx * dx + dz * dz), math.sqrt(front.x * front.x + front.z * front.z)
-            if flat > 1.0 and len > 0.01 then
-                local aim = (dx * front.x + dz * front.z) / (flat * len)
-                fire = GetTeamNum(target) ~= GetTeamNum(tank) and flat < 180.0 and aim > 0.995
-                if flat < 60.0 then throttle = -0.5 end
-            end
-        end
-    end
-    local called, accepted = pcall(exu.SetVehicleControls, tank, {
-        strafe = state.dodgeSide, throttle = throttle, turbo = true, fire = fire,
-        jump = state.dodgeJump and state.dodgeUntil - now > M.DODGE_TIME * 0.5, timeout = 0.25,
-    })
-    if not called or not accepted then EndDodge(state, tank, now) end
+    local called, accepted = pcall(exu.SetVehicleControls, tank, Strafe(state, tank, foe, now))
+    if not called or not accepted then EndFight(state, tank) end
 end
 
 ----------------------------------------------------------------------------------
@@ -237,15 +270,18 @@ end
 ----------------------------------------------------------------------------------
 -- On foot, and back in a tank
 ----------------------------------------------------------------------------------
+-- The engine never calls AddObject for a pilot that ejects (measured in game), so look for the
+-- new person of the team where the tank blew up, and register it with aiCore here.
 local function FindEjectedPilot(team, state)
     local best, bestDist, known = nil, 150.0, {}
     for _, p in ipairs(state.oldPilots or {}) do known[p] = true end
-    for _, p in ipairs(team.pilots or {}) do
-        if Alive(p) and IsPerson(p) and GetTeamNum(p) == team.teamNum and not known[p] then
-            local d = GetDistance(p, SetVector(state.x, state.y, state.z))
-            if d < bestDist then best, bestDist = p, d end
+    for h in ObjectsInRange(bestDist, SetVector(state.x, state.y, state.z)) do
+        if IsPerson(h) and Alive(h) and GetTeamNum(h) == team.teamNum and not known[h] then
+            local d = GetDistance(h, SetVector(state.x, state.y, state.z))
+            if d < bestDist then best, bestDist = h, d end
         end
     end
+    if best then aiCore.AddObject(best) end
     return best
 end
 
@@ -275,7 +311,7 @@ end
 
 local function OnFoot(team, state, now)
     if not state.lostAt then
-        state.lostAt, state.mode, state.dodgeUntil = now, nil, nil
+        state.lostAt, state.mode, state.fighting = now, nil, nil
         Log(team, "lost the commander tank")
     end
     local pilot = team.commanderPilot
@@ -323,14 +359,16 @@ function M.Update(team)
         -- A player always ejects. Again now and then: a loaded game may have forgotten it.
         if exu and exu.SetPersonEjectRatio then pcall(exu.SetPersonEjectRatio, tank, 1.0) end
     end
-    Dodge(team, state, tank, now, state.mode ~= nil)
+    Fight(team, state, tank, now)
     if now < (state.thinkAt or 0.0) then return end
     state.thinkAt = now + 0.5
 
     local pos = GetPosition(tank)
     state.x, state.y, state.z = pos.x, pos.y, pos.z
     state.oldPilots = {}
-    for i, p in ipairs(team.pilots or {}) do state.oldPilots[i] = p end
+    for h in ObjectsInRange(150.0, pos) do
+        if IsPerson(h) then state.oldPilots[#state.oldPilots + 1] = h end
+    end
 
     -- After a rest without repairs it fights on hurt, until there is a hangar.
     if (state.mode or now >= (state.ignoreUntil or 0.0) or NearestDepot(team, tank, "repair")) and Withdraw(team, state, tank, now) then
@@ -343,6 +381,8 @@ function M.Update(team)
     elseif foe and not (charge and GetDistance(tank, charge) > M.LEASH) then
         aiCore.TryAttack(tank, foe, 1, { minInterval = 1.0 })
     elseif not foe then
+        -- A finished pickup leaves its order standing.
+        if GetCurrentCommand(tank) == AiCommand.GET_WEAPON and not Alive(GetCurrentWho(tank)) then Stop(tank, 0) end
         Upgrade(team, state, tank, now)
     end
 end
@@ -350,7 +390,7 @@ end
 -- EXU does not save its claims: hand the tank back before a save.
 function M.BeforeSave(team)
     local state, tank = team and team.commanderState, team and team.commander
-    if state and tank and IsValid(tank) then EndDodge(state, tank, GetTime()) end
+    if state and tank and IsValid(tank) then EndFight(state, tank) end
 end
 
 return M
