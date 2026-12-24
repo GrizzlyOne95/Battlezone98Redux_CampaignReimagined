@@ -9712,8 +9712,8 @@ function aiCore.Team:IsExtraOverBudget(odf)
     return extra >= 1 + math.floor(army / aiCore.Constants.ARMY_PER_EXTRA)
 end
 
--- Player rules: base buildings take turns with new combat units (four for the first, two more for
--- each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
+-- Player rules: gun towers and the Comm Tower take turns with new combat units (four for the first,
+-- two more for each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
 function aiCore.Team:BaseWaitsForArmy()
     if not self.Config.humanRules then return false end
     -- Standing ones only: a planned one must not raise the bar for itself.
@@ -9721,7 +9721,7 @@ function aiCore.Team:BaseWaitsForArmy()
     local built = 0
     for _, obj in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
         if IsValid(obj) and IsAlive(obj) then
-            for _, key in ipairs({ "supply", "commTower", "hangar", "gunTower" }) do
+            for _, key in ipairs({ "commTower", "gunTower" }) do
                 if units[key] and IsOdf(obj, units[key]) then built = built + 1 break end
             end
         end
@@ -9733,11 +9733,12 @@ function aiCore.Team:BaseWaitsForArmy()
         and GetTime() - self.armyBuildingSince < aiCore.Constants.ARMY_BUILDING_PAUSE
 end
 
--- The buildings that BaseWaitsForArmy is about; silos, barracks and producers are not.
+-- The buildings that BaseWaitsForArmy is about. The others keep the constructor busy meanwhile:
+-- silos, the barracks, and the supply depot and hangar that the army repairs and rearms at.
 function aiCore.Team:IsBaseExtra(odf)
     local units = aiCore.Units[self.faction]
     if not units or not odf then return false end
-    for _, key in ipairs({ "supply", "commTower", "hangar", "gunTower", "gunTower2", "sPower", "lPower", "wPower" }) do
+    for _, key in ipairs({ "commTower", "gunTower", "gunTower2", "sPower", "lPower", "wPower" }) do
         if units[key] == odf then return true end
     end
     return false
@@ -9798,10 +9799,15 @@ function aiCore.Team:ExpandBase()
     end
 
     -- Player rules: the rest costs three tanks' worth of scrap, so the first squad comes before it.
-    if self:HoldsExtrasForArmy() or self:BaseWaitsForArmy() then return end
+    if self:HoldsExtrasForArmy() then return end
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
         if self:PlanSupplyDepot(12) then return end
+    end
+
+    -- An army that repairs and rearms at home is worth more than the Comm Tower.
+    if self.Config.humanRules and not self:HasBuilding("hangar") then
+        if self:PlanHangar(14) then return end
     end
 
     if not self:HasBuilding("commTower") then -- ODF key is 'commTower'

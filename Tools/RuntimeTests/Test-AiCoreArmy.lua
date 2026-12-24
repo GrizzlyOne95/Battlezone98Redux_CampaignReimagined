@@ -188,7 +188,7 @@ H.try("spending", function()
     t.pool = {}
     planned = {}
     t:ExpandBase()
-    check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot CommTower Hangar")
+    check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
 end)
 
 H.try("hold limit", function()
@@ -256,15 +256,16 @@ H.try("extras grow with the army", function()
     tank(510, units.turret, "turrettank")
     check("but no third", not allowed(units.turret) and allowed(units.tank))
 
-    check("four units: the first base building may start", not t:BaseWaitsForArmy())
-    obj { team = 2, odf = units.supply, class = "supplydepot", building = true, pos = { x = 0, y = 0, z = 50 } }
+    check("four units: the first gun tower may start", not t:BaseWaitsForArmy())
+    obj { team = 2, odf = units.gunTower, class = "turret", building = true, pos = { x = 0, y = 0, z = 50 } }
     check("the next one waits for more units", t:BaseWaitsForArmy())
     t.IsBuildSiteThreatened = function() return false end
     t.GetBaseCenter = function() return nil end
     t:SetConfig("manageFactories", false)
-    check("so do gun towers and power", t:GetBuildJobDeferReason({ odf = units.gunTower, path = H.vec(0, 0, 0) }) == "army_first"
+    check("so does its power", t:GetBuildJobDeferReason({ odf = units.gunTower, path = H.vec(0, 0, 0) }) == "army_first"
         and t:GetBuildJobDeferReason({ odf = units.sPower, path = H.vec(0, 0, 0) }) == "army_first")
-    check("silos do not", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(0, 0, 0) }) == nil)
+    check("silos and the supply depot do not", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(0, 0, 0) }) == nil
+        and t:GetBuildJobDeferReason({ odf = units.supply, path = H.vec(0, 0, 0) }) == nil)
     H.now = H.now + 200
     check("and nothing waits forever", not t:BaseWaitsForArmy())
 end)
