@@ -15039,6 +15039,7 @@ function aiCore.Update()
         Step("EnsureHumanTeams", aiCore.EnsureHumanTeams)
     end
 
+    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
@@ -15090,9 +15091,35 @@ function aiCore.Update()
     end
 end
 
+-- The engine reports a new unit before it sets the unit's independence: GetIndependence then
+-- returns whatever was in memory, and a value <= 0 looks like a script's lock. Look again on the
+-- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose.
+local PENDING_ADD_SECONDS = 1.0
+aiCore.PendingAdds = aiCore.PendingAdds or {}
+
+function aiCore.ProcessPendingAdds()
+    local now, ready = GetTime(), nil
+    for h, giveUpAt in pairs(aiCore.PendingAdds) do
+        if not IsValid(h) then
+            aiCore.PendingAdds[h] = nil
+        elseif not IsIndependenceLocked(h) then
+            aiCore.PendingAdds[h] = nil
+            ready = ready or {}
+            ready[#ready + 1] = h
+        elseif now >= giveUpAt then
+            aiCore.PendingAdds[h] = nil
+        end
+    end
+    -- Separate pass: AddObject may add entries.
+    for _, h in ipairs(ready or aiCore.EmptyList) do aiCore.AddObject(h) end
+end
+
 function aiCore.AddObject(h)
     if not IsValid(h) then return end
-    if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then return end
+    if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then
+        aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        return
+    end
     aiCore.TrackWorldObject(h)
 
     -- Apply Dynamic Mass to all crafts registered
@@ -15227,6 +15254,7 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
+    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)

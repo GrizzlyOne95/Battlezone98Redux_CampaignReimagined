@@ -50,6 +50,33 @@ H.try("late map scrap", function()
     H.objects = {}
 end)
 
+H.try("independence not set yet", function()
+    H.objects = {}
+    aiCore.ResetObjectCacheTracking()
+    local real, value, added = GetIndependence, {}, {}
+    GetIndependence = function(h) return value[h] or 1 end
+    local realMass = aiCore.ApplyDynamicMass
+    aiCore.ApplyDynamicMass = function(h) added[h] = (added[h] or 0) + 1 end
+    local new = H.addObject { team = 2, odf = "svmuf", class = "factory", craft = true }
+    local locked = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true }
+    value[new], value[locked] = 0, 0
+    aiCore.AddObject(new)
+    aiCore.AddObject(locked)
+    check("a unit that reads as locked is not registered yet", not added[new] and not added[locked])
+    value[new] = 3
+    H.now = H.now + 0.05
+    aiCore.ProcessPendingAdds()
+    aiCore.ProcessPendingAdds()
+    check("it is registered once its independence is set", added[new] == 1 and not added[locked])
+    H.now = H.now + 2
+    aiCore.ProcessPendingAdds()
+    value[locked] = 1
+    aiCore.ProcessPendingAdds()
+    check("a unit a script locked stays out", not added[locked] and next(aiCore.PendingAdds) == nil)
+    GetIndependence, aiCore.ApplyDynamicMass = real, realMass
+    H.objects = {}
+end)
+
 H.try("revalidation", function()
     aiCore.ResetObjectCacheTracking()
     local a = handle { team = 2, odf = "svtank", class = "wingman", craft = true }
