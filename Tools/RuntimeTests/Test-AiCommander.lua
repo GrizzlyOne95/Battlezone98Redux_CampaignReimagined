@@ -78,6 +78,11 @@ H.try("aims for itself", function()
     local o = calls.controls
     check("in range it takes the controls", calls.claims == 1 and math.abs(o.strafe) == 1)
     check("and fires at what is in front", o.fire and math.abs(o.steer) < 0.01)
+    c.vel = { x = 20, y = 0, z = 0 }
+    M.SHOTS_INHERIT = true
+    step(t, 0.1)
+    check("sliding right it aims left when shots keep its speed", calls.controls.steer > 0.05)
+    M.SHOTS_INHERIT, c.vel = false, nil
     foe.pos = { x = 80, y = 0, z = 60 }
     step(t, 0.1)
     check("turns right (negative) to a target on the right, without firing", calls.controls.steer < -0.5 and not calls.controls.fire)

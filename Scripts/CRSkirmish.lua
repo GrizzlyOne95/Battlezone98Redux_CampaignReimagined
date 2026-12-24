@@ -429,6 +429,8 @@ function CRSkirmish.Install(mode, iniText)
     CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
     S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}
     S.wreckers = CRSkirmish.WreckersFromIni(ini)
+    Commander.SHOTS_INHERIT = ini ~= nil
+        and tonumber(CRSkirmish.IniValue(ini, "SinglePlayer", "OrdnanceVelocityInheritance") or "") == 1
     local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
     S.allowed = { [aiTeam] = true }
     if ai2Team then S.allowed[ai2Team] = true end

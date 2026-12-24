@@ -14,6 +14,7 @@ M.EMPTY, M.LOADED = 0.15, 0.85          -- ammo
 M.SIGHT = 200.0                         -- picks fights this near itself or what it guards
 M.LEASH = 300.0                         -- and drops them this far from what it guards
 M.STEER, M.STEER_RATE = 6.0, 0.6         -- weaker steering lagged and lost to the stock AI in test duels
+M.SHOTS_INHERIT = false                 -- OpenShim: shots keep the speed of the tank that fired them
 M.REST = 30.0                           -- s without a hit before it leaves the base unrepaired
 M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying a gun
 M.UPGRADE_RETRY, M.UPGRADE_TRIES = 25.0, 4
@@ -88,6 +89,10 @@ local function Clamp(v, limit) return math.max(-limit, math.min(limit, v)) end
 local function Strafe(state, tank, foe, now)
     local shot, m = Shot(tank), GetTransform(tank)
     local mine, theirs, v = GetPosition(tank), GetPosition(foe), GetVelocity(foe)
+    if M.SHOTS_INHERIT then
+        local own = GetVelocity(tank)
+        v = SetVector(v.x - own.x, v.y - own.y, v.z - own.z)
+    end
     local flight = math.min(GetDistance(tank, foe) / shot.speed, 1.5)
     local dx, dy, dz = theirs.x + v.x * flight - mine.x, theirs.y + v.y * flight - mine.y, theirs.z + v.z * flight - mine.z
     local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
