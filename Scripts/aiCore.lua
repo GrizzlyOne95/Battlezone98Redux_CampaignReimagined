@@ -6389,6 +6389,7 @@ aiCore.Constants = {
     CONSTRUCTOR_BUILD_GRACE = 5.0,     -- Seconds a fresh BuildAt may sit as BUILD-but-not-busy
     CONSTRUCTOR_STUCK_SECONDS = 20.0,  -- Travelling without closing this much distance fails the job
     CONSTRUCTOR_STUCK_DISTANCE = 5.0,
+    CONSTRUCTOR_MOVE_DISTANCE = 30.0,  -- Still driving: a road may lead away from the site for a while
     CONSTRUCTOR_DEPLOY_SECONDS = 45.0, -- A paid BuildAt that has not deployed by then is stuck
     CONSTRUCTOR_WAIT_DISTANCE = 45.0,  -- Wait for scrap this far from the site, outside its footprint
     CONSTRUCTOR_COMPLETION_INTERVAL = 0.5, -- Throttle for the job-completion scan
@@ -6959,6 +6960,13 @@ function aiCore.ConstructorManager:update()
             end
             if travelling then
                 if CanBuild(constructor) then
+                    -- A detour closes no distance, but a rig that covers ground is not wedged. One
+                    -- that drives in circles still runs into constructorJobTimeout.
+                    if not job.bestSiteDist or not job.movedFrom
+                        or GetDistance(constructor, job.movedFrom) > aiCore.Constants.CONSTRUCTOR_MOVE_DISTANCE then
+                        job.movedFrom = GetPosition(constructor)
+                        job.bestSiteDistAt = now
+                    end
                     if not job.bestSiteDist
                         or siteDist < job.bestSiteDist - aiCore.Constants.CONSTRUCTOR_STUCK_DISTANCE then
                         job.bestSiteDist = siteDist

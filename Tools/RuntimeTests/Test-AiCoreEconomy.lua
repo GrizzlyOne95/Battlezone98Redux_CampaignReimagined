@@ -132,6 +132,34 @@ H.try("constructor lost on a build order", function()
     check("and it is ordered back to work", con.command ~= AiCommand.BUILD)
 end)
 
+H.try("constructor on a winding road", function()
+    H.reset()
+    local mgr, con = builder(14, { pos = { x = 300, y = 0, z = 0 } })
+    mgr.queue = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }
+    run(mgr, 1)
+    local job, kept = mgr.activeJob, true
+    for _ = 1, 60 do
+        con.pos.x = con.pos.x + 5
+        run(mgr, 1)
+        kept = kept and mgr.activeJob == job
+    end
+    check("a detour leading away from the site is not a failure", job ~= nil and kept)
+    local still = 0
+    while mgr.activeJob == job and still < 60 do run(mgr, 1) still = still + 1 end
+    check("a rig that stops on the way is", still >= 15 and still <= 30)
+    con.pos = { x = 300, y = 0, z = 0 }
+    mgr.queue, mgr.activeJob = { { odf = "svtowe", path = H.vec(0, 0, 0), priority = 1 } }, nil
+    run(mgr, 1)
+    job = mgr.activeJob
+    local t = 0
+    while mgr.activeJob == job and t < 200 do
+        t = t + 1
+        con.pos = { x = (math.floor(t / 10) % 2 == 0) and 300 or 380, y = 0, z = 0 }
+        run(mgr, 1)
+    end
+    check("nor may it drive to and fro for ever", t > 100 and t < 140)
+end)
+
 H.try("constructor never deploys at the site", function()
     H.reset()
     local mgr, con = builder(10, {})
