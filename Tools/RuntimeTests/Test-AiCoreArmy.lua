@@ -391,6 +391,56 @@ H.try("spare pilots", function()
     check("a team under player rules keeps them for tanks", asked == 1)
 end)
 
+H.try("waiting orders take no slot", function()
+    for _, rules in ipairs({ true, false }) do
+        local t = fresh()
+        t:SetConfig("humanRules", rules)
+        aiCore.producer.Queue[2], aiCore.producer.Orders = {}, {}
+        t:SetStrategy("Light_Force") -- its Recycler list alone holds more scouts than there are slots
+        t:CheckBuildList(t.recyclerBuildList, t.recyclerMgr)
+        t:CheckBuildList(t.factoryBuildList, t.factoryMgr)
+        local units, tanks, scout = aiCore.Units[t.faction], 0, nil
+        for _, job in ipairs(aiCore.producer.Queue[2]) do
+            if job.odf == units.tank or job.odf == units.lighttank then tanks = tanks + 1 end
+            if job.odf == units.scout then scout = job end
+        end
+        if rules then
+            check("player rules: tanks are ordered behind a long list of scouts", tanks >= 6)
+            check("and a waiting order may be built", (t:CanIssueUnitByRules(scout)))
+            for i = 1, 9 do aiCore.producer.Orders[obj { team = 2 }] = { team = 2, job = { odf = units.tank, data = { category = "tank", type = "unit" } } } end
+            check("nine being built leave one slot", (t:CanIssueUnitByRules(scout)))
+            aiCore.producer.Orders[obj { team = 2 }] = { team = 2, job = { odf = units.tank, data = { category = "tank", type = "unit" } } }
+            check("ten leave none", not t:CanIssueUnitByRules(scout))
+        else
+            check("other modes still count waiting orders", tanks == 0)
+        end
+        aiCore.producer.Queue[2], aiCore.producer.Orders = {}, {}
+    end
+end)
+
+H.try("the scavenger limit holds when building", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    t:SetConfig("unitCaps", { scavenger = 5 })
+    aiCore.producer.Queue[2], aiCore.producer.Orders = {}, {}
+    local units = aiCore.Units[t.faction]
+    local job = { odf = units.scavenger, data = { type = "unit" } }
+    for i = 1, 4 do obj { team = 2, odf = units.scavenger, class = "scavenger", craft = true } end
+    t.scavengers = {} -- not registered with the team yet
+    check("a fifth may be built", (t:CanIssueUnitByRules(job)))
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true }
+    aiCore.producer.Orders[recycler] = { team = 2, job = { odf = units.scavenger, data = { type = "unit" } } }
+    check("not a sixth while it is being built", not t:CanIssueUnitByRules(job))
+    aiCore.producer.Orders = {}
+    local fifth = obj { team = 2, odf = units.scavenger, class = "scavenger", craft = true }
+    check("nor once it has rolled out", not t:CanIssueUnitByRules(job))
+    fifth.alive = false
+    check("a lost one is replaced", (t:CanIssueUnitByRules(job)))
+    t:SetConfig("humanRules", false)
+    for i = 1, 3 do obj { team = 2, odf = units.scavenger, class = "scavenger", craft = true } end
+    check("other modes are unchanged", (t:CanIssueUnitByRules(job)))
+end)
+
 H.try("extras grow with the army", function()
     local t = fresh()
     local units = aiCore.Units[t.faction]
