@@ -26,7 +26,7 @@ def unit(base):
         assert ok, base + ': ' + label
         count += 1
     cfg = cp.CONFIG[base]; receipt = json.loads((REF / base / 'build.json').read_text()); meta = receipt['alignment']; stem = base + ('_c' if base in cp.TABLE else '_cockpit')
-    path = ROOT / ('Assets/ModelFixes' if base in cp.TABLE else 'Assets/Models') / (stem + '.mesh'); mesh = cp.shared.read_mesh(path)
+    path = ROOT / ('Assets/ModelFixes' if base in cp.TABLE else 'Assets/Models') / (stem + '.mesh'); mesh = cp.shared.read_still(path)
     members = {r['source'].replace('\\', '/'): r['runtime'] for r in json.loads((ROOT / 'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
     for out in receipt['outputs']: check(members.get(out) == Path(out).name, 'shipping member ' + out)
     check(mesh.skeleton_name in (stem + '.skeleton', base + '_cockpit_recoil.skeleton'), 'rig resource ' + mesh.skeleton_name); check((ROOT / 'Assets/Models' / mesh.skeleton_name).exists() or base in cp.TABLE and mesh.skeleton_name == stem + '.skeleton', 'rig file, or the stock one')

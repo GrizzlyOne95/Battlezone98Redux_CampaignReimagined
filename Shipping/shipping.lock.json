@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6753,
+  "count": 6757,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -13651,6 +13651,10 @@
       "runtime": "CR_cockpit_kits.material"
     },
     {
+      "source": "Materials\\CR_cockpit_live.material",
+      "runtime": "CR_cockpit_live.material"
+    },
+    {
       "source": "Materials\\cr_coop_arrow.material",
       "runtime": "cr_coop_arrow.material"
     },
@@ -22431,6 +22435,10 @@
       "runtime": "CRCCARuntime.lua"
     },
     {
+      "source": "Scripts\\CRCockpitLive.lua",
+      "runtime": "CRCockpitLive.lua"
+    },
+    {
       "source": "Scripts\\CRCombatAI.lua",
       "runtime": "CRCombatAI.lua"
     },
@@ -23341,6 +23349,14 @@
     {
       "source": "Shaders\\CR_cockpit_damage-sm4.hlsl",
       "runtime": "CR_cockpit_damage-sm4.hlsl"
+    },
+    {
+      "source": "Shaders\\CR_cockpit_live.hlsl",
+      "runtime": "CR_cockpit_live.hlsl"
+    },
+    {
+      "source": "Shaders\\CR_cockpit_live.program",
+      "runtime": "CR_cockpit_live.program"
     },
     {
       "source": "Shaders\\CR_DepthShadowmap-sm4.hlsl",

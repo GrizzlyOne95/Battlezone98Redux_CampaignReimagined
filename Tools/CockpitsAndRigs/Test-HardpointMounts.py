@@ -45,7 +45,7 @@ def sides_of(receipt):
 def check(receipt):
     unit = receipt['unit']; material = receipt['material']; errors = []
     assert material == f'{unit}_hpmount', (unit, 'material must be named <unit>_hpmount', material)
-    mesh = shared.read_mesh(ROOT / f'Assets/ModelFixes/{unit}.mesh')
+    mesh = shared.read_still(ROOT / f'Assets/ModelFixes/{unit}.mesh')
     assert len(mesh.submesh_list) > 0, (unit, 'mesh has no submeshes')
     parts = legacy.read_vdf((ROOT / f'Assets/ModelFixes/{unit}.vdf').read_bytes()).band(0)
     assert len(parts) > 0, (unit, 'VDF has no parts')

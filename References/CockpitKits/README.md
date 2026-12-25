@@ -33,3 +33,32 @@ After a cabin rebuild: commit the pre-rig mesh, pin that commit under
 `CR_*_cockpit.material` files (dropping the baked `ACTMap` lines) and
 `Assets/ModelFixes/{avltnk,bvltnk}.mesh`; restore those unless the change is
 meant. Pinned commits need a merge commit, not a squash.
+
+## Moving instruments
+
+Every kit cabin has one extra submesh, material `<kit>Live`, always the last: radar, needles, bars, horizon, lamps and
+caption tiles, drawn by `Shaders/CR_cockpit_live.hlsl` over the painted panel. It moves by itself; with EXU,
+`Scripts/CRCockpitLive.lua` (called from `PersistentConfig.UpdateInputs`) feeds it the ship's real state.
+Hull damage: `CRSurfaceEffects.CockpitDamage` hands over the cabin's own flicker, brownout, soot and arc values, and
+`HURT=1` in the shader applies them to the instruments. Change an effect in the cabin shaders, change it there too.
+
+| Instrument | Shows |
+|---|---|
+| HULL, OIL | hull |
+| AMMO, PRESS | ammunition |
+| TEMP, COOL, HEAT, COOLANT | engine heat: speed plus hull damage |
+| VOLTS | steady, dips when a gun fires or a hit lands |
+| Engine bars, PUMP | speed; the left and right bars part in a turn |
+| Radar | friends, and enemies the ship's radar could see: in range, not cloaked, no hill between |
+| CANNON, ROCKET, MORTAR, SPECIAL | the types of the selected weapons |
+| ARMED or SAFE, LOCK, BRAKE | weapon ready, a target is set, standing still |
+| COMM, RADIO | blink and swing while someone talks |
+| HULL, AMMO, ENG L, ENG R | off until low, then blinking |
+
+- `Tools/CockpitsAndRigs/Build-LiveCockpits.py [mesh stem ...]` adds the layer. It is the **last** stage: run it after any
+  cabin or weapon-rig build, then `Test-LiveCockpits.py`. It finds the instruments by their place in the kit sheet, takes
+  the modelled needles out of the index list and records them in `References/LiveCockpits/build.json`.
+- Earlier-stage tests read a cockpit through `livecockpits.still()` (`shared.read_still`), which gives back the mesh as it
+  was before this stage. Use it in any new cockpit test or builder that reads a shipped kit cabin.
+- The caption tiles are numbered alike in `livelayer.TILES` and `CRCockpitLive.lua`; the test compares them.
+- OpenGL has no program: the instruments stay dark there.

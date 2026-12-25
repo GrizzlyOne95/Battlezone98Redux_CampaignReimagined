@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25
+
+- Cockpits: the instruments of the rebuilt cabins move and show your own ship: hull, ammunition, speed, engine heat, selected weapon types, target lock and radar contacts, with warning lights when hull or ammunition runs low. Enemies appear on the scope only when the ship's radar could see them. When the hull is failing they flicker, black out, soot over and spark together with the rest of the cabin. On OpenGL the instruments stay dark.
+
 ## 2026-12-24
 
 - Pilot Mode: with the mode off, the mission's own AI settings are no longer reverted every frame, and your auto repair setting survives switching the mode on and off.

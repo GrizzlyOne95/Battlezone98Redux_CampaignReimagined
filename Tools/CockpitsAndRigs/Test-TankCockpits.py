@@ -26,7 +26,7 @@ for faction,cfg in cp.CONFIG.items():
     check(np.allclose(origin,eyes[faction],atol=1e-8),'exact individual eye position')
     check(np.allclose(R,np.eye(3),atol=2e-5),'native VDF rest POV basis')
     if faction=='cca':check(not np.allclose(bindR,R),'CCA native versus bind orientation fixture is meaningful')
-    mesh=cp.shared.read_mesh((ROOT/'Assets/Models'/(base+'_cockpit.mesh')));check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','namespaced rig reference')
+    mesh=cp.shared.read_still((ROOT/'Assets/Models'/(base+'_cockpit.mesh')));check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','namespaced rig reference')
     helper_parents=weaponrigs.rig_helper_parents(mesh)  # crgun_* helper bone -> the gun bone it hangs from
     STAGE=not weaponrigs.is_rigged(source)  # Source-reproduction checks need the pre-rig stage; they only run for units the weapon rig left untouched.
     if faction=='cca': # only off-centre eye; mirroring is invisible at x=0
@@ -67,7 +67,7 @@ for faction,cfg in cp.CONFIG.items():
     if faction!='cca':check(meta['innerShell']['boundaryLoops']==1,'one connected intentional window boundary')
     check(receipt['glass']['bone'].lower()==cfg['shell'].lower() and receipt['glass']['vertices']>0,'refitted weather glass')
     src=cg.Sources(game=str(ROOT/'Local/no-game'),cr=str(ROOT));path,kind,_=cg.cockpit_mesh(src,base);check(kind=='separate' and Path(path).name==base+'_cockpit.mesh','separate first-person resource discovery')
-    raw=cp.shared.read_mesh((source))
+    raw=cp.shared.read_still((source))
     if faction!='cca':
         stock=raw.submesh_list[cfg['batch']];new=mesh.submesh_list[0];replaced=meta.get('stockReplacedTriangles',[])
         if faction in ('nsdf','bdog'):check(len(replaced)>0,'Grizzly lower walls and sills rebuilt as panels')

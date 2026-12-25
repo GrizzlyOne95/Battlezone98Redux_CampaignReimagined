@@ -67,15 +67,15 @@ assert(not string.find(objects[2].material,"_off",1,true),"power recovery")
 assert(S.SourceOf(objects[2].material)=="metal","an owned clone reports its source")
 assert(S.SourceOf(objects[2].material.."_off")=="metal","so does its power-off variant")
 assert(S.SourceOf("OpenShim/GpuSkin/w1/"..objects[2].material)=="metal","and a GPU-skinned readback")
--- Cockpit glass is never cloned, also when its name reads back GPU-skinned or as a team/occupied variant.
-for n,glass in ipairs({"CRWX_CockpitGlass","OpenShim/GpuSkin/12/w1/CRWX_CockpitGlass","campaignReimagined_rt_CRWX_CockpitGlass_neutral_occupied"}) do
+-- Cockpit glass and the live instruments are never cloned, also when its name reads back GPU-skinned or as a team/occupied variant.
+for n,glass in ipairs({"CRWX_CockpitGlass","OpenShim/GpuSkin/12/w1/CRWX_CockpitGlass","campaignReimagined_rt_CRWX_CockpitGlass_neutral_occupied","CRV/CRACockpitKitLive"}) do
     local h=200+n
     objects[h]={material=glass,health=1,class="turret",powered=true}
     local clone,cloned=E.CloneSurfaceMaterial,false
     E.CloneSurfaceMaterial=function(source,name) if source==glass then cloned=true end return clone(source,name) end
     S.Register(h);ticks(200)
     E.CloneSurfaceMaterial=clone
-    assert(not cloned and objects[h].material==glass,"glass left to CRWetGlass: "..glass)
+    assert(not cloned and objects[h].material==glass,"left to its own module: "..glass)
     objects[h]=nil
 end
 assert(S.SourceOf("metal")==nil and S.SourceOf(nil)==nil,"a material it does not own has no source")

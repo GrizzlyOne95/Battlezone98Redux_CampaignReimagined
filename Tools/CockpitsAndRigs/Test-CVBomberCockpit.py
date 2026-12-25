@@ -22,7 +22,7 @@ skelpath=ROOT/'Assets/Models/cvhraz_cockpit.skeleton'
 s,world,eye,shell=cp.shared.rig(skelpath,'CPX21BDA');origin,R=world[eye.handle]
 check(eye.name=='CPX11POV' and shell.name=='CPX21BDA' and shell.handle==11,'actual POV and stable shell')
 check(np.allclose(origin,[0,1.5885809659957886,1.1832480430603027],atol=1e-8) and np.allclose(R,np.eye(3)),'exact stock eye transform')
-mesh=cp.shared.read_mesh((ROOT/'Assets/Models/cvhraz_cockpit.mesh'))
+mesh=cp.shared.read_still((ROOT/'Assets/Models/cvhraz_cockpit.mesh'))
 check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='cvhraz_cockpit.skeleton','namespaced skeleton selector')
 check([x.material_name for x in mesh.submesh_list]==[cp.MATERIAL,cp.PODS,'CRWX_CockpitGlass'],'interior, bounded pod caps and weather glass only')
 opaque=[];pods_first=pods_last=0
@@ -63,7 +63,7 @@ check(abs(len(shipped_uv)-len(authored_uv))<=8 and moved(authored_uv,shipped_uv)
 if STAGE:
     check(np.array_equal(cp.shared.values(compiled.vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),parts[cp.PODS][0][:,6:8]),'source pod UVs retained')
 check(receipt['alignment']['podTriangles']==586 and len(compiled.index_array)//3==586,'only selected pod caps, not full hull or hardpoint cubes')
-raw=cp.shared.read_mesh((source));body=raw.submesh_list[0]
+raw=cp.shared.read_still((source));body=raw.submesh_list[0]
 if STAGE:
     p=cp.shared.values(body.vertex_data,cp.shared.om.VES.POSITION);q=p[body.index_array.reshape(-1,3)[receipt['alignment']['podSourceIndices']]]
     fitted=parts[cp.PODS][0][:,:3][parts[cp.PODS][1].reshape(-1,3)]

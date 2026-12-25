@@ -25,7 +25,7 @@ skelpath=ROOT/'Assets/Models/avrckt_cockpit.skeleton'
 s,world,eye,shell=cp.shared.rig(skelpath,'art21bda');origin,R=world[eye.handle]
 check(eye.name=='art11pov' and shell.name=='art21bda' and shell.handle==11,'actual POV and stable shell')
 check(np.allclose(origin,[0,2.1953830122947693,1.3317009508609772],atol=1e-8) and np.allclose(R,np.eye(3)),'exact stock eye transform')
-mesh=cp.shared.read_mesh((ROOT/'Assets/Models/avrckt_cockpit.mesh'))
+mesh=cp.shared.read_still((ROOT/'Assets/Models/avrckt_cockpit.mesh'))
 check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='avrckt_cockpit.skeleton','namespaced rig selector')
 check([x.material_name for x in mesh.submesh_list]==[cp.MATERIAL,cp.FINS,'CRWX_CockpitGlass'],'only interior, bounded fins and weather glass')
 opaque=[];fins_first=fins_last=0
@@ -67,7 +67,7 @@ if STAGE:
 # Independent source contract: retain the contiguous centre nose apron (not
 if STAGE:
     # a split absolute-X translation) and keep the rigid fit's edge lengths.
-    raw=cp.shared.read_mesh((ROOT/'Assets/ModelFixes/avrckt.mesh')).submesh_list[0];rawp=cp.shared.values(raw.vertex_data,cp.shared.om.VES.POSITION);rawtri=raw.index_array.reshape(-1,3)[receipt['alignment']['finSourceIndices']];q=rawp[rawtri]
+    raw=cp.shared.read_still((ROOT/'Assets/ModelFixes/avrckt.mesh')).submesh_list[0];rawp=cp.shared.values(raw.vertex_data,cp.shared.om.VES.POSITION);rawtri=raw.index_array.reshape(-1,3)[receipt['alignment']['finSourceIndices']];q=rawp[rawtri]
     check((q[:,:,2].min(1)>1.8).all() and (q[:,:,2].max(1)>2.9).all() and (q[:,:,1].max(1)<1.8).all(),'bounded lower front source selection')
     check(receipt['alignment']['finPlacement']['outward']==0,'contiguous nose is never split or translated by X sign')
 fitted=parts[cp.FINS][0][:,:3][parts[cp.FINS][1].reshape(-1,3)]

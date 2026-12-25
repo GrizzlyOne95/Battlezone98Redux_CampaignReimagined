@@ -20,13 +20,13 @@ receipt=json.loads((REF/'cockpit-build.json').read_text())
 check((ROOT/'Assets/Models/bvrdev_cockpit.skeleton').read_bytes()==(REF/'original/bvrdev.skeleton').read_bytes(),'POV and every original bone/hardpoint unchanged')
 spec=importlib.util.spec_from_file_location('mounts',ROOT/'Tools/CockpitsAndRigs/Build-HardpointMounts.py');mounts=importlib.util.module_from_spec(spec);spec.loader.exec_module(mounts)
 # The shipped mesh carries the weapon-rig layer (re-cut, re-ordered gun vertices), so it is compared by submesh/material list; a byte-exact comparison needs the pre-rig stage.
-check([s.material_name for s in cp.read_mesh((ROOT/'Assets/ModelFixes/bvrdev.mesh')).submesh_list if s.material_name not in ('bvrdev_hpmount','bvheadlight00')]==[s.material_name for s in cp.read_mesh(REF/'original/bvrdev.mesh').submesh_list],'exterior and old fallback mesh keep every original submesh, plus only the appended hardpoint mount and headlight')
+check([s.material_name for s in cp.read_still((ROOT/'Assets/ModelFixes/bvrdev.mesh')).submesh_list if s.material_name not in ('bvrdev_hpmount','bvheadlight00')]==[s.material_name for s in cp.read_still(REF/'original/bvrdev.mesh').submesh_list],'exterior and old fallback mesh keep every original submesh, plus only the appended hardpoint mount and headlight')
 skeleton,world,eye,shell=cp.rig(REF/'original/bvrdev.skeleton');origin,R=world[eye.handle]
 check(eye.name==receipt['alignment']['pov']=='brd11POV','real POV bone authority')
 check(np.allclose(origin,receipt['alignment']['povPosition'],atol=1e-8),'exact eye-frame origin, not bounding-box centering')
 check(np.allclose(R,receipt['alignment']['povBasis'],atol=1e-8),'POV orientation retained')
 check(shell.handle==receipt['alignment']['shellHandle']==14 and shell.name=='brd21BDA','stable cockpit shell binding')
-mesh=cp.read_mesh((ROOT/'Assets/Models/bvrdev_cockpit.mesh'))
+mesh=cp.read_still((ROOT/'Assets/Models/bvrdev_cockpit.mesh'))
 check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='bvrdev_cockpit.skeleton','dedicated first-person rig resource')
 check([s.material_name for s in mesh.submesh_list]==[cp.MATERIAL,cp.BOW,'CRWX_CockpitGlass'],'cockpit / real foredeck / fitted weather glass')
 opaque=[]
