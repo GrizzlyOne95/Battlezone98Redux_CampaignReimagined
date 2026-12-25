@@ -22,6 +22,10 @@
 -- Single player only: Install does nothing in a network game.
 local aiCore = require("aiCore")
 local Commander = require("aiCommander")
+local March = require("aiMarch")
+local Gadgets = require("aiGadgets")
+local Rush = require("aiRush")
+Commander.WantsThumper = Gadgets.WantsThumper
 local okExu, exu = pcall(require, "exu")
 if not okExu or type(exu) ~= "table" then exu = nil end
 local okDiff, DiffUtils = pcall(require, "DiffUtils")
@@ -377,7 +381,12 @@ function CRSkirmish.Update()
     if CRSkirmish.Mode == "strategy" then
         for team in pairs(S.teams) do
             local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
-            if t then Commander.Update(t) end
+            -- Each AI acts on what its own side has seen (aiCore's fog of war).
+            if t then
+                for _, module in ipairs({ Commander, March, Gadgets, Rush }) do
+                    aiCore.SafeStep("Strategy module", aiCore.AsViewer, t, module.Update, t)
+                end
+            end
         end
     end
 end

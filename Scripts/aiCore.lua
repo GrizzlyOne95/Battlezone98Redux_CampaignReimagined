@@ -2929,10 +2929,33 @@ function aiCore.RefreshObjectCache(force)
     cache.revalidateAll = false
 end
 
+-- Fog of war (player rules only). While a team with humanRules updates it is the viewer, and the
+-- lists of its enemies below hold only what it knows (Team:Look). aiCore.AsViewer runs a function so.
+local viewer = nil
+
+function aiCore.AsViewer(team, fn, ...)
+    local before = viewer
+    viewer = team and team.Config and team.Config.humanRules and team or nil
+    local ok, result = pcall(fn, ...)
+    viewer = before
+    if not ok then error(result, 0) end
+    return result
+end
+
+local function KnownList(teamNum, kind)
+    if not viewer or not viewer.known or teamNum == viewer.teamNum or IsTeamAllied(teamNum, viewer.teamNum) then
+        return nil
+    end
+    local known = viewer.known[teamNum]
+    return known and known[kind] or aiCore.EmptyList
+end
+
 function aiCore.GetCachedBuildings(teamNum)
     if teamNum == nil then
         return aiCore.ObjectCache.allBuildings or aiCore.EmptyList
     end
+    local seen = KnownList(teamNum, "buildings")
+    if seen then return seen end
     local list = aiCore.ObjectCache.teamBuildings[teamNum]
     if list then return list end
     return aiCore.EmptyList
@@ -2957,6 +2980,8 @@ function aiCore.GetCachedPilotPersons()
 end
 
 function aiCore.GetCachedTeamCraft(teamNum)
+    local seen = KnownList(teamNum, "craft")
+    if seen then return seen end
     local list = aiCore.ObjectCache.teamCraft[teamNum]
     if list then return list end
     return aiCore.EmptyList
@@ -2964,6 +2989,8 @@ end
 
 -- Craft then buildings of a team, rebuilt lazily when either membership changed.
 function aiCore.GetCachedTeamTargets(teamNum)
+    local seen = KnownList(teamNum, "targets")
+    if seen then return seen end
     local cache = aiCore.ObjectCache
     if cache.targetDirty[teamNum] or (cache.teamTargets[teamNum] == nil
         and (cache.teamCraft[teamNum] or cache.teamBuildings[teamNum])) then
@@ -3298,6 +3325,7 @@ function producer.ProcessQueues(teamObj)
     end
 
     if teamObj.BuildEmergencyDefender and teamObj:BuildEmergencyDefender() then return end
+    if teamObj.BuildSpecialOrder and teamObj:BuildSpecialOrder() then return end
     if #queue == 0 then return end
 
     producer.SortQueue(team, teamObj)
@@ -3631,7 +3659,7 @@ function aiCore.StripCircular(data, seen)
         -- teamObj points from manager to team; team points to managers
         -- The scrap fields hold a handle per piece and are rebuilt every few seconds.
         if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots"
-            and k ~= "knownScrap" and k ~= "seenScrap" then
+            and k ~= "knownScrap" and k ~= "seenScrap" and k ~= "known" then
             res[k] = aiCore.StripCircular(v, seen)
         end
     end
@@ -5243,6 +5271,7 @@ function aiCore.HowitzerManager:BuildTargetList(enemyTeam)
     local seenTargets = {}
     local function AddTarget(h)
         if IsValid(h) and IsAlive(h) and not seenTargets[h]
+            and not (self.teamObj and self.teamObj.Knows and not self.teamObj:Knows(h))
             and not IsTeamAllied(self.teamNum, GetTeamNum(h)) then
             seenTargets[h] = true
             table.insert(targets, h)
@@ -5720,6 +5749,7 @@ function aiCore.APCManager:IsAttackableEnemyUnit(apc, target)
     if not IsValid(target) or not IsAlive(target) then return false end
     if IsValid(apc) and IsAlly(apc, target) then return false end
     if IsBuilding(target) then return false end
+    if self.teamObj and self.teamObj.Config.humanRules and not self.teamObj:Knows(target) then return false end
 
     local cls = string.lower(utility.CleanString(GetClassLabel(target)))
     if cls == utility.ClassLabel.CAMERA_POD
@@ -5879,7 +5909,7 @@ function aiCore.TurretManager:DeployTurret(turret, index)
 
     -- Assign to position based on index
     local posIndex = ((index - 1) % #self.deployPositions) + 1
-    local targetPos = self.deployPositions[posIndex]
+    local targetPos = self.teamObj and self.teamObj:GetTurretPost(turret) or self.deployPositions[posIndex]
 
     -- Move to position and deploy
     if Length(GetPosition(turret) - targetPos) > 20 then
@@ -6193,6 +6223,7 @@ function aiCore.GuardManager:GetUnitsOnDuty()
         for _, m in ipairs(squad.members or aiCore.EmptyList) do onDuty[m] = true end
     end
     for _, raider in ipairs(team.activeRaiders or aiCore.EmptyList) do onDuty[raider.unit] = true end
+    for _, h in ipairs(team.marchState and team.marchState.escort or aiCore.EmptyList) do onDuty[h] = true end
     return onDuty
 end
 
@@ -6453,6 +6484,9 @@ aiCore.Constants = {
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
     SILO_SCAVENGER_CALL = 300.0,       -- Player rules: scavengers set out when the rig is this near a new silo
     SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
+    SILO_TURRET_DISTANCE = 250.0,      -- Player rules: a silo this far from the Recycler gets a turret
+    SIGHT_RANGE = 200.0,               -- Player rules: how far a unit without a radar range sees
+    SIGHT_MEMORY = 20.0,               -- Player rules: s an enemy craft is remembered once out of sight
     SILO_REGION = 450.0,               -- Player rules: one silo serves the fields within this distance
     ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
     ARMY_BUILDING_PAUSE = 180.0,       -- Player rules: longest wait of the next base building for the army
@@ -7013,8 +7047,11 @@ function aiCore.ConstructorManager:update()
             return ap < bp
         end)
         local now = GetTime()
+        local field = self.teamObj and self.teamObj.PickFieldJob
+            and self.teamObj:PickFieldJob(self.queue, self.handle, now)
         for index, queuedJob in ipairs(self.queue) do
-            if (not queuedJob.retryAt or queuedJob.retryAt <= now) and not self:ShouldDeferJob(queuedJob, now) then
+            if index == (field or index) and (not queuedJob.retryAt or queuedJob.retryAt <= now)
+                and not self:ShouldDeferJob(queuedJob, now) then
                 self.activeJob = table.remove(self.queue, index)
                 self.activeJob.retryAt = nil
                 self.activeJob.deferUntil = nil
@@ -7383,6 +7420,8 @@ end
 function aiCore.Squad:IssueAttackOrders(target)
     if not IsValid(target) then return end
     self.currentTarget = target
+    -- Player rules: aiMarch moves the squad, in follow and round the flank.
+    if aiCore.SquadMarch and self.teamObj and aiCore.SquadMarch(self, self.teamObj, target) then return end
 
     if self.attackStyle == "formation_rush" or (IsCraft(target) and self:IsAttackLaneCrowded(target)) then
         if not IsValid(self.formationLead) then
@@ -7430,6 +7469,12 @@ function aiCore.Squad:SetStrategicGoal(goal, teamObj)
 end
 
 function aiCore.Squad:ResolveStrategicTarget()
+    -- Fog of war: a target nobody has seen for a while is lost, not followed.
+    local team = self.teamObj
+    if team and team.Config.humanRules then
+        if self.currentTarget and not team:Knows(self.currentTarget) then self.currentTarget = nil end
+        if self.goalTarget and not team:Knows(self.goalTarget) then self.goalTarget = nil end
+    end
     if IsValid(self.currentTarget) and IsAlive(self.currentTarget) and self.teamObj then
         local retain = self.teamObj:GetEconomicTargetValue(self.currentTarget, self.goalPos or ResolveReferencePosition(self.goalAnchor))
         if retain > 0.0 then
@@ -7508,6 +7553,14 @@ function aiCore.Squad:IsLeaderStuck(target)
     return now - self.stuckSince >= aiCore.Constants.SQUAD_STUCK_SECONDS
 end
 
+-- The nearest enemy, if the team knows of it (fog of war).
+function aiCore.Squad:KnownNearestEnemy()
+    local enemy = GetNearestEnemy(self.leader)
+    local team = aiCore.ActiveTeams and aiCore.ActiveTeams[GetTeamNum(self.leader)]
+    if team and IsValid(enemy) and not team:Knows(enemy) then return nil end
+    return enemy
+end
+
 function aiCore.Squad:Update()
     if not IsValid(self.leader) then
         -- Promote new leader if possible
@@ -7547,7 +7600,7 @@ function aiCore.Squad:Update()
                 self.state = "attacking"
                 local enemy = self:ResolveStrategicTarget()
                 if not IsValid(enemy) then
-                    enemy = GetNearestEnemy(self.leader)
+                    enemy = self:KnownNearestEnemy()
                 end
                 if IsValid(enemy) then
                     self:IssueAttackOrders(enemy)
@@ -7581,7 +7634,7 @@ function aiCore.Squad:Update()
         if not IsValid(enemy) or LeaderHasNoOrder(self.leader) then
             if not IsValid(enemy) and self.goalMode ~= "defend" then
                 -- Attack squads may pick up a nearby enemy around their goal, not one across the map.
-                local near = GetNearestEnemy(self.leader)
+                local near = self:KnownNearestEnemy()
                 local center = self.goalPos or ResolveReferencePosition(self.goalAnchor)
                 local reach = (self.goalRadius or 220.0) * 2.0
                 if IsValid(near) and (not center or GetDistance(near, center) <= reach) then
@@ -9745,6 +9798,99 @@ function aiCore.Team:MissingDefenders()
     return self.missingDefenders
 end
 
+-- Orders a unit past the queue. kind marks the order: "emergency" or "special".
+function producer.OrderNow(team, builder, name, odf, kind)
+    Build(builder, odf)
+    producer.Orders[builder] = { issuedAt = GetTime(), team = team.teamNum,
+        baseCount = producer.CountNearbyOdf(builder, odf, team.teamNum),
+        job = { odf = odf, data = { producer = name, type = "unit", priority = 0, [kind] = true } } }
+end
+
+-- A silo away from the base is the first thing a player goes for: each gets one turret.
+function aiCore.Team:SiloWithoutTurret()
+    local recycler = GetRecyclerHandle(self.teamNum)
+    local siloOdf = (aiCore.Units[self.faction] or aiCore.EmptyList).silo
+    if not siloOdf or not IsValid(recycler) then return nil end
+    self.siloTurrets = self.siloTurrets or {}
+    for _, h in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
+        if IsValid(h) and IsAlive(h) and IsOdf(h, siloOdf)
+            and GetDistance(h, recycler) > aiCore.Constants.SILO_TURRET_DISTANCE then
+            local turret = self.siloTurrets[h]
+            if not (turret and IsValid(turret) and IsAlive(turret)) then return h end
+        end
+    end
+    return nil
+end
+
+-- Where this turret belongs: at the silo it guards, on the enemy's side; nil sends it to the base ring.
+function aiCore.Team:GetTurretPost(turret)
+    if not self.Config.humanRules then return nil end
+    local silo
+    for s, t in pairs(self.siloTurrets or aiCore.EmptyList) do
+        if t == turret and IsValid(s) and IsAlive(s) then silo = s end
+    end
+    if not silo then
+        silo = self:SiloWithoutTurret()
+        if not silo then return nil end
+        self.siloTurrets[silo] = turret
+        print("aiCore: Team " .. self.teamNum .. " turret goes to guard a silo")
+    end
+    local pos, enemy = GetPosition(silo), GetRecyclerHandle(self:GetPrimaryEnemyTeam())
+    if not IsValid(enemy) then return pos end
+    local e = GetPosition(enemy)
+    local dx, dz = e.x - pos.x, e.z - pos.z
+    local d = math.max(1.0, math.sqrt(dx * dx + dz * dz))
+    local x, z = pos.x + dx / d * 45.0, pos.z + dz / d * 45.0
+    return SetVector(x, GetTerrainHeight(x, z), z)
+end
+
+-- Player rules: units a plan needs that the strategy's lists do not hold: a turret for a silo, APCs
+-- for a rush (self.wantedApcs, aiRush.lua). True while other production waits for the scrap.
+function aiCore.Team:BuildSpecialOrder()
+    if not self.Config.humanRules or self:IsReplacingFactory() then return false end
+    if not IsValid(GetConstructorHandle(self.teamNum)) or GetPilot(self.teamNum) < 1 then return false end
+    local scavengers = 0
+    for _, h in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(h) and IsAlive(h) then scavengers = scavengers + 1 end
+    end
+    if scavengers < 3 then return false end
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local army = self:CountArmy()
+    local apcs = 0
+    for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+        if units.apc and IsValid(h) and IsAlive(h) and IsOdf(h, units.apc) then apcs = apcs + 1 end
+    end
+    for _, want in ipairs({
+        { army >= 2 and self:SiloWithoutTurret() ~= nil and not self:HasSpareTurret(), "recycler", units.turret },
+        { army >= 4 and apcs < (self.wantedApcs or 0), "factory", units.apc },
+    }) do
+        local manager = want[2] == "factory" and self.factoryMgr or self.recyclerMgr
+        local builder, odf = manager and manager.handle, want[3]
+        if want[1] and odf and IsValid(builder) and IsDeployed(builder) and not IsBusy(builder)
+            and not producer.Orders[builder] and self:CanIssueUnitByRules({ odf = odf, data = { special = true } }) then
+            local cost = producer.GetOdfCosts(odf)
+            if cost > GetScrap(self.teamNum) then return cost <= GetMaxScrap(self.teamNum) end
+            producer.OrderNow(self, builder, want[2], odf, "special")
+            print("aiCore: Team " .. self.teamNum .. " special order " .. odf)
+            return true
+        end
+    end
+    return false
+end
+
+-- A turret on its way that guards no silo yet will take the post itself.
+function aiCore.Team:HasSpareTurret()
+    local units, busy = aiCore.Units[self.faction] or aiCore.EmptyList, {}
+    for _, t in pairs(self.siloTurrets or aiCore.EmptyList) do busy[t] = true end
+    for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+        if units.turret and IsValid(h) and IsAlive(h) and IsOdf(h, units.turret)
+            and not busy[h] and not IsDeployed(h) then
+            return true
+        end
+    end
+    return false
+end
+
 -- True while a commander on foot waits at home for a tank, and scrap income is safe enough to buy it.
 function aiCore.Team:CommanderNeedsTank()
     if not self.Config.humanRules or GetTime() >= (self.commanderTankWantedUntil or 0.0) then return false end
@@ -9778,10 +9924,7 @@ function aiCore.Team:BuildEmergencyDefender()
                 end
                 if missing <= 0 then return true end
             elseif not IsBusy(builder) and producer.GetOdfCosts(odf) <= GetScrap(self.teamNum) then
-                Build(builder, odf)
-                producer.Orders[builder] = { issuedAt = GetTime(), team = self.teamNum,
-                    baseCount = producer.CountNearbyOdf(builder, odf, self.teamNum),
-                    job = { odf = odf, data = { producer = choice[1], type = "unit", priority = 0, emergency = true } } }
+                producer.OrderNow(self, builder, choice[1], odf, "emergency")
                 print("aiCore: Team " .. self.teamNum .. " emergency build " .. odf)
                 return true
             end
@@ -10068,8 +10211,9 @@ function aiCore.Team:GetPrimaryEnemyTeam()
     for team = 1, 15 do
         if team ~= self.teamNum and not IsTeamAllied(team, self.teamNum) then
             local score = 0
-            score = score + #aiCore.GetCachedTeamCraft(team)
-            score = score + (#aiCore.GetCachedBuildings(team) * 0.5)
+            -- Who the opponents are is no secret: counted without the fog of war.
+            score = score + #(aiCore.ObjectCache.teamCraft[team] or aiCore.EmptyList)
+            score = score + (#(aiCore.ObjectCache.teamBuildings[team] or aiCore.EmptyList) * 0.5)
 
             -- Bias toward the player team in campaign/single-player.
             if humanTeams[team] then
@@ -10132,6 +10276,8 @@ function aiCore.Team:UpdateRaiders()
         local u = r.unit
         if not IsValid(u) or not IsAlive(u) or GetTeamNum(u) ~= self.teamNum then
             table.remove(self.activeRaiders, i)
+        elseif r.scoutUntil and GetTime() < r.scoutUntil and GetDistance(u, r.scoutPos) > 80.0 then
+            -- still on its way to look
         elseif not (IsValid(r.target) and IsAlive(r.target) and GetCurrentCommand(u) == AiCommand.ATTACK) then
             UniqueInsert(self.pool, u)
             table.remove(self.activeRaiders, i)
@@ -10150,7 +10296,8 @@ function aiCore.Team:UpdateRaiders()
 
     if #denyTargets == 0 then
         for h in AllCraft() do
-            if IsValid(h) and IsAlive(h) and GetTeamNum(h) == enemyTeam and string.find(string.lower(GetClassLabel(h)), "scavenger") then
+            if IsValid(h) and IsAlive(h) and GetTeamNum(h) == enemyTeam and self:Knows(h)
+                and string.find(string.lower(GetClassLabel(h)), "scavenger") then
                 table.insert(denyTargets, h)
             end
         end
@@ -10162,6 +10309,22 @@ function aiCore.Team:UpdateRaiders()
     -- One raider per squad's worth of units, so raids do not eat up the army.
     local minSquad = math.max(1, self.Config.tacticalMinSquadUnits or 3)
     local maxRaiders = 1 + math.floor(#self.pool / minSquad)
+    -- Player rules: with no enemy scavenger in sight, one scout goes and looks.
+    if #denyTargets == 0 and self.Config.humanRules and #self.activeRaiders < maxRaiders then
+        local scoutOdf = aiCore.Units[self.faction] and aiCore.Units[self.faction].scout
+        for i, u in ipairs(self.pool) do
+            if scoutOdf and IsValid(u) and IsAlive(u) and IsOdf(u, scoutOdf) then
+                local pos = self:PickScoutPoint()
+                if pos and aiCore.TrySetCommand(u, AiCommand.GO, GetCommandableAttackPriority(), nil, pos, nil, nil,
+                        { minInterval = 0.75 }) then
+                    table.remove(self.pool, i)
+                    self.activeRaiders[#self.activeRaiders + 1] =
+                        { unit = u, scoutPos = pos, scoutUntil = GetTime() + 90.0 }
+                end
+                break
+            end
+        end
+    end
     if #denyTargets > 0 and #self.pool > 0 and #self.activeRaiders < maxRaiders then
         -- Scouts first; another unit only if the pool still makes a squad without it. Idle units
         -- are mostly on DEFEND or patrol (AssignRole), not without an order.
@@ -11533,14 +11696,17 @@ end
 
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
-    if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
+    local special = job.data and job.data.special
+    if not special and self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then
+        return false, "first squad comes first"
+    end
     if self:IsReplacingFactory() then
         local units = aiCore.Units[self.faction] or aiCore.EmptyList
         if job.odf ~= units.factory and job.odf ~= units.scavenger and job.odf ~= units.constructor then
             return false, "new Factory comes first"
         end
     end
-    if self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
+    if not special and self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
     if self:IsAtUnitCap(job.odf) then return false, "unit cap reached" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)
@@ -12697,6 +12863,45 @@ end
 -- (power, towers, supply) on the line toward the enemy base, at
 -- forwardOutpostFraction of the distance, clear of the enemy's producers. Up to
 -- forwardOutpostCount of them; a destroyed one is rebuilt on a later pass.
+-- Player rules: a constructor that has just put up a silo far from home builds the planned barracks,
+-- supply depot and hangar right there, where the army fights, instead of driving home and back for
+-- each. Returns the queue index of such a job, its site moved to the rig.
+function aiCore.Team:PickFieldJob(queue, rig, now)
+    if not self.Config.humanRules or self:HoldsExtrasForArmy() then return nil end
+    local center = self:GetBaseCenter()
+    local units = aiCore.Units[self.faction]
+    if not center or not units or FlatDistance(GetPosition(rig), center) <= aiCore.Constants.BUILD_REMOTE_DISTANCE then
+        return nil
+    end
+    local silo = nil
+    for _, h in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
+        if IsValid(h) and IsAlive(h) and IsOdf(h, units.silo) and GetDistance(h, rig) < 150.0 then silo = h break end
+    end
+    if not silo then return nil end
+    local anchor = GetPosition(silo)
+    for _, key in ipairs({ "barracks", "supply", "hangar" }) do
+        for index, job in ipairs(queue) do
+            if job.odf == units[key] and (key ~= "barracks" or GetPilot(self.teamNum) < 3)
+                and (not job.retryAt or job.retryAt <= now)
+                and GetScrap(self.teamNum) >= (producer.GetOdfCosts(job.odf) or 0) then
+                local pos = self:FindOutpostStructureLocation(anchor, center, job.odf, 30.0, 100.0)
+                local old = { job.path, job.deferUntil, job.fieldJob }
+                if pos then
+                    job.path, job.deferUntil, job.fieldJob = pos, nil, true
+                    if not self:GetBuildJobDeferReason(job) then
+                        local planned = self.buildingList[job.priority]
+                        if planned and planned.odf == job.odf then planned.path = pos end
+                        print("aiCore: Team " .. self.teamNum .. " builds " .. job.odf .. " beside its silo")
+                        return index
+                    end
+                    job.path, job.deferUntil, job.fieldJob = old[1], old[2], old[3]
+                end
+            end
+        end
+    end
+    return nil
+end
+
 function aiCore.Team:UpdateForwardOutposts()
     local now = GetTime()
     if now < (self.forwardOutpostAt or 0.0) then return end
@@ -12845,6 +13050,118 @@ end
 
 -- Player rules: wreckage counts once one of the team's own craft has been near it. The list is
 -- rebuilt from handles, so it need not be saved: what is still in sight is found again.
+-- How far a unit sees: its radar range, 200 m when the ODF has none.
+local sightRanges = {}
+local function SightRange(h)
+    local name = string.lower(utility.CleanString(GetOdf(h)))
+    local range = sightRanges[name]
+    if not range then
+        local odf = OpenODF(name .. ".odf") or OpenODF(name)
+        range = odf and tonumber((GetODFFloat(odf, "CraftClass", "rangeScan", 0.0))) or 0.0
+        if range <= 0.0 then range = aiCore.Constants.SIGHT_RANGE end
+        sightRanges[name] = range
+    end
+    return range
+end
+
+-- Fog of war (player rules only): notes the enemies this team's units and buildings see now.
+-- Craft are remembered for SIGHT_MEMORY seconds, buildings until they are gone. An enemy
+-- Recycler is always known: a player knows where the others start.
+function aiCore.Team:Look()
+    if not self.Config.humanRules then return end
+    local now = GetTime()
+    if self.known and now < (self.lookAt or 0.0) then return end
+    self.lookAt = now + 1.0
+    local cache, eyes = aiCore.ObjectCache, {}
+    for _, list in ipairs({ cache.teamCraft[self.teamNum] or aiCore.EmptyList,
+        cache.teamBuildings[self.teamNum] or aiCore.EmptyList }) do
+        for _, h in ipairs(list) do
+            if IsValid(h) and IsAlive(h) then
+                local p, r = GetPosition(h), SightRange(h)
+                if p then eyes[#eyes + 1] = { p.x, p.z, r * r } end
+            end
+        end
+    end
+    local before, sightings, known = self.sightings or {}, {}, {}
+    for enemy = 1, 15 do
+        if enemy ~= self.teamNum and not IsTeamAllied(enemy, self.teamNum) then
+            local lists = { craft = {}, buildings = {}, targets = {} }
+            for _, kind in ipairs({ "craft", "buildings" }) do
+                for _, h in ipairs(cache[kind == "craft" and "teamCraft" or "teamBuildings"][enemy] or aiCore.EmptyList) do
+                    local p = IsValid(h) and IsAlive(h) and GetPosition(h) or nil
+                    if p then
+                        local note = before[h]
+                        for _, eye in ipairs(eyes) do
+                            local dx, dz = p.x - eye[1], p.z - eye[2]
+                            if dx * dx + dz * dz <= eye[3] and not (kind == "craft" and IsCloaked(h)) then
+                                note = { x = p.x, y = p.y, z = p.z, at = now }
+                                break
+                            end
+                        end
+                        if not note and h == GetRecyclerHandle(enemy) then
+                            note = { x = p.x, y = p.y, z = p.z, at = now }
+                        end
+                        if note and (kind == "buildings" or h == GetRecyclerHandle(enemy)
+                                or now - note.at <= aiCore.Constants.SIGHT_MEMORY) then
+                            sightings[h] = note
+                            lists[kind][#lists[kind] + 1] = h
+                            lists.targets[#lists.targets + 1] = h
+                        end
+                    end
+                end
+            end
+            known[enemy] = lists
+        end
+    end
+    self.sightings, self.known = sightings, known
+end
+
+-- True when the team knows of this object. Without player rules it knows everything.
+function aiCore.Team:Knows(h)
+    if not self.Config.humanRules then return IsValid(h) end
+    return h ~= nil and IsValid(h) and (self.sightings or aiCore.EmptyList)[h] ~= nil
+end
+
+-- Where the team last saw an object, and how many seconds ago; nil when it does not know it.
+function aiCore.Team:LastSeen(h)
+    if not h or not IsValid(h) then return nil end
+    if not self.Config.humanRules then return GetPosition(h), 0.0 end
+    local note = (self.sightings or aiCore.EmptyList)[h]
+    if not note then return nil end
+    return SetVector(note.x, note.y, note.z), GetTime() - note.at
+end
+
+-- The enemy player's own craft: its handle, where it was last seen and how many seconds ago.
+function aiCore.Team:EnemyPlayer()
+    for _, p in ipairs(aiCore.GetHumanPlayers()) do
+        if IsValid(p) and IsAlive(p) and GetTeamNum(p) ~= self.teamNum
+            and not IsTeamAllied(GetTeamNum(p), self.teamNum) then
+            local pos, age = self:LastSeen(p)
+            if pos then return p, pos, age end
+        end
+    end
+    return nil
+end
+
+-- Where to send a scout: the scrap field nobody has looked at for longest, or the way to the enemy.
+function aiCore.Team:PickScoutPoint()
+    self.scoutedAt = self.scoutedAt or {}
+    local points = {}
+    for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do
+        if hotspot.position then points[#points + 1] = hotspot.position end
+    end
+    local enemy = GetRecyclerHandle(self:GetPrimaryEnemyTeam())
+    if IsValid(enemy) then points[#points + 1] = GetPosition(enemy) end
+    local best, bestAt, bestKey
+    for _, p in ipairs(points) do
+        local key = string.format("%d:%d", math.floor(p.x / 100), math.floor(p.z / 100))
+        local at = self.scoutedAt[key] or -1
+        if not best or at < bestAt then best, bestAt, bestKey = p, at, key end
+    end
+    if bestKey then self.scoutedAt[bestKey] = GetTime() end
+    return best
+end
+
 function aiCore.Team:LookForScrap()
     if not self.Config.humanRules or not self.startScrapFinal then return end
     local seen = self.seenScrap or {}
@@ -13832,6 +14149,21 @@ function aiCore.Team:UpdateStrategyRotation()
     end
 end
 
+-- Player rules: scrap piles up because nobody is left to crew anything. Each barracks holds five more pilots.
+function aiCore.Team:WantsMoreBarracks()
+    if not self.Config.humanRules or GetScrap(self.teamNum) < GetMaxScrap(self.teamNum) * 0.6 then return false end
+    local odf, count = aiCore.Units[self.faction].barracks, 0
+    for _, b in pairs(self.buildingList) do
+        if b.odf == odf then
+            if not IsValid(b.handle) then return false end -- one is on its way
+        end
+    end
+    for _, obj in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
+        if IsOdf(obj, odf) then count = count + 1 end
+    end
+    return count < 3
+end
+
 function aiCore.Team:UpdateAutoBase()
     if not self.Config.autoBuild then return end
     local constructor = self.constructorMgr.handle
@@ -13841,7 +14173,7 @@ function aiCore.Team:UpdateAutoBase()
             self.pilotEmergencyCheckAt = GetTime() + (self.Config.pilotEmergencyCheckInterval or 6.0)
             local pilots = GetPilot(self.teamNum)
             if pilots >= 0 and pilots < (self.Config.pilotEmergencyBarracksThreshold or 3) then
-                if not self:HasBuilding("barracks") then
+                if not self:HasBuilding("barracks") or self:WantsMoreBarracks() then
                     self:PlanBarracks(self.Config.pilotEmergencyBarracksPriority or 3)
                 end
             end
@@ -14705,6 +15037,7 @@ function aiCore.Team:UpdateSquads()
     end
 
     local function RollFlankEngagement()
+        if self.Config.humanRules then return false end -- aiMarch flanks
         local chance = self.Config.flankAttackChance
         if chance == nil then chance = 55 end
         if chance < 0 then chance = 0 end
@@ -15100,7 +15433,7 @@ function aiCore.Team:IsBuildSiteThreatened(pos, radius)
     for obj in ObjectsInRange(radius, pos) do
         if IsValid(obj) and IsAlive(obj) then
             local team = GetTeamNum(obj)
-            if team ~= 0 and not self:IsFriendlyTeam(team) then
+            if team ~= 0 and not self:IsFriendlyTeam(team) and self:Knows(obj) then
                 local cls = string.lower(utility.CleanString(GetClassLabel(obj)))
                 if IsCraft(obj) or IsPerson(obj) or cls == utility.ClassLabel.TURRET then
                     return true
@@ -15163,7 +15496,7 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     end
     -- Player rules: scrap is the income, so the constructor goes on from one silo to the next
     -- instead of driving home for the base first.
-    if self.Config.humanRules and job.odf == own.silo then return nil end
+    if self.Config.humanRules and (job.odf == own.silo or job.fieldJob) then return nil end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
         and self:HasUnbuiltBasePlanNear(center, aiCore.Constants.BUILD_REMOTE_DISTANCE, job.priority) then
@@ -15316,8 +15649,15 @@ function aiCore.Team:AddObject(h)
 
     -- BUG FIX: Day Wrecker / Powerup Workaround (Team 1 + GO command)
     -- As seen in aiSpecial.CreateWrecker: projectiles need Team 1 to receive GO commands properly in BZR
-    if cls == "wpnpower" and self.commanderItemOdf == odf then
+    if cls == "wpnpower" and self.weaponItems and self.weaponItems[odf] ~= nil then
+        self.weaponItems[odf] = h -- even when it comes too late: the next tank fetches it
+    end
+    if cls == "wpnpower" and self.gadgetItemOdf == odf then
+        self.gadgetItem, self.gadgetItemOdf = h, nil -- a special weapon a tank picks up itself (aiGadgets)
+    elseif cls == "wpnpower" and self.commanderItemOdf == odf then
         self.commanderItem, self.commanderItemOdf = h, nil -- a gun the commander tank picks up itself
+    elseif cls == "wpnpower" and self.weaponItems and self.weaponItems[odf] == h then
+        -- lies there until somebody wants it
     elseif (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
         if cls == "camerapod" then
             self.liveCameras = self.liveCameras or {}
@@ -15538,10 +15878,10 @@ function aiCore.Team:FindCriticalTarget()
     if IsAlive(recycler) then return recycler end
 
     local factory = GetFactoryHandle(enemyTeam)
-    if IsAlive(factory) then return factory end
+    if IsAlive(factory) and self:Knows(factory) then return factory end
 
     local armory = GetArmoryHandle(enemyTeam)
-    if IsAlive(armory) then return armory end
+    if IsAlive(armory) and self:Knows(armory) then return armory end
 
     local best = nil
     local bestScore = -999999
@@ -15767,6 +16107,32 @@ for t = 0, 15 do
     GLOBAL_OFFENSE_LABELS[t] = "GlobalOffense " .. tostring(t)
 end
 
+-- A weapon the team ordered from its Armory earlier and nobody has picked up yet.
+function aiCore.Team:LeftoverWeapon(odf, tank)
+    local item = self.weaponItems and self.weaponItems[odf]
+    if item and IsValid(item) and GetDistance(tank, item) < 800.0 then return item end
+    return nil
+end
+
+-- The Armory throws an item to where the tank stood when it was ordered. Driving at one still in the
+-- air sends the tank away from that spot: true once the item lies still. `store` keeps the last look.
+function aiCore.ItemLanded(store, item)
+    local p, last = GetPosition(item), store.itemPos
+    store.itemPos = p
+    return last ~= nil and FlatDistance(p, last) < 3.0
+end
+
+function aiCore.Team:OrderWeapon(armory, odf, tank)
+    self.weaponItems = self.weaponItems or {}
+    self.weaponItems[odf] = self.weaponItems[odf] or false
+    BuildAt(armory, odf, tank, 1)
+end
+
+function aiCore.UpdateAsViewer(team)
+    if team.Look then team:Look() end
+    aiCore.AsViewer(team, team.Update, team)
+end
+
 function aiCore.Update()
     local Step = aiCore.SafeStep
     if aiCore._postLoadPending then
@@ -15814,7 +16180,7 @@ function aiCore.Update()
 
     -- Update AI Teams (each isolated so one failing team keeps the others running)
     for teamNum, team in pairs(aiCore.ActiveTeams) do
-        Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), team.Update, team)
+        Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), aiCore.UpdateAsViewer, team)
     end
 
     -- Update global depot/offense managers for non-active teams that actually have tracked objects.
@@ -16022,7 +16388,7 @@ function aiCore.UpdateCombatOnly()
 
     for teamNum, team in pairs(aiCore.ActiveTeams) do
         if team.combatOnly == true then
-            Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), team.Update, team)
+            Step(TEAM_UPDATE_LABELS[teamNum] or ("Team " .. tostring(teamNum) .. " Update"), aiCore.UpdateAsViewer, team)
         end
     end
 

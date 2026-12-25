@@ -115,7 +115,7 @@ H.try("withdraws", function()
     c.health = 0.3
     step(t)
     check("no hangar: back to the Recycler", c.command == C.FOLLOW and c.target == H.core.recycler[2])
-    step(t, 40)
+    step(t, 60)
     check("but it does not hide for ever", t.commanderState.mode == nil)
     c.health = 0.1
     step(t, 2)
@@ -153,13 +153,14 @@ H.try("weapons", function()
     t:AddObject(item)
     check("the item is kept for the commander", t.commanderItem == item and item.team == 2)
     step(t)
-    check("and fetched", c.command == C.GET_WEAPON and c.target == item)
+    check("not while it is in the air", c.command ~= C.GO)
+    step(t, 4)
+    check("and fetched", c.command == C.GO)
     c.weapons = { [0] = "gblast", [1] = "gblast" }
     item.valid, item.alive = false, false
     t.commanderItem = nil
     step(t)
-    check("a finished pickup does not leave it standing", c.command ~= C.GET_WEAPON)
-    step(t, 40)
+    step(t, 60)
     check("then the mortar", calls.built[#calls.built] == "spmort")
 end)
 

@@ -20,7 +20,8 @@ M.SORTIE_REST = 30.0                    -- s between two such sorties: each one 
 M.RESPAWN = 5.0                         -- a dead commander is back at the Recycler after this
 M.REST = 30.0                           -- s without a hit before it leaves the base unrepaired
 M.UPGRADE_SPARE = 8                     -- scrap that must be left after buying a gun
-M.UPGRADE_RETRY, M.UPGRADE_TRIES = 25.0, 4
+M.UPGRADE_RETRY, M.UPGRADE_TRIES = 60.0, 4
+M.THUMP_HOLD = 1.5                      -- s the Thumper is selected: one shot
 M.ON_FOOT_MAX = 120.0                   -- s after which it takes another tank from the base anyway
 
 -- Guns to buy, by the first letter of the tank's ODF: how many, and the weapons that count.
@@ -128,6 +129,10 @@ end
 
 -- In range and with a clear shot the script drives and aims; the stock AI does the rest.
 local function Fight(team, state, tank, now)
+    if state.thumpUntil and now >= state.thumpUntil then
+        state.thumpUntil = nil
+        team:ResetWeaponMask(tank)
+    end
     if not (exu and exu.HasVehicleControl and exu.ClaimVehicleControl and exu.SetVehicleControls) then return end
     local foe = GetCurrentCommand(tank) == AiCommand.ATTACK and not state.mode and GetCurrentWho(tank) or nil
     if not Alive(foe) or GetTeamNum(foe) == team.teamNum
@@ -154,6 +159,12 @@ local function Fight(team, state, tank, now)
         end
         state.fighting, state.fights = true, (state.fights or 0) + 1
         if state.fights == 1 then Log(team, "aims for itself") end
+    end
+    -- A Thumper shot at the enemy player's own tank, between its normal fire.
+    local thumper = not state.thumpUntil and M.WantsThumper and M.WantsThumper(team, tank, foe)
+    if thumper then
+        SetWeaponMask(tank, thumper)
+        state.thumpUntil = now + M.THUMP_HOLD
     end
     local called, accepted = pcall(exu.SetVehicleControls, tank, Strafe(state, tank, foe, now))
     if not called or not accepted then EndFight(state, tank) end
@@ -244,11 +255,20 @@ local function Upgrade(team, state, tank, now)
         team.commanderItem, item = nil, nil
         state.nextUpgrade = now + 5.0
     end
+    if item and state.itemSeen ~= item then
+        -- The Armory may need a while, and the item can land far from the tank.
+        state.itemPos = nil
+        state.itemSeen, state.itemUntil = item, now + 45.0 + GetDistance(tank, item) / 8.0
+        state.nextUpgrade = state.itemUntil
+    end
     if item and now < (state.itemUntil or 0.0) then
         if now >= (state.nextOrder or 0.0) then
             state.nextOrder = now + 3.0
-            aiCore.TrySetCommand(tank, AiCommand.GET_WEAPON, 1, item, nil, nil, nil,
-                { minInterval = 0.5, overrideProtected = true })
+            -- Not GET_WEAPON: with that the engine only crawls and never gets there.
+            if aiCore.ItemLanded(state, item) then
+                aiCore.TrySetCommand(tank, AiCommand.GO, 1, nil, GetPosition(item), nil, nil,
+                    { minInterval = 0.5, overrideProtected = true })
+            end
         end
         return
     end
@@ -263,11 +283,16 @@ local function Upgrade(team, state, tank, now)
         local has = CountWeapon(tank, want[2])
         for _, gun in ipairs(has < want[1] and ArmoryGuns(armory) or {}) do
             if want[2][gun.weapon] and (state.tries[gun.item] or 0) < M.UPGRADE_TRIES then
+                local left = team:LeftoverWeapon(gun.item, tank)
+                if left then
+                    team.commanderItem, state.itemSeen, state.nextOrder = left, nil, 0.0
+                    return
+                end
                 if GetScrap(team.teamNum) < gun.cost + M.UPGRADE_SPARE then return end
                 state.tries[gun.item] = (state.tries[gun.item] or 0) + 1
-                state.nextUpgrade, state.itemUntil, state.nextOrder = now + M.UPGRADE_RETRY, now + M.UPGRADE_RETRY, 0.0
+                state.nextUpgrade, state.nextOrder = now + M.UPGRADE_RETRY, 0.0
                 team.commanderItemOdf = gun.item -- aiCore's AddObject hands the item over
-                BuildAt(armory, gun.item, tank, 1)
+                team:OrderWeapon(armory, gun.item, tank)
                 Log(team, "orders " .. gun.item .. ", has " .. has .. " of " .. want[1])
                 return
             end
@@ -298,6 +323,7 @@ local function FindSpareTank(team)
     for _, key in ipairs({ "tank", "lighttank" }) do
         for _, h in ipairs(team.pool or {}) do
             if units[key] and Alive(h) and IsAliveAndPilot(h) and Odf(h) == string.lower(units[key]) and Alive(recycler)
+                and (GetHealth(h) or 1.0) >= 0.7 -- not a wreck that is about to go
                 and GetDistance(h, recycler) < 400.0 then
                 return h
             end
@@ -423,8 +449,6 @@ function M.Update(team)
     elseif foe and not (charge and GetDistance(tank, charge) > M.LEASH) then
         aiCore.TryAttack(tank, foe, 1, { minInterval = 1.0 })
     elseif not foe then
-        -- A finished pickup leaves its order standing.
-        if GetCurrentCommand(tank) == AiCommand.GET_WEAPON and not Alive(GetCurrentWho(tank)) then Stop(tank, 0) end
         Upgrade(team, state, tank, now)
     end
 end

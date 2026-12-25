@@ -399,6 +399,11 @@ jobs:
           "$LUA" Tools/RuntimeTests/Test-AiCoreEconomy.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreArmy.lua
           "$LUA" Tools/RuntimeTests/Test-AiCommander.lua
+          "$LUA" Tools/RuntimeTests/Test-AiCoreFogOfWar.lua
+          "$LUA" Tools/RuntimeTests/Test-AiCorePlans.lua
+          "$LUA" Tools/RuntimeTests/Test-AiMarch.lua
+          "$LUA" Tools/RuntimeTests/Test-AiGadgets.lua
+          "$LUA" Tools/RuntimeTests/Test-AiRush.lua
           "$LUA" Tests/crskirmish_spec.lua
 
       - name: Test aiCore human-team handling
