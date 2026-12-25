@@ -284,7 +284,7 @@ SetAIControl(ENEMY_TEAM, true)
 local CRDifficulty = require("CRDifficulty")
 local HOSTILE = { [ENEMY_TEAM] = true, [FURY_TEAM] = true }
 local SetScrap = CRDifficulty.Resource(SetScrap, GetMaxScrap, HOSTILE)
-local AddPilot = CRDifficulty.Resource(AddPilot, GetMaxPilot, HOSTILE, true)
+local AddPilot = CRDifficulty.Resource(AddPilot, GetMaxPilot, HOSTILE, true, 0)
 local BuildObject = CRDifficulty.Build(BuildObject, HOSTILE)
 local Attack, Defend, Follow, Goto, Retreat, SetIndependence, SetTeamNum, Stop = CRDifficulty.Mirror(Attack, Defend, Follow, Goto, Retreat, SetIndependence, SetTeamNum, Stop)
 local RemoveObject = CRDifficulty.Remove(RemoveObject)

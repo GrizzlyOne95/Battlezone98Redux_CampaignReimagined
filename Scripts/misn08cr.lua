@@ -66,7 +66,7 @@ end
 local CRDifficulty = require("CRDifficulty")
 local HOSTILE = { [ENEMY_TEAM] = true }
 local SetScrap = CRDifficulty.Resource(SetScrap, GetMaxScrap, HOSTILE)
-local SetPilot = CRDifficulty.Resource(SetPilot, GetMaxPilot, HOSTILE)
+local SetPilot = CRDifficulty.Resource(SetPilot, GetMaxPilot, HOSTILE, false, 0)
 local BuildObject = CRDifficulty.Build(BuildObject, HOSTILE)
 local Attack, Defend, Goto, SetPerceivedTeam = CRDifficulty.Mirror(Attack, Defend, Goto, SetPerceivedTeam)
 local RemoveObject = CRDifficulty.Remove(RemoveObject)

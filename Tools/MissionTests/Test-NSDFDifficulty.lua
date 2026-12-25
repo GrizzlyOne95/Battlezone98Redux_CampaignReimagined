@@ -42,6 +42,13 @@ SetScrap(1, 80); check(last()[2] == 80, "Medium: player scrap as written")
 SetScrap(5, 40); check(last()[2] == 40, "Medium: enemy scrap as written")
 difficulty = 4
 SetScrap(1, 80); check(last()[2] == 40, "Very Hard: player scrap halved")
+SetScrap(1, 5); check(last()[2] == 4, "Very Hard: misn06's 5 scrap still buys a scavenger")
+SetScrap(1, 0); check(last()[2] == 0, "Very Hard: a zero player scrap stays zero")
+AddScrap(1, 4); check(last()[2] == 4, "Very Hard: a one-scavenger top-up is not cut")
+D.Resource(native, function() return CAP end, {}, false, 0)(1, 7); check(last()[2] == 3, "pilots have no scrap floor")
+difficulty = 3
+SetScrap(1, 5); check(last()[2] == 4, "Hard: misn06's 5 scrap still buys a scavenger")
+difficulty = 4
 SetScrap(1, 100); check(last()[2] == 100, "a fill to capacity stays a fill")
 SetScrap(1, 150); check(last()[2] == 150, "above capacity also stays as written")
 SetScrap(5, 40); check(last()[2] == 80, "Very Hard: enemy scrap doubled")

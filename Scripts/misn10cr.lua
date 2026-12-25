@@ -316,7 +316,7 @@ local LEADER_TEAM, ENEMY_TEAM, SUPPORT_TEAM = 1, 5, 7
 local CRDifficulty = require("CRDifficulty")
 local HOSTILE = { [ENEMY_TEAM] = true }
 local SetScrap = CRDifficulty.Resource(SetScrap, GetMaxScrap, HOSTILE)
-local SetPilot = CRDifficulty.Resource(SetPilot, GetMaxPilot, HOSTILE)
+local SetPilot = CRDifficulty.Resource(SetPilot, GetMaxPilot, HOSTILE, false, 0)
 -- CR difficulty <<
 -- CR Io weather >>
 local CRIoWeather = require("CRIoWeather")
