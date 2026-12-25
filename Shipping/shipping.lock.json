@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6935,
+  "count": 6984,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2767,6 +2767,18 @@
       "runtime": "abcafe.skeleton"
     },
     {
+      "source": "Assets\\Models\\abcomog.mesh",
+      "runtime": "abcomog.mesh"
+    },
+    {
+      "source": "Assets\\Models\\abcomog.sdf",
+      "runtime": "abcomog.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abcomog.skeleton",
+      "runtime": "abcomog.skeleton"
+    },
+    {
       "source": "Assets\\Models\\abhqcp.sdf",
       "runtime": "abhqcp.sdf"
     },
@@ -2805,6 +2817,30 @@
     {
       "source": "Assets\\Models\\absupp.skeleton",
       "runtime": "absupp.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\aog11bda.geo",
+      "runtime": "aog11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11crn.geo",
+      "runtime": "aog11crn.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd1.geo",
+      "runtime": "aog11hd1.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd2.geo",
+      "runtime": "aog11hd2.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd3.geo",
+      "runtime": "aog11hd3.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd4.geo",
+      "runtime": "aog11hd4.geo"
     },
     {
       "source": "Assets\\Models\\apammo.mesh",
@@ -3909,6 +3945,18 @@
     {
       "source": "Assets\\Models\\crhpns.vdf",
       "runtime": "crhpns.vdf"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.mesh",
+      "runtime": "crlpad.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.sdf",
+      "runtime": "crlpad.sdf"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.skeleton",
+      "runtime": "crlpad.skeleton"
     },
     {
       "source": "Assets\\Models\\crmf_arcblue.mesh",
@@ -5279,6 +5327,46 @@
       "runtime": "wbh11d05.geo"
     },
     {
+      "source": "Assets\\Models\\wbl11a00.geo",
+      "runtime": "wbl11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11a01.geo",
+      "runtime": "wbl11a01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11a02.geo",
+      "runtime": "wbl11a02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b00.geo",
+      "runtime": "wbl11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b01.geo",
+      "runtime": "wbl11b01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b02.geo",
+      "runtime": "wbl11b02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11bda.geo",
+      "runtime": "wbl11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c00.geo",
+      "runtime": "wbl11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c01.geo",
+      "runtime": "wbl11c01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c02.geo",
+      "runtime": "wbl11c02.geo"
+    },
+    {
       "source": "Assets\\Models\\wbs11bda.geo",
       "runtime": "wbs11bda.geo"
     },
@@ -5729,6 +5817,42 @@
     {
       "source": "Assets\\Textures\\abcomm_N.dds",
       "runtime": "abcomm_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_ACT.dds",
+      "runtime": "abcomog_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_d.dds",
+      "runtime": "abcomog_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_e.dds",
+      "runtime": "abcomog_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_n.dds",
+      "runtime": "abcomog_n.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_s.dds",
+      "runtime": "abcomog_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_d.dds",
+      "runtime": "abcomogi_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_e.dds",
+      "runtime": "abcomogi_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_n.dds",
+      "runtime": "abcomogi_n.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_s.dds",
+      "runtime": "abcomogi_s.dds"
     },
     {
       "source": "Assets\\Textures\\abhang00_ACT.dds",
@@ -11843,6 +11967,22 @@
       "runtime": "wi_shq_S.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_spad_D.dds",
+      "runtime": "wi_spad_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_E.dds",
+      "runtime": "wi_spad_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_N.dds",
+      "runtime": "wi_spad_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_S.dds",
+      "runtime": "wi_spad_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_ssup_D.dds",
       "runtime": "wi_ssup_D.dds"
     },
@@ -12149,6 +12289,10 @@
     {
       "source": "Config\\crtrn01.ini",
       "runtime": "crtrn01.ini"
+    },
+    {
+      "source": "Config\\crwalk.ini",
+      "runtime": "crwalk.ini"
     },
     {
       "source": "Config\\durations.csv",
@@ -13557,6 +13701,10 @@
     {
       "source": "Materials\\abcomm.material",
       "runtime": "abcomm.material"
+    },
+    {
+      "source": "Materials\\abcomog.material",
+      "runtime": "abcomog.material"
     },
     {
       "source": "Materials\\abhang.material",
@@ -15355,6 +15503,10 @@
       "runtime": "wi_shq.material"
     },
     {
+      "source": "Materials\\wi_spad.material",
+      "runtime": "wi_spad.material"
+    },
+    {
       "source": "Materials\\wi_ssup.material",
       "runtime": "wi_ssup.material"
     },
@@ -15997,6 +16149,26 @@
     {
       "source": "Missions\\crtrn01.vxt",
       "runtime": "crtrn01.vxt"
+    },
+    {
+      "source": "Missions\\crwalk.bzn",
+      "runtime": "crwalk.bzn"
+    },
+    {
+      "source": "Missions\\crwalk.hg2",
+      "runtime": "crwalk.hg2"
+    },
+    {
+      "source": "Missions\\crwalk.lgt",
+      "runtime": "crwalk.lgt"
+    },
+    {
+      "source": "Missions\\crwalk.mat",
+      "runtime": "crwalk.mat"
+    },
+    {
+      "source": "Missions\\crwalk.trn",
+      "runtime": "crwalk.trn"
     },
     {
       "source": "Missions\\demo01.hg2",
@@ -17097,6 +17269,18 @@
     {
       "source": "ODF\\abcomm.odf",
       "runtime": "abcomm.odf"
+    },
+    {
+      "source": "ODF\\abcomog.des",
+      "runtime": "abcomog.des"
+    },
+    {
+      "source": "ODF\\abcomog.inf",
+      "runtime": "abcomog.inf"
+    },
+    {
+      "source": "ODF\\abcomog.odf",
+      "runtime": "abcomog.odf"
     },
     {
       "source": "ODF\\abhang.odf",
@@ -18921,6 +19105,10 @@
     {
       "source": "ODF\\crfraz.odf",
       "runtime": "crfraz.odf"
+    },
+    {
+      "source": "ODF\\crlpad.odf",
+      "runtime": "crlpad.odf"
     },
     {
       "source": "ODF\\crns1a.aip",
@@ -23615,6 +23803,10 @@
       "runtime": "CRWake.lua"
     },
     {
+      "source": "Scripts\\crwalk.lua",
+      "runtime": "crwalk.lua"
+    },
+    {
       "source": "Scripts\\CRWeather.lua",
       "runtime": "CRWeather.lua"
     },
@@ -27513,6 +27705,10 @@
     {
       "source": "Text\\Shell\\crsetup.des",
       "runtime": "crsetup.des"
+    },
+    {
+      "source": "Text\\Shell\\crwalk.des",
+      "runtime": "crwalk.des"
     },
     {
       "source": "Text\\Shell\\install.des",
