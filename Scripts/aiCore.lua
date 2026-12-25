@@ -3177,6 +3177,9 @@ end
 -- difficulty's Config.scavengerCount).
 local function BelowMinScavengers(teamObj)
     local minScavengers = aiCore.WantedScavengers(teamObj, true)
+    if teamObj.ScavengersBeforeConstructor then
+        minScavengers = math.min(minScavengers, teamObj:ScavengersBeforeConstructor() or minScavengers)
+    end
     if minScavengers <= 0 then return false end
     local count = 0
     for _, s in ipairs(teamObj.scavengers or aiCore.EmptyList) do
@@ -3376,8 +3379,13 @@ function producer.ProcessQueues(teamObj)
         local shouldDeferForConstructor = teamObj.Config and teamObj.Config.requireConstructorFirst and
             not constructorReady and requiredProducer == "recycler" and constructorOdf and
             job.odf ~= constructorOdf and job.odf ~= scavengerOdf
+        -- Player rules: a scout or turret bought early took the scrap the Factory was waiting for.
+        -- A base under attack is not affected: BuildEmergencyDefender does not use this queue.
+        local shouldDeferForFactory = teamObj.Config and teamObj.Config.humanRules and recyclerOnlyUnit
+            and teamObj.Config.manageFactories and factionUnits.factory
+            and not (teamObj.factoryMgr and IsValid(teamObj.factoryMgr.handle))
 
-        if ruleAllowed and not shouldDeferForConstructor and not shouldDeferForScavengers
+        if ruleAllowed and not shouldDeferForFactory and not shouldDeferForConstructor and not shouldDeferForScavengers
             and cost <= maxScrap and pilotCost <= pilotCharge then
             if cost <= scrap - reserve then
                 local foundProducer = nil
@@ -6510,7 +6518,7 @@ aiCore.Constants = {
     BASE_EMERGENCY_RADIUS = 250.0,     -- Player rules: enemy fighters this close to the Recycler
     BASE_EMERGENCY_MAX = 3,            -- ...are answered with new units before anything else, up to this many
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
-    SILO_SCAVENGER_CALL = 500.0,       -- Player rules: scavengers set out when the rig is this near a new silo
+    SILO_SCAVENGER_CALL = 300.0,       -- Player rules: scavengers set out when the rig is this near a new silo
     SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
     SILO_REGION = 450.0,               -- Player rules: one silo serves the fields within this distance
     ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
@@ -11133,7 +11141,8 @@ function aiCore.Team:UpdateBaseMaintenance()
     else
         local odf = aiCore.Units[self.faction].armory
         -- Only once the Factory stands: the cheaper Armory took the scrap the Factory waited for.
-        if odf and IsValid(factory) and QueueProducerIfMissing(armory, odf, 0.5) then
+        -- Under player rules it also waits for the first squad: nobody uses it before that.
+        if odf and IsValid(factory) and not self:HoldsExtrasForArmy() and QueueProducerIfMissing(armory, odf, 0.5) then
             if aiCore.Debug then print("Team " .. self.teamNum .. " ordering replacement Armory.") end
         end
     end
@@ -13222,6 +13231,34 @@ function aiCore.Team:GetRegionalSiloFields()
     return out
 end
 
+-- True for a field worth a first silo: rich, far from every dropoff, on our side, not held or planned.
+function aiCore.Team:IsSiloField(field)
+    local dropoffDist = field.dropoffDist or 999999
+    return not field.contested and (field.totalValue or 0.0) >= (self.Config.scrapHotspotSiloValue or 14.0)
+        and dropoffDist >= (self.Config.scrapHotspotSiloDropoffDistance or 260.0)
+        and dropoffDist < self:GetNearestEnemyProducerDistance(field.position) -- not the enemy's own field
+        and not self:HasPlannedSiloNear(field.position, 130.0)
+end
+
+-- Player rules: with the good scrap far from the base, the slow constructor sets out early, so the
+-- silo stands when the scavengers get there. Returns how many scavengers come before it (one, or
+-- two with scrap to collect near the base), or nil when the usual order is right.
+function aiCore.Team:ScavengersBeforeConstructor()
+    if not self.Config.humanRules or not self.Config.manageConstructor or not self.Config.autoBuild
+        or IsValid(GetConstructorHandle(self.teamNum)) then
+        return nil
+    end
+    local far = false
+    for _, field in ipairs(self.scrapHotspots or aiCore.EmptyList) do
+        if self:IsSiloField(field) then far = true break end
+    end
+    if not far then return nil end
+    for _, field in ipairs(self.scrapHotspots) do
+        if (field.dropoffDist or 999999) < (self.Config.scrapHotspotSiloDropoffDistance or 260.0) then return 2 end
+    end
+    return 1
+end
+
 function aiCore.Team:PlanHotspotSilo()
     if not self.Config.autoBuild or not self.Config.manageConstructor then return end
     if not IsValid(self.constructorMgr.handle) then return end
@@ -13261,12 +13298,8 @@ function aiCore.Team:PlanHotspotSilo()
     for _, hotspot in ipairs(self.scrapHotspots or aiCore.EmptyList) do fields[#fields + 1] = hotspot end
     table.sort(fields, function(a, b) return (a.dropoffDist or 999999) < (b.dropoffDist or 999999) end)
     for _, hotspot in ipairs(fields) do
-        local totalValue = hotspot.totalValue or 0.0
         local dropoffDist = hotspot.dropoffDist or 999999
-        if not hotspot.contested and totalValue >= (self.Config.scrapHotspotSiloValue or 14.0)
-            and dropoffDist >= (self.Config.scrapHotspotSiloDropoffDistance or 260.0)
-            and dropoffDist < self:GetNearestEnemyProducerDistance(hotspot.position) -- not the enemy's own field
-            and not self:HasPlannedSiloNear(hotspot.position, 130.0) then
+        if self:IsSiloField(hotspot) then
             local siloPos = self:FindSiloLocationNearHotspot(hotspot.position)
             local early = first and dropoffDist <= aiCore.Constants.EARLY_SILO_DISTANCE
             if siloPos then
@@ -13377,8 +13410,21 @@ function aiCore.Team:UpdateScrapAwareness()
         self:TrackCombatLossesForScrap()
     end
 
+    local mgr = self.constructorMgr
+    if self.Config.humanRules and mgr and IsValid(mgr.handle) and mgr.handle ~= self.siloPlanRig then
+        -- A new constructor gets its silo at once, before it picks up work around the base.
+        self.siloPlanRig = mgr.handle
+        self.scrapHotspotTimer = 0.0
+        mgr.pickJobAt = GetTime() + 4.0
+    end
+
     if GetTime() < (self.scrapHotspotTimer or 0.0) then return end
     self.scrapHotspotTimer = GetTime() + (self.Config.scrapHotspotInterval or 12.0)
+    if self.Config.humanRules and mgr and GetTime() < (mgr.pickJobAt or 0.0) then
+        -- The constructor is waiting for a silo plan. The first look can come too early: it is
+        -- still busy, or the silo it finished is not linked to its plan yet.
+        self.scrapHotspotTimer = GetTime() + 1.0
+    end
 
     self:RefreshScrapHotspots()
     self:UpdateScavengerProductionFromHotspots()

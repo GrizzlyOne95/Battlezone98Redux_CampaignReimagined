@@ -315,8 +315,92 @@ H.try("factory before base and armory", function()
     check("the wait is capped", t:GetBuildJobDeferReason(barracks) == nil)
     H.core.factory[12] = handle { team = 12, odf = units.factory, class = "factory", craft = true, deployed = true }
     H.now = H.now + 60
+    t.HoldsExtrasForArmy = function() return true end
     t:UpdateBaseMaintenance()
-    check("with a factory the armory follows", orders[units.armory] == true)
+    check("the armory also waits for the first squad", not orders[units.armory])
+    t.HoldsExtrasForArmy = function() return false end
+    H.now = H.now + 60
+    t:UpdateBaseMaintenance()
+    check("then it follows", orders[units.armory] == true)
+end)
+
+H.try("opening with the good scrap far away", function()
+    H.reset()
+    H.objects = {}
+    local t = aiCore.AddTeam(13, 2)
+    t:SetConfig("manageFactories", true)
+    t:SetConfig("manageConstructor", true)
+    t:SetConfig("autoBuild", true)
+    t:SetConfig("humanRules", true)
+    t:SetConfig("minScavengers", 4)
+    t.GetNearestEnemyProducerDistance = function() return 5000 end
+    t.HasPlannedSiloNear = function() return false end
+    H.core.constructor[13] = nil
+    local units = aiCore.Units[t.faction]
+    local near = { position = H.vec(50, 0, 0), totalValue = 10, dropoffDist = 50 }
+    local far = { position = H.vec(900, 0, 0), totalValue = 20, dropoffDist = 900 }
+    t.scrapHotspots = { near }
+    check("scrap at home: the usual order", t:ScavengersBeforeConstructor() == nil)
+    t.scrapHotspots = { near, far }
+    check("scrap at both: two scavengers first", t:ScavengersBeforeConstructor() == 2)
+    t.scrapHotspots = { far }
+    check("only far away: one", t:ScavengersBeforeConstructor() == 1)
+    t:SetConfig("humanRules", false)
+    check("not without player rules", t:ScavengersBeforeConstructor() == nil)
+    t:SetConfig("humanRules", true)
+
+    local queue = aiCore.producer.Queue
+    local function first()
+        queue[13] = { { odf = units.scavenger, data = { priority = 5 } }, { odf = units.constructor, data = { priority = 0 } } }
+        aiCore.producer.SortQueue(13, t)
+        return queue[13][1].odf
+    end
+    t.scavengers = {}
+    check("the first scavenger comes before the constructor", first() == units.scavenger)
+    t.scavengers = { handle { team = 13, odf = units.scavenger, craft = true } }
+    check("the second does not", first() == units.constructor)
+    local rig = handle { team = 13, odf = units.constructor, class = "constructionrig", craft = true }
+    H.core.constructor[13] = rig
+    check("with the constructor out the others follow first", first() == units.scavenger)
+
+    -- Its silo is planned at once, and looked for again each second while it waits.
+    t.constructorMgr.handle = rig
+    t.scrapHotspotTimer = H.now + 12
+    local looks = 0
+    t.PlanHotspotSilo = function() looks = looks + 1 end
+    t.RefreshScrapHotspots = function() end
+    t:UpdateScrapAwareness()
+    check("a new constructor has its silo planned at once", looks == 1 and t.constructorMgr.pickJobAt > H.now)
+    H.now = H.now + 1.1
+    t:UpdateScrapAwareness()
+    check("a look that came too early is repeated", looks == 2)
+    H.now = H.now + 5
+    t:UpdateScrapAwareness()
+    H.now = H.now + 1.1
+    t:UpdateScrapAwareness()
+    check("then the usual interval is back", looks == 3)
+
+    -- Scouts and turrets leave the Factory its scrap.
+    local recycler = handle { team = 13, odf = units.recycler, class = "recycler", craft = true, deployed = true }
+    t.recyclerMgr.handle = recycler
+    t.scavengers = {}
+    t:SetConfig("minScavengers", 0)
+    t.CanIssueUnitByRules = function() return true end
+    local function scoutBought()
+        aiCore.producer.Orders = {}
+        queue[13] = { { odf = units.scout, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return #queue[13] == 0
+    end
+    t.factoryMgr.handle = nil
+    check("no scout before the Factory", not scoutBought())
+    t:SetConfig("humanRules", false)
+    check("other modes are unchanged", scoutBought())
+    t:SetConfig("humanRules", true)
+    t.factoryMgr.handle = handle { team = 13, odf = units.factory, class = "factory", craft = true, deployed = true }
+    check("with it scouts are bought", scoutBought())
+    queue[13] = nil
+    H.objects = {}
 end)
 
 H.try("constructor on a winding road", function()
