@@ -929,7 +929,8 @@ function R.SetScrap(team, amount)
         if team == LEADER_TEAM then
             local max = type(GetMaxScrap) == "function" and GetMaxScrap(LEADER_TEAM) or nil
             if max and amount >= max then return SetScrap(LEADER_TEAM, amount) end
-            local scaled = DiffUtils.ScaleRes(amount)
+            -- Never scaled below one scavenger (4 scrap); a smaller written amount, or 0, is kept.
+            local scaled = math.max(DiffUtils.ScaleRes(amount), math.min(amount, 4))
             if max then scaled = math.min(scaled, max) end
             return SetScrap(LEADER_TEAM, scaled)
         end

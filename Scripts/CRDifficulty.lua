@@ -2,12 +2,16 @@
 -- Single-player difficulty for the NSDF missions (misn06..misn14, misn17, misn18), on top of Scripts/DiffUtils.lua.
 -- Offline only: a network game, or a host without DiffUtils, is left exactly as the mission wrote it.
 --   scrap/pilots  player  = DiffUtils.ScaleRes(amount), clamped to capacity (a fill to capacity stays a fill)
+--                 scrap is never scaled below D.MIN_SCRAP, so a scavenger is always affordable (0 stays 0)
 --                 enemy   = max(amount, DiffUtils.ScaleEnemy(amount)), so easier settings never lower a top-up
 --   combat spawns Hard/Very Hard add (enemy multiplier - 1) extras per scripted hostile unit on average (Hard 0.5,
 --                 randomly rounded per unit; Very Hard 1), built where the original is and mirroring every order the
 --                 mission later gives it. Easier settings never remove units. Timers are not scaled.
 -- A mission wraps the natives it uses with lexical locals (Resource, Build, Mirror), so its DLL-port body is untouched.
 local D = {}
+
+-- One scavenger (avscav scrapCost): harder settings never scale a player scrap grant below this.
+D.MIN_SCRAP = 4
 
 local okDiff, DiffUtils = pcall(require, "DiffUtils")
 if not okDiff or type(DiffUtils) ~= "table" then DiffUtils = nil end
@@ -35,14 +39,13 @@ function D.Extras()
     return n
 end
 
--- Player amount for a set (or top-up) call; max is the team's capacity when known.
-function D.PlayerAmount(amount, max, additive)
+-- Player amount for a set (or top-up) call; max is the team's capacity when known. minimum (default MIN_SCRAP) is the
+-- least that scaling may leave; an amount written smaller than that is kept as written.
+function D.PlayerAmount(amount, max, additive, minimum)
     if not D.Active() or type(amount) ~= "number" then return amount end
-    if additive then
-        return amount > 0 and DiffUtils.ScaleRes(amount) or amount
-    end
+    if additive and amount <= 0 then return amount end
     if max and amount >= max then return amount end
-    local scaled = DiffUtils.ScaleRes(amount)
+    local scaled = math.max(DiffUtils.ScaleRes(amount), math.min(amount, minimum or D.MIN_SCRAP))
     if max then scaled = math.min(scaled, max) end
     return scaled
 end
@@ -53,12 +56,12 @@ function D.EnemyAmount(amount)
 end
 
 -- Wraps SetScrap/SetPilot (additive false) or AddScrap/AddPilot (additive true). Team 1 is the player; hostile is a
--- set of enemy team numbers. Other teams and negative costs pass through.
-function D.Resource(native, getMax, hostile, additive)
+-- set of enemy team numbers. Other teams and negative costs pass through. Pilot wrappers pass minimum 0.
+function D.Resource(native, getMax, hostile, additive, minimum)
     return function(team, amount, ...)
         if team == 1 then
             local max = (not additive) and getMax and getMax(team) or nil
-            return native(team, D.PlayerAmount(amount, max, additive), ...)
+            return native(team, D.PlayerAmount(amount, max, additive, minimum), ...)
         elseif hostile[team] then
             return native(team, D.EnemyAmount(amount), ...)
         end
