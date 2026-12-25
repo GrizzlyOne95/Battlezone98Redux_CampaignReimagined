@@ -14330,7 +14330,7 @@ function aiCore.Team:UpdatePilots()
 
     -- 2. Individual Pilot Logic
     if self.Config.managePilotSpecials ~= false and #self.pilots > 0 then
-    local AIM_TIMEOUT = 10.0       -- in position without a shot for this long: something is in the way
+    local SNIPE_MIN, SNIPE_MAX = 5.0, 10.0 -- s in position with the rifle before going back to other things
     local PURSUIT_TIMEOUT = 20.0   -- seconds without closing distance before a target is given up
     local BLACKLIST_TIME = 60.0
     local MAX_PILOTS_PER_TICK = 8
@@ -14493,20 +14493,22 @@ function aiCore.Team:UpdatePilots()
                         self.sniperRolled[p] = rolled
                     end
                     if rolled.pass then
-                        self.sniperAttackTarget[p] = sniperCandidate
+                        self.sniperAttackTarget[p], self.sniperAim[p] = sniperCandidate, nil
                         sniperTarget = sniperCandidate
                     end
                 end
                 local targetDist = IsValid(sniperTarget) and GetDistance(p, sniperTarget) or 9999
                 local aim = self.sniperAim[p]
-                if IsValid(sniperTarget) and (not aim or aim.target ~= sniperTarget or aim.ammo ~= ammo) then
-                    aim = { target = sniperTarget, ammo = ammo, at = now }
+                if IsValid(sniperTarget) and (not aim or aim.target ~= sniperTarget) then
+                    aim = { target = sniperTarget, ammo = ammo, at = now,
+                        window = SNIPE_MIN + (SNIPE_MAX - SNIPE_MIN) * math.random() }
                     self.sniperAim[p] = aim
                 end
                 local inPosition = targetDist <= sniperRange * 0.6
-                local blocked = IsValid(sniperTarget) and inPosition and now - aim.at >= AIM_TIMEOUT
-                if blocked then GiveUp(p, sniperTarget) end
-                if blocked or (IsValid(sniperTarget)
+                if aim and not inPosition then aim.at = now end
+                local done = IsValid(sniperTarget) and inPosition and now - aim.at >= aim.window
+                if done and ammo >= aim.ammo then GiveUp(p, sniperTarget) end -- not one shot: something is in the way
+                if done or (IsValid(sniperTarget)
                         and PursuitStalled(p, sniperTarget, targetDist, inPosition, "snipe")) then
                     self.sniperAttackTarget[p], self.sniperAim[p] = nil, nil
                     self.sniperRetryAt[p] = now + (self.Config.sniperTimeout or 8.0)

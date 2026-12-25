@@ -1186,10 +1186,26 @@ H.try("pilot sniper audit", function()
         pos = { x = 0, y = 0, z = 60 } }
     refresh()
     H.nearestEnemy = enemy
-    tick(t, 8)
-    check("a sniper gives a blocked shot time", t.sniperAttackTarget[p] == enemy)
     tick(t, 4)
+    check("a sniper gives a blocked shot time", t.sniperAttackTarget[p] == enemy)
+    tick(t, 8)
     check("but not for ever", t.sniperAttackTarget[p] == nil and (t.pilotBlacklist[p][enemy] or 0) > H.now)
+
+    -- It fired and missed: 5 to 10 s with the rifle, then the sidearm, and a new try later.
+    t, p = setup("sprifle", true)
+    enemy = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, occupied = true,
+        pos = { x = 0, y = 0, z = 60 } }
+    refresh()
+    H.nearestEnemy = enemy
+    tick(t, 3)
+    p.ammo = 0.7
+    tick(t, 1)
+    check("one miss does not end the attack", t.sniperAttackTarget[p] == enemy and p.weapons[0] == "gsnipe")
+    tick(t, 7)
+    check("after 5 to 10 s the rifle goes away", t.sniperAttackTarget[p] == nil and p.weapons[0] == "sprifle")
+    check("the target stays fair game", not (t.pilotBlacklist[p] and t.pilotBlacklist[p][enemy]))
+    for _ = 1, 12 do if t.sniperAttackTarget[p] == nil then tick(t) end end
+    check("and he tries again", t.sniperAttackTarget[p] == enemy)
 
     -- A2: never snipe an allied or own-team occupied craft.
     H.allied["2:3"] = true
