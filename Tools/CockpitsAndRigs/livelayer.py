@@ -6,7 +6,9 @@ import numpy as np
 LIFT = .45      # mm in front of the painted face
 FACES = ("TEMP", "PRESS", "OIL", "VOLTS"); SWEEP = (-135., 135.)
 # captions: which of the four numbers, which two bits (4 ** n), and how it lights: 0 has its own glow, 1 painted unlit -> amber, 2 painted unlit -> red
-TILES = {n: (i // 6, 4 ** (i % 6), k) for i, (n, k) in enumerate([("CANNON", 0), ("ROCKET", 0), ("MORTAR", 0), ("SPECIAL", 0), ("ARMED", 0), ("SAFE", 0), ("LOCK", 0), ("HEAT", 0), ("BRAKE", 0), ("COMM", 0), ("LAMPS", 0), ("COOLANT", 1), ("ENG L", 1), ("ENG R", 1), ("HULL", 2), ("AMMO", 2)])}
+TILES = {n: (i // 6, 4 ** (i % 6), k) for i, (n, k) in enumerate([("CANNON", 0), ("ROCKET", 0), ("MORTAR", 0), ("SPECIAL", 0), ("ARMED", 0), ("SAFE", 0), ("LOCK", 0), ("HEAT", 0), ("BRAKE", 0), ("COMM", 0), ("LAMPS", 0), ("COOLANT", 1), ("ENG L", 1), ("ENG R", 1), ("HULL", 2), ("AMMO", 2), ("HARD1", 0), ("HARD2", 0), ("HARD3", 0), ("HARD4", 0), ("HARD5", 0)])}
+# HARD1..5 are the weapon keys above the numbers 1..5 of the armament board: each answers to its own hardpoint, the other weapon captions to any of their type
+KEY_UP = 45 / 1.05      # cockpitkit.weapons: a key stands 45 board mm over its number, which is drawn at 1.05
 
 def layer(P, N, UV, F, parts, faction, real=False, own=None):
     """own = (sweep, [(panel, x, y, w, h, mode, arg)]) for a cabin with its own painted atlas instead of the kit's parts: flat panels, needles painted out"""
@@ -40,8 +42,9 @@ def layer(P, N, UV, F, parts, faction, real=False, own=None):
         k = place(name)[2]; bad = (np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]) * n.sum(1)).sum(1) < 0
         for a in (c, n, uv, mm): a[bad] = a[bad][:, ::-1]
         m = len(c) * 3; out.append(np.c_[c.reshape(-1, 3), n.reshape(-1, 3), uv.reshape(-1, 2), mm.reshape(-1, 2), np.full(m, mode), np.full(m, ph), np.tile(np.array(arg, float), (m, 1)), np.tile([k, -k, *row], (m, 1))]); count[name] = count.get(name, 0) + 1
-    def copy(name, mode, arg, row=(0, 0)):      # the part's own surface, a hair in front of itself
+    def copy(name, mode, arg, row=(0, 0), at=None):      # the part's own surface, a hair in front of itself
         for T, S in find(name):
+            if at: arg, row = at(S)
             a, b, k = place(name); uv = UV[F[T]].copy(); sd = seed(S); emit(name, P[F[T]] + N[F[T]] * np.linalg.norm(S[0]) * LIFT, N[F[T]].copy(), uv, np.stack([(uv[..., 0] - a) / k, (b - uv[..., 1]) / k], -1), mode, sd, arg(sd) if callable(arg) else arg, row)
     def disc(name, r, sides, z, mode, arg, row):      # a flat plate over the part's middle
         a = np.radians(np.arange(sides) * 360. / sides); ring = np.c_[r * np.cos(a), r * np.sin(a)]; plate(name, np.array([[ring[0], ring[i], ring[i + 1]] for i in range(1, sides - 1)]), z, mode, arg, row)
@@ -59,5 +62,12 @@ def layer(P, N, UV, F, parts, faction, real=False, own=None):
     if us: copy("bar_1", 3, (-20.6, 3.35, 14, 7.2), (3.6, 222.3)); copy("bar_2", 3, (-20.6, 3.35, 14, 7.2), (3.6, 322.3)); copy("crt_sys", 3, (-14., 3.1, 16, 9.8), (16.8, 152.2)); copy("crt_nav", 4, (4., -3., .9, 21.5)); copy("key_on", 5, lambda s: (2, .45 + .8 * s, 0, 0)); copy("key_amber", 5, lambda s: (1, 1.1 + .7 * s, 0, 0))
     if cra: copy("crt_sys", 3, (-16.2, 3.15, 16, 9.85), (15.6, 152.2)); copy("ledface", 7, (0, 0, 0, 0)); copy("crt_map", 8, (0, 0, 0, 0)); [copy("level_" + n, 9, (-21.25, 3.34, 13, 3.9), (1.55, int(n))) for n in "12"]; [copy("key_" + n, 5, lambda s: (2, .6 + .9 * s, 0, 0)) for n in ("green", "red")]
     [copy("lamp_" + c, 5, f) for c, f in (("green", lambda s: (0, 2.2 + 1.5 * s, 1, 0)), ("amber", lambda s: (1, 1.3, 2, 0)), ("red", lambda s: (1, .9, 3, 0)), ("blue", lambda s: (0, 3 + s, 1, 0)))]
-    if real: [copy("tile_" + n, 6, np.eye(4)[w], (k, bits)) for n, (w, bits, k) in TILES.items()]
+    if real:
+        keys = [(S[3] + S[1] * KEY_UP, np.linalg.norm(S[0]) * 6, i) for i in range(1, 6) for _, S in find("label_%d" % i)]; slots = []      # where each numbered key must stand
+        def caption(name, S):
+            i = next((i for c, r, i in keys if np.linalg.norm((S[3] - c) @ S[:2].T) / np.linalg.norm(S[0]) < r and name[5:] in ("CANNON", "ROCKET", "MORTAR", "SPECIAL")), 0); w, bits, k = TILES["HARD%d" % i if i else name[5:]]
+            if i: slots.append(i)
+            return np.eye(4)[w], (k, bits)
+        [copy("tile_" + n, 6, None, at=lambda S, n=n: caption("tile_" + n, S)) for n in TILES if not n.startswith("HARD")]
+        assert sorted(slots) == list(range(1, len(keys) + 1)), ("every numbered weapon key needs its own hardpoint", slots); count.update({"hardpoint_%d" % i: 1 for i in slots})
     A, j = np.unique(np.concatenate(out).round(6), axis=0, return_inverse=True); return A, j.reshape(-1, 3), drop, count, np.unique(F[np.concatenate([T for r in found.values() for T, _ in r])])

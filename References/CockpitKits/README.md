@@ -51,6 +51,7 @@ Hull damage: `CRSurfaceEffects.CockpitDamage` hands over the cabin's own flicker
 | Engine bars, PUMP | speed; the left and right bars part in a turn |
 | Radar | friends, and enemies the ship's radar could see: in range, not cloaked, no hill between |
 | CANNON, ROCKET, MORTAR, SPECIAL | the types of the selected weapons |
+| The weapon keys numbered 1 to 5 | the selected hardpoints, one key each |
 | ARMED or SAFE, LOCK, BRAKE | weapon ready, a target is set, standing still |
 | COMM, RADIO | blink and swing while someone talks |
 | HULL, AMMO, ENG L, ENG R | off until low, then blinking |
@@ -61,4 +62,6 @@ Hull damage: `CRSurfaceEffects.CockpitDamage` hands over the cabin's own flicker
 - Earlier-stage tests read a cockpit through `livecockpits.still()` (`shared.read_still`), which gives back the mesh as it
   was before this stage. Use it in any new cockpit test or builder that reads a shipped kit cabin.
 - The caption tiles are numbered alike in `livelayer.TILES` and `CRCockpitLive.lua`; the test compares them.
+  The numbered weapon keys are `HARD1` to `HARD5`: the layer finds them above the printed numbers, and the test holds them against
+  the ship's `weaponHard` lines.
 - OpenGL has no program: the instruments stay dark there.
