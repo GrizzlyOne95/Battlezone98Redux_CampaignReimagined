@@ -8313,6 +8313,9 @@ function aiCore.Team:new(teamNum, faction)
         -- Strategy Simulator: the team plays by the player's rules. No free scrap, pilots,
         -- technicians, mines, decoys, paratroopers or healing, and scavengers use utility slots.
         humanRules = false,
+        -- false: only units that exist or are being built fill the offense, defense and utility slots.
+        -- Missions keep true: false makes their AI stronger than they were balanced for (issue #925).
+        waitingOrdersTakeSlots = true,
         passiveRegen = false,
         autoManage = false,
         manageBase = true,
@@ -11248,6 +11251,7 @@ end
 
 local BackfilledConfigKeys = {
     humanRules = true,
+    waitingOrdersTakeSlots = true,
     naturalProducerUnitClamp = true,
     enforcePlayerBuildingRules = true,
     buildingPlacementPadding = true,
@@ -11557,9 +11561,9 @@ function aiCore.Team:GetRuleUnitRoleCount(bucket, excludeJob)
         end
     end
 
-    -- Player rules: as for a player, only units that exist or are being built take a slot. The queue
+    -- Player rules and skirmish's Advanced mode: as for a player, only units that exist or are being built take a slot. The queue
     -- is a wish list: ten scouts waiting at the Recycler kept every tank off the Factory's list.
-    local waitingCounts = not self.Config.humanRules
+    local waitingCounts = not self.Config.humanRules and self.Config.waitingOrdersTakeSlots ~= false
     local reservedJobs = {}
     for _, job in ipairs((producer.Queue and producer.Queue[self.teamNum]) or aiCore.EmptyList) do
         reservedJobs[job] = waitingCounts

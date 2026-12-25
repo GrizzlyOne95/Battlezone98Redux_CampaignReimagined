@@ -392,9 +392,11 @@ H.try("spare pilots", function()
 end)
 
 H.try("waiting orders take no slot", function()
-    for _, rules in ipairs({ true, false }) do
+    for _, mode in ipairs({ "strategy", "advanced", "missions" }) do
+        local rules = mode ~= "missions"
         local t = fresh()
-        t:SetConfig("humanRules", rules)
+        t:SetConfig("humanRules", mode == "strategy")
+        if mode == "advanced" then t:SetConfig("waitingOrdersTakeSlots", false) end
         aiCore.producer.Queue[2], aiCore.producer.Orders = {}, {}
         t:SetStrategy("Light_Force") -- its Recycler list alone holds more scouts than there are slots
         t:CheckBuildList(t.recyclerBuildList, t.recyclerMgr)
@@ -405,14 +407,14 @@ H.try("waiting orders take no slot", function()
             if job.odf == units.scout then scout = job end
         end
         if rules then
-            check("player rules: tanks are ordered behind a long list of scouts", tanks >= 6)
+            check(mode .. ": tanks are ordered behind a long list of scouts", tanks >= 6)
             check("and a waiting order may be built", (t:CanIssueUnitByRules(scout)))
             for i = 1, 9 do aiCore.producer.Orders[obj { team = 2 }] = { team = 2, job = { odf = units.tank, data = { category = "tank", type = "unit" } } } end
             check("nine being built leave one slot", (t:CanIssueUnitByRules(scout)))
             aiCore.producer.Orders[obj { team = 2 }] = { team = 2, job = { odf = units.tank, data = { category = "tank", type = "unit" } } }
             check("ten leave none", not t:CanIssueUnitByRules(scout))
         else
-            check("other modes still count waiting orders", tanks == 0)
+            check("missions still count waiting orders", tanks == 0)
         end
         aiCore.producer.Queue[2], aiCore.producer.Orders = {}, {}
     end
