@@ -1180,6 +1180,33 @@ H.try("pilot sniper audit", function()
     tick(t, 2)
     check("A1: the original sidearm is restored, not handgun", p.weapons[0] == "aprifle")
 
+    -- In position with a shot that never goes off (a hill in between): look for another target.
+    t, p = setup("sprifle", true)
+    enemy = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, occupied = true,
+        pos = { x = 0, y = 0, z = 60 } }
+    refresh()
+    H.nearestEnemy = enemy
+    tick(t, 4)
+    check("a sniper gives a blocked shot time", t.sniperAttackTarget[p] == enemy)
+    tick(t, 8)
+    check("but not for ever", t.sniperAttackTarget[p] == nil and (t.pilotBlacklist[p][enemy] or 0) > H.now)
+
+    -- It fired and missed: 5 to 10 s with the rifle, then the sidearm, and a new try later.
+    t, p = setup("sprifle", true)
+    enemy = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, occupied = true,
+        pos = { x = 0, y = 0, z = 60 } }
+    refresh()
+    H.nearestEnemy = enemy
+    tick(t, 3)
+    p.ammo = 0.7
+    tick(t, 1)
+    check("one miss does not end the attack", t.sniperAttackTarget[p] == enemy and p.weapons[0] == "gsnipe")
+    tick(t, 7)
+    check("after 5 to 10 s the rifle goes away", t.sniperAttackTarget[p] == nil and p.weapons[0] == "sprifle")
+    check("the target stays fair game", not (t.pilotBlacklist[p] and t.pilotBlacklist[p][enemy]))
+    for _ = 1, 12 do if t.sniperAttackTarget[p] == nil then tick(t) end end
+    check("and he tries again", t.sniperAttackTarget[p] == enemy)
+
     -- A2: never snipe an allied or own-team occupied craft.
     H.allied["2:3"] = true
     t, p = setup("sprifle", true)
@@ -1214,6 +1241,36 @@ H.try("pilot sniper audit", function()
     tick(t, 2)
     check("A6: a second pilot takes a different craft",
         t.pilotStealTarget[p2] == farEmpty and t.pilotStealTarget[p] == nearEmpty)
+
+    -- As the game reports a sniped craft: not alive, independence 0. A mission locks its story craft the same way.
+    t, p = setup("sprifle", false)
+    local emptied = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, alive = false, health = 0.9,
+        independence = 0, weapons = { [0] = "gatstab" }, pos = { x = 60, y = 0, z = 0 } }
+    local realHealth, realIndependence = GetHealth, GetIndependence
+    GetHealth = function(h) return h.health or 1.0 end
+    GetIndependence = function(h) return h.independence or 1 end
+    refresh()
+    tick(t, 3)
+    check("a locked empty craft is left alone", t.pilotStealTarget[p] == nil)
+    t.Config.humanRules = true
+    tick(t, 3)
+    check("the Strategy Simulator takes a sniped craft", t.pilotStealTarget[p] == emptied and gos(emptied) == 1)
+    local realAdd, added = aiCore.AddObject, nil
+    aiCore.AddObject = function(h) added = h end
+    p.valid, p.alive, emptied.team, emptied.alive, emptied.occupied = false, false, 2, true, true
+    tick(t, 1)
+    check("and the team gets it as a unit", added == emptied)
+    aiCore.AddObject = realAdd
+    t, p = setup("sprifle", false)
+    t.Config.humanRules = true
+    emptied = H.addObject { team = 1, odf = "avtank", class = "wingman", craft = true, alive = false, health = 0.9,
+        independence = 0, weapons = { [0] = "gatstab" }, pos = { x = 60, y = 0, z = 0 } }
+    refresh()
+    tick(t, 3)
+    emptied.health = 0
+    tick(t, 1)
+    check("but not a wreck", t.pilotStealTarget[p] == nil)
+    GetHealth, GetIndependence = realHealth, realIndependence
 
     -- A5: no progress for 20 s blacklists the target for this pilot for ~60 s.
     t, p = setup("sprifle", false)

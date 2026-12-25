@@ -4,6 +4,8 @@ local H = dofile("Tools/RuntimeTests/AiCoreTestHarness.lua")
 IsSelected = function() return false end
 GetScrap = function() return H.scrap or 100 end
 GetMaxScrap = function() return H.maxScrap or 200 end
+local harnessRecycler = GetRecyclerHandle
+GetRecyclerHandle = function(team) return H.recycler or harnessRecycler and harnessRecycler(team) or nil end
 
 local aiCore = H.load(arg and arg[1] or "Scripts/aiCore.lua")
 local check = H.check
@@ -128,6 +130,76 @@ H.try("guards", function()
         not double and #guards.recyclerGuards + #guards.constructorGuards == 3)
 end)
 
+H.try("the constructor is not sent out alone", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    local rig = obj { team = 2, odf = "svcnst", class = "constructionrig", craft = true, pos = { x = 900, y = 0, z = 0 } }
+    H.core.constructor[2], t.constructorMgr.handle = rig, rig
+    t.GetBaseCenter = function() return H.vec(0, 0, 0) end
+    local guards = t.guardMgr
+    local lone = tank(10)
+    t.pool[1], t.combatUnits[1] = lone, lone
+    guards:Update(1000)
+    check("the only tank goes along", guards.constructorGuards[1] == lone and lone.command == AiCommand.FOLLOW and #t.pool == 0)
+    lone.command = AiCommand.NONE
+    H.core.recycler[2] = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    t.roleTimer, H.now = 0, H.now + 30
+    t:UpdateUnitRoles()
+    H.core.recycler[2] = nil
+    check("an idle escort gets no other job", lone.command == AiCommand.NONE)
+    rig.pos = { x = 20, y = 0, z = 0 }
+    guards:Update(1000)
+    check("back home it is free again", #guards.constructorGuards == 0 and t.pool[1] == lone)
+
+    -- Scavengers for the silo it builds.
+    local units = aiCore.Units[t.faction]
+    rig.pos = { x = 700, y = 0, z = 0 }
+    t.constructorMgr.activeJob = { odf = units.silo, path = H.vec(900, 0, 0) }
+    local scrap = {}
+    for i = 1, 6 do scrap[i] = obj { team = 0, odf = "sscr_1", class = "scrap", building = true, pos = { x = 880 + i, y = 0, z = 0 } } end
+    t.GetKnownScrap = function() return scrap end
+    t.scavengers = {}
+    local oldGoto = Goto
+    Goto = function(h, target) h.command, h.target = AiCommand.GO, target end
+    for i = 1, 5 do t.scavengers[i] = obj { team = 2, odf = "svscav", class = "scavenger", craft = true, pos = { x = i * 10, y = 0, z = 0 } } end
+    local function away() local n = 0 for _, v in ipairs(t.scavengers) do if v.command == AiCommand.GO then n = n + 1 end end return n end
+    t:SendScavengersToNewSilo()
+    check("three of five scavengers go there, each to its own piece", away() == 3
+        and t.scavengers[5].target ~= t.scavengers[4].target)
+    for _, v in ipairs(t.scavengers) do v.command = AiCommand.NONE end
+    t:SendScavengersToNewSilo()
+    check("once per silo", away() == 0)
+    Goto = oldGoto
+    H.core.constructor[2] = nil
+end)
+
+H.try("the commander tank", function()
+    local t = fresh()
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    t.GetBaseCenter = function() return H.vec(0, 0, 0) end
+    local recycler = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[2], H.core.constructor[2] = recycler, nil
+    local commander, scout = tank(20), tank(30)
+    t.combatUnits = { commander, scout }
+    t.pool = { commander, scout }
+    t:SetCommander(commander)
+    check("no squad gets the commander", #t.pool == 1 and t.pool[1] == scout)
+    t.guardMgr:Update(1000)
+    check("it stays with the Recycler at first", commander.command == AiCommand.FOLLOW and GetCurrentWho(commander) == recycler)
+    local rig = obj { team = 2, odf = "svcnst", class = "constructionrig", craft = true, pos = { x = 900, y = 0, z = 0 } }
+    H.core.constructor[2], t.constructorMgr.handle = rig, rig
+    H.now = H.now + 5
+    t.guardMgr:Update(1000)
+    check("then with the constructor, and is escort enough", GetCurrentWho(commander) == rig
+        and #t.guardMgr.constructorGuards == 0 and t.pool[1] == scout)
+    commander.alive = false
+    t.guardMgr:Update(1000)
+    check("without it another unit goes", t:GetCommander() == nil and t.guardMgr.constructorGuards[1] == scout)
+    H.core.constructor[2] = nil
+end)
+
 H.try("raiders", function()
     local t = fresh()
     local scav = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 900, y = 0, z = 0 } }
@@ -178,6 +250,7 @@ H.try("spending", function()
     check("tanks and a first turret are allowed", allowed(units.tank) and allowed(units.turret))
     tank(500, units.turret, "turrettank")
     check("a second turret waits", not allowed(units.turret))
+    for i = 4, 5 do tank(i * 10) end
     t.squads = { {} }
     t:ExpandBase()
     check("with the squad on its way APCs are allowed", allowed(units.apc) and allowed(units.turret))
@@ -185,7 +258,7 @@ H.try("spending", function()
     t.pool = {}
     planned = {}
     t:ExpandBase()
-    check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot CommTower Hangar")
+    check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
 end)
 
 H.try("hold limit", function()
@@ -224,6 +297,86 @@ H.try("scrap for the building being started", function()
     H.scrap = nil
 end)
 
+H.try("buying without pilots", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    t.recyclerMgr.handle = recycler
+    t.CanIssueUnitByRules = function() return true end
+    local oldPilot, pilots = GetPilot, 0
+    GetPilot = function() return pilots end
+    H.scrap = 30
+    local function bought(odf)
+        aiCore.producer.Orders = {}
+        aiCore.producer.Queue[2] = { { odf = odf, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return #aiCore.producer.Queue[2] == 0
+    end
+    check("a scavenger needs a pilot", not bought(units.scavenger))
+    check("a constructor does not", bought(units.constructor))
+    pilots = 1
+    check("with one the scavenger is bought", bought(units.scavenger))
+    GetPilot, H.scrap = oldPilot, nil
+end)
+
+H.try("enemies in a base without defenders", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    t:SetConfig("manageFactories", true)
+    H.costs[units.tank], H.costs[units.lighttank], H.costs[units.scout], H.costs[units.armory] = 8, 8, 6, 10
+    aiCore.producer.CostCache = {}
+    local recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    local factory = obj { team = 2, odf = units.factory, class = "factory", craft = true, deployed = true, pos = { x = 50, y = 0, z = 0 } }
+    t.recyclerMgr.handle, t.factoryMgr.handle, H.recycler = recycler, factory, recycler
+    local scav = obj { team = 2, odf = units.scavenger, class = "scavenger", craft = true, pos = { x = 20, y = 0, z = 0 } }
+    t.scavengers = { scav }
+    t.CanIssueUnitByRules = function() return true end
+    local oldPilot, oldBuild, built = GetPilot, Build, nil
+    GetPilot = function() return 5 end
+    Build = function(_, odf) built = odf end
+    local function ordered(scrap)
+        H.now, H.scrap, built = H.now + 2, scrap, nil
+        aiCore.producer.Orders = {}
+        aiCore.producer.Queue[2] = { { odf = units.armory, data = { producer = "recycler", type = "unit" } } }
+        aiCore.producer.ProcessQueues(t)
+        return built
+    end
+    check("in peace the Armory is built", ordered(20) == units.armory)
+    local harmless = obj { team = 1, odf = "avscav", class = "scavenger", craft = true, pos = { x = 100, y = 0, z = 0 } }
+    check("an enemy scavenger is no emergency", ordered(20) == units.armory)
+    local foe = obj { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 100, y = 0, z = 0 } }
+    check("an enemy tank in the base: a tank before the Armory", ordered(20) == units.tank)
+    check("a scout when that is all it can pay", ordered(7) == units.scout)
+    check("else it saves up", ordered(5) == nil)
+    local second = obj { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 120, y = 0, z = 0 } }
+    H.now, H.scrap, built = H.now + 2, 20, nil
+    aiCore.producer.Orders = { [factory] = { job = { odf = units.tank, data = { emergency = true } } } }
+    t:BuildEmergencyDefender()
+    check("two enemies, one tank on order: a scout as well", built == units.scout)
+    second.alive, second.pos = false, { x = 900, y = 0, z = 0 }
+    check("buildings wait as well", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(900, 0, 0) }) == "base_emergency")
+    local own = tank(30)
+    check("a defender ends it", ordered(20) == units.armory)
+    own.alive = false
+    foe.pos = { x = 900, y = 0, z = 0 }
+    check("so does the enemy leaving", ordered(20) == units.armory)
+    local oldRig = GetConstructorHandle
+    GetConstructorHandle = function() return recycler end
+    t.commanderTankWantedUntil = H.now + 1000
+    check("one scavenger: no tank for the commander yet", ordered(20) == units.armory)
+    t.scavengers = { scav, scav, scav }
+    check("a commander on foot gets a tank first", ordered(20) == units.tank)
+    check("a scout is no use to it: it saves up", ordered(7) == nil)
+    t.commanderTankWantedUntil, GetConstructorHandle = nil, oldRig
+    foe.pos = { x = 100, y = 0, z = 0 }
+    t:SetConfig("humanRules", false)
+    check("only under player rules", ordered(20) == units.armory)
+    GetPilot, Build, H.recycler, H.scrap = oldPilot, oldBuild, nil, nil
+end)
+
 H.try("spare pilots", function()
     local t = fresh()
     t:SetConfig("autoBuild", true)
@@ -236,6 +389,123 @@ H.try("spare pilots", function()
     H.now = H.now + 100
     t:UpdatePilotResources()
     check("a team under player rules keeps them for tanks", asked == 1)
+end)
+
+H.try("extras grow with the army", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    local function allowed(odf) return (t:CanIssueUnitByRules({ odf = odf, data = {} })) end
+    t.firstSquadReady = true
+    tank(500, units.turret, "turrettank")
+    check("a normal team is not limited", allowed(units.turret))
+    t:SetConfig("humanRules", true)
+    for i = 1, 3 do tank(i * 10) end
+    check("three combat units: one turret", not allowed(units.turret) and not allowed(units.apc))
+    tank(40)
+    check("four: a second one", allowed(units.turret))
+    tank(510, units.turret, "turrettank")
+    check("but no third", not allowed(units.turret) and allowed(units.tank))
+
+    check("four units: the first gun tower may start", not t:BaseWaitsForArmy())
+    obj { team = 2, odf = units.gunTower, class = "turret", building = true, pos = { x = 0, y = 0, z = 50 } }
+    check("the next one waits for more units", t:BaseWaitsForArmy())
+    t.IsBuildSiteThreatened = function() return false end
+    t.GetBaseCenter = function() return nil end
+    t:SetConfig("manageFactories", false)
+    check("so does its power", t:GetBuildJobDeferReason({ odf = units.gunTower, path = H.vec(0, 0, 0) }) == "army_first"
+        and t:GetBuildJobDeferReason({ odf = units.sPower, path = H.vec(0, 0, 0) }) == "army_first")
+    check("silos and the supply depot do not", t:GetBuildJobDeferReason({ odf = units.silo, path = H.vec(0, 0, 0) }) == nil
+        and t:GetBuildJobDeferReason({ odf = units.supply, path = H.vec(0, 0, 0) }) == nil)
+    H.now = H.now + 200
+    check("and nothing waits forever", not t:BaseWaitsForArmy())
+end)
+
+H.try("Factory recycled for pilots", function()
+    local t = fresh()
+    local units = aiCore.Units[t.faction]
+    t:SetConfig("humanRules", true)
+    H.costs[units.factory] = 10
+    local oldPilot, oldInt, oldDeploy = GetPilot, GetODFInt, Deploy
+    local pilots, toggles = 5, 0
+    GetPilot = function() return pilots end
+    GetODFInt = function(o, s, k, d)
+        if k == "pilotHold" then return s == "ProducerClass" and 5 or d, true end
+        if k == "scrapValue" then return s == "GameObjectClass" and 8 or d, true end
+        return oldInt(o, s, k, d)
+    end
+    local factory = obj { team = 2, odf = units.factory, class = "factory", craft = true, deployed = true, pos = { x = 100, y = 0, z = 0 } }
+    H.recycler = obj { team = 2, odf = units.recycler, class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    Deploy = function(h) toggles = toggles + 1 h.deployed = not h.deployed end
+    H.scrap = 4
+    check("not while there are pilots", not t:UpdateFactoryRecycling(factory, H.now))
+    pilots = 1
+    H.scrap = 1
+    check("not when the new one is too expensive", not t:UpdateFactoryRecycling(factory, H.now))
+    H.core.factory[2] = factory
+    t:SetConfig("manageFactories", true)
+    H.scrap = 1
+    t.IsBuildSiteThreatened = function() return false end
+    local function reason(odf) return t:GetBuildJobDeferReason({ odf = odf, path = { x = 50, y = 0, z = 0 } }) end
+    check("meanwhile the constructor leaves the scrap alone", reason(units.supply) == "pilots_first"
+        and reason(units.silo) == nil and reason(units.barracks) == nil)
+    pilots = 3
+    t.GetBaseCenter = function() return { x = 0, y = 0, z = 0 } end
+    t.HasUnbuiltBasePlanNear = function() return true end
+    local function remote(odf) return t:GetBuildJobDeferReason({ odf = odf, path = { x = 900, y = 0, z = 0 } }) end
+    check("a far silo does not wait for the base, other buildings do",
+        remote(units.silo) == nil and remote(units.supply) == "base_plans_first")
+    t:SetConfig("humanRules", false)
+    check("without player rules it does", remote(units.silo) == "base_plans_first")
+    t:SetConfig("humanRules", true)
+    check("not with pilots", reason(units.supply) ~= "pilots_first")
+    pilots = 1
+    H.scrap = 4
+    H.costs[units.barracks] = 8
+    t.constructorMgr.activeJob = { odf = units.barracks }
+    check("not when the constructor needs that scrap", not t:UpdateFactoryRecycling(factory, H.now))
+    t.constructorMgr.activeJob = nil
+    factory.busy = true
+    check("not while it builds", not t:UpdateFactoryRecycling(factory, H.now))
+    factory.busy = false
+    t.IsBuildSiteThreatened = function() return true end
+    check("not with an enemy near", not t:UpdateFactoryRecycling(factory, H.now))
+    t.IsBuildSiteThreatened = function() return false end
+    check("out of pilots: it packs up", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command ~= AiCommand.RECYCLE)
+    check("nothing else is bought meanwhile", not (t:CanIssueUnitByRules({ odf = units.tank, data = {} })))
+    H.core.factory[2] = factory
+    t:SetConfig("manageFactories", true)
+    local job = { odf = units.barracks, path = { x = 50, y = 0, z = 0 } }
+    check("nor built, though the old one still stands", t:GetBuildJobDeferReason(job) == "factory_first")
+    local run = t.factoryRecycling
+    t.factoryRecycling = nil
+    t:GetBuildJobDeferReason(job)
+    check("a standing Factory ends that wait", job.factoryDeferredAt == nil)
+    t.armyBuildingSince, t.factoryRecycling = 9999, run
+    aiCore.ResetCombatStateAfterLoad()
+    check("a load drops the timers", t.factoryRecycling == nil and t.nextFactoryRecycle == nil and t.armyBuildingSince == nil)
+    t.factoryRecycling, t.nextFactoryRecycle = run, H.now + 180
+    H.now = H.now + 5
+    check("then it is recycled", t:UpdateFactoryRecycling(factory, H.now) and toggles == 1 and factory.command == AiCommand.RECYCLE)
+    factory.alive = false
+    t.factoryRebuildUntil = H.now + 200
+    check("and done when it is gone", not t:UpdateFactoryRecycling(factory, H.now) and t.factoryRecycling == nil)
+    factory.valid = false
+    t:UpdateFactoryRecycling(factory, H.now)
+    check("its scrap is kept until the new one is ordered", not (t:CanIssueUnitByRules({ odf = units.scout, data = {} }))
+        and (t:CanIssueUnitByRules({ odf = units.factory, data = {} })) and (t:CanIssueUnitByRules({ odf = units.scavenger, data = {} })))
+    factory.valid, factory.alive = true, true
+    t:UpdateFactoryRecycling(factory, H.now)
+    check("the new one ends that", not t:IsReplacingFactory())
+    factory.alive, factory.deployed = true, true
+    check("not again right away", not t:UpdateFactoryRecycling(factory, H.now))
+    t:SetConfig("humanRules", false)
+    H.now = H.now + 1000
+    check("a normal team never does it", not t:UpdateFactoryRecycling(factory, H.now))
+    GetPilot, GetODFInt, Deploy, H.recycler, H.scrap = oldPilot, oldInt, oldDeploy, nil, nil
+    H.core.factory[2] = nil
+    local before = t:CountArmy()
+    aiCore.TrackWorldObject(obj { team = 2, odf = units.walker, class = "walker", craft = true, pos = { x = 0, y = 0, z = 0 } })
+    check("walkers count as army", t:CountArmy() == before + 1)
 end)
 
 H.finish("aiCore army")

@@ -26,6 +26,8 @@ package.loaded.DiffUtils = {
   ApplyAiCoreDifficulty = function(_, role, team, level) applied[team] = { role, level } end,
 }
 
+package.loaded.aiCommander = { Update = function() end, BeforeSave = function() end }
+
 local world, now = {}, 0
 function AllCraft() local i = 0; return function() i = i + 1; return world[i] end end
 function GetTeamNum(h) return h.team end
@@ -212,7 +214,23 @@ local function activate(mode)
   dofile("Scripts/CRSkirmish.lua").Install(mode, "[Skirmish]\nAiDifficulty=4\n")
   now = now + 10; Update()
 end
+local commander, built = nil, {}
+fakeTeam.SetCommander = function(_, h) commander = h end
+package.loaded.aiCore.Units = setmetatable({}, { __index = function() return { tank = "testtank" } end })
+IsValid = function(h) return h ~= nil end
+IsPerson = function(h) return h.person == true end
+GetRecyclerHandle = function(team) return { team = team } end
+GetPosition = function() return {} end
+GetPositionNear = function(p) return p end
+BuildObject = function(odf, team) built[#built + 1] = { odf = odf, team = team }; return built[#built] end
 activate("strategy")
+check(#built == 1 and built[1].odf == "testtank" and commander == built[1],
+  "strategy: the AI starts with one commander tank")
+calls.add = 0
+CreateObject({ person = true })
+check(calls.add == 1, "strategy: an ejected pilot reaches aiCore through CreateObject")
+CreateObject({})
+check(calls.add == 1, "strategy: CreateObject leaves everything else to AddObject")
 check(config.humanRules == true and config.autoBuild == true and config.autoManage == true,
   "strategy: whole brain on, player rules on")
 check(config.enableParatroopers == false and config.enableArmorySuicide == false,
@@ -221,6 +239,8 @@ check(config.unitCaps.tank == nil and config.unitCaps.scavenger == 5 and config.
   and config.minScavengers == 4, "strategy: four to five scavengers, no other per-type cap")
 activate("full")
 check(config.humanRules == nil and config.enableParatroopers == true, "full: unchanged by strategy")
+CreateObject({ person = true })
+check(#built == 1 and calls.add == 1, "full: no commander tank, no ejected pilots")
 
 -- "aip": aiCore stays off
 calls.update = 0

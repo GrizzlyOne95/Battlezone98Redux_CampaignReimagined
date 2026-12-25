@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6747,
+  "count": 6748,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -22169,6 +22169,10 @@
     {
       "source": "OverlayFont\\hard_diff.otf",
       "runtime": "OverlayFont\\hard_diff.otf"
+    },
+    {
+      "source": "Scripts\\aiCommander.lua",
+      "runtime": "aiCommander.lua"
     },
     {
       "source": "Scripts\\aiCore.lua",
