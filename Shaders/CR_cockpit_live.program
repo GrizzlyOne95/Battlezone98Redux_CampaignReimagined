@@ -1,0 +1,225 @@
+// The moving instruments of the kit cockpits (CR_cockpit_live.hlsl): SM4 for DX11, SM3 for DX9. OpenGL has no program, so
+// there the materials fall through to a technique that draws nothing and the instruments stay dark.
+// KIT leaves out what a faction's panels do not have. The ship* values are the cosmetic defaults; Scripts/CRCockpitLive.lua
+// overwrites them with the ship's real state.
+
+vertex_program CR_CockpitLive_vertex_SM4 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target vs_4_0
+	entry_point live_vs
+	default_params
+	{
+		param_named_auto wvpMat worldviewproj_matrix
+		param_named_auto viewMat view_matrix
+	}
+}
+
+fragment_program CR_CockpitLive_NSDF_SM4 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_4_0
+	entry_point live_ps
+	preprocessor_defines KIT=1
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 0.13 0.95 1
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipSystems float4 1 1 1 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_CCA_SM4 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_4_0
+	entry_point live_ps
+	preprocessor_defines KIT=2
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 1 0.5 0.09
+		param_named amber float3 1 0.42 0.04
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_CRA_SM4 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_4_0
+	entry_point live_ps
+	preprocessor_defines KIT=3
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 0.34 1 0.26
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipSystems float4 1 1 1 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_BlackDog_SM4 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_4_0
+	entry_point live_ps
+	preprocessor_defines KIT=4
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 1 0.13 0.07
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.62 0.12
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+vertex_program CR_CockpitLive_vertex_SM3 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target vs_3_0
+	entry_point live_vs
+	preprocessor_defines SM3=1
+	default_params
+	{
+		param_named_auto wvpMat worldviewproj_matrix
+		param_named_auto viewMat view_matrix
+	}
+}
+
+fragment_program CR_CockpitLive_NSDF_SM3 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_3_0
+	entry_point live_ps
+	preprocessor_defines KIT=1,SM3=1
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 0.13 0.95 1
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipSystems float4 1 1 1 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_CCA_SM3 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_3_0
+	entry_point live_ps
+	preprocessor_defines KIT=2,SM3=1
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 1 0.5 0.09
+		param_named amber float3 1 0.42 0.04
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_CRA_SM3 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_3_0
+	entry_point live_ps
+	preprocessor_defines KIT=3,SM3=1
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 0.34 1 0.26
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.11 0.05
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipSystems float4 1 1 1 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}
+
+fragment_program CR_CockpitLive_BlackDog_SM3 hlsl
+{
+	source CR_cockpit_live.hlsl
+	target ps_3_0
+	entry_point live_ps
+	preprocessor_defines KIT=4,SM3=1
+	default_params
+	{
+		param_named_auto clock time 1
+		param_named_auto ambient ambient_light_colour
+		param_named hot float3 1 0.13 0.07
+		param_named amber float3 1 0.56 0.08
+		param_named foe float3 1 0.62 0.12
+		param_named glow float 0
+		param_named shipState float4 1 1 0 0
+		param_named shipDials float4 0 0 0 0
+		param_named shipTiles float4 0 0 0 0
+		param_named shipRadar0 float4 90 90 90 90
+		param_named shipRadar1 float4 90 90 90 90
+		param_named shipRadar2 float4 90 90 90 90
+		param_named shipRadar3 float4 90 90 90 90
+	}
+}

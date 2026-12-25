@@ -36,7 +36,7 @@ def shell_triangles(mesh,handle):
 
 report={}
 for base,cfg in cp.CONFIG.items():
-    receipt=json.loads((REF/base/'build.json').read_text());meta=receipt['alignment'];skel=ROOT/'Assets/Models'/(base+'_cockpit.skeleton');source=ROOT/receipt['sources']['baseline'];original=cp.shared.read_mesh((source))
+    receipt=json.loads((REF/base/'build.json').read_text());meta=receipt['alignment'];skel=ROOT/'Assets/Models'/(base+'_cockpit.skeleton');source=ROOT/receipt['sources']['baseline'];original=cp.shared.read_still((source))
     jets=housing(base)
     for path in receipt['outputs']:
         check(members.get(path)==Path(path).name,'case-correct shipping resource '+path)
@@ -44,7 +44,7 @@ for base,cfg in cp.CONFIG.items():
     check(np.allclose(origin,[-.0997999981045723,1.46069997549057,.1421000063419342],atol=1e-9),'actual unchanged POV position')
     check(np.allclose(R,np.eye(3),atol=1e-8) and np.allclose(meta['povBasis'],R),'native/rest eye basis fixture')
     check(meta['shell']==shell.name and meta['shellHandle']==shell.handle,'right stable shell for this faction')
-    mesh=cp.shared.read_mesh((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
+    mesh=cp.shared.read_still((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
     check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','namespaced rig resource')
     rig_bones=weaponrigs.rig_helper_handles(mesh)  # crgun_* helper bones the weapon rig skins the moving gun pieces to
     STAGE=not mesh.skeleton_name.endswith('_recoil.skeleton')  # Source-reproduction checks need the pre-rig stage; they only run for units the weapon rig left untouched.
@@ -71,7 +71,7 @@ for base,cfg in cp.CONFIG.items():
         check(np.array_equal(data[:,6:8],raw[:,6:8]),'original faction framing UVs unchanged')
         check(np.allclose(data[:,3:6],raw[:,3:6],atol=1e-7),'original framing normals unchanged')
     check(np.array_equal(meta['exteriorTransform'],np.eye(4)),'no framing fit, rotation or scale')
-    full=cp.shared.read_mesh((ROOT/'Assets/ModelFixes'/(base+'.mesh')));extra=1+bool(jets and full.submesh_list[-1].material_name==jets['material'])
+    full=cp.shared.read_still((ROOT/'Assets/ModelFixes'/(base+'.mesh')));extra=1+bool(jets and full.submesh_list[-1].material_name==jets['material'])
     check(full.skeleton_name.replace('_recoil.skeleton','.skeleton')==original.skeleton_name and len(full.submesh_list)==len(original.submesh_list)+extra,'full vehicle adds only a paint batch (and the housing batch), keeps native rig reference')
     # The weapon rig re-cuts and re-orders the shipped body's vertices, so the byte-exact comparison against the original only runs for a body the rig left untouched.
     body_stage=not weaponrigs.is_rigged(ROOT/'Assets/ModelFixes'/(base+'.mesh'))

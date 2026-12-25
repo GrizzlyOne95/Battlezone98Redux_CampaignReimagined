@@ -1,0 +1,381 @@
+// The moving instruments of the kit cockpits: radar, needles, bars, horizon, lamps and caption tiles, one extra draw on top
+// of the cabin. The geometry is added by Tools/CockpitsAndRigs/Build-LiveCockpits.py, the ship's real state comes from
+// Scripts/CRCockpitLive.lua. Without that script everything moves for show.
+abstract pass CRPassCockpitLive
+{
+	lighting off
+	scene_blend one one_minus_src_alpha
+	depth_write on
+	depth_bias 1 1
+	transparent_sorting force
+
+	texture_unit EmissiveMap
+	{
+		texture black.dds
+		tex_address_mode clamp
+	}
+}
+
+material CRV/NSDFCockpitKitLive
+{
+	receive_shadows off
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_NSDF_SM4
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture avckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_NSDF_SM3
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture avckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_NSDF_SM4
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture avckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_NSDF_SM3
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture avckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass
+		{
+			lighting off
+			colour_write off
+			depth_write off
+		}
+	}
+}
+
+material CRV/CCACockpitKitLive
+{
+	receive_shadows off
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CCA_SM4
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture svckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CCA_SM3
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture svckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CCA_SM4
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture svckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CCA_SM3
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture svckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass
+		{
+			lighting off
+			colour_write off
+			depth_write off
+		}
+	}
+}
+
+material CRV/CRACockpitKitLive
+{
+	receive_shadows off
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CRA_SM4
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture cvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CRA_SM3
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture cvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CRA_SM4
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture cvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_CRA_SM3
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture cvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass
+		{
+			lighting off
+			colour_write off
+			depth_write off
+		}
+	}
+}
+
+material CRV/BlackDogCockpitKitLive
+{
+	receive_shadows off
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_BlackDog_SM4
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture bvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_BlackDog_SM3
+			{
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture bvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM4
+			{
+			}
+			fragment_program_ref CR_CockpitLive_BlackDog_SM4
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture bvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass : CRPassCockpitLive
+		{
+			vertex_program_ref CR_CockpitLive_vertex_SM3
+			{
+			}
+			fragment_program_ref CR_CockpitLive_BlackDog_SM3
+			{
+				param_named glow float 1
+			}
+
+			texture_unit EmissiveMap
+			{
+				texture bvckit_e.dds
+			}
+		}
+	}
+
+	technique
+	{
+		pass
+		{
+			lighting off
+			colour_write off
+			depth_write off
+		}
+	}
+}

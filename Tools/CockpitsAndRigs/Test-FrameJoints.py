@@ -51,7 +51,7 @@ def mesh_path(unit):
 
 def load(path):
     """Opaque triangles (N,3,3) of a mesh, glass excluded."""
-    mesh = rd.read_mesh(Path(path))
+    mesh = rd.read_still(Path(path))
     tris = []
     for sub in mesh.submesh_list:
         if 'glass' in sub.material_name.lower():

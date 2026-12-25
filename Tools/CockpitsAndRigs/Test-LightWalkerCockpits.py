@@ -59,7 +59,7 @@ for base,cfg in cp.CONFIG.items():
     for path in receipt['outputs']:check(members.get(path)==Path(path).name,'case-correct shipping resource '+path)
     check(np.allclose(origin,meta['povPosition'],atol=1e-9) and np.allclose(R,meta['povBasis'],atol=1e-9),'full native-parent POV chain retained '+base)
     check(eye.name==('CNA11POV' if base=='cvltnk' else base[:2]+'w11POV') and shell.handle==meta['shellHandle'],'correct actual POV/shell '+base)
-    modelpath=ROOT/('Assets/Models' if base=='cvltnk' else 'Assets/ModelFixes')/(cfg['resource']+'.mesh');mesh=cp.shared.read_mesh((modelpath))
+    modelpath=ROOT/('Assets/Models' if base=='cvltnk' else 'Assets/ModelFixes')/(cfg['resource']+'.mesh');mesh=cp.shared.read_still((modelpath))
     check(mesh.skeleton_name in (cfg['resource']+'.skeleton',base+'_cockpit_recoil.skeleton'),'original runtime rig selection, or its weapon-rig skeleton '+base)
     # Pose the shipped skinning on the skeleton the mesh points at: the source rig plus the weapon rig's crgun_* helper bones.
     rs=cp.shared.rig(ROOT/'Assets/Models'/mesh.skeleton_name,cfg['shell'])[0] if mesh.skeleton_name.endswith('_recoil.skeleton') else s;rig_bones=weaponrigs.rig_helper_handles(mesh)

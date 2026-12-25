@@ -38,7 +38,7 @@ for base,cfg in cp.CONFIG.items():
     check(len(list(skeleton.bones()))==26 and shell.handle==12 and shell.parent is None,'preserved 26-bone rig and independent shell')
     check(np.allclose(walkerpose.world(skeleton,meta['nativeBoneRotations'])[eye.handle][:3,:3],R),'native camera rotation agrees with pose utility')
     animations=list(skeleton.animations());check(len(animations)==1 and animations[0].name=='Take_001','original animation record retained')
-    mesh=cp.shared.read_mesh((ROOT/'Assets/ModelFixes'/(base+'_c.mesh')))
+    mesh=cp.shared.read_still((ROOT/'Assets/ModelFixes'/(base+'_c.mesh')))
     # Pose the shipped skinning on the skeleton the mesh points at: the source rig plus the weapon rig's crgun_* helper bones.
     rigged,*_=cp.shared.rig(ROOT/'Assets/Models'/mesh.skeleton_name,cfg['shell']);rig_bones=weaponrigs.rig_helper_handles(mesh)
     STAGE=False  # Every walker ships weapon-rigged (checked below), so the pre-rig source-reproduction checks never apply.

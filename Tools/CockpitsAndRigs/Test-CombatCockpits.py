@@ -31,18 +31,18 @@ for base,cfg in cp.CONFIG.items():
     check(np.allclose(origin,eyes[base],atol=1e-8),'exact actual eye position')
     check(np.allclose(R,np.eye(3),atol=2e-5) and np.allclose(meta['povBasis'],R),'native/rest camera fixture')
     check(shell.handle==meta['shellHandle'] and shell.name==meta['shell'],'correct stable shell')
-    m=cp.shared.read_mesh((ROOT/'Assets/Models'/(base+'_cockpit.mesh')));check(m.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','separate namespaced rig')
+    m=cp.shared.read_still((ROOT/'Assets/Models'/(base+'_cockpit.mesh')));check(m.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','separate namespaced rig')
     # The weapon rig re-skins moved gun pieces to crgun_* helper bones in <name>_recoil.skeleton; pose and skin checks use that skeleton.
     rs,rw=cp.shared.rig(ROOT/'Assets/Models'/m.skeleton_name,cfg['shell'])[:2] if m.skeleton_name.endswith('_recoil.skeleton') else (s,w);rig_bones=weaponrigs.rig_helper_handles(m)
     STAGE=not weaponrigs.is_rigged(source)  # Source-reproduction checks need the pre-rig stage; they only run for units the weapon rig left untouched.
     # The builder copies a CR hardpoint mount only into fighter cockpits whose source has one
     # (combatcockpits.geometry); the bombers' mounts are only visible clipping through the tub.
-    hpmount=any(sub.material_name==base+'_hpmount' for sub in cp.shared.read_mesh(source).submesh_list)
+    hpmount=any(sub.material_name==base+'_hpmount' for sub in cp.shared.read_still(source).submesh_list)
     mount=meta.get('mountSkin');check((mount is not None)==(cfg['role']=='fighter' and hpmount),'hardpoint mount batch exactly where the builder rule applies')
     check([sub.material_name for sub in m.submesh_list]==[cfg['material'],cfg['stock'],'CRV/'+base+'CombatExterior',*([mount['material']] if mount else []),*([meta['jetSkin']['material']] if meta.get('jetSkin') else []),'CRWX_CockpitGlass'],'deliberate batches including glass (and any hardpoint mount)')
     if meta.get('jetSkin'):
         # Thruster housings: the exterior's own surfaces on the wing bones, closed (top opening capped), whole.
-        jet=next(x for x in m.submesh_list if x.material_name==meta['jetSkin']['material']);src=next(x for x in cp.shared.read_mesh((source)).submesh_list if x.material_name==base+'_nacjet')
+        jet=next(x for x in m.submesh_list if x.material_name==meta['jetSkin']['material']);src=next(x for x in cp.shared.read_still((source)).submesh_list if x.material_name==base+'_nacjet')
         jp=cp.shared.values(jet.vertex_data,cp.shared.om.VES.POSITION);jt=jet.index_array.reshape(-1,3);edges=Counter()
         for tri in jt:
             k=[tuple(np.rint(jp[i]*10000).astype(np.int64)) for i in tri]
@@ -55,7 +55,7 @@ for base,cfg in cp.CONFIG.items():
     if mount:
         # The CR hardpoint pod (Build-HardpointMounts.py) is copied whole, at its
         # native position with its own UVs, rigid on the nose it is welded to.
-        pod=next(x for x in m.submesh_list if x.material_name==mount['material']);hp=next(x for x in cp.shared.read_mesh((source)).submesh_list if x.material_name==base+'_hpmount')
+        pod=next(x for x in m.submesh_list if x.material_name==mount['material']);hp=next(x for x in cp.shared.read_still((source)).submesh_list if x.material_name==base+'_hpmount')
         raw,ix,_=cp.tank.source_part(hp);got=np.column_stack([cp.shared.values(pod.vertex_data,sem) for sem in (cp.shared.om.VES.POSITION,cp.shared.om.VES.NORMAL,cp.shared.om.VES.TEXTURE_COORDINATES)])
         check(mount['bone']=='SFL11ROR' and np.array_equal(pod.index_array,ix) and np.allclose(got,raw[:,:8],atol=1e-6),'hardpoint pod is the exterior pod, unmoved')
     opaque=[];ranges={};cursor=0
@@ -113,7 +113,7 @@ for base,cfg in cp.CONFIG.items():
     # actual vehicle identity, original UVs, rigid scale and transformed normals.
     ext=m.submesh_list[2]
     if STAGE:
-        body=cp.shared.read_mesh((source)).submesh_list[0];extdata=np.column_stack([cp.shared.values(ext.vertex_data,sem) for sem in (cp.shared.om.VES.POSITION,cp.shared.om.VES.NORMAL,cp.shared.om.VES.TEXTURE_COORDINATES,cp.shared.om.VES.TANGENT)]);offset=0
+        body=cp.shared.read_still((source)).submesh_list[0];extdata=np.column_stack([cp.shared.values(ext.vertex_data,sem) for sem in (cp.shared.om.VES.POSITION,cp.shared.om.VES.NORMAL,cp.shared.om.VES.TEXTURE_COORDINATES,cp.shared.om.VES.TANGENT)]);offset=0
         for piece in meta['exteriorPieces']:
             mask=np.zeros(len(body.index_array)//3,bool);mask[piece['sourceIndices']]=True;raw,ix,_=cp.tank.source_part(body,mask);T=np.array(piece['transform']);data=extdata[offset:offset+len(raw)];offset+=len(raw)+piece.get('uvRemapVertices',0)  # remapped copies follow the source vertices
             check(np.allclose(T[:3,:3].T@T[:3,:3],np.eye(3),atol=1e-7) and abs(np.linalg.det(T[:3,:3])-1)<1e-7,'no scale/shear/mirroring of exterior piece')

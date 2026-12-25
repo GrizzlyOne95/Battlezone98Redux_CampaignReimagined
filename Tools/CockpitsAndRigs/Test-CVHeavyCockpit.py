@@ -30,7 +30,7 @@ s,w,eye,shell=cp.shared.rig(skel,'CEM21BDA');origin,R=w[eye.handle]
 check(eye.name=='CEM11POV' and eye.handle==13 and shell.handle==16,'actual heavy-tank eye and shell')
 check(np.allclose(origin,[0,2.7389559745788574,.09809499979019165],atol=1e-9) and np.allclose(R,np.eye(3)),'unchanged camera and rest basis')
 check(np.allclose(meta['povPosition'],origin) and np.allclose(meta['povBasis'],R),'receipt camera agrees')
-mesh=cp.shared.read_mesh((ROOT/'Assets/Models/cvhtnk_cockpit.mesh'));check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='cvhtnk_cockpit.skeleton','namespaced rig selector')
+mesh=cp.shared.read_still((ROOT/'Assets/Models/cvhtnk_cockpit.mesh'));check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')=='cvhtnk_cockpit.skeleton','namespaced rig selector')
 rig_bones=weaponrigs.rig_helper_handles(mesh)  # crgun_* helper bones the weapon rig skins the moving gun pieces to
 check([sub.material_name for sub in mesh.submesh_list]==[cp.MATERIAL,'CRWX_CockpitGlass',cp.EXTERIOR,cp.CAPS],'four deliberate material batches')
 triangles=[];labels=[];exterior=None
@@ -47,7 +47,7 @@ for sub in mesh.submesh_list:
     if not sub.material_name.startswith('CRWX'):triangles.extend(tri);labels.extend([sub.material_name]*len(tri))
     if sub.material_name==cp.EXTERIOR:exterior=sub
 if STAGE:
-    original=cp.shared.read_mesh((source)).submesh_list[0];p=cp.shared.values(original.vertex_data,cp.shared.om.VES.POSITION);tri=original.index_array.reshape(-1,3);q=p[tri];weights={a.vertex_index:a.bone_index for a in original.bone_assignments()};valid=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9
+    original=cp.shared.read_still((source)).submesh_list[0];p=cp.shared.values(original.vertex_data,cp.shared.om.VES.POSITION);tri=original.index_array.reshape(-1,3);q=p[tri];weights={a.vertex_index:a.bone_index for a in original.bone_assignments()};valid=np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1)>1e-9
     expected=[];backs=[];expected_handles=[]
     configs=[('bow',0,[([0,0,1],1.95),([0,-1,0],-2.30)]),('portGunPod',1,[]),('starboardGunPod',3,[])]
     for section,(name,bone,planes) in zip(meta['sections'],configs):

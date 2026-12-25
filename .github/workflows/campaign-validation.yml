@@ -162,6 +162,8 @@ jobs:
           python Tools/CockpitsAndRigs/Test-SupportCockpits.py
           python Tools/CockpitsAndRigs/Test-LightWalkerCockpits.py
           python Tools/CockpitsAndRigs/Test-CockpitSections.py
+          python Tools/CockpitsAndRigs/Test-LiveCockpits.py
+          lua5.1 Tools/CockpitsAndRigs/Test-CockpitLive.lua
 
       - name: Audit looping model animations
         # bvwalk.vdf is an older walker fix whose cycles still seam (reported, not owned here).

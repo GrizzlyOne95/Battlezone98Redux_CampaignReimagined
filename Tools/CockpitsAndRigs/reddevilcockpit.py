@@ -18,6 +18,8 @@ def values(vd,semantic):
     return np.ndarray((vd.vertex_count,e.get_type_count()),'<f4',buffer=v.buffer,offset=e.offset,strides=(v.vertex_size,4)).copy()
 
 def read_mesh(path):return oms.MeshSerializer(io.BytesIO(path.read_bytes())).read()
+def read_still(path):      # a shipped cockpit without its live instrument layer, as every stage before Build-LiveCockpits.py left it
+    import livecockpits;return oms.MeshSerializer(io.BytesIO(livecockpits.still(path.read_bytes()))).read()
 
 def rig(path,shell_name='brd21bda'):
     skeleton=oss.SkeletonSerializer(io.BytesIO(path.read_bytes())).read();world={}

@@ -10,12 +10,14 @@ from pathlib import Path
 import dataclasses, hashlib, json, sys, unittest
 import numpy as np
 import weaponrigs as wr
+import livecockpits
 import hardpointbones as hpbones
 import ogrelayout
 
 ROOT=wr.ROOT;REF=ROOT/'References/WeaponRigs'
 
-def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+still=lambda path:livecockpits.still(path.read_bytes()) if path.suffix=='.mesh' else path.read_bytes()      # receipts describe the stage before the live instrument layer
+def digest(path):return hashlib.sha256(still(path)).hexdigest()
 
 class WeaponRigTests(unittest.TestCase):
     @classmethod
@@ -36,7 +38,7 @@ class WeaponRigTests(unittest.TestCase):
                     path=ROOT/relative;self.assertEqual(digest(path),expected)
                     if path.suffix!='.mesh':continue
                     self.assertFalse(ogrelayout.mixed_skinned_submeshes(path.read_bytes()),f'{relative}: position/normal stream must not carry UVs or tangents')
-                    mesh=wr.ogre.read_mesh(path.read_bytes());skel=wr.read_skeleton(ROOT/'Assets/Models'/mesh.skeleton)
+                    mesh=wr.ogre.read_mesh(still(path));skel=wr.read_skeleton(ROOT/'Assets/Models'/mesh.skeleton)
                     names={b.handle:b.name for b in skel.bones};pieces={}
                     for sub in mesh.submeshes:
                         g=mesh.shared_geometry if sub.uses_shared_vertices else sub.geometry
@@ -108,7 +110,7 @@ class WeaponRigTests(unittest.TestCase):
 
     def test_outboard_scout_ports_and_hull_clearance(self):
         for model,record in self.records.items():
-            mesh=wr.ogre.read_mesh((ROOT/'Assets/ModelFixes'/(model+'.mesh')).read_bytes());skel=wr.read_skeleton(ROOT/'Assets/Models'/mesh.skeleton)
+            mesh=wr.ogre.read_mesh(still(ROOT/'Assets/ModelFixes'/(model+'.mesh')));skel=wr.read_skeleton(ROOT/'Assets/Models'/mesh.skeleton)
             def world(handle):
                 b=skel.bones[handle]
                 while b is not None:
@@ -156,8 +158,8 @@ class WeaponRigTests(unittest.TestCase):
                 self.assertTrue(anim.tracks and all(skel.bones[t.bone].name.startswith('crgun_') for t in anim.tracks),name)
                 travel=max(np.linalg.norm(k.translation) for t in anim.tracks for k in t.keyframes)
                 self.assertGreaterEqual(travel,.07,f'{name}/{clip} tip travel')
-        exterior=wr.ogre.read_mesh((ROOT/'Assets/ModelFixes/svfigh.mesh').read_bytes())
-        cockpit=wr.ogre.read_mesh((ROOT/'Assets/Models/svfigh_cockpit.mesh').read_bytes())
+        exterior=wr.ogre.read_mesh(still(ROOT/'Assets/ModelFixes/svfigh.mesh'))
+        cockpit=wr.ogre.read_mesh(still(ROOT/'Assets/Models/svfigh_cockpit.mesh'))
         skel=wr.read_skeleton(ROOT/'Assets/Models'/cockpit.skeleton)
         def sub(mesh,material):return next((s for s in mesh.submeshes if s.material==material),None)
         source=sub(exterior,'svfigh_hpmount');pod=sub(cockpit,'CRV/svfighCombatHpmount')

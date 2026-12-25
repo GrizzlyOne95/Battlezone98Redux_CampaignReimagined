@@ -42,7 +42,7 @@ for faction,cfg in cp.CONFIG.items():
     s,world,eye,shell=cp.shared.rig(skelpath,cfg['shell']);origin,R=world[eye.handle]
     check(np.allclose(origin,cfg['eye'],atol=1e-8) and np.allclose(R,np.eye(3)),'actual faction POV, including Black Dog forward offset')
     check(shell.name.lower()==cfg['shell'],'correct stable faction shell')
-    mesh=cp.shared.read_mesh((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
+    mesh=cp.shared.read_still((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
     check(mesh.skeleton_name.replace('_recoil.skeleton','.skeleton')==base+'_cockpit.skeleton','namespaced skeleton selector')
     check([x.material_name for x in mesh.submesh_list]==[cfg['material'],cfg['nose'],'CRWX_CockpitGlass'],'authored interior, stock nose, weather glass only')
     opaque=[];nose_first=nose_last=0
@@ -108,7 +108,7 @@ for faction,cfg in cp.CONFIG.items():
         check(np.array_equal(cp.shared.values(mesh.submesh_list[1].vertex_data,cp.shared.om.VES.TEXTURE_COORDINATES),parts[cfg['nose']][0][:,6:8]),'stock nose UVs retained')
     check(receipt['alignment']['noseTriangles']==738 and len(mesh.submesh_list[1].index_array)//3==738,'only complete original nose, not whole hull/hardpoint cubes')
     if STAGE:
-        raw=cp.shared.read_mesh((source)).submesh_list[0];rawp=cp.shared.values(raw.vertex_data,cp.shared.om.VES.POSITION);q=rawp[raw.index_array.reshape(-1,3)[receipt['alignment']['noseSourceIndices']]];fitted=parts[cfg['nose']][0][:,:3][parts[cfg['nose']][1].reshape(-1,3)]
+        raw=cp.shared.read_still((source)).submesh_list[0];rawp=cp.shared.values(raw.vertex_data,cp.shared.om.VES.POSITION);q=rawp[raw.index_array.reshape(-1,3)[receipt['alignment']['noseSourceIndices']]];fitted=parts[cfg['nose']][0][:,:3][parts[cfg['nose']][1].reshape(-1,3)]
         check(np.allclose(np.linalg.norm(np.roll(q,-1,axis=1)-q,axis=2),np.linalg.norm(np.roll(fitted,-1,axis=1)-fitted,axis=2),atol=1e-6),'nose shape/scale preserved')
         check(np.allclose(np.unique(q.reshape(-1,3),axis=0),np.unique(fitted.reshape(-1,3),axis=0),atol=1e-6),'nose at native exterior position (engine-posed rof, no art fit)')
     check(receipt['glass']['bone'].lower()==cfg['shell'] and receipt['glass']['vertices']>0,'weather glass refitted')

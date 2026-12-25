@@ -25,7 +25,7 @@ def values(sub):return np.column_stack([cp.shared.values(sub.vertex_data,sem) fo
 
 members={r['source'].replace('\\','/'):r['runtime'] for r in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 for base,cfg in cp.CONFIG.items():
-    receipt=json.loads((REF/base/'build.json').read_text());meta=receipt['alignment'];source=ROOT/'Assets/ModelFixes'/(base+'.mesh');skel=ROOT/'Assets/Models'/(base+'_cockpit.skeleton');mesh=cp.shared.read_mesh((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
+    receipt=json.loads((REF/base/'build.json').read_text());meta=receipt['alignment'];source=ROOT/'Assets/ModelFixes'/(base+'.mesh');skel=ROOT/'Assets/Models'/(base+'_cockpit.skeleton');mesh=cp.shared.read_still((ROOT/'Assets/Models'/(base+'_cockpit.mesh')))
     for path in receipt['outputs']:
         check(members.get(path)==Path(path).name,'case-correct shipping member '+path)
     s,w,eye,shell=cp.shared.rig(skel,cfg['shell']);w=cp.tank.raw_world(w);origin,R=w[eye.handle]
@@ -55,7 +55,7 @@ for base,cfg in cp.CONFIG.items():
     if base=='svhraz':fit[1,3]=-.30
     check(meta['exteriorTransform']==fit.tolist(),'rocket native fit / explicit lower bomber nose cue '+base)
     if STAGE:
-        body=cp.shared.read_mesh((source)).submesh_list[0];p=cp.shared.values(body.vertex_data,cp.shared.om.VES.POSITION);tri=body.index_array.reshape(-1,3);weights={a.vertex_index:a.bone_index for a in body.bone_assignments()};valid=np.linalg.norm(np.cross(p[tri[:,1]]-p[tri[:,0]],p[tri[:,2]]-p[tri[:,0]]),axis=1)>1e-9
+        body=cp.shared.read_still((source)).submesh_list[0];p=cp.shared.values(body.vertex_data,cp.shared.om.VES.POSITION);tri=body.index_array.reshape(-1,3);weights={a.vertex_index:a.bone_index for a in body.bone_assignments()};valid=np.linalg.norm(np.cross(p[tri[:,1]]-p[tri[:,0]],p[tri[:,2]]-p[tri[:,0]]),axis=1)>1e-9
         rows=[];backs=[]
         for recorded,(name,bone,planes) in zip(meta['sections'],cp.cut_configs(base)):
             mask=valid&np.array([all(weights.get(int(v))==bone for v in face) for face in tri]);raw,ix,_=cp.tank.source_part(body,mask);a,b,audit=cp.cockpitsections.section(raw,ix,np.flatnonzero(mask),planes,meta['capChart']);rows.append(a[0]);backs.append(b[0])

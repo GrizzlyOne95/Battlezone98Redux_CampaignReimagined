@@ -6253,6 +6253,9 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     pcall(HudLayout.Refresh, GetTime(), exu)
     local okBadge, LockBadge = pcall(require, "CRLockBadge")
     if okBadge and type(LockBadge) == "table" and LockBadge.Update then pcall(LockBadge.Update, exu) end
+    -- The cockpit's own instruments show the ship's real state.
+    local okCockpit, CockpitLive = pcall(require, "CRCockpitLive")
+    if okCockpit and type(CockpitLive) == "table" then pcall(CockpitLive.Update, exu) end
     pcall(PersistentConfig.CoopPartnerBars.Update, uiInteractionSuppressed)
     pcall(PersistentConfig.CoopPlayerArrows.Update, uiInteractionSuppressed)
 
@@ -7097,6 +7100,8 @@ function PersistentConfig.Initialize()
         PersistentConfig.CoopBanner.Destroy()
         PersistentConfig.CoopHint.Destroy()
         pcall(HudLayout.Reset, exu)
+        local okCockpit, CockpitLive = pcall(require, "CRCockpitLive")
+        if okCockpit and type(CockpitLive) == "table" then pcall(CockpitLive.Reset, exu) end
         PersistentConfig.CoopPartnerBars.Destroy()
         PersistentConfig.CoopPlayerArrows.Destroy()
         InputState.pdaOverlayRefreshPending = false

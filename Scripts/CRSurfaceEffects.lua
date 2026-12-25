@@ -591,6 +591,9 @@ local function bindOne(r)
     -- submesh by its material name: a clone would hide it from CRWetGlass.
     -- Not anchored: OpenShim's GPU skinning reads back as "OpenShim/GpuSkin/.../CRWX_...".
     if string.find(source, "CRWX_", 1, true) then r.bindIndex=index+1;return end
+    -- CRCockpitLive writes the ship's readings to the shared instrument material:
+    -- a clone would keep the show values, and has no wetness or damage to show.
+    if string.find(source, "CockpitKitLive", 1, true) then r.bindIndex=index+1;return end
     wetMaterial(source, r.cockpit)
     local name = "exu_surface_cr_" .. tostring(r.id) .. "_" .. tostring(index) .. (r.cockpit and "_cockpit" or "")
     if call(exu.CloneSurfaceMaterial, source, name) ~= true then r.retry = S.Clock + 1; return end
