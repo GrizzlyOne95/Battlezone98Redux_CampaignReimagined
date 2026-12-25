@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6915,
+  "count": 6927,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3503,6 +3503,14 @@
       "runtime": "cbcafe.skeleton"
     },
     {
+      "source": "Assets\\Models\\cbhang.sdf",
+      "runtime": "cbhang.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbhang.skeleton",
+      "runtime": "cbhang.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cblasr_recoil.skeleton",
       "runtime": "cblasr_recoil.skeleton"
     },
@@ -5305,6 +5313,26 @@
     {
       "source": "Assets\\Models\\wdq11bla.geo",
       "runtime": "wdq11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11a00.geo",
+      "runtime": "wha11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11b00.geo",
+      "runtime": "wha11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11bda.geo",
+      "runtime": "wha11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11c00.geo",
+      "runtime": "wha11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11d00.geo",
+      "runtime": "wha11d00.geo"
     },
     {
       "source": "Assets\\Models\\whq11bla.geo",
@@ -11675,6 +11703,22 @@
       "runtime": "wi_bsup_S.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_chan_D.dds",
+      "runtime": "wi_chan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_E.dds",
+      "runtime": "wi_chan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_N.dds",
+      "runtime": "wi_chan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_S.dds",
+      "runtime": "wi_chan_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_film_b.dds",
       "runtime": "wi_film_b.dds"
     },
@@ -15225,6 +15269,10 @@
     {
       "source": "Materials\\wi_bsup.material",
       "runtime": "wi_bsup.material"
+    },
+    {
+      "source": "Materials\\wi_chan.material",
+      "runtime": "wi_chan.material"
     },
     {
       "source": "Materials\\wi_film_b.material",

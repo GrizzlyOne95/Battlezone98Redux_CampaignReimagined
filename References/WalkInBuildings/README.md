@@ -12,3 +12,8 @@ their detail pass changes only the atlas and the shell geometry must stay equal 
 `sbhang` (Soviet hangar) also has four shutters that roll up and down on a loop. They are plain SDF
 animation: sequence 0, loop 0, which `repairdepot` starts by itself. Every moving part name has to be
 exactly 8 characters (`wbh11a00`); the engine looks the bone up by 8 bytes and a shorter name never moves.
+
+`cbhang` (Chinese hangar) has two drive-through bays behind its four star panels, which now lift as doors.
+Same animation rules: `wha11a00`/`wha11b00` are the front and back door of one bay, `wha11c00`/`wha11d00` of
+the other, and the bays take turns over a 48 second loop. The stock mesh was already hollow, so only its
+inner lining is cut at the doorways.
