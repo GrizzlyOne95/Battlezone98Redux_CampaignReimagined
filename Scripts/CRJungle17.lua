@@ -558,7 +558,8 @@ function Jungle.Create(api)
             local volume=volumeAt(p[1],p[3],FALL_RANGE)
             p=Sites.fall and Sites.fall.foot
             if p then volume=math.max(volume,volumeAt(p[1],p[3],FALL_RANGE)) end
-            if math.abs(volume-(fallVolume or 0))>=12 or (volume==0 and (fallVolume or 0)>0) then
+            -- The first check also stops a loop an earlier Lua state left.
+            if not fallVolume or math.abs(volume-fallVolume)>=12 or (volume==0 and fallVolume>0) then
                 stopSound("c17falls.wav")
                 if volume>0 then StartSound("c17falls.wav",nil,50,true,volume) end
                 fallVolume=volume
