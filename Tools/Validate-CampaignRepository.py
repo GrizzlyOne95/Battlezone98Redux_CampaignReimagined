@@ -465,7 +465,10 @@ def check_openshim_manifest_assets() -> list[str]:
         verified = True
         for raw, digest, size in entries:
             try:
-                data = (root / (raw.replace("\\", "/") + stored_suffix)).read_bytes()
+                # UI files the game would index are stored the same way.
+                suffix = ".payload" if name == "customWidgets" and raw.lower().endswith(
+                    (".dds", ".hlsl", ".material", ".mesh", ".program")) else stored_suffix
+                data = (root / (raw.replace("\\", "/") + suffix)).read_bytes()
             except OSError:
                 verified = False
                 errors.append(f"OpenShimManifest.lua '{name}' file '{raw}' is missing locally.")
