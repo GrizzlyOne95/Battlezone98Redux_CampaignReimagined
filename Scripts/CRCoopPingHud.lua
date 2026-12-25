@@ -18,12 +18,24 @@ function M.Create(d)
         local ok, result = pcall(fn, ...)
         if ok then return result end
     end
+    -- Another player's ping on the same unit, which already changed its name.
+    local function sharing(h)
+        for _, mark in pairs(marks) do
+            if mark.renamed and mark.handle == h then return mark end
+        end
+    end
     local function unmark(id)
         local mark = marks[id]
         marks[id] = nil
         if mark and mark.spawned then
             if objective("valid", mark.handle) then objective("remove", mark.handle) end
         elseif mark and mark.renamed and objective("valid", mark.handle) then
+            -- The last ping to end restores the name and the marker.
+            local other = sharing(mark.handle)
+            if other then
+                objective("name", other.handle, other.label)
+                return
+            end
             if mark.ours then objective("off", mark.handle) end
             objective("name", mark.handle, mark.oldName)
         end
@@ -59,12 +71,17 @@ function M.Create(d)
                 marks[id] = { handle = ping.handle, seq = ping.seq }
             elseif ping.kind == "object" and ping.handle then
                 local on = objective("isOn", ping.handle)
-                local mark = { handle = ping.handle, seq = ping.seq }
+                local other = sharing(ping.handle)
+                local mark = { handle = ping.handle, seq = ping.seq,
+                    label = ping.name:sub(1, 16) .. ": TARGET PING" }
                 marks[id] = mark
-                if on ~= nil then
+                if other then
+                    mark.renamed, mark.ours, mark.oldName = true, other.ours, other.oldName
+                    objective("name", ping.handle, mark.label)
+                elseif on ~= nil then
                     mark.renamed, mark.ours = true, on == false
                     mark.oldName = objective("getName", ping.handle)
-                    objective("name", ping.handle, ping.name:sub(1, 16) .. ": TARGET PING")
+                    objective("name", ping.handle, mark.label)
                     if on then
                         mark.flashUntil, mark.nextFlash, mark.lit = time + FLASH_TIME, time, true
                     else

@@ -454,14 +454,8 @@ local function EnsureMaterialVariant(materialName, profile, occupied)
     local cloneName = BuildVariantMaterialName(baseMaterialName, profile, occupied)
     local group = RuntimeEnhancements.ResourceGroup
 
-    if exu.MaterialExists then
-        local okExists, exists = pcall(exu.MaterialExists, cloneName, group)
-        if okExists and exists then
-            RuntimeEnhancements.MaterialVariants[variantKey] = cloneName
-            return cloneName
-        end
-    end
-
+    -- Before the exists check: a variant left by an earlier mission still needs
+    -- its base colours in this Lua state, or its lights never pulse.
     local baseColors = RuntimeEnhancements.MaterialBaseColors[baseMaterialName]
     if not baseColors and exu.GetMaterialPassColors then
         local okColors, value = pcall(exu.GetMaterialPassColors, baseMaterialName, 0, 0, group)
@@ -470,6 +464,14 @@ local function EnsureMaterialVariant(materialName, profile, occupied)
             RuntimeEnhancements.MaterialBaseColors[baseMaterialName] = baseColors
         else
             NoteMaterialFailure("GetMaterialPassColors", baseMaterialName)
+        end
+    end
+
+    if exu.MaterialExists then
+        local okExists, exists = pcall(exu.MaterialExists, cloneName, group)
+        if okExists and exists then
+            RuntimeEnhancements.MaterialVariants[variantKey] = cloneName
+            return cloneName
         end
     end
 

@@ -180,13 +180,14 @@ CRMarsWeather.NextHaboobAt = 0.0
 local spawnPos, spawnName
 local maxConcurrent = 0
 local widths = {}
-local targetBefore = CRMarsWeather.TargetLevel
-local targetAfterArrival = nil
+local levelBefore, levelAtArrival = CRMarsWeather.Level, nil
+local lastLevel
 local sawDirection = false
 local sawTurbulence = false
 
 for step = 1, 20 * 60 * 6 do   -- six minutes at 20 Hz
     clock = clock + dt
+    lastLevel = CRMarsWeather.Level
     CRMarsWeather.Update(dt)
 
     local front = CRMarsWeather.Haboob
@@ -208,8 +209,8 @@ for step = 1, 20 * 60 * 6 do   -- six minutes at 20 Hz
             if affector and affector.randomness then
                 sawTurbulence = true
             end
-            if front.arrived and targetAfterArrival == nil then
-                targetAfterArrival = CRMarsWeather.TargetLevel
+            if front.arrived and levelAtArrival == nil then
+                levelBefore, levelAtArrival = lastLevel, CRMarsWeather.Level
             end
         end
     end
@@ -254,11 +255,12 @@ check(sawDirection, "the front's node must be turned to face along the wind")
 check(sawTurbulence, "the front's turbulence affector must be driven")
 
 -- --- arrival pushed the ladder, once --------------------------------------
-check(targetAfterArrival ~= nil, "the front must reach the player within six minutes")
-if targetAfterArrival ~= nil then
-    check(targetAfterArrival == targetBefore + 1,
-        "arrival must step the target level exactly one rung, "
-        .. tostring(targetBefore) .. " -> " .. tostring(targetAfterArrival))
+-- The level itself, not the target: missions set their target every update.
+check(levelAtArrival ~= nil, "the front must reach the player within six minutes")
+if levelAtArrival ~= nil then
+    check(levelAtArrival == math.min(levelBefore + 1, #CRMarsWeather.Levels),
+        "arrival must step the level exactly one rung, "
+        .. tostring(levelBefore) .. " -> " .. tostring(levelAtArrival))
 end
 
 -- --- and it was retired ----------------------------------------------------

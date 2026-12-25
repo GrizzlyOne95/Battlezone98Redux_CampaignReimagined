@@ -129,12 +129,13 @@ check(perimeter == nil, "full: perimeter planned once")
 -- Native skirmish has no Environment.lua update loop, so its map fog must end
 -- at or before the terrain visibility horizon.
 local fogWrites = {}
-local currentFog = { r = 0, g = 0, b = 0, fogStart = 175, fogEnd = 540 }
+-- exu.GetFog names its range start and ending.
+local currentFog = { r = 0, g = 0, b = 0, start = 175, ending = 540 }
 package.loaded.exu = {
   GetFog = function() return currentFog end,
   SetFog = function(r, g, b, fogStart, fogEnd)
     fogWrites[#fogWrites + 1] = { r, g, b, fogStart, fogEnd }
-    currentFog = { r = r, g = g, b = b, fogStart = fogStart, fogEnd = fogEnd }
+    currentFog = { r = r, g = g, b = b, start = fogStart, ending = fogEnd }
   end,
 }
 function GetMapTRNFilename() return "multst01.trn" end
@@ -150,7 +151,7 @@ check(#fogWrites == 1 and fogWrites[1][5] == 250,
   "fog end 540 m is clamped to the map's 250 m terrain horizon")
 check(math.abs(fogWrites[1][4] - (175 * 250 / 540)) < 0.01,
   "fog start scales with the clamped range")
-currentFog = { r = 0, g = 0, b = 0, fogStart = 175, fogEnd = 540 }
+currentFog = { r = 0, g = 0, b = 0, start = 175, ending = 540 }
 now = 301.0; Update()
 check(#fogWrites == 2 and fogWrites[2][5] == 250,
   "skirmish update reapplies the clamp if a later writer extends fog")

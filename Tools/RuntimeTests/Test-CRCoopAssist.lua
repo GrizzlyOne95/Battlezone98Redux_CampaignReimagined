@@ -22,6 +22,7 @@ local registry = { [10] = { name = "Host", team = 1, handle = hostCraft, ready =
 local spawned, removed, recalls, objectives, rescues = {}, {}, {}, {}, {}
 local spawnFails, adoptWorks = false, false
 local switchOns = 0
+local aim, lit = {}, {}
 local function messagesFor(id, pattern)
     for _, m in ipairs(messages) do if m[1] == id and m[2]:find(pattern, 1, true) then return true end end
     return false
@@ -39,6 +40,12 @@ for id in pairs(registry) do
         authority = function() return mine == 10 end, leaderTeam = function() return 1 end,
         message = function(text) messages[#messages + 1] = { mine, text } end,
         target = function() end,
+        userTarget = function() return aim[mine] end,
+        targetMark = function(h, on) lit[mine .. ":" .. tostring(h)] = on or nil end,
+        objectiveOn = function(h)
+            local key = mine .. ":" .. tostring(h)
+            return lit[key] == true or objectives[key] ~= nil
+        end,
         send = function(to, channel, ...)
             queue[#queue + 1] = { from = mine, to = to, channel = channel, args = { ... } }
         end,
@@ -205,5 +212,38 @@ check(objectives["10:" .. tostring(friendTank)] == "Friend  H50 A80" and switchO
     "a status change only renames the marker")
 H.SetMarkers(false); advance(1.1)
 check(objectives["10:" .. tostring(friendTank)] == nil and G.MarkersOn(), "host cleared its markers only")
+
+-- A shared target: the highlight goes when its last holder drops it, and
+-- switching markers off takes the sender's highlight back.
+H.SetMarkers(true)
+local prey = object(30, 9)
+local function shown(id) return lit[id .. ":" .. tostring(prey)] == true end
+aim[20] = prey; advance(0.3); flush(); advance(0.3); flush()
+check(shown(10), "a teammate's target is highlighted")
+aim[30] = prey; advance(0.3); flush(); advance(0.3); flush()
+aim[20] = nil; advance(0.3); flush(); advance(0.3); flush()
+check(shown(10), "still targeted by the other teammate")
+F.SetMarkers(false); advance(0.3); flush(); advance(0.3); flush()
+check(not shown(10) and not shown(20), "switching markers off withdraws the highlight")
+F.SetMarkers(true); advance(0.3); flush(); advance(0.3); flush()
+check(shown(10), "switching them on again shares the target again")
+aim[30] = nil; advance(0.3); flush()
+
+-- A unit that was handed over can come back.
+adoptWorks = true
+local shuttle = object(30, 3)
+for round = 1, 2 do
+    check(F.Give(shuttle, 20), "given, round " .. round); flush(); advance(0.5); flush()
+    check(shuttle.owner == 20, "taken by the guest, round " .. round)
+    check(G.Give(shuttle, 30), "given back, round " .. round); flush(); advance(0.5); flush()
+    check(shuttle.owner == 30, "taken back, round " .. round)
+end
+adoptWorks = false
+
+-- A teammate who leaves takes their marker along.
+advance(1.1)
+check(objectives["10:" .. tostring(friendTank)] ~= nil, "marker up before the player leaves")
+registry[30] = nil; advance(1.1)
+check(objectives["10:" .. tostring(friendTank)] == nil, "marker cleared after the player left")
 
 print("CRCoopAssist: " .. checks .. " checks passed")

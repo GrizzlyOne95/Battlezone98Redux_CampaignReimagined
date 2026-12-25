@@ -111,12 +111,17 @@ local director={Seed=42,Init=function(options) weatherInit=options end,
     Update=function() weatherUpdates=weatherUpdates+1 end,
     Save=function() return {checkpoint=7} end,
     Load=function(value) weatherLoads=weatherLoads+1;assert(value.checkpoint==7) end}
+local beats={}
+director.SetTargetLevel=function(level) beats[#beats+1]=level end
 w=F.reset();local peer=F.makePeer(1,1,false,{titan=director});F.run(3)
 check(weatherInit and weatherInit.authority==true,"host initializes Titan authority")
 check(weatherInit.sites.mission=="misn15" and weatherInit.sites.sea.level==38.1,"real Mission 15 site table reaches director")
 check(weatherUpdates>0 and F.count(peer,"WeatherSensors","Titan")==1,"director and sensor binding update")
-local weatherSave=peer.env.Save();peer.env.Load(weatherSave);F.run(2)
+local weatherSave=peer.env.Save()
+local opened=#beats;check(opened>0,"a new game sets the opening weather")
+peer.env.Load(weatherSave);F.run(2)
 check(weatherLoads==1,"saved weather restores once through runtime")
+check(#beats==opened,"a loaded game keeps its weather instead of the opening one")
 -- The restored fighter leads patrols, with heavy SAVs every third wave.
 w,p,m=setup(4);s=m.cr15;s.denial={true,true}
 for wave=1,3 do

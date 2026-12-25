@@ -145,14 +145,19 @@ local function RestoreBaselineConfig(team)
 
     -- Keep the existing Config table so managers that retain the reference see
     -- the same object after a rapid mode transition.
+    -- autoRepairWingmen follows the player's own setting, not the baseline.
     for key, _ in pairs(team.Config) do
-        if state.baselineConfig[key] == nil then
+        if state.baselineConfig[key] == nil and key ~= "autoRepairWingmen" then
             team.Config[key] = nil
         end
     end
     for key, value in pairs(state.baselineConfig) do
-        team.Config[key] = DeepCopyValue(value)
+        if key ~= "autoRepairWingmen" then
+            team.Config[key] = DeepCopyValue(value)
+        end
     end
+    -- Restored once; the next enable captures the config as it is then.
+    state.baselineConfig = nil
 end
 
 local function IsProtectedHandle(h)
@@ -225,7 +230,9 @@ local function RecalculateCoreValues(enabled)
         return false
     end
 
-    CaptureBaselineConfig(team)
+    -- Only while the mode is on: with it off there is nothing to restore, and
+    -- the mission's own later changes to the config have to stay.
+    if enabled then CaptureBaselineConfig(team) end
 
     ApplyTeamConfig(team, enabled)
 
@@ -417,7 +424,7 @@ local function IssueObjectiveAction(action, h)
         return
     end
 
-    local priority = action.priority or GetCommandableAttackPriority()
+    local priority = action.priority or 0
     local interval = action.reissueInterval or 1.25
     local ok = false
     if command == AiCommand.ATTACK and aiCore.TryAttack then
@@ -475,8 +482,6 @@ local function ReconcileTeamState()
 
     if desired then
         ApplyTeamConfig(team, true)
-    else
-        RestoreBaselineConfig(team)
     end
 
     if Now() >= (state.rescanAt or 0.0) then
@@ -502,7 +507,7 @@ function PlayerPilotMode.Initialize(adapter, persistedState)
     state.lastAppliedEnabled = nil
     state.lastPlayerHandle = nil
     state.lastTeamRef = nil
-    state.baselineConfig = persistedState and DeepCopyValue(persistedState.baselineConfig) or nil
+    state.baselineConfig = nil
     state.transitionSerial = persistedState and (persistedState.transitionSerial or 0) or 0
     state.cargoJobs = {}
     state.protectedHandles = {}
@@ -546,7 +551,8 @@ function PlayerPilotMode.Load(persistedState)
     if type(persistedState) ~= "table" then
         return
     end
-    state.baselineConfig = DeepCopyValue(persistedState.baselineConfig)
+    -- Older saves carry one with the mode off too; it is stale by then.
+    state.baselineConfig = persistedState.enabled and DeepCopyValue(persistedState.baselineConfig) or nil
     state.transitionSerial = persistedState.transitionSerial or 0
     state.tugBuildAttempts = {}
     local now = Now()

@@ -1041,6 +1041,8 @@ local FEATURE_TEST_EDGE_PATH_VARIANT = {
 local FEATURE_TEST_VO_FILENAME = "avrecyv0.wav"
 local FEATURE_TEST_VO_ALTERNATES = { "avrecyv0.wav", "avrecyv1.wav" }
 local FEATURE_TEST_AUTO_RUN = false
+-- Developer keys: F6 reruns the feature probes, F7 triggers the Hunt callback.
+local FEATURE_TEST_HOTKEYS = false
 
 local function RefreshDifficulty()
     if exu and exu.GetDifficulty then
@@ -2890,6 +2892,8 @@ local function UpdateFeatureValidation()
         M.featureTestAutoAt = nil
         RunFeatureValidation(false)
     end
+
+    if not FEATURE_TEST_HOTKEYS then return end
 
     local rerunDown = exu.GetGameKey("F6") and true or false
     if rerunDown and not M.featureTestRunLatch then

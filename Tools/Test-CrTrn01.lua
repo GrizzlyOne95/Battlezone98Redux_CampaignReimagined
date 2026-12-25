@@ -146,7 +146,14 @@ local function World(opts)
     exu = {
         GetRadarState = function() return w.radar end, SetRadarState = function(v) w.radar = v end,
         GetSatState = function() return w.sat end,
-        IsPowered = function() return true end, SetSubEntityMaterial = function() end,
+        IsPowered = function() return true end, -- The Scout mesh, whose second submesh carries the hull skin.
+        GetSubEntityCount = function() return 2 end,
+        GetSubEntityMaterial = function(h, i) return i == 1 and (obj(h).skin or "avfigh00") or "glass" end,
+        SetSubEntityMaterial = function(h, i, name)
+            assert(i == 1, "only the hull skin is replaced, by index")
+            obj(h).skin = name
+            w.painted = (w.painted or 0) + 1
+        end,
         GetReticleHit = function()
             local at = w.reticle()
             if at then return "terrain", nil, at end
@@ -340,5 +347,6 @@ local w = Run("lost rig", {}, function(w)
     end
 end)
 assert(rigLost and before > 0)
+assert((w.painted or 0) > 0, "no drone got the training paint")
 assert(Asked(w) == before, "asked for the power plant again after losing the Rig")
 print("crtrn01: all walkthroughs passed")
