@@ -156,7 +156,7 @@ cbtowef,Gun Tower,combat carrier,cbtowe,read,1,gatstaba,GC1,cgt11gc1,,cgt11tx1,[
 cr16tow,Corrupted Gun Tower,combat carrier,cr16tow,read,1,cr16bolt,GC1,sgn11gc1,,sgn11bgb,"[{""node"": ""sgn11bgb"", ""translation_animated"": false, ""barrel_forward_tip_estimate"": 3.142}]",Take_001,dedicated barrel slide candidate
 cr16tow,Corrupted Gun Tower,combat carrier,cr16tow,read,2,cr16bolt,GC2,sgn11gc2,,sgn11bga,"[{""node"": ""sgn11bga"", ""translation_animated"": false, ""barrel_forward_tip_estimate"": 3.148}]",Take_001,dedicated barrel slide candidate
 crfraz,Fury Fighter,combat carrier,crfraz,read,1,crfpuls,GC1,cfr11GC1,,cfr11bda,[],,author additive recoil parent/clip; preserve aiming and locomotion
-crfraz,Fury Fighter,combat carrier,crfraz,read,2,crfarc,GC2,cfr11GC2,,cfr11bdb,[],,author additive recoil parent/clip; preserve aiming and locomotion
+crfraz,Fury Fighter,combat carrier,crfraz,read,2,crfarc,GC2,cfr11GC2,,cfr11bda,[],,author additive recoil parent/clip; preserve aiming and locomotion
 cspilo,Pilot,combat carrier,cspilo,read,1,cprifle,GC1,csh11GC1,,csh11mg1,[],,author additive recoil parent/clip; preserve aiming and locomotion
 cspiloa,Player,combat carrier,cspilo,read,1,cprifle,GC1,csh11GC1,,csh11mg1,[],,author additive recoil parent/clip; preserve aiming and locomotion
 cspiloa,Player,combat carrier,cspilo,read,2,gsnipe,GC1,csh11GC1,,csh11mg1,[],,author additive recoil parent/clip; preserve aiming and locomotion

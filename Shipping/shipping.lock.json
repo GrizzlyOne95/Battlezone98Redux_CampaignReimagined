@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6748,
+  "count": 6750,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -1319,20 +1319,24 @@
       "runtime": "cdr11rpf.geo"
     },
     {
+      "source": "Assets\\ModelFixes\\cfr11atl.geo",
+      "runtime": "cfr11atl.geo"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cfr11atr.geo",
+      "runtime": "cfr11atr.geo"
+    },
+    {
       "source": "Assets\\ModelFixes\\cfr11bda.geo",
       "runtime": "cfr11bda.geo"
     },
     {
-      "source": "Assets\\ModelFixes\\cfr11bdb.geo",
-      "runtime": "cfr11bdb.geo"
+      "source": "Assets\\ModelFixes\\cfr11fna.geo",
+      "runtime": "cfr11fna.geo"
     },
     {
-      "source": "Assets\\ModelFixes\\cfr11bdc.geo",
-      "runtime": "cfr11bdc.geo"
-    },
-    {
-      "source": "Assets\\ModelFixes\\cfr11bdd.geo",
-      "runtime": "cfr11bdd.geo"
+      "source": "Assets\\ModelFixes\\cfr11fnb.geo",
+      "runtime": "cfr11fnb.geo"
     },
     {
       "source": "Assets\\ModelFixes\\cfr11gc1.geo",
@@ -1355,6 +1359,10 @@
       "runtime": "cfr11gs1.geo"
     },
     {
+      "source": "Assets\\ModelFixes\\cfr11kla.geo",
+      "runtime": "cfr11kla.geo"
+    },
+    {
       "source": "Assets\\ModelFixes\\cfr11lgt.geo",
       "runtime": "cfr11lgt.geo"
     },
@@ -1365,6 +1373,14 @@
     {
       "source": "Assets\\ModelFixes\\cfr11ror.geo",
       "runtime": "cfr11ror.geo"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cfr11wgl.geo",
+      "runtime": "cfr11wgl.geo"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cfr11wgr.geo",
+      "runtime": "cfr11wgr.geo"
     },
     {
       "source": "Assets\\ModelFixes\\chunk1.geo",
@@ -7443,24 +7459,16 @@
       "runtime": "crfraz_d.dds"
     },
     {
-      "source": "Assets\\Textures\\crfraz_hpmount_D.dds",
-      "runtime": "crfraz_hpmount_D.dds"
+      "source": "Assets\\Textures\\crfraz_e.dds",
+      "runtime": "crfraz_e.dds"
     },
     {
-      "source": "Assets\\Textures\\crfraz_hpmount_E.dds",
-      "runtime": "crfraz_hpmount_E.dds"
+      "source": "Assets\\Textures\\crfraz_n.dds",
+      "runtime": "crfraz_n.dds"
     },
     {
-      "source": "Assets\\Textures\\crfraz_hpmount_N.dds",
-      "runtime": "crfraz_hpmount_N.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crfraz_hpmount_S.dds",
-      "runtime": "crfraz_hpmount_S.dds"
-    },
-    {
-      "source": "Assets\\Textures\\crfraz_N.dds",
-      "runtime": "crfraz_N.dds"
+      "source": "Assets\\Textures\\crfraz_s.dds",
+      "runtime": "crfraz_s.dds"
     },
     {
       "source": "Assets\\Textures\\crfsat_d.dds",

@@ -707,8 +707,6 @@ def hardpoint_skeleton(unit):
 SKELETONS = {
     "cvhaul.skeleton": ("TRO/cvhaul.skeleton", lambda d: add_vdf_bone(d, "cvhaul.vdf", "COX11GS1")),
     **{u + ".skeleton": (u + ".skeleton", hardpoint_skeleton(u)) for u in ("avtank", "bvtank", "avturr", "bvturr", "avhraz", "bvhraz")},
-    # crfraz: CR-original model (no stock files); VDF and skeleton come from CR at the receipt base.
-    "crfraz.skeleton": ("CR@2390592b:Assets/ModelFixes/crfraz.skeleton", hardpoint_skeleton("crfraz")),
 }
 
 

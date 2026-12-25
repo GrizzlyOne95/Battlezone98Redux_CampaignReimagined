@@ -6,48 +6,28 @@ and investigate the reported destruction crash.
 
 ## Source and asset contract
 
-The owner selected `Battlezone Files/Mods and Custom Files/Fury Fighter` in
-Google Drive. `References/FuryFighter/original` preserves that standalone Redux
-port and its material, with hashes in `provenance.json`. The native VDF is
-byte-identical to the copy also found in ISDFC, but no ISDFC ODF or red texture
-is used. The installed Redux/classic stock archives inspected contain the cut
-texture `hvraz00.map`, without this VDF; this is a restored cut-asset port,
-not a claim that Redux shipped an enabled stock fighter.
+Since 24 December 2026 `crfraz` is an original HD model (9,522 triangles) that keeps the old ship's outline. It
+replaces the mesh, skeleton, VDF, GEOs, textures and material. It is not a pass over the old mesh: never regenerate
+it from the old port.
 
-`crfraz` is the independent CR ODF/model name. `cfr11*` names its twelve GEO
-companions, preventing collisions with another add-on's parts. The builder changes
-material/skeleton resource strings and part-name prefixes only. Mesh vertices,
-UVs, normals, skin weights, bounds, collision and native animation remain intact;
-the later mount pass (below) moves only GC1/GC2 and appends one mount submesh. The GEO companions ship alongside the mesh: the legacy engine
-still reads them, including during destruction.
+- One skin, sixteen parts named `cfr11*`. The mesh bends between the parts: claw tips are class 67 (they curl on
+  throttle and steering), wings and fin class 68 (they sway on steering), the root class 66 rolls on strafing. The
+  engine animates at most eight class 67 parts; this ship has four.
+- The six `...NacelleRun/Jump` and `rollSteerFinRun/Jump` keys in `ODF/crfraz.odf` set how far the parts move.
+  They are visual only.
+- GC1 and GC2 sit in the two gun eyes of the hull, 1.86 m left and right, facing ahead. The wing-top cannon mounts
+  (`Build-HardpointMounts.py`, 10 November 2026) are retired, with their receipts, textures and material.
+- Textures `crfraz_d/n/s/e.dds`: 2048 px, BC1 with full offline mips. Collision boxes follow the old ship.
+- Source and build scripts are the owner's local files: `ISDF Chronicles/tools/scion_rework` (`ff_build.py cr`, then
+  `ff_cr.py <checkout>` writes these files) and `Documents/BZ_ScionRework/hvraz`. ISDF Chronicles uses the same model
+  as `hvraz`, with its own part names, material and weapons.
 
-The diffuse edit starts from Redux `Hvsav00_d.dds`. The built-in imagegen tool
-sharpened the existing cyan-blue Fury atlas, preserving the UV islands and palette.
-The selected PNG and prompt are retained under `References/FuryFighter`.
-The shipped atlas is 1024-square BC1 DDS with full offline mips (the engine cannot
-generate mips for compressed textures). Stock
-Fury specular/emissive maps and a flat normal map are reused. The initial image
-experiment using ISDFC's red atlas was discarded and is not part of this feature.
+`crfraz` is the independent CR ODF/model name; the `cfr11*` part names prevent collisions with another add-on. The
+GEO companions ship beside the mesh: the legacy engine still reads them, including during destruction.
 
-Rebuild with `python Tools/UnitsAndBuildings/Build-FuryFighter.py`. The default source is the
-preserved standalone port, so rebuilding does not depend on Google Drive.
-
-Since 10 November 2026, GC1 and GC2 sit on visible wing-top cannon mounts
-(`Tools/CockpitsAndRigs/Build-HardpointMounts.py`, receipts under `References/HardpointMounts` and
-`References/Hardpoints`). Before, they sat inside the wing slab, firing through its
-leading edge. The mounts use the `sleek_cannon` piece: a low swept blade fairing
-that flows out of the wing into one slim barrel, in hull paint with a cyan muzzle
-accent taken from the hull's own glow. The mount pass builds from the importer's output at CR commit 2390592b.
-It edits the shipped mesh, VDF and skeleton. A rerun of this importer therefore drops
-the mounts. Both mount builders read the import from git at that base, not the working
-tree. To re-apply:
-
-0. Commit the new import, then set its commit as the base in three places: the
-   `crfraz` CONFIG `base` in `Build-HardpointMounts.py`, `"base"` in
-   `References/Hardpoints/crfraz.json`, and the `crfraz.skeleton` SKELETONS entry in
-   `Build-UnitAnimSlots.py`.
-1. `python Tools/CockpitsAndRigs/Build-HardpointMounts.py --units crfraz --ship`
-2. `python Tools/CockpitsAndRigs/Build-UnitAnimSlots.py --stock-dir <StockODFFiles> crfraz.vdf crfraz.skeleton`
+The first version (October 2026) was the owner's standalone Redux port of the cut `hvraz`. It stays under
+`References/FuryFighter/original` with its hashes in `provenance.json`, and its texture source beside it. It is
+historical and is not shipped.
 
 ## Initial balance
 
@@ -88,12 +68,23 @@ production adapter is exercised separately by `Test-FuryRoster.lua`.
 
 ## Validation and limits
 
-`Test-FuryFighterAssets.py` checks provenance, geometry/native byte preservation
-(after putting back the receipt's GC1/GC2 values and stripping the one mount
-submesh, every original byte must match), hardpoints, resource links, ordnance range/damage and shipping membership.
+`Test-FuryFighterAssets.py` checks the old port's provenance, the HD model (parts, motion classes, GEO companions, gun
+positions and facing, weights, material, texture format), ordnance range/damage and shipping membership.
 `Test-FuryRoster.lua` exercises the actual Mission 17/18 adapters and persistence.
 Mission 14/15/16 regressions cover the changed composition, guest authority,
 caps, watched entries and the new camera-safety classification.
+
+HD model, 24 December 2026, one private windowed GOG client with CR's mod folder and these files:
+
+| Run | Scope | Result |
+| --- | --- | --- |
+| `ffcr` | DX11: hover, fly, turn, attack a building with both guns | PASS: 36 m/s, 1.5 m hover, both guns drain ammo, target destroyed |
+| `ffcr9` | DX9, same orders | PASS: same behaviour, all four textures loaded |
+| `ffcrboom`, `ffcrboom2` | DX11: destroyed ten times each, standing, moving and damaged first | PASS: no crash; the second run took as long as the old model's control run `ffcroldboom` |
+
+Not covered: co-op clients, save/load, a full mission 14-18 playthrough, Steam and Proton.
+
+The runs below are from October 2026 and used the old model.
 
 Native tests use private, windowed GOG loopback clients with the qualified
 OpenShim/EXU bundle. The original standalone asset survived three lethal damage
