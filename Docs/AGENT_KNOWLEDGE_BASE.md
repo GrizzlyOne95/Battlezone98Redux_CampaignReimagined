@@ -456,6 +456,12 @@ Rules:
   callback clamps any current fog end that exceeds the map's `VisibilityRange` (falling back to `FogEnd`)
   and scales the fog start to preserve the ramp. Keep this guard here; campaign weather remains owned by
   Environment/CRWeather.
+- **Strategy Simulator** (2026-12-24, issues #914-#920) is the skirmish mode where the AI follows the player's
+  rules (`Config.humanRules`). `aiCommander`, `aiMarch`, `aiGadgets` and `aiRush` run once per update for each
+  such team, inside `aiCore.AsViewer`: enemies the team has not seen do not exist for them, so test with
+  `Team:Knows(h)` before using an enemy handle. Engine facts measured in game: FOLLOW drives faster than GO;
+  GET_WEAPON only crawls, so weapon pickups use GO to the item's position; `GetAmmo` of an APC is always 0 (the
+  soldier gauge is not readable), and the engine sends an emptied APC to a barracks by itself (GET_RELOAD).
 - **Shared weather sensors** [owner, 2026-10-15]: every weather-enabled campaign mission now applies
   sensor effects through Environment, including Io, Europa, Titan and Mars 06. The Moon (02b/03) is
   exempt since 2026-12-23 after a player report: it has no weather, so do not bind CRMoonWeather there.

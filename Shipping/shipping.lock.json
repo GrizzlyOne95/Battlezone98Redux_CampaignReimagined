@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6750,
+  "count": 6753,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -22187,8 +22187,20 @@
       "runtime": "aiCore.lua"
     },
     {
+      "source": "Scripts\\aiGadgets.lua",
+      "runtime": "aiGadgets.lua"
+    },
+    {
+      "source": "Scripts\\aiMarch.lua",
+      "runtime": "aiMarch.lua"
+    },
+    {
       "source": "Scripts\\aiNative.lua",
       "runtime": "aiNative.lua"
+    },
+    {
+      "source": "Scripts\\aiRush.lua",
+      "runtime": "aiRush.lua"
     },
     {
       "source": "Scripts\\bd01.lua",

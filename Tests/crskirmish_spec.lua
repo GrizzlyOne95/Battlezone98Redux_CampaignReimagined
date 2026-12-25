@@ -10,6 +10,8 @@ end
 local calls, config = {}, {}
 local fakeTeam = { SetConfig = function(_, k, v) config[k] = v end }
 package.loaded.aiCore = {
+    SafeStep = function(_, fn, ...) return fn(...) end,
+    AsViewer = function(_, fn, ...) return fn(...) end,
   Factions = { NSDF = 1, CCA = 2, CRA = 3, BDOG = 4 },
   IsHumanCraft = function(h) return h.human end,
   AddTeam = function(team, faction) calls.addTeam = { team, faction }; return fakeTeam end,
@@ -26,6 +28,9 @@ package.loaded.DiffUtils = {
   ApplyAiCoreDifficulty = function(_, role, team, level) applied[team] = { role, level } end,
 }
 
+package.loaded.aiGadgets = { Update = function() end }
+package.loaded.aiRush = { Update = function() end }
+package.loaded.aiMarch = { Update = function() end }
 package.loaded.aiCommander = { Update = function() end, BeforeSave = function() end }
 
 local world, now = {}, 0
