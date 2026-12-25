@@ -180,9 +180,9 @@ Add-Fixture -Name 'vertexTint derived from something other than vColor.xyz' `
         param($dir)
         $path = Join-Path $dir 'openshim_enhanced_terrain-sm4.hlsl'
         $text = [IO.File]::ReadAllText($path)
-        [IO.File]::WriteAllText($path, $text.Replace(
-            "    float3 vertexTint = vColor.xyz;",
-            "    float3 vertexTint = vColor.xyz * diffuseTex.a;"))
+        [IO.File]::WriteAllText($path, [regex]::Replace($text,
+            '(?m)^(    float3 vertexTint = [^;\r\n]+);',
+            '$1 * diffuseTex.a;'))
     }
 
 # -----------------------------------------------------------------------------

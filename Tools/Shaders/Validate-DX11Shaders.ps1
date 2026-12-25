@@ -609,15 +609,17 @@ foreach ($shader in $stageAShaders) {
         # tint is derived from the vertex COLOR0 rgb, prove nothing reads it
         # between that derivation and the decode, and prove the alpha channel
         # is not swept in with it. Interpolated vertex colour has no Sample()
-        # call to anchor to, so the anchor is the declaration instead.
+        # call to anchor to, so the anchor is the declaration instead. The rgb
+        # may be clamped with saturate(): MSAA extrapolates it past 0..1 on edge
+        # pixels (OpenShim #1613).
         $tintDecl = [regex]::Match($source, '(?m)^\s*float3\s+vertexTint\s*=\s*(?<src>[^;]+);')
         $tintDecodeIndex = $source.IndexOf('vertexTint = srgb_to_linear(')
 
         if (-not $tintDecl.Success) {
             Add-SourceFailure "$name has no 'float3 vertexTint = ...;' declaration; the terrain tint ordering guard cannot be evaluated."
         }
-        elseif ($tintDecl.Groups['src'].Value.Trim() -ne 'vColor.xyz') {
-            Add-SourceFailure "$name derives vertexTint from '$($tintDecl.Groups['src'].Value.Trim())'; expected 'vColor.xyz'. Only the vertex COLOR0 rgb is authored display colour - the alpha channel is the terrain output alpha."
+        elseif ($tintDecl.Groups['src'].Value.Trim() -notin @('vColor.xyz', 'saturate(vColor.xyz)')) {
+            Add-SourceFailure "$name derives vertexTint from '$($tintDecl.Groups['src'].Value.Trim())'; expected 'vColor.xyz' or 'saturate(vColor.xyz)'. Only the vertex COLOR0 rgb is authored display colour - the alpha channel is the terrain output alpha."
         }
         elseif ($tintDecodeIndex -lt 0) {
             Add-SourceFailure "$name never decodes 'vertexTint'."
