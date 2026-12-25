@@ -282,10 +282,10 @@ end
 
 local BASE = { recycler = true, factory = true, armory = true }
 
--- Deployed producers are vehicles to the engine, but part of the base.
+-- Producers are vehicles to the engine, but part of the base, deployed or not.
 local function IsBaseTarget(h)
     if IsBuilding(h) then return true end
-    return IsDeployed(h) and BASE[string.lower((string.gsub(GetClassLabel(h) or "", "%z.*", "")))] == true
+    return BASE[string.lower((string.gsub(GetClassLabel(h) or "", "%z.*", "")))] == true
 end
 
 -- True when a unit was just hit or a known enemy is near the leader, and the enemy to turn on.
