@@ -171,6 +171,7 @@ local cameraSkipped, localCameraActive = false, false
 local remoteCamera
 local objectiveBuffer, lastObjectiveKey
 
+local presentationReady = false -- R.Start has run in this Lua state
 local function ResetPresentation()
     events, acknowledgements, receivedEvent = {}, {}, 0
     pendingSeq, pendingSince = nil, nil
@@ -578,6 +579,9 @@ local function ReceivePresentation(from, kind, ...)
     end
     if kind ~= "E" and kind ~= "C" then return false end
     if CRCoop.IsAuthority() or not FromLeader(from) then return true end
+    -- A packet can arrive before this peer's Start, whose reset would forget it after it was acknowledged: the
+    -- host would never send it again and every later event would wait for it. Unanswered, it is sent again.
+    if not presentationReady then return true end
     if kind == "C" then
         local seq, generation, camKind, a, b, c, d, e = ...
         if type(seq) == "number" and seq > remoteCameraSerial and type(generation) == "number" then
@@ -1051,6 +1055,7 @@ function R.Start()
         end or Failure })
     if localCameraActive then native.CameraFinish() end
     ConfigureAlliances(); ResetPresentation(); lastAudio = nil
+    presentationReady = true
     pda.Initialize(); subtit.Initialize()
     ShutdownWeather()
     if not Weather and type(config.environment) == "table" then

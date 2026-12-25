@@ -301,6 +301,8 @@ function F.makePeer(id, team, network, options)
         local i=0;return function() i=i+1;return list[i] end
     end
     e.BuildObject = function(odf, objectTeam, where)
+        -- Engine: a string names a path, never an object. Fixture handles of map objects are their labels.
+        if type(where) == "string" and not W.pathPos[where] and not where:match("^built") then return nil end
         assert(type(where) == "table" or W.pathPos[where] or e.IsValid(where), "invalid spawn location")
         W.nextObject = W.nextObject + 1
         local h = "built" .. W.nextObject

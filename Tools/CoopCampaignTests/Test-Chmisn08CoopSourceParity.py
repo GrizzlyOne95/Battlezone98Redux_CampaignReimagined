@@ -57,7 +57,7 @@ required = {"GetPlayerHandle", "Attack", "BuildObject", "GetNearestUnitOnTeam", 
             "AudioMessage", "IsAudioMessageDone", "RemoveObject", "ClearObjectives", "AddObjective", "SetName",
             "SetObjectiveOn", "SetObjectiveOff", "CameraReady", "CameraPath", "CameraFinish", "CameraCancelled",
             "SucceedMission", "FailMission", "Cloak", "Decloak", "EnableCloaking", "SetPerceivedTeam",
-            "MakeExplosion", "SetPilot"}
+            "MakeExplosion", "SetPilot", "StartCockpitTimer", "HideCockpitTimer", "GetCockpitTimer"}
 assert shadowed == required, shadowed ^ required
 # Stay native: map-authored objects and real units only (the convoy's five APCs and their escorts are direct
 # builds that need an immediately-valid handle; Goto/Defend2 are never shadowed).

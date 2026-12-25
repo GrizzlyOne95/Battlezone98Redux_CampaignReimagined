@@ -152,30 +152,42 @@ local NativeSetPerceivedTeam, NativeMakeExplosion = SetPerceivedTeam, MakeExplos
 -- sticky by HUMAN, not by handle: whichever connected human first occupies apc[4] stays "the player" for
 -- the rest of the mission, resolved to their CURRENT craft every frame (on foot after jumping out, or back
 -- to apc[4] if they foolishly re-board it -- which still correctly re-triggers MS_WAITFORWRECKER's
--- re-entry fail, since their current handle becomes apc[4] again). Before anyone has boarded it, this
--- returns nil; Distance(_, M.user) already treats a nil "from"/"to" as infinite in the faithful body's own
--- Distance() helper, so an unboarded convoy fails open (no false triggers).
+-- re-entry fail, since their current handle becomes apc[4] again). Offline there is one human and the stock
+-- rule needs no help: the player is always that human, and IsUser(apc[4]) is true only while they drive it.
+-- Online, before anyone has boarded, "the player" only matters to the startup sniper orders (see Attack
+-- below) and to the cloak zones, so BeforeCapture answers with the human the cloak rule concerns.
 -- CRCoop.lua's own RefreshLocalHandle() reads the bare global GetPlayerHandle; the MissionEnv sandbox
 -- above is what keeps that call seeing the true native instead of recursing into this shadow.
+local CLOAK_ZONES = { "east_cloak", "west_cloak" }
+-- The human inside a cloak zone, later (the core has failed) a human who cloaks anyway, else the first one.
+local function BeforeCapture(coop)
+    local first, concerned
+    coop.ForEachPlayerHandle(function(h)
+        if first == nil then first = h end
+        if concerned ~= nil then return end
+        if M.userCloakState == 0 then
+            for _, zone in ipairs(CLOAK_ZONES) do
+                local ok, distance = pcall(GetDistance, h, zone)
+                if ok and type(distance) == "number" and distance < 200 then concerned = h end
+            end
+        else
+            local ok, cloaked = pcall(IsCloaked, h)
+            if ok and cloaked then concerned = h end
+        end
+    end)
+    return concerned or first
+end
 GetPlayerHandle = campaignRuntime and function()
     local coop = campaignRuntime.Coop
     if not coop.IsNetworkGame() then
-        -- Exactly one human: still re-resolve to their CURRENT handle every frame once matched, not the
-        -- stale apc[4] value, since they may now be on foot.
-        if M.coopDriverFound then
-            local h
-            coop.ForEachPlayerHandle(function(local_h) h = local_h end)
-            return h
-        end
-        local found
-        coop.ForEachPlayerHandle(function(h) if h == M.apc[4] then found = h end end)
-        if found then M.coopDriverFound = true end
-        return found
+        local h
+        coop.ForEachPlayerHandle(function(local_h) h = local_h end)
+        return h
     end
     if M.coopDriverId == nil then
         coop.ForEachPlayerHandle(function(h, id) if h == M.apc[4] then M.coopDriverId = id end end)
     end
-    if M.coopDriverId == nil then return nil end
+    if M.coopDriverId == nil then return BeforeCapture(coop) end
     if coop.GetPlayers()[M.coopDriverId] == nil then
         -- The driver left the game: hand "the player" to the human nearest APC #5 (or anyone, if it is gone),
         -- or the fort trigger and howitzer objective would wait on a nil M.user forever.
@@ -202,11 +214,12 @@ local function NearestHuman(from)
     end)
     return best
 end
--- Strike() orders the snipers onto M.user. Before anyone has boarded APC #5, M.user is nil (no human is
--- "the player" yet); fall back to the nearest human so the snipers still react on the first frame, as the
--- single-player body always has exactly one player to target.
+-- Strike() orders the snipers onto M.user. Online, before anyone has boarded APC #5, no human is "the
+-- player" yet: each sniper goes for the human nearest to it.
 Attack = campaignRuntime and function(h, target, priority)
-    if target == nil then target = NearestHuman(h) end
+    if target == nil or (M.coopDriverId == nil and campaignRuntime.Coop.IsNetworkGame()) then
+        target = NearestHuman(h)
+    end
     if target == nil then return end
     return campaignRuntime.Attack(h, target, priority)
 end or Attack
@@ -234,11 +247,11 @@ BuildObject = campaignRuntime and function(odf, team, where, point)
 end or BuildObject
 -- CheckSpawns asks for the nearest unit on team 1 (the body's single-player team) to decide whether a
 -- reinforcement wave should build; co-op must check every human team, not just the leader's.
-GetNearestUnitOnTeam = campaignRuntime and function(path, team)
-    if team ~= 1 then return NativeGetNearestUnitOnTeam(path, team) end
+GetNearestUnitOnTeam = campaignRuntime and function(path, point, team)
+    if team ~= 1 then return NativeGetNearestUnitOnTeam(path, point, team) end
     local best, bestDistance
     campaignRuntime.Coop.ForEachHumanTeam(function(humanTeam)
-        local h = NativeGetNearestUnitOnTeam(path, humanTeam)
+        local h = NativeGetNearestUnitOnTeam(path, point, humanTeam)
         if h ~= nil and h ~= 0 and IsValid(h) then
             local ok, distance = pcall(GetDistance, h, path)
             if ok and type(distance) == "number" and (bestDistance == nil or distance < bestDistance) then
@@ -304,6 +317,22 @@ SetPerceivedTeam = campaignRuntime and function(h, team)
     return campaignRuntime.Present("CH8Perceived", h, team == 2 and 5 or team)
 end or SetPerceivedTeam
 MakeExplosion = campaignRuntime and function(odf, where) return campaignRuntime.Present("CH8Boom", odf, where) end or MakeExplosion
+-- The 4.5-minute window runs on saved mission time and its clock is shown on every peer. The engine keeps no
+-- cockpit timer across a load, where GetCockpitTimer reads 0 and the body would fail the mission at once.
+local NativeStartCockpitTimer, NativeHideCockpitTimer = StartCockpitTimer, HideCockpitTimer
+local NativeGetCockpitTimer = GetCockpitTimer
+StartCockpitTimer = campaignRuntime and function(seconds, ...)
+    M.coopTimerEnd = GetTime() + seconds
+    return campaignRuntime.Present("StartCockpitTimer", seconds, ...)
+end or NativeStartCockpitTimer
+HideCockpitTimer = campaignRuntime and function()
+    M.coopTimerEnd = nil
+    return campaignRuntime.Present("HideCockpitTimer")
+end or NativeHideCockpitTimer
+GetCockpitTimer = campaignRuntime and function()
+    if M.coopTimerEnd ~= nil then return math.max(0, M.coopTimerEnd - GetTime()) end
+    return NativeGetCockpitTimer()
+end or NativeGetCockpitTimer
 -- CR co-op runtime <<
 -- CR co-op fixes >>
 -- The presentation-op bodies the config above queues by name. There is no cut gameplay worth restoring
@@ -488,7 +517,7 @@ end
 
 local function CheckSpawns()
     local function near(path)
-        local temp = GetNearestUnitOnTeam(path, 1)
+        local temp = GetNearestUnitOnTeam(path, 0, 1) -- path, point, team
         return Valid(temp) and Distance(temp, path) < 100
     end
 
@@ -1130,6 +1159,8 @@ function Load(state)
         -- ResetObjectives is the faithful body's own rebuild; a load never replays spawns, cameras or
         -- audio (Docs/CH08_LUA_PORT.md), so the objective panel must be rebuilt from missionState alone.
         ResetObjectives()
+        local remaining = M.coopTimerEnd and M.coopTimerEnd - GetTime() or 0
+        if remaining > 0 then campaignRuntime.Present("StartCockpitTimer", remaining) end
     end
 end
 function CreatePlayer(id, name, team) if campaignRuntime then return campaignRuntime.CreatePlayer(id, name, team) end end

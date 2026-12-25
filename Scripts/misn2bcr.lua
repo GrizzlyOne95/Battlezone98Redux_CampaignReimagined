@@ -1051,10 +1051,8 @@ local function ApplyPostLoadInit()
         SetUserTarget(M.bgoal)
         SetObjectiveName(M.bgoal, "Scrap Field Alpha")
     end
-
-    for h in AllCraft() do
-        if not CRCoop.IsNetworkGame() or not CRCoop.IsHumanCraft(h) then SetObjectiveOff(h) end
-    end
+    -- The save keeps each craft's objective marker; clearing them here (as a fresh Start does) would hide
+    -- the scavenger to escort, because nothing marks it again.
 end
 
 -- The native AiMission supplies the CCA strategic AI. LuaMission must enable it at chunk load,

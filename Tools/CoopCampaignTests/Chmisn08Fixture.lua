@@ -334,7 +334,8 @@ function F.makePeer(id, team, network, options)
         local dx, dz = pa.x - pb.x, pa.z - pb.z
         return math.sqrt(dx * dx + dz * dz)
     end
-    e.GetNearestUnitOnTeam = function(path, team)
+    e.GetNearestUnitOnTeam = function(path, point, team)
+        assert(type(point) == "number" and type(team) == "number", "GetNearestUnitOnTeam(path, point, team)")
         local pos = F.posOf(path)
         if pos == nil then return nil end
         local best, bestDistance
@@ -513,9 +514,11 @@ function F.makePeer(id, team, network, options)
     setfenv(assert(loadfile(options.script or "Scripts/ch08cr.lua")), e)()
     p.chunkCalls = #p.calls -- everything recorded so far ran at chunk load, before Start
     p.env, p.coop, p.runtime, p.modules = e, modules.CRCoop, modules.CRCCARuntime, modules
-    e.Start()
+    -- noStart: the peer is connected before its own Start has run; the test calls F.start(p).
+    if not options.noStart then F.start(p) end
     return p
 end
+function F.start(p) p.env.Start(); p.started = true end
 
 -- Boards peer's current craft onto handle h (h may be nil/a dead handle to simulate "driving nothing").
 function F.board(peer, h) peer.craft = h end
@@ -534,7 +537,7 @@ end
 function F.tick(dt)
     dt = dt or 0.25
     W.now = W.now + dt
-    for _, p in pairs(W.peers) do p.env.Update(dt) end
+    for _, p in pairs(W.peers) do if p.started then p.env.Update(dt) end end
     W.transport:Step(W.now, false, nil)
 end
 function F.run(seconds, dt)

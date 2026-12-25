@@ -300,20 +300,34 @@ for n = 2, 4 do
     openingDone(w)
     burglary(w, p[1], m)
     F.run(870, 2)
+    for i = 1, n do F.nearTo(p[i].player, "nav_end", 1500 + 3 * i, 0) end
     F.kill(m.relicApc)
     F.run(2)
     check(m.objective3Complete, "the carrier is down")
     heardAll(p, "ch07008.wav")
-    -- the first approach (900 m) springs the pilot ambush in its own frame; then the guards' frame is its own event
-    for i = 1, n do F.nearTo(p[i].player, "nav_end", 500 + 3 * i, 0) end
+    -- the first approach (1000 m) springs the pilot ambush in its own frame; then the guards' frame is its own event
+    for i = 1, n do F.nearTo(p[i].player, "nav_end", 700 + 3 * i, 0) end
     F.run(6)
-    for i = 1, n do F.nearTo(p[i].player, "nav_end", 100 + 3 * i, 0) end
-    F.run(8)
-    check(m.snipersSpawned and m.rescue, "the end guards and the rescue pilots appear")
+    check(not m.snipersSpawned, "no end guards yet at 700 m")
+    for i = 1, n do F.nearTo(p[i].player, "nav_end", 600 + 3 * i, 0) end
+    F.run(2)
+    check(m.snipersSpawned and not m.rescue, "the end guards are requested before the drop zone is in view")
+    local function guardOrders()
+        local orders = 0
+        for i = 0, 5 do orders = orders + F.count(p[1], "Attack", m.endGuy[i]) end
+        return orders
+    end
     for i = 0, 5 do
         local g = m.endGuy[i]
-        check(g ~= nil, "end guard " .. i .. " exists")
+        check(type(g) == "string" and F.alive(g), "end guard " .. i .. " is built")
+        check(p[1].env.GetDistance(g, "nav_end") < 110, "end guard " .. i .. " stands at the drop zone")
+        check(p[1].env.GetDistance(g, p[1].player) >= 460, "end guard " .. i .. " arrives unseen")
     end
+    check(guardOrders() == 0, "the guards hold their places")
+    for i = 1, n do F.nearTo(p[i].player, "nav_end", 100 + 3 * i, 0) end
+    F.run(4)
+    check(m.rescue, "the rescue pilots appear")
+    check(guardOrders() == 6, "the guards attack at the body's own trigger, once each: " .. guardOrders())
     F.run(4)
     local guards = 0
     for i = 0, 5 do

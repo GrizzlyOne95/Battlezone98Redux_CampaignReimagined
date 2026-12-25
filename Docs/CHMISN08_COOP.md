@@ -33,15 +33,15 @@ cannot recurse into itself).
 
 ### Humans as the player (`M.user`)
 
-The DLL keeps **one** handle for "the player": whoever captures APC #5. Unlike chmisn07 (where any human near a
-trigger counts), this mission is **sticky by human identity**: `GetPlayerHandle()` is nil until some connected human
-first occupies `apc[4]`; from that frame on, it always resolves to **that same human's current craft**, every frame,
+The DLL keeps **one** handle for "the player". Offline it is simply the one human, from the first frame. Online, unlike
+chmisn07 (where any human near a trigger counts), this mission is **sticky by human identity** once some connected human
+first occupies `apc[4]`: from that frame on it always resolves to **that same human's current craft**, every frame,
 for the rest of the mission — on foot after jumping out, or back to `apc[4]` if they re-board it (which still
 correctly re-triggers `MS_WAITFORWRECKER`'s re-entry fail, since their current handle becomes `apc[4]` again).
-Offline, the single human is matched by handle (`M.coopDriverFound`); online, the human is matched by their stable
-network id (`M.coopDriverId`, captured from `ForEachPlayerHandle`'s second callback argument) so the rule survives a
-save/load and a respawn. Before anyone has boarded APC #5, `M.user` is nil; `Distance(_, nil)` already returns
-infinity in the faithful body's own `Distance()` helper, so an unboarded convoy fails open (no false triggers).
+The human is matched by their stable network id (`M.coopDriverId`, captured from `ForEachPlayerHandle`'s second
+callback argument) so the rule survives a save/load and a respawn. Before anyone has boarded APC #5, `BeforeCapture`
+picks a human inside a cloak zone, else a cloaked human, else the first one, so the cloak-zone check works for
+everyone on the way in.
 
 This sticky-by-identity rule is the fix for a real gap: the body leans on `M.user` for the fort-approach trigger
 (`Distance(M.user, "nw_trigger"/"ne_trigger")`), the cloak-zone check, and `IsUser(howitzer_nw/ne)` (clears the
@@ -52,8 +52,8 @@ If the sticky driver disconnects, the role passes to the connected human nearest
 so those same checks never wait on a nil `M.user` for the rest of the mission.
 
 - **Snipers.** `Strike()` (26 `ssusera` snipers) orders every sniper onto `M.user` whenever the player handle changes
-  (`M.olduser ~= M.user`) or at `MS_STARTUP`. Before anyone has captured APC #5, `M.user` is nil: the CR layer's
-  `Attack` shadow falls back to the **nearest human** so the snipers still react from the first frame, matching the
+  (`M.olduser ~= M.user`) or at `MS_STARTUP`. Before anyone has captured APC #5 the CR layer's
+  `Attack` shadow aims at the **nearest human** so the snipers still react from the first frame, matching the
   single-player body's guarantee of exactly one player to target.
 - **The disguise.** Jumping out of APC #5 sets the driver's `SetPerceivedTeam(user, 2)` (the Soviet side) for 20 s,
   then `SetPerceivedTeam(user, 1)` restores it. In this map the Soviets are team **5**, so the CR layer maps `2 -> 5`
@@ -91,7 +91,7 @@ kind, entry and orders (the authored count is never reduced, only grown).
 Cap: at most **40** live scaled units (`liveCap`; the largest simultaneous authored count if every wave were up with
 none dead is 3+8+8+3+8+8 = 38).
 
-`GetNearestUnitOnTeam(path, 1)` (the native's own team-1 proximity check for each spawn trigger) is shadowed so a
+`GetNearestUnitOnTeam(path, 0, 1)` (path, point, team; the native's own team-1 proximity check for each spawn trigger) is shadowed so a
 co-op game checks **every human team**, not just team 1 — the last human in a 2-4 player game is on team *n*, not
 team 1, and must still be able to trigger a wave near themself.
 
@@ -115,6 +115,9 @@ currently support.
   runtime's own check, not the faithful body): `ch08lsea.des`, the broadest generic debrief (no shipped generic
   "mission failed" `.des` exists for this mission; every stock one is state-specific, so the runtime-level fallback
   picks the broadest, "recycler and factory both destroyed").
+
+The 4.5-minute clock is kept in `M.coopTimerEnd` and shown on every peer. The engine's own cockpit timer is not saved
+and reads 0 after a load, which used to end the mission at once; a load now shows the time that was left.
 
 ## Cinematics are shared, no custom skip/ETA wrapper needed
 

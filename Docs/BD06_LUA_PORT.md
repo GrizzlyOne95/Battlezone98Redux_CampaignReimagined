@@ -46,8 +46,9 @@ Inline `PORT FIX` comments explain the changed conditions and their effects.
    the audio completion gate reaching failure. Keep the same loss sequence.
 3. Guard destroyed health/camera/command subjects. A destroyed decoy counts as
    damaged; a removed entry APC uses the portal as camera subject; a missing
-   fake-camera subject finishes that existing shot. A missing exit APC cannot
-   falsely satisfy command NONE. No extra loss condition is introduced.
+   fake-camera subject finishes that existing shot. A missing exit
+   APC counts as command NONE and wins, as in the source; otherwise the mission
+   could never end. No extra loss condition is introduced.
 4. Return immediately after portal loss to prevent a success or portal spawn
    on the same Update. Keep the existing descriptor and two-second delay.
 5. Complete the APC entry/removal/narration sequence even if CameraPath arrives

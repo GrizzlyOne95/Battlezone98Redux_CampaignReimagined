@@ -197,8 +197,9 @@ they are in the tree and says which it skipped.
 - The portal is authored on team 5 and the body orders the Chinese artillery and closing fighters to `Attack` it after the
   APC enters. The body never changes the portal's team; whether the engine lets team-5 units attack a team-5 portal is
   unverified (the faithful behaviour is kept).
-- `BuildObject("bvapc", 1, "portal")` names the portal object, not a path (the map has none): the faithful behaviour is kept
-  and unverified for the real engine.
+- The source's `BuildObject("bvapc", 1, "portal")` names the portal object, not a path (the map has none). Lua's
+  BuildObject reads a string as a path only and builds nothing, so the exit APC is built at `apc_out`, 13 m from the portal.
+  As in the source, a missing or destroyed exit APC still ends in victory.
 - The cockpit timer: other maps on this mission class restart the engine's timer every frame (see the bd04 notes); the
   displayed clock may count up. The body's own deadline is not affected.
 - Portal extras at `portal_spawn` are 20 m from the portal, a CR choice; collision at the exact point is unverified.

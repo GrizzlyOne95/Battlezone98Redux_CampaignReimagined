@@ -52,14 +52,12 @@ for i in range(10):
 handles |= {"2bdest_1", "2bdest_2", "2bdest_3", "2bdest_7", "2bdest_9", "2bdest_10"}  # the labels table
 assert handles <= set(objects), "every GetHandle label is a map object: " + str(handles - set(objects))
 assert "portal" in handles
-# portal is a labelled OBJECT, also named as a spawn location (BuildObject("bvapc", 1, "portal")), not a path
+# portal is a labelled OBJECT, not a path: BuildObject must never name it as a spawn location
 used = set(re.findall(r'Spawn\((?:"\w+"|odf), \d, "(\w+)"', live))
 used |= set(re.findall(r'Goto, "(\w+)"', live)) | set(re.findall(r'Goto\([^,]+, "(\w+)"', live))
 used |= set(re.findall(r'CameraPath\("(\w+)"', live))
 used |= set(re.findall(r'GetDistance\([^,]+, "(\w+)"\)', live))
 used |= set(re.findall(r'"(fake_attack)"', live))
-assert "portal" in used
-used.discard("portal")
 assert used <= set(paths), "every path the body names exists: " + str(used - set(paths))
 need = {"camera_start", "camera_go", "camera_end_scene", "apc_in", "apc_out", "attack_1", "attack_2", "attack_3",
         "attack_always", "dummy_1", "dummy_1_path", "backup_1", "backup_path", "recycler_spawn", "recycler_path",
