@@ -6,6 +6,7 @@ local world = { hull = 1, ammo = 1, vel = 0, omega = 0, mask = 1, target = nil, 
 local V = function(x, y, z) return { x = x, y = y, z = z } end
 local me = { odf = "avtank", team = 1, pos = V(0, 0, 0) }
 local units = {}
+local radarRange
 local talking = false
 package.loaded.ScriptSubtitles = { IsActive = function() return talking end }
 function GetTime() return now end
@@ -37,7 +38,7 @@ function SetVector(x, y, z) return V(x, y, z) end
 function ObjectsInRange() local i = 0 return function() i = i + 1 return units[i] end end
 local exu = {
     GetWeaponSelectionInfo = function() return { selectedMountedMask = world.mask } end,
-    GetRadarRange = function() return 100 end,
+    GetRadarRange = function() return radarRange or 100 end,
     SetMaterialShaderVector = function(m, n, a, b, c, d) calls = calls + 1 sent[m] = sent[m] or {} sent[m][n] = { a, b, c, d } return 1 end,
 }
 local Live = require("CRCockpitLive")
@@ -72,12 +73,16 @@ world.ammo = 0 run(1) check(tile("ARMED") == 0 and tile("SAFE") == 1, "no ammuni
 local friend, enemy = { team = 1, pos = V(50, 0, 0) }, { team = 2, pos = V(0, 0, 60) }
 units = { me, enemy, friend, { team = 0, pos = V(5, 0, 5) }, { team = 2, person = true, pos = V(9, 0, 9) } } run(1)
 local r = sent[NSDF].shipRadar0
-check(near(r[1], 0.5) and near(r[2], 0) and near(r[3], 4) and near(r[4], 0.6), "a friend to the right, an enemy ahead")
+check(near(r[1], 4) and near(r[2], 0.6) and near(r[3], 0.5) and near(r[4], 0), "an enemy ahead comes first, then a friend to the right")
 check(sent[NSDF].shipRadar1[1] == 90, "no neutrals, no people on foot")
-world.hill = true run(1) check(sent[NSDF].shipRadar0[3] == 90, "an enemy behind a hill is not shown") world.hill = false
-enemy.cloaked = true run(1) check(sent[NSDF].shipRadar0[3] == 90, "a cloaked enemy is not shown") enemy.cloaked = nil
-run(1) check(sent[NSDF].shipRadar0[3] ~= 90, "and it is back") enemy.gone = true now = now + 0.051 Live.Update(exu) check(sent[NSDF].shipRadar0[3] == 90, "a destroyed contact goes at once")
-units = {} for i = 1, 20 do units[i] = { team = 1, pos = V(i, 0, 0) } end run(1) check(sent[NSDF].shipRadar3[3] < 1, "eight contacts at most, no overflow")
+world.hill = true run(1) check(sent[NSDF].shipRadar0[1] < 2, "an enemy behind a hill is not shown") world.hill = false
+enemy.cloaked = true run(1) check(sent[NSDF].shipRadar0[1] < 2, "a cloaked enemy is not shown") enemy.cloaked = nil
+run(1) check(sent[NSDF].shipRadar0[1] > 2, "and it is back") enemy.gone = true now = now + 0.051 Live.Update(exu) check(sent[NSDF].shipRadar0[1] < 2, "a destroyed contact goes at once")
+enemy.gone = nil run(1) enemy.cloaked = true now = now + 0.051 Live.Update(exu) check(sent[NSDF].shipRadar0[1] < 2, "an enemy that cloaks goes at once") enemy.cloaked = nil
+for i = 4, 20 do units[i] = { team = 1, pos = V(i, 0, 0) } end run(1)
+check(sent[NSDF].shipRadar0[1] > 2 and sent[NSDF].shipRadar3[3] < 1, "eight contacts at most, and a crowd of friends does not hide the enemy")
+radarRange = 0 now = now + 0.051 Live.Update(exu) check(sent[NSDF].shipRadar0[1] == 90 and sent[NSDF].shipRadar3[3] == 90, "a blinded radar shows nothing") radarRange = nil
+run(1) now = now - 100 units = {} run(1) check(sent[NSDF].shipRadar0[1] == 90, "the list keeps going when a load turns the clock back")
 
 me = { odf = "cvtnk", team = 1, pos = V(0, 0, 0) } run(1)
 check(sent["CRV/CRACockpitKitLive"].shipState[4] == 1, "each faction has its own panel")

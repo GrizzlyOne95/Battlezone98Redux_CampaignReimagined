@@ -21,6 +21,7 @@ local HULL_LOW, AMMO_LOW = 0.35, 0.20
 local HEAT_RED = 10 / 12        -- the TEMP dial's red mark
 local SEND_PERIOD = 0.05        -- seconds between shader updates
 local LIST_PERIOD = 0.5         -- seconds between radar sweeps
+local CONTACTS = 8              -- as many as the shader has room for
 local STEPS = 128               -- values are rounded to this, so a still ship sends nothing
 
 local touched = {}              -- materials that hold real values
@@ -81,8 +82,9 @@ end
 -- Terrain between the two hides a contact, as it does from the game's own radar.
 local function clearLine(from, to)
     if type(GetTerrainHeightAndNormal) ~= "function" then return false end
-    for i = 1, 7 do
-        local t = i / 8
+    local steps = clamp(math.ceil(math.sqrt((to.x - from.x) ^ 2 + (to.z - from.z) ^ 2) / 12), 8, 40)
+    for i = 1, steps - 1 do
+        local t = i / steps
         local x, y, z = from.x + (to.x - from.x) * t, from.y + 3 + (to.y - from.y) * t, from.z + (to.z - from.z) * t
         if (tonumber(get(GetTerrainHeightAndNormal, 1e9, SetVector(x, y, z))) or 1e9) > y then return false end
     end
@@ -104,20 +106,27 @@ local function listContacts(player, range)
             local team = get(GetPerceivedTeam, 0, h)
             if team ~= 0 then
                 local friend = team == mine or get(IsTeamAllied, false, mine, team)
-                if friend or not (get(IsCloaked, false, h) or hiddenByDevice(h)) and clearLine(here, GetPosition(h)) then
+                if friend or not (get(IsCloaked, false, h) or hiddenByDevice(h)) then
                     found[#found + 1] = { h = h, enemy = not friend, far = GetDistance(player, h) }
                 end
             end
         end
     end
-    table.sort(found, function(a, b) return a.far < b.far end)
-    return found
+    -- enemies first: a crowd of friends must not push them off the scope
+    table.sort(found, function(a, b) if a.enemy ~= b.enemy then return a.enemy end return a.far < b.far end)
+    local shown = {}
+    for _, c in ipairs(found) do
+        if #shown == CONTACTS then break end
+        if not c.enemy or clearLine(here, GetPosition(c.h)) then shown[#shown + 1] = c end
+    end
+    return shown
 end
 
 local function radar(exu, player, now)
     local range = tonumber(get(exu.GetRadarRange, 0, player)) or 0
-    if range < 1 then range = 200 end
-    if now >= ship.nextList then
+    if range < 1 then      -- no scanner, or a blinded one: an empty scope
+        ship.contacts, ship.nextList = {}, 0
+    elseif now >= ship.nextList or ship.nextList - now > LIST_PERIOD then
         ship.nextList = now + LIST_PERIOD
         ship.contacts = get(listContacts, {}, player, range)
     end
@@ -127,8 +136,7 @@ local function radar(exu, player, now)
     fx, fz = fx / n, fz / n
     local v, k = {}, 0
     for _, c in ipairs(ship.contacts) do
-        if k == 4 * 4 then break end
-        local p = get(IsValid, false, c.h) and GetPosition(c.h)
+        local p = get(IsValid, false, c.h) and not (c.enemy and get(IsCloaked, false, c.h)) and GetPosition(c.h)
         if p then
             local dx, dz = (p.x - m.posit_x) / range, (p.z - m.posit_z) / range
             if dx * dx + dz * dz < 1 then
