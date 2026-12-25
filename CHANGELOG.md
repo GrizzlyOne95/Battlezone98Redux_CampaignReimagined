@@ -12,6 +12,7 @@
 - Missions 14 and 15: loading a save no longer resets the weather.
 - Mission 4: F6 and F7 no longer trigger developer checks.
 - Skirmish fog now ends at the map's view distance.
+- Skirmish, Advanced AI: it builds tanks again when its plan also lists many scouts. Before, the waiting scouts could fill every place and leave the Factory idle.
 - Strategy Simulator (Skirmish, needs an OpenShim that lists the mode): the AI now only knows what its own units have seen. Its squads drive in formation behind a leader, large ones send a group around the flank, and it drops four APCs of soldiers on your army or your base when you are not near. It holds its silos with turrets, builds barracks, supply depots and hangars beside them at the front, buys RED Field or Phantom VIR against missiles, uses Thumpers and flares, and its commander buys better weapons.
 - Combat Training: the drones wear their training paint.
 - Cockpit rain, and building light pulses, no longer stick or go missing after a weather or mission change.

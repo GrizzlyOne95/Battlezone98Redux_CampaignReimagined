@@ -244,6 +244,7 @@ check(config.unitCaps.tank == nil and config.unitCaps.scavenger == 5 and config.
   and config.minScavengers == 4, "strategy: four to five scavengers, no other per-type cap")
 activate("full")
 check(config.humanRules == nil and config.enableParatroopers == true, "full: unchanged by strategy")
+check(config.waitingOrdersTakeSlots == false, "full: waiting orders take no slot")
 CreateObject({ person = true })
 check(#built == 1 and calls.add == 1, "full: no commander tank, no ejected pilots")
 

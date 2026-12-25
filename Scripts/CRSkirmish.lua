@@ -166,6 +166,7 @@ local FULL_CONFIG = {
     paratrooperChance = 20,
     enableWreckers = true,
     dynamicDefense = true,          -- towers/power where attacks reach the base
+    waitingOrdersTakeSlots = false, -- a long list of queued scouts must not keep tanks from being built
     forwardOutposts = true,         -- fortified point toward the enemy base
 }
 -- "strategy" (Strategy Simulator): FULL_CONFIG, then the player's own rules. The ten slots per
