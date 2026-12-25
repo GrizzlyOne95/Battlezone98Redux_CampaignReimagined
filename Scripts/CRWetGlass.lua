@@ -929,7 +929,11 @@ local function retint(p)
 	if p.on then return end
 	local want = p.base
 	if acidWant > ACID_MIN and ACID_OF[p.base] then want = ACID_OF[p.base] end
-	if p.family ~= want then p.family, p.step = want, 0 end
+	if p.family ~= want then
+		-- On the cockpit glass p.step can still name an overlay panel on screen.
+		if (p.step or 0) > 0 then call("HideOverlayElement", p.name) end
+		p.family, p.step = want, 0
+	end
 end
 
 -- Shows every glass panel once, alone, on the screen overlay. A panel's first draw (which also loads its

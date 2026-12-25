@@ -551,6 +551,42 @@ OpenShimInstaller.States = {
     HELPER_MISSING = "HELPER_MISSING",
 }
 
+-- PE link time of a DLL, or nil. OpenShim builds carry their real build time.
+local function GetPeTimestamp(path)
+    if not path or not bzfile or type(bzfile.Open) ~= "function" then return nil end
+    local ok, header = pcall(function()
+        local handle = bzfile.Open(path, "rb")
+        local contents = handle:Read(4096)
+        handle:Close()
+        return contents
+    end)
+    if not ok or type(header) ~= "string" or header:sub(1, 2) ~= "MZ" or #header < 64 then return nil end
+    local function Dword(offset)
+        local a, b, c, d = header:byte(offset + 1, offset + 4)
+        return d and a + b * 256 + c * 65536 + d * 16777216 or nil
+    end
+    local pe = Dword(60)
+    if not pe or header:sub(pe + 1, pe + 4) ~= "PE\0\0" then return nil end
+    return Dword(pe + 8)
+end
+
+-- Same version, different bytes: a build made after the bundled one (a hotfix
+-- or test build) is kept. Every DLL must be newer, so a damaged or partial
+-- install is still repaired. OpenShim's own updater uses the same rule.
+local function IsNewerBuildOfSameVersion(report, manifest)
+    for _, name in ipairs({ "winmm", "loader", "plugin" }) do
+        local installed = report.installed[name]
+        if not installed.exists or
+            CompareInstallerVersions(installed.version, manifest.payloads[name].version) ~= 0 then
+            return false
+        end
+        local installedStamp = GetPeTimestamp(installed.path)
+        local bundledStamp = GetPeTimestamp(report.payloads[name].source)
+        if not installedStamp or not bundledStamp or installedStamp <= bundledStamp then return false end
+    end
+    return true
+end
+
 local function GetPathDirectory(path)
     if not path or path == "" then
         return nil
@@ -785,10 +821,10 @@ function OpenShimInstaller.Inspect()
         report.installed.assetManifest.state == "CURRENT" and
         (not report.installed.earlyAddresses or report.installed.earlyAddresses.state == "CURRENT")
 
-    local pendingState = report.updateStatus.matchesBundled and
-        (report.updateStatus.state == "staged" or
-         report.updateStatus.state == "waiting_for_exit" or
-         report.updateStatus.state == "already_staged")
+    local function IsPending(state)
+        return state == "staged" or state == "waiting_for_exit" or state == "already_staged"
+    end
+    local pendingState = report.updateStatus.matchesBundled and IsPending(report.updateStatus.state)
 
     -- A pending status with no update helper running was left by a helper
     -- that never finished (crash, kill, power loss). Without this check it
@@ -800,6 +836,15 @@ function OpenShimInstaller.Inspect()
         if ok and active == false then
             pendingState = false
             report.updateStatus.stale = true
+        end
+    end
+    -- OpenShim stages updates itself, possibly to a newer suite than ours, and
+    -- keeps its own status file. Only a running helper makes that one count.
+    if not pendingState and bzfile and type(bzfile.IsOpenShimUpdateActive) == "function" then
+        local ok, active = pcall(bzfile.IsOpenShimUpdateActive)
+        if ok and active == true then
+            local own = ReadOpenShimInstallerStatus(workingDirectory .. "\\openshim\\state\\openshim_update.status")
+            pendingState = IsPending(own and own.state) or IsPending(report.updateStatus.state)
         end
     end
 
@@ -822,6 +867,11 @@ function OpenShimInstaller.Inspect()
 
     if winmm.state == "NEWER" or report.installed.loader.state == "NEWER" or
         report.installed.plugin.state == "NEWER" then
+        report.state = OpenShimInstaller.States.NEWER_THAN_BUNDLED
+        return report
+    end
+
+    if not allCurrent and IsNewerBuildOfSameVersion(report, manifest) then
         report.state = OpenShimInstaller.States.NEWER_THAN_BUNDLED
         return report
     end
@@ -1346,6 +1396,12 @@ local function TryAutoStageUpdate(report)
     if not ok then
         print("OpenShimInstaller: campaign auto-stage error: " .. tostring(result))
         return false
+    end
+    if result.success and result.state == OpenShimInstaller.States.CURRENT then
+        -- Only support files were missing and they are back: nothing to install.
+        print("OpenShimInstaller: campaign repair " .. tostring(result.detail))
+        EmitFeedback("OpenShim support files repaired.", 0.4, 1.0, 0.4, 8.0, true)
+        return true
     end
     if result.action ~= "update_staged" or not result.success then
         print("OpenShimInstaller: campaign auto-stage skipped action=" .. tostring(result.action) ..

@@ -5,8 +5,13 @@ local function check(v,s) assert(v,s);n=n+1 end
 local function noop() end
 GetTime=function() return now end
 SetVector=function(x,y,z) return {x=x,y=y,z=z} end
-StartSound=function() sounds=sounds+1;return sounds end
-StopSound=noop
+-- Like the engine: StartSound returns nothing, StopSound takes the file name.
+local started,stopped={},{}
+StartSound=function(file,where,_,loop,volume)
+    check(where==nil or type(where)~="table","a place is not a sound handle")
+    sounds=sounds+1;started[#started+1]={file=file,loop=loop,volume=volume}
+end
+StopSound=function(file) check(type(file)=="string","sounds stop by name");stopped[file]=(stopped[file] or 0)+1 end
 local alive={}
 IsAlive=function(h) return alive[h]~=false end
 -- Stock geyser paths beside the three converter parts (Misn17Fixture).
@@ -14,7 +19,9 @@ local paths={part1geizer={3027.2,155,101454},part2geizer={3095.2,155,101454},par
 local player={x=0,y=0,z=0}
 GetPosition=function(what)
     if what=="player" then return player end
-    local p=assert(paths[what],tostring(what));return {x=p[1],y=p[2],z=p[3]}
+    local p=assert(paths[what],tostring(what))
+    local v=newproxy(true);getmetatable(v).__index={x=p[1],y=p[2],z=p[3]} -- the game's vectors are userdata
+    return v
 end
 GetPlayerHandle=function() return "player" end
 IsValid=function(h) return h~=nil end
@@ -125,6 +132,17 @@ check(J.Describe().level==4 and J.GetSeverity()==1 and intensity==1,"converter o
 local b=countBolts();now=now+20;for i=1,20 do now=now+1;J.Update(1,true,send) end
 check(countBolts()-b>=4,"tempest lightning is frequent")
 m.cr17Crystals=nil
+-- The falls loop at the pilot's distance: silent far off, louder close by, no restart while standing.
+local function falls() local v={} for _,s in ipairs(started) do if s.file=="c17falls.wav" then v[#v+1]=s end end;return v end
+check(#falls()==0,"falls are silent from across the map")
+player={x=1490,y=200,z=99820};now=now+1;J.Update(1,true,send)
+player={x=1490,y=200,z=99640};now=now+1;J.Update(1,true,send)
+local near=falls()
+check(#near==2 and near[1].loop and near[2].volume>near[1].volume and near[2].volume<=100,"falls grow louder closer by")
+now=now+1;J.Update(1,true,send)
+check(#falls()==2,"a steady distance keeps the loop running")
+local cut=stopped["c17falls.wav"];player={x=0,y=0,z=0};now=now+1;J.Update(1,true,send)
+check(#falls()==2 and stopped["c17falls.wav"]>cut,"falls stop out of range")
 -- Core vents: a fallen converter part opens a fire vent on its geyser path.
 local function ventPackets() local c={};for _,s in ipairs(sent) do if s[1]=="vents" then c[#c+1]=s[2] end end;return c end
 check(J.Describe().ventsLit==0 and #ventPackets()==0,"no vent while every converter part stands")

@@ -447,6 +447,7 @@ if campaignRuntime then
     end
 
     -- ---------------------------------------------------------------- the authority's step (after the body)
+    local lastCraft = {}
     function Restored.Step()
         if not M.startDone then return end
         local r = RState()
@@ -458,6 +459,17 @@ if campaignRuntime then
         else
             r.burglarSince = nil
         end
+        -- Stock lifts the disguise when the player changes craft. M.user is a constant token here, so the body's own
+        -- test never sees that: compare every human's craft instead. The game marks a stolen fighter as Soviet.
+        local changed = false
+        coop.ForEachPlayerHandle(function(h, id)
+            local key = id or GetTeamNum(h)
+            if lastCraft[key] ~= h then
+                if lastCraft[key] ~= nil then changed = true end
+                lastCraft[key] = h
+            end
+        end)
+        if changed and not M.doBurglarSequence then campaignRuntime.Present("CH7Disguise", 1) end
         Restored.ReleaseGuards(r)
     end
     local failed

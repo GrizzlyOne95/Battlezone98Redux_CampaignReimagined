@@ -399,6 +399,20 @@ do
     check(objective, "the bridge objective is published again after a load")
 end
 
+-- ------------------------------------------------------------------ changing craft lifts the disguise (stock)
+do
+    local w, p, m = setup(2, {})
+    openingDone(w)
+    burglary(w, p[1], m)
+    F.run(1)
+    for _, q in ipairs(p) do q.env.SetPerceivedTeam(q.player, 5) end
+    F.run(2)
+    check(F.perceived(p[1].player) == 5, "the disguise holds while nobody changes craft")
+    p[2].player = p[2].env.BuildObject("svfigh", 2, "nav_end")
+    F.run(2)
+    check(F.perceived(p[2].player) == 2 and F.perceived(p[1].player) == 1, "a guest changing craft lifts it")
+end
+
 -- ------------------------------------------------------------------ a missing audio handle counts as finished
 do
     local w, p, m = setup(1, {})
