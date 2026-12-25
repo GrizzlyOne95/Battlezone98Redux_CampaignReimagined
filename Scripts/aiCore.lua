@@ -11461,10 +11461,13 @@ function aiCore.Team:GetRuleUnitRoleCount(bucket, excludeJob)
         end
     end
 
+    -- Player rules: as for a player, only units that exist or are being built take a slot. The queue
+    -- is a wish list: ten scouts waiting at the Recycler kept every tank off the Factory's list.
+    local waitingCounts = not self.Config.humanRules
     local reservedJobs = {}
     for _, job in ipairs((producer.Queue and producer.Queue[self.teamNum]) or aiCore.EmptyList) do
-        reservedJobs[job] = true
-        if job ~= excludeJob and (not job.data or job.data.type ~= "building")
+        reservedJobs[job] = waitingCounts
+        if waitingCounts and job ~= excludeJob and (not job.data or job.data.type ~= "building")
             and self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf) == bucket then
             count = count + 1
         end
