@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6927,
+  "count": 6935,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -5287,8 +5287,32 @@
       "runtime": "wca11bda.geo"
     },
     {
+      "source": "Assets\\Models\\wcm11arm.geo",
+      "runtime": "wcm11arm.geo"
+    },
+    {
       "source": "Assets\\Models\\wcm11bas.geo",
       "runtime": "wcm11bas.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11com.geo",
+      "runtime": "wcm11com.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11dsa.geo",
+      "runtime": "wcm11dsa.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11dsb.geo",
+      "runtime": "wcm11dsb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11fin.geo",
+      "runtime": "wcm11fin.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11rad.geo",
+      "runtime": "wcm11rad.geo"
     },
     {
       "source": "Assets\\Models\\wcs11bda.geo",
@@ -11735,6 +11759,10 @@
       "runtime": "wi_glass_b.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_glass_o.dds",
+      "runtime": "wi_glass_o.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_glass_s.dds",
       "runtime": "wi_glass_s.dds"
     },
@@ -15289,6 +15317,10 @@
     {
       "source": "Materials\\wi_glass_b.material",
       "runtime": "wi_glass_b.material"
+    },
+    {
+      "source": "Materials\\wi_glass_o.material",
+      "runtime": "wi_glass_o.material"
     },
     {
       "source": "Materials\\wi_glass_s.material",

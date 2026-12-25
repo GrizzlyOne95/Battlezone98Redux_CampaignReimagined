@@ -17,3 +17,9 @@ exactly 8 characters (`wbh11a00`); the engine looks the bone up by 8 bytes and a
 Same animation rules: `wha11a00`/`wha11b00` are the front and back door of one bay, `wha11c00`/`wha11d00` of
 the other, and the bays take turns over a 48 second loop. The stock mesh was already hollow, so only its
 inner lining is cut at the doorways.
+
+`sbhqcp` (Soviet command tower) is taller than stock, not just cut: everything over 9.5 m is drawn out 1.4
+times (the pods under the cab only move up), so a pilot fits all the way up. The way is door, ground floor, stair in the base, two flights in the mast, sloped
+gangway through the arm, cab with see-through amber windows (`wi_glass_o`). Because every part moved,
+every part ships its own collision (`wcm11bas/arm/com/dsa/dsb/rad/fin.geo`). Collision faces are solid
+from one side only: a ramp face wound the wrong way looks fine and drops the pilot through the floor.
