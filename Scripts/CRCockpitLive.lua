@@ -13,6 +13,7 @@ local OFF, ON, BLINK = 0, 1, 2
 local WEAPON_TILE = { C = "CANNON", R = "ROCKET", M = "MORTAR", S = "SPECIAL" }
 local COSMETIC = {
     shipState = { 1, 1, 0, 0 }, shipDials = { 0, 0, 0, 0 }, shipSystems = { 1, 1, 1, 0 }, shipTiles = { 0, 0, 0, 0 },
+    shipDamage = { 0, 0, 0, 0 }, shipSpark = { 0, 0, 0, 0 },
     shipRadar0 = { 90, 90, 90, 90 }, shipRadar1 = { 90, 90, 90, 90 }, shipRadar2 = { 90, 90, 90, 90 }, shipRadar3 = { 90, 90, 90, 90 },
 }
 local NONE = 90                 -- a radar slot with no contact
@@ -211,6 +212,16 @@ local function readings(exu, player, now)
     push(exu, "shipTiles", packed[1], packed[2], packed[3], packed[4])
 end
 
+-- The cabin's lights flicker, soot over and arc when the hull is failing (CRSurfaceEffects); the instruments follow.
+local function damage(exu, player)
+    local surface = package.loaded.CRSurfaceEffects
+    if type(surface) ~= "table" or type(surface.CockpitDamage) ~= "function" then return end
+    local ok, hurt, critical, clock, brown, spark = pcall(surface.CockpitDamage, player)
+    if not ok or not hurt or (hurt < 0.002 and brown <= 0) then hurt, critical, clock, brown, spark = 0, 0, 0, 0, nil end
+    push(exu, "shipDamage", hurt, critical, clock, brown)
+    if spark and spark[1] > 0 then push(exu, "shipSpark", spark[1], spark[2], spark[3], spark[4]) else push(exu, "shipSpark", 0, 0, 0, 0) end
+end
+
 function Live.Update(exu)
     if type(exu) ~= "table" or type(exu.SetMaterialShaderVector) ~= "function" then return end
     local player = GetPlayerHandle()
@@ -218,6 +229,7 @@ function Live.Update(exu)
     if not ship or ship.handle ~= player then ship = board(player) end
     if not ship.material then return end
     local now = GetTime()
+    if ship.ready then damage(exu, player) end      -- every frame, in step with the cabin
     if now < ship.nextSend and ship.nextSend - now <= SEND_PERIOD then return end
     ship.nextSend = now + SEND_PERIOD
     readings(exu, player, now)

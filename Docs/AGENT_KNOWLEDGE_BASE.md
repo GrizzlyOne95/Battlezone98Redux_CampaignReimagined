@@ -1277,6 +1277,10 @@ central recess. Keep hazard E explicitly black regardless of hue thresholds.
   that writes a **shared** material must put the defaults back (`CRCockpitLive.Reset`, called at mission end).
 - `CRSurfaceEffects` replaces the player's cockpit materials with private clones, so a write to the shared name is accepted
   and shows nothing. A material another script drives must be skipped there, like `CRWX_` glass and `CockpitKitLive`.
+  A skipped material also loses the damage flicker, soot and arcs, so its own script must ask for them (`CockpitDamage`).
+- OpenShim's stored compiled shaders are keyed by a file scan that does not follow junctions. Testing this mod through a
+  junction in `mods\`: delete `openshim\cache\shaders\ogre_microcode.*` first, or an edited shader runs in its old form
+  (sign: "Parameter called ... does not exist" in `BZOgreLogfile.log`).
   A count of passes changed proves nothing about what is drawn: check a picture.
 - An overlay drawn on a cabin's own panel needs `transparent_sorting force`, or it can draw before the cabin and vanish.
 - A `param_named` default for a value the compiler dropped logs "setting of constant failed" on DX9 only. Leave it out for

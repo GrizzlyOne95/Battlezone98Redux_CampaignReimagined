@@ -592,7 +592,7 @@ local function bindOne(r)
     -- Not anchored: OpenShim's GPU skinning reads back as "OpenShim/GpuSkin/.../CRWX_...".
     if string.find(source, "CRWX_", 1, true) then r.bindIndex=index+1;return end
     -- CRCockpitLive writes the ship's readings to the shared instrument material:
-    -- a clone would keep the show values, and has no wetness or damage to show.
+    -- a clone would keep the show values. It asks CockpitDamage for the damage.
     if string.find(source, "CockpitKitLive", 1, true) then r.bindIndex=index+1;return end
     wetMaterial(source, r.cockpit)
     local name = "exu_surface_cr_" .. tostring(r.id) .. "_" .. tostring(index) .. (r.cockpit and "_cockpit" or "")
@@ -994,6 +994,18 @@ local function cockpitGlass(r)
     if not r or not finite(r.health) then setCrack(0); return end
     local stage = cockpitStage(r, r.health)
     setCrack(stage > 0 and S.CrackStages[stage].level or 0, crackSpot(r.handle))
+end
+
+-- What the cockpit clones show now, for CRCockpitLive's shared instrument material: damage, critical, clock and
+-- brownout as in surfaceState and surfaceMode, then the arc of the cabin's own kit atlas. nil outside F1 or Enhanced.
+function S.CockpitDamage(h)
+    local r = S.cockpit
+    if not S.started or not r or r.handle ~= h then return nil end
+    local spark
+    for _, slot in ipairs(r.slots or {}) do
+        if type(slot.source) == "string" and string.find(slot.source, "CockpitKit", 1, true) then spark = slot.values and slot.values.surfaceSpark; break end
+    end
+    return r.damage or 0, r.stage == 2 and 1 or 0, S.Clock, r.brown or 0, spark
 end
 
 local function cockpit()

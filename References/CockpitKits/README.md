@@ -39,6 +39,8 @@ meant. Pinned commits need a merge commit, not a squash.
 Every kit cabin has one extra submesh, material `<kit>Live`, always the last: radar, needles, bars, horizon, lamps and
 caption tiles, drawn by `Shaders/CR_cockpit_live.hlsl` over the painted panel. It moves by itself; with EXU,
 `Scripts/CRCockpitLive.lua` (called from `PersistentConfig.UpdateInputs`) feeds it the ship's real state.
+Hull damage: `CRSurfaceEffects.CockpitDamage` hands over the cabin's own flicker, brownout, soot and arc values, and
+`HURT=1` in the shader applies them to the instruments. Change an effect in the cabin shaders, change it there too.
 
 | Instrument | Shows |
 |---|---|

@@ -35,6 +35,12 @@ material CRV/NSDFCockpitKitLive
 			{
 				texture avckit_e.dds
 			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -72,6 +78,12 @@ material CRV/NSDFCockpitKitLive
 			texture_unit EmissiveMap
 			{
 				texture avckit_e.dds
+			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -126,6 +138,12 @@ material CRV/CCACockpitKitLive
 			{
 				texture svckit_e.dds
 			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -163,6 +181,12 @@ material CRV/CCACockpitKitLive
 			texture_unit EmissiveMap
 			{
 				texture svckit_e.dds
+			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -217,6 +241,12 @@ material CRV/CRACockpitKitLive
 			{
 				texture cvckit_e.dds
 			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -254,6 +284,12 @@ material CRV/CRACockpitKitLive
 			texture_unit EmissiveMap
 			{
 				texture cvckit_e.dds
+			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
 			}
 		}
 	}
@@ -308,6 +344,12 @@ material CRV/BlackDogCockpitKitLive
 			{
 				texture bvckit_e.dds
 			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
+			}
 		}
 	}
 
@@ -345,6 +387,12 @@ material CRV/BlackDogCockpitKitLive
 			texture_unit EmissiveMap
 			{
 				texture bvckit_e.dds
+			}
+
+			texture_unit soot
+			{
+				texture cr_cockpit_charred.png
+				tex_address_mode wrap
 			}
 		}
 	}

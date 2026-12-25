@@ -84,11 +84,19 @@ check(sent[NSDF].shipRadar0[1] > 2 and sent[NSDF].shipRadar3[3] < 1, "eight cont
 radarRange = 0 now = now + 0.051 Live.Update(exu) check(sent[NSDF].shipRadar0[1] == 90 and sent[NSDF].shipRadar3[3] == 90, "a blinded radar shows nothing") radarRange = nil
 run(1) now = now - 100 units = {} run(1) check(sent[NSDF].shipRadar0[1] == 90, "the list keeps going when a load turns the clock back")
 
+local cabin = { 0.8, 1, 4.5, 0.3, { 0.6, 3, 5, 0.25 } }
+package.loaded.CRSurfaceEffects = { CockpitDamage = function(h) if h == me and cabin then return unpack(cabin) end end } run(1)
+check(sent[NSDF].shipDamage[1] == 0.8 and sent[NSDF].shipDamage[2] == 1 and sent[NSDF].shipDamage[3] == 4.5 and sent[NSDF].shipDamage[4] == 0.3, "a failing hull reaches the instruments as it reaches the cabin")
+check(sent[NSDF].shipSpark[1] == 0.6 and sent[NSDF].shipSpark[2] == 3 and sent[NSDF].shipSpark[4] == 0.25, "and so does an arc")
+cabin[3] = 4.55 Live.Update(exu) check(sent[NSDF].shipDamage[3] == 4.55, "without waiting for the next reading")
+cabin = nil run(1) check(sent[NSDF].shipDamage[1] == 0 and sent[NSDF].shipSpark[1] == 0, "no damage effects, no flicker") cabin = { 0.8, 1, 4.5, 0.3 } run(1)
+check(sent[NSDF].shipDamage[1] == 0.8 and sent[NSDF].shipSpark[1] == 0, "hurt without an arc")
+
 me = { odf = "cvtnk", team = 1, pos = V(0, 0, 0) } run(1)
 check(sent["CRV/CRACockpitKitLive"].shipState[4] == 1, "each faction has its own panel")
 before = calls me = { odf = "hvfury", team = 1, pos = V(0, 0, 0) } run(1) check(calls == before, "a ship without a kit cabin sends nothing")
 me = { odf = "aspilo", person = true, team = 1, pos = V(0, 0, 0) } run(1) check(calls == before, "nor does a pilot on foot")
 Live.Reset(exu)
-for _, m in ipairs({ NSDF, "CRV/CRACockpitKitLive" }) do check(sent[m].shipState[4] == 0 and sent[m].shipRadar3[1] == 90 and sent[m].shipSystems[1] == 1, "Reset " .. m) end
+for _, m in ipairs({ NSDF, "CRV/CRACockpitKitLive" }) do check(sent[m].shipState[4] == 0 and sent[m].shipRadar3[1] == 90 and sent[m].shipSystems[1] == 1 and sent[m].shipDamage[1] == 0, "Reset " .. m) end
 Live.Update(nil) Live.Update({}) Live.Reset(nil)
 print("COCKPIT_LIVE_PASS " .. count)

@@ -2,6 +2,7 @@
 // Each corner carries: uv0 atlas place, uv1 = (x mm, y mm, mode, phase 0..1), uv2 = mode parameters, uv3 = atlas uv per mm, then for rows of cells: height of the first row, half a cell's height + 10 for each row.
 // KIT: 1 NSDF, 2 CCA, 3 CRA, 4 Black Dog; it only leaves out the instruments a kit does not have.
 // shipState.w = 0: everything moves for show. Above 0 a script feeds the ship's real state (Campaign Reimagined: Scripts/CRCockpitLive.lua).
+// HURT=1 (SM4 only) adds what hull damage does to the cabin around them.
 // Output is premultiplied: alpha covers what the cabin has painted there, colour is added on top.
 #ifdef SM3
 #define POS POSITION
@@ -42,12 +43,60 @@ float swing(float t) { return .5 - .5 * cos(TAU * t); }      // 0 .. 1 .. 0 for 
 float wrap(float a) { return abs(frac(a + .5) - .5); }      // turns between two bearings
 float cover(float d, float aa) { return saturate(.5 - d / max(aa, 1e-4)); }
 
+#ifndef SM3
+Texture2D<float> crHdrLinearFlag : register(t30);      // OpenShim's HDR pipeline wants linear output, see CR_cockpit_damage-sm4.hlsl
+float4 hdr(float4 c)
+{
+    float flag = crHdrLinearFlag.Load(int3(0, 0, 0)); float3 v = max(c.rgb, 0);
+    if (abs(flag - 8193.5) < .01 || abs(flag - 8195.5) < .01) c.rgb = lerp(v / 12.92, pow((v + .055) / 1.055, 2.4), step(.04045, v));
+    return c;
+}
+#else
+#define hdr(c) c
+#endif
+#ifdef HURT
+// What damage does to the cabin around the instruments, done to them as well (Scripts/CRSurfaceEffects.lua, DX11 Enhanced only):
+// lights pulse and brown out as in ose_surface_emissive_scale, the glow blacks out and flashes red as in CR_textured-sm4.hlsl,
+// soot and arcs lie on the same atlas place as in CR_cockpit_damage-sm4.hlsl.
+float segment(float2 p, float2 a, float2 b) { float2 ab = b - a; return distance(p, a + ab * saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-5))); }
+float4 finish(float4 c, float2 uv, float2 gx, float2 gy, bool light, float glow, float4 hurt, float4 spark, Texture2D soot, SamplerState sootSampler)
+{   // hurt = damage 0..1, critical, warning clock, brownout; spark = strength, cell across, cell down, seed
+    float damage = saturate(hurt.x), critical = saturate(hurt.y);
+    if (glow > .5)
+    {
+        float pulse = .5 + .5 * sin(hurt.z * lerp(7., 12., critical)), peak = max(c.r, max(c.g, c.b));
+        c.rgb *= (1 - saturate(hurt.w)) * (1 - smoothstep(.5, .8, damage) * (.12 + pulse * .58)) * (1 - critical * (1 - smoothstep(.30, .52, pulse)));
+        c.rgb = lerp(c.rgb, peak * float3(1.25, .08, .025), critical * smoothstep(.75, .95, pulse));
+    }
+    else
+    {
+        if (light) c.rgb *= (1 - saturate(hurt.w)) * (1 - damage * (.12 + (.5 + .5 * sin(hurt.z * 7)) * .58));
+        float k = smoothstep(.5, .9, damage) * .78; float4 s = soot.SampleGrad(sootSampler, uv, gx, gy); s.a *= k;
+        c.rgb = lerp(c.rgb, s.rgb * c.a, s.a);
+        if (spark.x > .001)
+        {
+            float2 at = uv * float2(12, 8), cell = floor(at), l = frac(at); float n = frac(spark.w); if (n > .5) l = l.yx;
+            float2 q0 = float2(.18 + frac(n * 13.37) * .64, .08), q1 = float2(.12 + frac(n * 37.11 + .31) * .76, .36), q2 = float2(.15 + frac(n * 71.93 + .17) * .70, .64), q3 = float2(.24 + frac(n * 19.73 + .59) * .58, .92);
+            float d = min(segment(l, q0, q1), min(segment(l, q1, q2), segment(l, q2, q3)));
+            float arc = max(1 - smoothstep(.006, .024, d), (1 - smoothstep(.02, .13, d)) * .28) * step(abs(cell.x - spark.y), .1) * step(abs(cell.y - spark.z), .1) * saturate(spark.x);
+            c = lerp(c, float4(.55, .82, 1.15, 1), saturate(arc * .94));
+        }
+    }
+    return c;
+}
+#define DAMAGE , uniform float4 shipDamage, uniform float4 shipSpark, uniform Texture2D soot : register(t1), uniform SamplerState sootSampler : register(s1)
+#define FINISH(c, light) hdr(finish(c, i.uv, gx, gy, light, glow, shipDamage, shipSpark, soot, sootSampler))
+#else
+#define DAMAGE
+#define FINISH(c, light) hdr(c)
+#endif
+
 float4 live_ps(V i, TEX, uniform float clock, uniform float3 hot, uniform float3 amber, uniform float3 ambient, uniform float glow, uniform float3 foe,
     uniform float4 shipState,        // hull, ammo, speed (all 0..1), 1 = real
     uniform float4 shipDials,        // TEMP, PRESS, OIL, VOLTS as fractions of the scale
     uniform float4 shipSystems,      // cooling, fourth row, radio, turn rate -1..1
     uniform float4 shipTiles,        // each number holds six captions of two bits: 0 off, 1 on, 2 blinking
-    uniform float4 shipRadar0, uniform float4 shipRadar1, uniform float4 shipRadar2, uniform float4 shipRadar3) : OUT      // two contacts each: right, ahead as parts of the range; right + 4 = enemy; 90 = none
+    uniform float4 shipRadar0, uniform float4 shipRadar1, uniform float4 shipRadar2, uniform float4 shipRadar3 DAMAGE) : OUT      // two contacts each: right, ahead as parts of the range; right + 4 = enemy; 90 = none
 {
     float2 gx = ddx(i.uv), gy = ddy(i.uv), p = i.at.xy; float mode = floor(i.at.z + .5), ph = i.at.w, aa = max(length(ddx(p)), length(ddy(p))); float4 arg = i.arg, c = 0; bool real = shipState.w > .5;
     float roll = 1 - .10 * smoothstep(.0, .06, frac(p.y / 66 - clock * .23 + ph)) * smoothstep(.16, .06, frac(p.y / 66 - clock * .23 + ph)) * 2;      // a faint dark band creeping up every tube
@@ -132,7 +181,7 @@ float4 live_ps(V i, TEX, uniform float clock, uniform float3 hot, uniform float3
             float2 q = abs(p) - float2(11.4, 5.4); float in_ = saturate(.5 - max(q.x, q.y) / 1.2);
             c = i.mm.z > .5 ? float4((i.mm.z > 1.5 ? float3(1, .10, .05) : amber) * on * in_ * (.55 + .25 * saturate(1 - dot(p, p) / 90)), 0) : float4(TB(i.uv) * lerp(.07, 1.05, on), 1);
         }
-        clip(real ? 1 : -1); return c;
+        clip(real ? 1 : -1); return FINISH(c, true);
     }
 #if KIT == 3
     else if (mode < 7.5)
@@ -181,5 +230,5 @@ float4 live_ps(V i, TEX, uniform float clock, uniform float3 hot, uniform float3
         c = float4(own, 1);
     }
 #endif
-    clip(c.a - .004); return c;
+    clip(c.a - .004); return FINISH(c, mode < 1.5 || mode > 2.5);      // a needle is paint, not a light
 }
