@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6883,
+  "count": 6915,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -4883,6 +4883,14 @@
       "runtime": "sbhang.mesh"
     },
     {
+      "source": "Assets\\Models\\sbhang.sdf",
+      "runtime": "sbhang.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbhang.skeleton",
+      "runtime": "sbhang.skeleton"
+    },
+    {
       "source": "Assets\\Models\\sbhqcp.sdf",
       "runtime": "sbhqcp.sdf"
     },
@@ -5161,6 +5169,106 @@
     {
       "source": "Assets\\Models\\wba11bda.geo",
       "runtime": "wba11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a00.geo",
+      "runtime": "wbh11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a01.geo",
+      "runtime": "wbh11a01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a02.geo",
+      "runtime": "wbh11a02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a03.geo",
+      "runtime": "wbh11a03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a04.geo",
+      "runtime": "wbh11a04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a05.geo",
+      "runtime": "wbh11a05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b00.geo",
+      "runtime": "wbh11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b01.geo",
+      "runtime": "wbh11b01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b02.geo",
+      "runtime": "wbh11b02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b03.geo",
+      "runtime": "wbh11b03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b04.geo",
+      "runtime": "wbh11b04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b05.geo",
+      "runtime": "wbh11b05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11bla.geo",
+      "runtime": "wbh11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c00.geo",
+      "runtime": "wbh11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c01.geo",
+      "runtime": "wbh11c01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c02.geo",
+      "runtime": "wbh11c02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c03.geo",
+      "runtime": "wbh11c03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c04.geo",
+      "runtime": "wbh11c04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c05.geo",
+      "runtime": "wbh11c05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d00.geo",
+      "runtime": "wbh11d00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d01.geo",
+      "runtime": "wbh11d01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d02.geo",
+      "runtime": "wbh11d02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d03.geo",
+      "runtime": "wbh11d03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d04.geo",
+      "runtime": "wbh11d04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d05.geo",
+      "runtime": "wbh11d05.geo"
     },
     {
       "source": "Assets\\Models\\wbs11bda.geo",
@@ -11631,6 +11739,22 @@
       "runtime": "wi_scafe_S.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_shan_D.dds",
+      "runtime": "wi_shan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_E.dds",
+      "runtime": "wi_shan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_N.dds",
+      "runtime": "wi_shan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_S.dds",
+      "runtime": "wi_shan_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_shq_D.dds",
       "runtime": "wi_shq_D.dds"
     },
@@ -15141,6 +15265,10 @@
     {
       "source": "Materials\\wi_scafe.material",
       "runtime": "wi_scafe.material"
+    },
+    {
+      "source": "Materials\\wi_shan.material",
+      "runtime": "wi_shan.material"
     },
     {
       "source": "Materials\\wi_shq.material",

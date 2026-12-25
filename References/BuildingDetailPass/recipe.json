@@ -164,6 +164,8 @@
     },
     {
       "model": "sbhang",
+      "outputDirectory": "References/WalkInBuildings/shell",
+      "walkInModel": "Assets/Models/sbhang.mesh",
       "sourceMaterial": "sbhang",
       "atlasSize": [
         1024,
