@@ -9,7 +9,7 @@
 - CRA campaign: in mission 7, changing craft lifts the disguise again. Mission 8's Base nav point is named for co-op guests too. The storm beats of CRA mission 5 and Black Dog mission 9 strike with lightning.
 - Mission 17: waterfall, vent and quake sounds fade with distance instead of playing at full volume everywhere, and the fire vents of fallen converter parts appear.
 - Mars: an arriving dust front really raises the storm. Moving vehicles shed their dust coat.
-- Mission 15: loading a save no longer resets the weather.
+- Missions 14 and 15: loading a save no longer resets the weather.
 - Mission 4: F6 and F7 no longer trigger developer checks.
 - Skirmish fog now ends at the map's view distance.
 - Combat Training: the drones wear their training paint.
