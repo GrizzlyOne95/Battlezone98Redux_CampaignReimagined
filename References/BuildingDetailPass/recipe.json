@@ -41,6 +41,8 @@
     },
     {
       "model": "sbsupp",
+      "outputDirectory": "References/WalkInBuildings/shell",
+      "walkInModel": "Assets/Models/sbsupp.mesh",
       "sourceMaterial": "sbsupp00",
       "atlasSize": [
         1024,
@@ -79,6 +81,8 @@
     },
     {
       "model": "bbhqcp",
+      "outputDirectory": "References/WalkInBuildings/shell",
+      "walkInModel": "Assets/Models/bbhqcp.mesh",
       "sourceMaterial": "bbhqcp00",
       "atlasSize": [
         1024,
