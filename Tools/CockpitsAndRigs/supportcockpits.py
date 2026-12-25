@@ -108,6 +108,9 @@ def unit(faction, plaque, hard, shape, dims, housings, **k):
 
 
 N, C, R, B = 'nsdf', 'cca', 'cra', 'bdog'
+# The NSDF and Black Dog turret guns end 60 degrees left of the gunner, off the screen: in the cabin only, the plain tube of each barrel (vehicle z, metres) is
+# longer so the muzzles and their recoil show at the left (user, 2026-12-25). The ODF's cockpitFlashOffset<N> moves the flash by the same distance.
+LONG_BARRELS = dict(parts=('de11blc', 'de11bld', 'de11ble', 'de11blf'), tube=(.650, .9355), add=2.28, tiles=5)
 CONFIG = {
     # rocket tanks
     'bvrckt': unit(B, 'WOLVERINE', 'RRSM', cage, (.82, -.56, 1.08, .50, .50, .92, 22), [pair(('status', 'volts'), ('scope', 'nameplate'), x0=.29, x1=.74, y=-0.58), wide(('weapons', 'caps'), w=.26, y=-0.62, z=0.98, y2=-.78, z2=.72), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.82)]),
@@ -118,9 +121,9 @@ CONFIG = {
     'cvartl': unit(R, 'HOWITZER', 'M', visor, (.84, -.46, 1.12, .48, .56, 1.00, 19), [wide(('weapons', 'scope', 'nameplate', 'crt'), w=.52, y=-.48, z=1.05), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.82), keel(('caps',))]),
     'bvartl': unit(B, 'HOWITZER', 'M', cage, (.82, -.50, 1.05, .52, .50, .92, 22), [pair(('scope', 'status'), ('weapons', 'nameplate'), x0=.16, x1=.66, y=-.53, z=1.02), wing(('engine', 'volts'), ('fuses', 'radio')), keel(('caps',))], nobones=('bar11ty1',)),
     # turrets: gunner's cage, compact boards
-    'avturr': unit(N, 'TURRET', 'CCCC', cage, (.72, -.50, 1.00, .48, .38, .88, 21), [pair(('weapons', 'volts'), ('status', 'nameplate'), x0=.06, x1=.50, y=-.53, z=.95), wing(('scope', 'press'), ('radio', 'fuses'), w=.70)]),
+    'avturr': unit(N, 'TURRET', 'CCCC', cage, (.72, -.50, 1.00, .48, .38, .88, 21), [pair(('weapons', 'volts'), ('status', 'nameplate'), x0=.06, x1=.50, y=-.53, z=.95), wing(('scope', 'press'), ('radio', 'fuses'), w=.70)], longer=LONG_BARRELS),
     'svturr': unit(C, 'TURRET', 'CCC', bay, (.62, -.46, .86, .48, .52, .72, 24), [wide(('weapons', 'scope', 'nameplate'), w=.44, y=-.49, z=.80, z2=.56), wing(('engine', 'press'), ('radio', 'volts'), w=.62, z=.58)], nobones=('stu11ty1', 'stu11tx1', 'stu11tx2', 'stu11bgc', 'stu11bgca', 'stu11bgcb', 'stu11bdb', 'stu11pov', 'stu11nrr', 'stu11nrl'), shell='STU11fld'),
-    'bvturr': unit(B, 'TURRET', 'CCCC', visor, (.74, -.48, 1.00, .46, .50, .92, 19), [wide(('weapons', 'scope', 'status', 'nameplate'), w=.50, y=-.50, z=.94), wing(('engine', 'volts'), ('radio', 'louvre'), w=.72)]),
+    'bvturr': unit(B, 'TURRET', 'CCCC', visor, (.74, -.48, 1.00, .46, .50, .92, 19), [wide(('weapons', 'scope', 'status', 'nameplate'), w=.50, y=-.50, z=.94), wing(('engine', 'volts'), ('radio', 'louvre'), w=.72)], longer=LONG_BARRELS),
     # personnel carriers: broad crew cab
     'avapc': unit(N, 'APC', '', visor, (.98, -.46, 1.12, .48, .62, 1.00, 19), [wide(('scope', 'status', 'nameplate', 'systems', 'volts'), w=.66, y=-.48, z=1.05), wing(('engine', 'fuses'), ('radio', 'louvre'), w=.96), over(('caps', 'keys'), w=.36, y=.47, z=.78, y2=.56, z2=.50)]),
     'svapc': unit(C, 'APC', '', bubble, (.80, -.46, 1.16, .50, .40, .94, 22), [pair(('scope', 'volts'), ('status', 'nameplate'), x0=.08, x1=.52, y=-0.50, z=1.04), wing(('engine', 'press'), ('radio', 'fuses'), w=.80), keel(('caps',))]),
@@ -247,10 +250,37 @@ def visible(tris, views=5):
     return out
 
 
+def lengthen(tris, tube, add, tiles):
+    """a barrel along +z made `add` metres longer in its plain tube (from z0 to z1). The tube keeps its shape in one piece; its paint runs up and down it `tiles` times (odd), so it has no seam.
+    The smooth shading leans from one end to the other: it runs once over the whole length, or the muzzle light shows the lengths as dashes (live 2026-12-25)."""
+    assert tiles % 2 == 1
+    a, b = tube; tris = tris.copy(); z = tris[:, :, 2]; z[abs(z - a) < .003] = a; z[abs(z - b) < .002] = b
+    plain = ((z == a) | (z == b)).all(1) & (np.ptp(z, axis=1) > 0); pipe, rest = tris[plain], tris[~plain]; far = rest[:, :, 2].min(1) >= b; assert plain.any() and (far | (rest[:, :, 2].max(1) <= a)).all(), 'no plain tube there'
+    key = lambda v: tuple(np.round(v[:2], 4).tolist()); rings = []
+    for q in (a, b):      # each end's corners in order round the outline, counter-clockwise
+        near = defaultdict(set)
+        for t in pipe:
+            ends = {key(v) for v in t if v[2] == q}
+            if len(ends) == 2: u, v = ends; near[u].add(v); near[v].add(u)
+        assert near and all(len(v) == 2 for v in near.values()), 'the tube is not one closed ring'; ring = [min(near)]
+        while len(ring) < len(near): ring.append(next(n for n in sorted(near[ring[-1]]) if n not in ring))
+        r = np.array(ring); area = (r[:, 0] * np.roll(r[:, 1], -1) - np.roll(r[:, 0], -1) * r[:, 1]).sum(); rings.append(ring if area > 0 else ring[::-1])
+    assert len(rings[0]) == len(rings[1]), 'the ends have different corners'; shape = [(np.array(r) - np.mean([np.min(r, 0), np.max(r, 0)], 0)) / np.ptp(r, axis=0) for r in rings]
+    shift = min(range(len(rings[0])), key=lambda k: np.linalg.norm(shape[0] - np.roll(shape[1], -k, 0), axis=1).sum()); line = {(end, c): i for end, r in ((a, rings[0]), (b, rings[1][shift:] + rings[1][:shift])) for i, c in enumerate(r)}
+    start, stop = np.array(rings[0]), np.roll(np.array(rings[1]), -shift, 0); which = np.array([[line[v[2], key(v)] for v in t] for t in pipe]); top = pipe[:, :, 2] == b
+    rest = rest.copy(); rest[far, :, 2] += add; out = [rest]
+    side = [frozenset(w.tolist()) for w in which]; assert all(len(s) == 2 for s in side); table = {(s, int(k), bool(e)): v for s, w, h, f in zip(side, which, top, pipe) for k, e, v in zip(w, h, f)}
+    ends = [np.array([[table[s, int(k), e] for k in w] for s, w in zip(side, which)]) for e in (False, True)]      # every corner's two ends, on its own flat of the barrel
+    for i in range(tiles):
+        g = ((i + top) / tiles)[..., None]; q = ends[0] * (1 - g) + ends[1] * g; q[:, :, 3:6] /= np.linalg.norm(q[:, :, 3:6], axis=2, keepdims=True); q[:, :, 6:8] = np.where((top ^ bool(i % 2))[..., None], ends[1][:, :, 6:8], ends[0][:, :, 6:8])
+        q[:, :, :2] = start[which] * (1 - g) + stop[which] * g; q[:, :, 2] = a + (b + add - a) * g[..., 0]; out.append(q)
+    return np.concatenate(out)
+
+
 def hull_view(mesh, skeleton, eye, origin, R, moving, cabin_tris, box, cfg):
     """{material: (rows[pos, normal, uv, tangent], bone names)} of the exterior the pilot sees, plus an audit."""
     faces, mats, bones, whole = [], [], [], []
-    B = {b.handle: b for b in skeleton.bones()}; fixed = {}
+    B = {b.handle: b for b in skeleton.bones()}; fixed = {}; longer = cfg.get('longer'); added = {}
     for sub in mesh.submesh_list:
         if sub.material_name.startswith('CRWX') or 'nacjet' in sub.material_name.lower() or 'headlight' in sub.material_name.lower(): continue
         data, ix, used = tank.source_part(sub); owner = {a.vertex_index: a.bone_index for a in sub.bone_assignments() if a.weight > .5}
@@ -270,6 +300,9 @@ def hull_view(mesh, skeleton, eye, origin, R, moving, cabin_tris, box, cfg):
                 polys = [p for p in polys if np.linalg.norm(np.cross(p[1, :3] - p[0, :3], p[2, :3] - p[0, :3])) > 1e-6]
                 for p in polys: p[:, :3] = p[:, :3] @ R.T + origin
             for p in polys: faces.append(p); mats.append(sub.material_name); bones.append(b.name); whole.append(not fixed[b.handle])
+    for name in [n for n in sorted(set(bones)) if longer and n.lower()[1:] in longer['parts']]:
+        mine = [i for i, b in enumerate(bones) if b == name]; assert len({mats[i] for i in mine}) == 1 and all(whole[i] for i in mine), name; new = lengthen(np.array([faces[i] for i in mine]), longer['tube'], longer['add'], longer['tiles']); added[name] = longer['add']; m = mats[mine[0]]
+        rest = [i for i in range(len(faces)) if bones[i] != name]; faces, mats, bones, whole = ([v[i] for i in rest] + extra for v, extra in ((faces, list(new)), (mats, [m] * len(new)), (bones, [name] * len(new)), (whole, [True] * len(new))))
     if not faces: return {}, dict(triangles={}, wholeParts=[], aimCorridorBlockers=[], visibleSamples=0)      # the entry drops the whole hull
     faces = np.array(faces); mats, bones, whole = np.array(mats), np.array(bones), np.array(whole); n = len(faces)
     allp = (np.concatenate([faces[:, :, :3], cabin_tris]) - origin) @ R; imgs = [np.where(i >= n, -1, i) for i in visible(allp, 3)]; imgs[1][:, SIDE:] = -1; imgs[2][:, :CUBE - SIDE] = -1; seen = np.unique(np.concatenate([i.ravel() for i in imgs])); seen = seen[seen >= 0]
@@ -300,7 +333,7 @@ def hull_view(mesh, skeleton, eye, origin, R, moving, cabin_tris, box, cfg):
         ix = inv.reshape(-1).astype('<u2'); assert len(u) < 65536; t = u[ix.reshape(-1, 3), :3]; ok = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) > 1e-9; ix = ix.reshape(-1, 3)[ok].reshape(-1); used, ix = np.unique(ix, return_inverse=True); u = u[used]
         out[m] = (u[:, :11].astype('<f4'), ix.reshape(-1).astype('<u2'), [rev[int(i)] for i in u[:, 11]])
         audit[m] = {b: int((sel & (bones == b)).sum()) for b in dict.fromkeys(bones[sel])}
-    return out, dict(triangles=audit, wholeParts=sorted({str(b) for b in bones[keep & whole]}), aimCorridorBlockers=[list(map(str, b)) for b in blocked], visibleSamples=sum(int(np.isin(i, np.flatnonzero(keep)).sum()) for i in imgs))
+    return out, dict(triangles=audit, wholeParts=sorted({str(b) for b in bones[keep & whole]}), aimCorridorBlockers=[list(map(str, b)) for b in blocked], visibleSamples=sum(int(np.isin(i, np.flatnonzero(keep)).sum()) for i in imgs), **(dict(longer={n: added[n] for n in sorted(added)}) if added else {}))
 
 
 # ---------------------------------------------------------------- one unit

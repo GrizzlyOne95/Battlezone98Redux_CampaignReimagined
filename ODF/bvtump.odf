@@ -47,6 +47,15 @@ recoilName4 = "bDE11ble"
 recoilDistance4 = 0.08
 recoilReturn4 = 0.8
 // CR CRAFT RECOIL END
+// CR COCKPIT FLASH OFFSET BEGIN
+// Player muzzle flash in cockpit view: this cabin draws the barrels 2.28 m longer
+// (LONG_BARRELS in Tools/CockpitsAndRigs/supportcockpits.py) so the pilot can see them.
+// flashOffset<N> plus that length and 0.05 m; checked by Test-SupportCockpits.py.
+cockpitFlashOffset1 = "-0.04 -0.04 2.33"
+cockpitFlashOffset2 = "0.04 -0.04 2.33"
+cockpitFlashOffset3 = "-0.04 0.04 2.33"
+cockpitFlashOffset4 = "0.04 0.04 2.33"
+// CR COCKPIT FLASH OFFSET END
 rangeScan = 250.0
 periodScan = 0.0
 velocJam = 1.5

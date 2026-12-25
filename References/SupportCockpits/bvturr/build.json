@@ -8,7 +8,7 @@
     "nativeSha256": "e9fed9b1292a9cbd857069f3eb855c577311b8ea0990215a6d359a7db4723066"
   },
   "outputs": {
-    "Assets/ModelFixes/bvturr_c.mesh": "27f487eace18ea072444893dc4e1b16d9c03d3ac8236750172d4a4ec3d617a96",
+    "Assets/ModelFixes/bvturr_c.mesh": "210d7a3fdfdd8421ff950f8a02ef5dbce07cbc5519f81c3a3fde8acbf8c4deff",
     "Materials/CR_bvturr_cockpit.material": "ef2c55a6ad5fb33bdd25b25aac393e724009421314ba8d72e574389a98986ad3"
   },
   "alignment": {
@@ -358,18 +358,26 @@
     "hull": {
       "triangles": {
         "bvturr00": {
-          "bDE11blc": 190,
-          "bDE11bld": 190,
-          "bDE11ble": 190
+          "bDE11blc": 270,
+          "bDE11bld": 270,
+          "bDE11ble": 270,
+          "bDE11blf": 270
         }
       },
       "wholeParts": [
         "bDE11blc",
         "bDE11bld",
-        "bDE11ble"
+        "bDE11ble",
+        "bDE11blf"
       ],
       "aimCorridorBlockers": [],
-      "visibleSamples": 2356
+      "visibleSamples": 9432,
+      "longer": {
+        "bDE11blc": 2.28,
+        "bDE11bld": 2.28,
+        "bDE11ble": 2.28,
+        "bDE11blf": 2.28
+      }
     },
     "hullMaterials": {
       "CRV/bvturr_bvturr00": "bvturr00"
@@ -403,6 +411,6 @@
   },
   "triangles": {
     "CRV/BlackDogCockpitKit": 9982,
-    "CRV/bvturr_bvturr00": 570
+    "CRV/bvturr_bvturr00": 1080
   }
 }

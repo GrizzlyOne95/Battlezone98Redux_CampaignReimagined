@@ -81,8 +81,8 @@
  },
  "Assets/ModelFixes/avturr_c.mesh": {
   "kit": "nsdf",
-  "still": "58dab7e3755b20a7869120482a051d1321d3be3dccd7be8deef5f779930205e5",
-  "live": "d42927524fc8b14c07df3514b3e96fa2f9d126d54d2b2093076e1331afc0e138",
+  "still": "95c2d58c096ecbd70b94616438237215fe460627c91c1f19b0fe8e899f3e63ac",
+  "live": "2dd90567c40cefaf82ef2fb476a5d04a83fa1dde6efc0d886e1a9949e446a4c0",
   "instruments": {
    "bar_1": 1,
    "bar_2": 1,
@@ -401,8 +401,8 @@
  },
  "Assets/ModelFixes/bvturr_c.mesh": {
   "kit": "bdog",
-  "still": "27f487eace18ea072444893dc4e1b16d9c03d3ac8236750172d4a4ec3d617a96",
-  "live": "9d9f978011a0047fddbb15cfe14f514eaabf0ecdd472ef32bff4901882e66f67",
+  "still": "210d7a3fdfdd8421ff950f8a02ef5dbce07cbc5519f81c3a3fde8acbf8c4deff",
+  "live": "3c9c013fc9602c228041a9c24041f0f4ee8b6f6f4d39d491236faa22ffbcc717",
   "instruments": {
    "face_PRESS": 1,
    "face_TEMP": 1,

@@ -4,7 +4,7 @@ import sys as _sys; from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import json
+import json, re
 import numpy as np
 import supportcockpits as cp
 import cockpitglass as cg
@@ -12,7 +12,7 @@ import kitchecks
 import weaponrigs
 ROOT = Path(__file__).resolve().parents[2]; REF = ROOT / 'References/SupportCockpits'
 # exteriors with something worth seeing from their eye; the others look out over their own nose
-HULL = {'bvrckt', 'avartl', 'bvartl', 'svartl', 'cvapc', 'avhaul', 'svhaul', 'bvhaul', 'avscav', 'bvscav', 'avmru', 'bvmru'}
+HULL = {'bvrckt', 'avartl', 'bvartl', 'svartl', 'cvapc', 'avhaul', 'svhaul', 'bvhaul', 'avscav', 'bvscav', 'avmru', 'bvmru', 'avturr', 'bvturr'}
 VES = cp.shared.om.VES
 
 
@@ -55,6 +55,15 @@ def unit(base):
         tris.append(tri); labels += [name] * len(tri)
     clash = cp.clashes(cfg); check(not clash, f'housings stand clear of the shell and each other: {clash}')
     tr = np.concatenate(tris); hull = np.array(labels) != kit; a, b, c = tr[:, 0], tr[:, 1], tr[:, 2]
+    if cfg.get('longer'):      # barrels lengthened into view: every muzzle on a 16:9 screen, and the pilot's flash moved with it
+        odfs = {p.stem: dict(re.findall(r'^(\w+)\s*=\s*"?([^"\r\n]*)', p.read_text(errors='replace'), re.M)) for p in (ROOT / 'ODF').glob('*.odf')}; long = meta['hull']['longer']; check(len(long) == 4, 'all four barrels lengthened'); by = {b.name: b.handle for b in weaponrigs.read_skeleton(next((ROOT / 'Assets').rglob(mesh.skeleton_name)).read_bytes()).bones}
+        for part, far in long.items():
+            q = np.concatenate([(values(m)[[x.vertex_index for x in m.bone_assignments() if x.bone_index == by[part]], :3].reshape(-1, 3) - origin) @ R for m in mesh.submesh_list]); q = q[q[:, 2] > q[:, 2].max() - .03]
+            check((abs(q[:, 0] / q[:, 2]) < np.tan(np.radians(32.3)) * 16 / 9 * .9).all() and (abs(q[:, 1] / q[:, 2]) < np.tan(np.radians(32.3))).all(), 'muzzle on screen ' + part)
+        for name, odf in odfs.items():      # and every variant that borrows this cabin
+            if name != base and odf.get('baseName', '').lower() != base: continue
+            for i in '1234':
+                hullflash, flash = (np.array(odf[k + i].split(), float) for k in ('flashOffset', 'cockpitFlashOffset')); check(np.allclose(flash - hullflash, [0, 0, max(long.values()) + .05], atol=.01), f'{name}: flash at the lengthened muzzle {i}')
     check(6000 < (~hull).sum() < 13000, 'cabin triangle budget'); check(meta['innerShell']['boundaryLoops'] == 1 and receipt['glass']['bone'] == meta['shell'], 'one canopy opening, glass on the shell')
     check(not meta['hull']['aimCorridorBlockers'], 'no hull in the aim corridor'); check(set(cfg['nobones']).isdisjoint(k.lower() for m in meta['hull']['triangles'].values() for k in m), 'dropped bones stay out')
     def cast(yaw, pitch):
