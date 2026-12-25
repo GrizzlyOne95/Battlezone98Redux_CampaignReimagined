@@ -1,5 +1,5 @@
 """The live instrument layer: every kit cockpit has it, it is the only thing that changed, and it rebuilds exactly."""
-import subprocess, sys, unittest
+import re, subprocess, sys, unittest
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -25,6 +25,9 @@ def check(path):
     g = b.submeshes[-1].geometry; P = np.asarray(g.attribute(1), float); T = np.asarray(b.submeshes[-1].indices).reshape(-1, 3)
     if not all(np.isfinite(np.asarray(g.attribute(k, i), float)).all() for k, i in ((1, 0), (4, 0), (7, 0), (7, 1), (7, 2), (7, 3))): bad.append('not finite')
     if (np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) < 1e-12).any(): bad.append('empty triangles')
+    odfs = list((lc.ROOT / 'ODF').rglob(path.name.split('_')[0] + '.odf')); keys = sum(k.startswith('hardpoint_') for k in r['instruments'])
+    hard = {int(n) for n in re.findall(r'(?im)^\s*weaponHard(\d)\s*=\s*"?G', odfs[0].read_text(errors='ignore'))} if odfs else None
+    if hard is None or (keys and hard != set(range(1, keys + 1))) or (hard and not keys): bad.append('%d weapon keys, but the ship has hardpoints %s' % (keys, hard))
     return [path.name + ': ' + x for x in bad]
 
 

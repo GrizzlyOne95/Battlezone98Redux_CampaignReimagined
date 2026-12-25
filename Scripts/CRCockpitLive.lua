@@ -1,5 +1,5 @@
--- The kit cockpits' instruments show the player's own ship: hull, ammunition, speed, turn, engine heat, armed weapon
--- types, target lock and what the ship's radar can see. The cabins move by themselves (Shaders/CR_cockpit_live.hlsl,
+-- The kit cockpits' instruments show the player's own ship: hull, ammunition, speed, turn, engine heat, selected
+-- hardpoints and weapon types, target lock and what the ship's radar can see. The cabins move by themselves (Shaders/CR_cockpit_live.hlsl,
 -- Materials/CR_cockpit_live.material); this only overwrites the shader's ship* values, so without EXU they move for show.
 -- Display only: nothing here changes the ship, and a hidden enemy is never drawn.
 -- Material values outlive a mission, so PersistentConfig calls Reset when it ends.
@@ -8,7 +8,7 @@ local Live = {}
 local MATERIALS = { a = "CRV/NSDFCockpitKitLive", s = "CRV/CCACockpitKitLive", c = "CRV/CRACockpitKitLive", b = "CRV/BlackDogCockpitKitLive" }
 -- Same order as TILES in Tools/CockpitsAndRigs/livelayer.py: six captions of two bits to a number.
 local TILES = { "CANNON", "ROCKET", "MORTAR", "SPECIAL", "ARMED", "SAFE", "LOCK", "HEAT", "BRAKE", "COMM", "LAMPS", "COOLANT",
-    "ENG L", "ENG R", "HULL", "AMMO" }
+    "ENG L", "ENG R", "HULL", "AMMO", "HARD1", "HARD2", "HARD3", "HARD4", "HARD5" }
 local OFF, ON, BLINK = 0, 1, 2
 local WEAPON_TILE = { C = "CANNON", R = "ROCKET", M = "MORTAR", S = "SPECIAL" }
 local COSMETIC = {
@@ -202,7 +202,10 @@ local function readings(exu, player, now)
         HULL = hull < HULL_LOW and BLINK or OFF, AMMO = ammo < AMMO_LOW and BLINK or OFF,
     }
     for slot = 1, 5 do
-        if slots[slot] and s.weapons[slot] then lit[s.weapons[slot]] = ON end
+        if slots[slot] then
+            lit["HARD" .. slot] = ON        -- the numbered key of this hardpoint
+            if s.weapons[slot] then lit[s.weapons[slot]] = ON end
+        end
     end
     local packed = { 0, 0, 0, 0 }
     for i, name in ipairs(TILES) do

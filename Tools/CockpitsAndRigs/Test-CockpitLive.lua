@@ -43,7 +43,7 @@ local exu = {
 }
 local Live = require("CRCockpitLive")
 local NSDF = "CRV/NSDFCockpitKitLive"
-local TILES = { "CANNON", "ROCKET", "MORTAR", "SPECIAL", "ARMED", "SAFE", "LOCK", "HEAT", "BRAKE", "COMM", "LAMPS", "COOLANT", "ENG L", "ENG R", "HULL", "AMMO" }
+local TILES = { "CANNON", "ROCKET", "MORTAR", "SPECIAL", "ARMED", "SAFE", "LOCK", "HEAT", "BRAKE", "COMM", "LAMPS", "COOLANT", "ENG L", "ENG R", "HULL", "AMMO", "HARD1", "HARD2", "HARD3", "HARD4", "HARD5" }
 local function tile(name, m)
     for i, n in ipairs(TILES) do if n == name then return math.floor(sent[m or NSDF].shipTiles[math.floor((i - 1) / 6) + 1] / 4 ^ ((i - 1) % 6)) % 4 end end
 end
@@ -57,6 +57,7 @@ local s = sent[NSDF]
 check(s and s.shipState[4] == 1 and s.shipState[1] == 1 and s.shipState[2] == 1 and s.shipState[3] == 0, "a fresh, parked ship")
 check(near(s.shipDials[2], 0.75) and near(s.shipDials[3], 0.8) and near(s.shipDials[4], 0.7), "healthy dials")
 check(tile("CANNON") == 1 and tile("ROCKET") == 0 and tile("ARMED") == 1 and tile("SAFE") == 0, "the armed weapon's caption")
+check(tile("HARD1") == 1 and tile("HARD2") == 0 and tile("HARD3") == 0, "the key of the first hardpoint")
 check(tile("BRAKE") == 1 and tile("HULL") == 0 and tile("AMMO") == 0 and tile("LOCK") == 0 and tile("COMM") == 1, "quiet captions")
 local before = calls run(3) check(calls == before, "a still ship sends nothing")
 
@@ -67,6 +68,10 @@ check(near(s.shipState[1], 0.2) and near(s.shipState[2], 0.1) and near(s.shipSta
 check(near(s.shipDials[4], 0.7) and s.shipDials[1] > 10 / 12, "volts recover, the engine runs hot")
 check(tile("HULL") == 2 and tile("AMMO") == 2 and tile("ENG L") == 2 and tile("HEAT") == 1 and tile("COOLANT") == 2, "warnings blink")
 check(tile("ROCKET") == 1 and tile("CANNON") == 0 and tile("LOCK") == 1 and tile("BRAKE") == 0, "weapon change, lock, moving")
+check(tile("HARD1") == 0 and tile("HARD2") == 1, "the key follows the weapon change")
+world.mask = 24 now = now + 0.051 Live.Update(exu)
+check(tile("HARD4") == 1 and tile("HARD5") == 1 and tile("HARD2") == 0 and tile("ROCKET") == 0 and tile("HULL") > 0, "linked hardpoints light together, at once")
+world.mask = 2
 talking = true run(1) check(tile("COMM") == 2, "COMM blinks while someone talks") talking = false
 world.ammo = 0 run(1) check(tile("ARMED") == 0 and tile("SAFE") == 1, "no ammunition is not armed")
 
