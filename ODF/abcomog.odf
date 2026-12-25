@@ -1,6 +1,6 @@
 [GameObjectClass]
 geometryName = "abcomog.sdf"
-classLabel = "commtower"
+classLabel = "animbuilding"
 collisionRadius = 7.0
 scrapCost = 6
 scrapValue = 4
@@ -13,7 +13,3 @@ radarSignature = 1.0
 
 [BuildingClass]
 soundAmbient = "abcomme0.wav"
-
-[CommTowerClass]
-rangeScan = 500.0
-periodScan = 0.0
