@@ -11507,6 +11507,30 @@ function aiCore.Team:CanQueueUnitByRules(category, odf)
     return true, nil
 end
 
+-- Player rules: Config.unitCaps checked again when a unit is about to be built. A unit that has just
+-- rolled out is neither an order nor in the team's lists yet, so one order too many could be queued.
+function aiCore.Team:IsAtUnitCap(odf)
+    local caps = self.Config.humanRules and self.Config.unitCaps
+    if not caps then return false end
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    for category, cap in pairs(caps) do
+        if odf and units[category] == odf then
+            local count = 0
+            for h in AllCraft() do
+                if IsValid(h) and IsAlive(h) and GetTeamNum(h) == self.teamNum and IsOdf(h, odf) then count = count + 1 end
+            end
+            for proc, active in pairs(producer.Orders or aiCore.EmptyList) do
+                local order = (type(active) == "table" and active.job) or active
+                if producer.GetOrderTeam(proc, active) == self.teamNum and order and order.odf == odf then
+                    count = count + 1
+                end
+            end
+            return count >= cap
+        end
+    end
+    return false
+end
+
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
     if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
@@ -11517,6 +11541,7 @@ function aiCore.Team:CanIssueUnitByRules(job)
         end
     end
     if self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
+    if self:IsAtUnitCap(job.odf) then return false, "unit cap reached" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)
     if bucket and cap and self:GetRuleUnitRoleCount(bucket, job) >= cap then
