@@ -230,7 +230,20 @@ H.try("flank side and timeout", function()
     s = squadOf(t, { "svtank", "svtank", "svtank" })
     b = building(t, 900)
     step(t, s, b)
-    check("no flank with three units", not t.marchState.squads[s.marchId].flank)
+    local e1 = t.marchState.squads[s.marchId]
+    check("no flank with three units", not e1.flank and not e1.detour)
+    local s2 = squadOf(t, { "svtank", "svtank", "svtank" })
+    M.March(s2, t, b)
+    local e2 = t.marchState.squads[s2.marchId]
+    check("a second small squad goes round as a whole", e2.detour and e2.detour.wp == 1 and not e2.flank
+        and s2.leader.command == C.GO and all(s2.members, C.FOLLOW, s2.leader))
+    local s3 = squadOf(t, { "svtank", "svtank", "svtank" })
+    M.March(s3, t, b)
+    check("a third does not", not t.marchState.squads[s3.marchId].detour)
+    s2.leader.pos = { x = e2.detour.route[1].x, y = 0, z = e2.detour.route[1].z }
+    H.now = H.now + 3
+    M.March(s2, t, b)
+    check("and drives on along the route", e2.detour.wp == 2)
 end)
 
 H.try("other modes", function()

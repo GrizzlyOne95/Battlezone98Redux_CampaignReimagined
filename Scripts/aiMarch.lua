@@ -19,6 +19,7 @@ M.FLANK_SIZE, M.FLANK_MIN = 4, 400.0  -- units in the squad, distance to the tar
 M.FLANK_OFFSETS = { 400.0, 300.0, 500.0 }
 M.FLANK_ARRIVE, M.FLANK_TIMEOUT = 60.0, 90.0
 M.FLANK_PACE = 10.0                   -- m/s a long march is allowed, when that takes longer than the timeout
+M.SAME_PLACE = 300.0                     -- targets this close count as one place
 M.STEEP = 0.75                        -- lowest ground normal.y a flank route crosses
 M.MIN_RIDGE = 0.0                     -- m of ridge a side needs; 0 = any drivable side
 M.MARGIN = 40.0                       -- m kept from the map edge
@@ -235,6 +236,18 @@ local function DriveFlank(team, squad, entry)
     end
 end
 
+-- True when another squad drives straight at the same place and none goes round to it yet.
+local function OthersMarchOn(team, entry, targetPos)
+    local found = false
+    for _, e in pairs(State(team).squads) do
+        if e ~= entry and e.targetPos and Alive(e.target) and Flat(e.targetPos, targetPos) < M.SAME_PLACE then
+            if e.detour or e.flank then return false end
+            found = true
+        end
+    end
+    return found
+end
+
 local function SplitFlank(team, squad, entry, targetPos)
     entry.flankTried = true
     local members = {}
@@ -242,9 +255,19 @@ local function SplitFlank(team, squad, entry, targetPos)
         if Alive(m) then members[#members + 1] = { h = m, speed = Speed(m) } end
     end
     local size = #members + 1
-    if size < M.FLANK_SIZE then return end
+    -- Too small to split: the whole squad goes round while another one keeps the enemy busy.
+    local whole = size < M.FLANK_SIZE
+    if whole and (size < 2 or not OthersMarchOn(team, entry, targetPos)) then return end
     local route, ridge, side = ChooseRoute(GetPosition(squad.leader), targetPos)
-    if not route then return end
+    if not route then
+        Log(team, "finds no covered way round")
+        return
+    end
+    if whole then
+        entry.detour = { route = route, wp = 1 }
+        Log(team, string.format("squad of %d goes round %s, ridge %.0f m", size, side > 0 and "left" or "right", ridge))
+        return
+    end
     table.sort(members, function(a, b) return a.speed > b.speed end)
     entry.route, entry.flank = route, {}
     for i = 1, (size >= 6) and 3 or 2 do entry.flank[i] = { h = members[i].h, wp = 1 } end
@@ -330,6 +353,7 @@ function M.March(squad, team, target)
     end
 
     local distance = Flat(leaderPos, targetPos)
+    entry.targetPos = targetPos
     local hit, foe = Threat(team, units, leaderPos, target)
     if hit then entry.hotUntil = now + M.HOT end
     if foe then entry.foe = foe end
@@ -377,7 +401,16 @@ function M.March(squad, team, target)
         Log(team, "leader waits for " .. behind .. " stragglers")
     end
 
-    if entry.waitUntil then Halt(leader) else Order(leader, AiCommand.GO, nil, targetPos) end
+    local goal, detour = targetPos, entry.detour
+    if detour then
+        local point = detour.route[detour.wp]
+        while point and Flat(leaderPos, point) <= M.FLANK_ARRIVE do
+            detour.wp = detour.wp + 1
+            point = detour.route[detour.wp]
+        end
+        if point then goal = SetVector(point.x, (Ground(point)), point.z) end
+    end
+    if entry.waitUntil then Halt(leader) else Order(leader, AiCommand.GO, nil, goal) end
     for _, m in ipairs(followers) do Order(m, AiCommand.FOLLOW, leader) end
     return true
 end
