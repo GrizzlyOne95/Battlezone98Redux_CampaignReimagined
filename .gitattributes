@@ -85,6 +85,7 @@ openshim/** -text
 # blobs hold those exact bytes; an LF checkout would fail the installer's hash check.
 InstallerPayload/*.payload -text
 OpenShimPayload/ui/*.png -text
+OpenShimPayload/ui/*.payload -text
 # Test-Chmisn02/06CoopSourceParity.py require these ports to stay CRLF on every checkout.
 Scripts/ch02.lua -text
 Scripts/ch06.lua -text

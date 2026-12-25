@@ -782,6 +782,10 @@ function Sync-SupportWrapper {
         }
     }
 }
+# UI-set files the game would parse or index if it met them in the mod folder.
+# They are stored as "<name>.payload"; OpenShim installs them under the plain name.
+$UiPayloadExtensions = @('.dds', '.hlsl', '.material', '.mesh', '.program')
+
 function Get-OpenShimAssetSet {
     # Hashes the files of one asset set as copied into the package. RelativePaths
     # limits the set to named files; otherwise every file under Root is included.
@@ -792,7 +796,9 @@ function Get-OpenShimAssetSet {
     param(
         [Parameter(Mandatory)][string]$Root,
         [string[]]$RelativePaths,
-        [string]$StoredSuffix = ""
+        [string]$StoredSuffix = "",
+        # Extensions packaged as "<path>.payload" while the rest keep their plain name.
+        [string[]]$PayloadExtensions = @()
     )
 
     if (-not $RelativePaths) {
@@ -815,7 +821,8 @@ function Get-OpenShimAssetSet {
         if ($path -notmatch '^[A-Za-z0-9_.\\-]+$' -or $path -match '(^|\\)\.\.?(\\|$)' -or $path.StartsWith('\')) {
             throw "Asset path '$relativePath' under '$Root' contains characters OpenShim asset sets do not allow."
         }
-        $item = Get-Item -LiteralPath (Join-Path $Root ($path + $StoredSuffix))
+        $suffix = if ([System.IO.Path]::GetExtension($path) -in $PayloadExtensions) { ".payload" } else { $StoredSuffix }
+        $item = Get-Item -LiteralPath (Join-Path $Root ($path + $suffix))
         $entries.Add([pscustomobject]@{
             Path = $path
             Key = $path.ToLowerInvariant()
@@ -882,8 +889,9 @@ function Update-OpenShimManifest {
         throw "Cannot generate OpenShim suite manifest because '$uiSourceDir' does not exist."
     }
     # *.ogv: the TRO main-menu banner movie (odyssey.ogv) lives beside the images.
+    # The 1998 intro cockpit's model, material, shaders and textures live there too.
     $uiFileNames = [string[]]@(Get-ChildItem -LiteralPath $uiSourceDir -File |
-        Where-Object { $_.Extension -in '.png', '.ogv' } |
+        Where-Object { $_.Extension -in (@('.png', '.ogv') + $UiPayloadExtensions) } |
         ForEach-Object { $_.Name })
     [System.Array]::Sort($uiFileNames, [System.StringComparer]::Ordinal)
     foreach ($uiBaseName in $uiBaseNames) {
@@ -948,9 +956,10 @@ function Update-OpenShimManifest {
 
     [System.IO.Directory]::CreateDirectory($uiPayloadDir) | Out-Null
     foreach ($uiFileName in $uiFileNames) {
+        $uiStoredName = if ([System.IO.Path]::GetExtension($uiFileName) -in $UiPayloadExtensions) { "$uiFileName.payload" } else { $uiFileName }
         [System.IO.File]::Copy(
             (Join-Path $uiSourceDir $uiFileName),
-            (Join-Path $uiPayloadDir $uiFileName),
+            (Join-Path $uiPayloadDir $uiStoredName),
             $true)
     }
 
@@ -984,7 +993,7 @@ function Update-OpenShimManifest {
     & (Join-Path $openShimRepo "scripts\Test-PackageShape.ps1") -Root $openShimRepo -Layout Build -ExpectedVersion $shimVersion
 
     $rendererSet = Get-OpenShimAssetSet $rendererPayloadDir -StoredSuffix ".payload"
-    $widgetSet = Get-OpenShimAssetSet $uiPayloadDir $uiFileNames
+    $widgetSet = Get-OpenShimAssetSet $uiPayloadDir $uiFileNames -PayloadExtensions $UiPayloadExtensions
     $assetFileLines = @()
     foreach ($setEntry in @(@("renderer", $rendererSet), @("customWidgets", $widgetSet))) {
         foreach ($file in $setEntry[1].Files) {
@@ -1719,8 +1728,10 @@ function Build-WorkshopContent {
     foreach ($assetMatch in [regex]::Matches($stagedManifest, '\{ set = "(\w+)", path = "([^"]+)"')) {
         $assetRoot = $assetSetRoots[$assetMatch.Groups[1].Value]
         $assetRelative = $assetMatch.Groups[2].Value.Replace('\\', '\')
+        $assetSuffix = $assetSetStoredSuffix[$assetMatch.Groups[1].Value]
+        if ($assetMatch.Groups[1].Value -eq "customWidgets" -and [System.IO.Path]::GetExtension($assetRelative) -in $UiPayloadExtensions) { $assetSuffix = ".payload" }
         if (-not $assetRoot -or
-            -not (Test-Path -LiteralPath (Join-Path $contentFolder (Join-Path $assetRoot ($assetRelative + $assetSetStoredSuffix[$assetMatch.Groups[1].Value]))))) {
+            -not (Test-Path -LiteralPath (Join-Path $contentFolder (Join-Path $assetRoot ($assetRelative + $assetSuffix))))) {
             throw "Workshop staging is missing manifest asset '$($assetMatch.Groups[1].Value)\$assetRelative'."
         }
     }
