@@ -1,0 +1,6 @@
+import * from "sprites.material"
+
+material wi_glass_s : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap wi_glass_s.dds
+}
