@@ -161,7 +161,6 @@ GetLastEnemyShot = function(h) return valid(h) and h.lastShot or -999 end
 GetCurrentWeapon = function() return 0 end
 GetTerrainHeight = function() return 0 end
 GetTerrainHeightAndNormal = function() return 0, { x = 0, y = 1, z = 0 } end
-GetCommandableAttackPriority = function() return 1 end
 GetUncommandablePriority = function() return 1 end
 GetPositionNear = function(p) return p end
 SetVector = function(x, y, z) return newVec(x, y, z) end

@@ -5983,6 +5983,9 @@ function PersistentConfig.ResetToDefaults()
     PersistentConfig.UnitPresets = {}
     PersistentConfig.SaveConfig()
     PersistentConfig.ApplySettings()
+    if aiCore and aiCore.ActiveTeams and aiCore.ActiveTeams[1] then
+        aiCore.ActiveTeams[1]:SetConfig("autoRepairWingmen", PersistentConfig.Settings.AutoRepairWingmen)
+    end
     MarkOtherHeadlightsDirty()
 
     ShowSettingsFeedback("Settings reset to defaults.", 0.7, 1.0, 0.7, 4.0)
@@ -6193,6 +6196,12 @@ end
 function PersistentConfig._IsNetworkPolledGameKey(key)
     return type(key) == "string" and NetworkPolledKeyNames[string.upper(key)] == true and IsNetworkGame()
 end
+
+local PDA_NAVIGATION_KEYS = {
+    "[", "{", "SHIFT+[", "OEM_4", "LBRACKET", "LEFTBRACKET",
+    "]", "}", "SHIFT+]", "OEM_6", "RBRACKET", "RIGHTBRACKET",
+    "UP", "UPARROW", "DOWN", "DOWNARROW", "LEFT", "LEFTARROW", "RIGHT", "RIGHTARROW",
+}
 
 -- Reusable update logic for all missions
 function PersistentConfig.UpdateInputs(cinematicActive)
@@ -6437,7 +6446,57 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     end
     InputState.last_toggle_state = toggle_key
 
+    -- These run with the PDA open or closed.
+    -- Update Rainbow Color if active
+    if not PersistentConfig._OpenShimOwnsPersistentSettings() and
+        PersistentConfig.Settings.RainbowMode and PersistentConfig.Settings.HeadlightVisible then
+        local hue = (GetTime() * 0.2) % 1.0 -- Cycle every 5 seconds
+        local r, g, b = PersistentConfig._HueToRGB(hue)
+        local mode = PersistentConfig.Settings.HeadlightBeamMode
+        local mult = PersistentConfig.HeadlightBeamModes[mode] and PersistentConfig.HeadlightBeamModes[mode].Multiplier or 1.0
+        local h = GetPlayerHandle()
+        if IsValid(h) and exu.SetHeadlightDiffuse then
+            exu.SetHeadlightDiffuse(h, r * mult, g * mult, b * mult)
+            if exu.SetHeadlightSpecular then
+                exu.SetHeadlightSpecular(h, r * mult, g * mult, b * mult)
+            end
+        end
+    end
+
+    -- Steam ID Polling (Try for first 10 seconds, once per second)
+    if not InputState.GreetingTriggered then
+        local now = GetTime()
+        if now - InputState.PollingStartTime < 10.0 then
+            if now - (InputState.last_poll_time or 0) > 1.0 then
+                InputState.last_poll_time = now
+                local steamID, username = ResolveLocalIdentity()
+
+                if steamID and #steamID >= 10 then
+                    PersistentConfig.TriggerGreeting(steamID, username)
+                    InputState.GreetingTriggered = true
+                    InputState.SteamIDFound = true
+                end
+            end
+        else
+            -- Polling timeout
+            InputState.GreetingTriggered = true
+            print("PersistentConfig: Steam ID polling timed out.")
+        end
+    end
+
+    -- Run Building Repair Logic
+    if PersistentConfig.Settings.AutoRepairBuildings then
+        local now = GetTime()
+        if now - InputState.last_repair_time > InputState.repair_interval then
+            InputState.last_repair_time = now
+            PersistentConfig.UpdateBuildingRepair()
+        end
+    end
+
     if not PersistentConfig.Settings.WeaponStatsHud then
+        -- Drop the PDA's keys, or the next opening replays every press made
+        -- while it was closed.
+        while PersistentConfig.R.ConsumePendingGameKeyMatch(PDA_NAVIGATION_KEYS) do end
         return
     end
 
@@ -6625,53 +6684,6 @@ function PersistentConfig.UpdateInputs(cinematicActive)
     if InputState.SubtitlesPaused and not keepPdaOverlayLive then
         ClearWeaponStats()
         ClearPdaFeedback()
-    end
-
-    -- Update Rainbow Color if active
-    if not PersistentConfig._OpenShimOwnsPersistentSettings() and
-        PersistentConfig.Settings.RainbowMode and PersistentConfig.Settings.HeadlightVisible then
-        local hue = (GetTime() * 0.2) % 1.0 -- Cycle every 5 seconds
-        local r, g, b = PersistentConfig._HueToRGB(hue)
-        local mode = PersistentConfig.Settings.HeadlightBeamMode
-        local mult = PersistentConfig.HeadlightBeamModes[mode] and PersistentConfig.HeadlightBeamModes[mode].Multiplier or 1.0
-        local h = GetPlayerHandle()
-        if IsValid(h) and exu.SetHeadlightDiffuse then
-            exu.SetHeadlightDiffuse(h, r * mult, g * mult, b * mult)
-            if exu.SetHeadlightSpecular then
-                exu.SetHeadlightSpecular(h, r * mult, g * mult, b * mult)
-            end
-        end
-    end
-
-    -- Steam ID Polling (Try for first 10 seconds, once per second)
-    if not InputState.GreetingTriggered then
-        local now = GetTime()
-        if now - InputState.PollingStartTime < 10.0 then
-            if now - (InputState.last_poll_time or 0) > 1.0 then
-                InputState.last_poll_time = now
-                local steamID, username = ResolveLocalIdentity()
-
-                if steamID and #steamID >= 10 then
-                    PersistentConfig.TriggerGreeting(steamID, username)
-                    InputState.GreetingTriggered = true
-                    InputState.SteamIDFound = true
-                end
-            end
-        else
-            -- Polling timeout
-            InputState.GreetingTriggered = true
-            print("PersistentConfig: Steam ID polling timed out.")
-        end
-    end
-
-
-    -- Run Building Repair Logic
-    if PersistentConfig.Settings.AutoRepairBuildings then
-        local now = GetTime()
-        if now - InputState.last_repair_time > InputState.repair_interval then
-            InputState.last_repair_time = now
-            PersistentConfig.UpdateBuildingRepair()
-        end
     end
 end
 

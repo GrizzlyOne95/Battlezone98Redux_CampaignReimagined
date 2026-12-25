@@ -279,6 +279,10 @@ function M.Create(d)
         local mark = targetMarks[from]
         targetMarks[from] = nil
         if mark and mark.ours and valid(mark.handle) then
+            -- Another teammate still targets it: the marker is theirs now.
+            for _, other in pairs(targetMarks) do
+                if other.handle == mark.handle then other.ours = true; return end
+            end
             call("targetMark", mark.handle, false)
         end
     end
@@ -600,6 +604,7 @@ function M.Create(d)
         if not service.CanGive(h) then return false, "You can only give your own units (not production units)." end
         if gives[h] then return false, "That unit is already being handed over." end
         gives[h] = { to = subject, deadline = now() + GIVE_TIMEOUT }
+        taken[h] = nil -- it can come back to us later
         local value = encode(percent(call("health", h)), percent(call("ammo", h)))
         return publish(packet(GIVE, subject, nil, h, nil, value))
     end
@@ -758,6 +763,10 @@ function M.Create(d)
                 clearMark(id, mark)
             end
         end
+        -- Teammates who left are not in the player list any more.
+        for id, mark in pairs(marked) do
+            if not player(id) then clearMark(id, mark) end
+        end
     end
     -- Spawned markers follow their craft every frame.
     local function followMarkers()
@@ -898,6 +907,12 @@ function M.Create(d)
                     targetSentInit = true
                     nextTargetSend = time + 0.25
                 end
+            end
+        elseif sentTarget and time >= nextTargetSend then
+            -- Markers switched off: take the last highlight back once.
+            if publish(packet(TARGET, nil, nil, false, nil, 0)) ~= false then
+                polledTarget, pendingTarget, sentTarget = nil, nil, nil
+                nextTargetSend = time + 0.25
             end
         end
         for id, mark in pairs(targetMarks) do

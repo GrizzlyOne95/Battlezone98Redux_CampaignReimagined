@@ -1235,8 +1235,10 @@ function R.Update(dt)
             send=CRCoop.IsAuthority() and function(op,...)
                 if IsTitanOp(op) then events[#events+1]={op=op,args={...},n=select("#",...),ttl=RESOLVE_TIMEOUT} end
             end or nil})
-        if CRCoop.IsAuthority() and M.titanWeather then TitanHook("load",M.titanWeather) end
-        if CRCoop.IsAuthority() then TitanHook("beat","start") end
+        if CRCoop.IsAuthority() then
+            -- "start" sets the opening level, so a loaded game must not send it.
+            if M.titanWeather then TitanHook("load",M.titanWeather) else TitanHook("beat","start") end
+        end
     end
     TitanHook("update",dt)
     if not CRCoop.IsAuthority() or M.coopResult or M.coopPendingResult or M.lost or M.won then return end

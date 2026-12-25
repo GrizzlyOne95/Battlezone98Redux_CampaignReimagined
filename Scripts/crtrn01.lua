@@ -88,9 +88,18 @@ local function Place(odf, team, path, index, dx, dz)
     return BuildObject(odf, team, Ground(pos.x + (dx or 0), pos.z + (dz or 0)))
 end
 
+-- The drones use the Scout's mesh; give them the training paint.
+local function SkinDrone(h)
+    for i = 0, (Exu("GetSubEntityCount", h) or 0) - 1 do
+        if string.lower(Exu("GetSubEntityMaterial", h, i) or "") == "avfigh00" then
+            Exu("SetSubEntityMaterial", h, i, "avdrne00")
+        end
+    end
+end
+
 local function Drone(odf, path, index)
     local h = Place(odf, ENEMY, path, index)
-    Exu("SetSubEntityMaterial", h, "avfigh00", "avdrne00")
+    SkinDrone(h)
     return h
 end
 
@@ -303,7 +312,7 @@ local LESSON_BUILDS = { "avscav", "avfigh", "avmuf", "avtank", "avcnst", "abspow
 
 function AddObject(h)
     if IsOdf(h, "avdrne") or IsOdf(h, "avdrnl") then
-        Exu("SetSubEntityMaterial", h, "avfigh00", "avdrne00")
+        SkinDrone(h)
     end
     if S.stage < 12 or S.placing or GetTeamNum(h) ~= PLAYER then return end
     for _, odf in ipairs(LESSON_BUILDS) do

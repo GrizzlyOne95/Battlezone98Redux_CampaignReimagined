@@ -89,7 +89,7 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
                 elysium.SetTargetLevel(4)
                 elysium.ForceLevel(5, 100.0, 12.0)
                 local ok, where = pcall(GetPosition, "spawn_deviate1")
-                if ok and type(where) == "table" then
+                if ok and where ~= nil then
                     elysium.TriggerStrike({ x = where.x, y = where.y, z = where.z })
                 end
             end

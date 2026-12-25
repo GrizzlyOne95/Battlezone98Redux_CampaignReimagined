@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-24
+
+- Pilot Mode: with the mode off, the mission's own AI settings are no longer reverted every frame, and your auto repair setting survives switching the mode on and off.
+- Settings: Reset to defaults now applies the auto repair setting at once. Rainbow headlight, the greeting and building auto-repair keep working with the PDA closed, and keys pressed while it is closed no longer replay when it opens.
+- AI: allied Recyclers no longer attract its minefields, and enemy Constructors get their intended target priority.
+- Co-op: pings, shared targets and teammate markers clear correctly when two players mark the same unit, when markers are switched off and when a player leaves. A unit that was handed over can be handed back.
+- CRA campaign: in mission 7, changing craft lifts the disguise again. Mission 8's Base nav point is named for co-op guests too. The storm beats of CRA mission 5 and Black Dog mission 9 strike with lightning.
+- Mission 17: waterfall, vent and quake sounds fade with distance instead of playing at full volume everywhere, and the fire vents of fallen converter parts appear.
+- Mars: an arriving dust front really raises the storm. Moving vehicles shed their dust coat.
+- Mission 15: loading a save no longer resets the weather.
+- Mission 4: F6 and F7 no longer trigger developer checks.
+- Skirmish fog now ends at the map's view distance.
+- Combat Training: the drones wear their training paint.
+- Cockpit rain, and building light pulses, no longer stick or go missing after a weather or mission change.
+- Setup: the campaign waits for an update OpenShim has already prepared, keeps a newer build with the same version number, and no longer asks you to run OpenShimSetup after it has repaired a support file itself.
+
 ## 2026-12-23
 
 - 28 more units have their own cockpit, built from the same parts as their faction's tanks: the rocket tanks, howitzers, turrets, APCs, tugs, minelayers, scavengers and repair units that did not have one yet, and the Soviet Fury. Where the hull is in view from the pilot's seat, you now see the real one.

@@ -49,7 +49,7 @@ function Jungle.Create(api)
     local WadeStep=require("CRWadeStep")
     local J={Initialized=false,Enabled=true}
     local state,level,intensity,windSpeed,bearing,nextLayer,groups,waters,mist,error
-    local flash,flashAt,flashPower,thunder,thunderAt,rainSound,fallSound,cliffSound,nextRain,nextFalls
+    local flash,flashAt,flashPower,thunder,thunderAt,fallVolume,nextRain,nextFalls
     local floraNames={}
     local clouds,baseSky,nextSync
     local skyStorm,skyRain,boltDir -- the CR_achillessky dome's eased weather (J.SkyState)
@@ -97,7 +97,23 @@ function Jungle.Create(api)
         local ok,r=pcall(x[name],...)
         if ok then return r end
     end
-    local function stopSound(h) if h and type(StopSound)=="function" then StopSound(h) end end
+    -- StartSound returns nothing and takes a handle, not a place: stop by file
+    -- name, and turn the pilot's distance into the volume.
+    local function stopSound(file) if type(StopSound)=="function" then pcall(StopSound,file) end end
+    local function volumeAt(px,pz,range)
+        local me=type(GetPlayerHandle)=="function" and GetPlayerHandle()
+        if not me or not IsValid or not IsValid(me) then return 0 end
+        local here=GetPosition(me)
+        if not here then return 0 end
+        local dx,dz=here.x-px,here.z-pz
+        local near=1-math.min(1,math.sqrt(dx*dx+dz*dz)/range)
+        return math.floor(100*near*near+.5)
+    end
+    local FALL_RANGE,BLAST_RANGE,QUAKE_RANGE=400,600,1200
+    local function soundAt(file,px,pz,range)
+        local volume=volumeAt(px,pz,range)
+        if volume>0 and type(StartSound)=="function" then StartSound(file,nil,50,false,volume) end
+    end
     local WATERS={{"CR17/River","water"},{"CR17/Streams","streams"},{"CR17/Pools","pools"},{"CR17/Fall","fall"}}
 
     -- Core vents. Each converter part taps the planet's core; where one falls,
@@ -118,7 +134,7 @@ function Jungle.Create(api)
         ventRetry[i]=GetTime()+5
         if type(x.CreateParticleSystem)~="function" or not Templates.EnsureExtra("cr17_jungle") then return end
         local ok,p=pcall(GetPosition,"part"..i.."geizer")
-        if not ok or type(p)~="table" or not p.x then return end
+        if not ok or p==nil or not p.x then return end
         for _,fx in ipairs(VENT_FX) do
             local name=ventName(i,fx)
             if x.CreateParticleSystem(name,"CR17/"..fx,SetVector(p.x,p.y,p.z))==true then
@@ -132,7 +148,7 @@ function Jungle.Create(api)
             light=safe("CreatePointLight",name,SetVector(p.x,p.y+VENT_LIFT,p.z),VENT_LIGHT,VENT_RANGE)==true
         end
         vents[i]={x=p.x,y=p.y,z=p.z,surge=0,nextSurge=GetTime()+1.5,light=light}
-        if type(StartSound)=="function" then StartSound("gquak00.wav",SetVector(p.x,p.y,p.z)) end
+        soundAt("gquak00.wav",p.x,p.z,QUAKE_RANGE)
     end
     local function closeVents()
         for i in pairs(vents) do
@@ -154,7 +170,7 @@ function Jungle.Create(api)
         for i,v in pairs(vents) do
             if now>=v.nextSurge then
                 v.surge=1;v.nextSurge=now+3+math.random()*5
-                if type(StartSound)=="function" then StartSound("r_exp3.wav",SetVector(v.x,v.y,v.z)) end
+                soundAt("r_exp3.wav",v.x,v.z,BLAST_RANGE)
             end
             v.surge=math.max(0,v.surge-1.6*dt)
             local flicker=.85+.15*math.sin(now*7.3+i*2.1)
@@ -277,8 +293,8 @@ function Jungle.Create(api)
         if Sites.fall then call("DestroyParticleSystem","CR17/FallMist") end
         closeVents()
         if clouds=="on" then setClouds(false) end
-        stopSound(rainSound);stopSound(fallSound);stopSound(cliffSound)
-        rainSound,fallSound,cliffSound=nil,nil,nil
+        stopSound("erain01.wav");stopSound("c17falls.wav")
+        fallVolume=nil
         Weather.ClearWindOverride();Weather.Shutdown();Splash.Stop();Glass.Stop()
         groups={};waters={};mist=false;flash=nil;thunder=nil;clouds=nil
     end
@@ -533,14 +549,21 @@ function Jungle.Create(api)
             if type(StartSound)=="function" then StartSound("thunder.wav") end
         end
         if type(StartSound)=="function" and (level or 0)>=1 and GetTime()>=nextRain then
-            stopSound(rainSound);rainSound=StartSound("erain01.wav");nextRain=GetTime()+12
+            stopSound("erain01.wav");StartSound("erain01.wav");nextRain=GetTime()+12
         end
         if type(StartSound)=="function" and GetTime()>=nextFalls then
+            -- One loop at the nearer fall's volume. A playing loop keeps the
+            -- volume it started with, so restart it when that moved enough.
             local p=Sites.cascade
-            stopSound(fallSound);fallSound=StartSound("c17falls.wav",SetVector(p[1],p[2],p[3]))
+            local volume=volumeAt(p[1],p[3],FALL_RANGE)
             p=Sites.fall and Sites.fall.foot
-            if p then stopSound(cliffSound);cliffSound=StartSound("c17falls.wav",SetVector(p[1],p[2],p[3])) end
-            nextFalls=GetTime()+10
+            if p then volume=math.max(volume,volumeAt(p[1],p[3],FALL_RANGE)) end
+            if math.abs(volume-(fallVolume or 0))>=12 or (volume==0 and (fallVolume or 0)>0) then
+                stopSound("c17falls.wav")
+                if volume>0 then StartSound("c17falls.wav",nil,50,true,volume) end
+                fallVolume=volume
+            end
+            nextFalls=GetTime()+.5
         end
     end
     -- Environment owns sensor writes; severity uses the shared level, never local

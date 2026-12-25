@@ -1138,6 +1138,8 @@ setfenv(1, RealEnv)
 function Start()
     BodyStart()
     if campaignRuntime then campaignRuntime.Start() end
+    -- Again, now that the runtime runs: the body names it too early to reach the guests.
+    if M.nav and IsValid(M.nav) then MissionEnv.SetName(M.nav, "Base") end
 end
 function AddObject(h)
     BodyAddObject(h)

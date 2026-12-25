@@ -16,7 +16,12 @@ end
 reset()
 function GetPosition(h) return objects[h] and objects[h].pos end
 function GetTerrainHeightAndNormal() return 40 end
-function GetVelocity(h) return { x = vel[h] or 0, y = 0, z = 0 } end
+-- Userdata, like the game's vectors.
+function GetVelocity(h)
+    local v = newproxy(true)
+    getmetatable(v).__index = { x = vel[h] or 0, y = 0, z = 0 }
+    return v
+end
 function GetDistance(a, b) return dist[a == 1 and b or a] or 10 end
 package.loaded.exu = E
 package.loaded.CRWeather = { GetSurfaceWetness = function() return 0 end }
@@ -128,6 +133,11 @@ scene(2, 6)
 run(62)
 assert(coatWrites == 0 or nonZeroWrites == 0, "Europa gets no coat")
 for h = 2, 6 do assert(coat(h) == 0, "no coat on Europa") end
+
+-- Suspending drops the world's terrain look; it is detected again afterwards.
+S.snow, S.dust = true, true
+S.Suspend()
+assert(S.snow == nil and S.dust == nil, "Suspend forgets the detected terrain")
 
 S.ResetScene()
 print("SurfaceDustCoat: on by default, Mars ramp, move decay, edge fade, range, 16 nearest, other worlds, off writes 0 PASS")

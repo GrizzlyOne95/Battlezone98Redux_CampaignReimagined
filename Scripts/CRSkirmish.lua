@@ -234,8 +234,8 @@ local function ClampFogToTerrainHorizon()
     local okFog, fog = pcall(exu.GetFog)
     if not okFog or type(fog) ~= "table" then return false end
     local r, g, b = tonumber(fog.r), tonumber(fog.g), tonumber(fog.b)
-    local start = tonumber(fog.fogStart or fog.start)
-    local ending = tonumber(fog.fogEnd or fog["end"])
+    local start = tonumber(fog.start or fog.fogStart)
+    local ending = tonumber(fog.ending or fog.fogEnd or fog["end"])
     if not r or not g or not b or not start or not ending or ending <= horizon then
         return false
     end
