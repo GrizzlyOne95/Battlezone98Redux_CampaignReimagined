@@ -8,7 +8,7 @@ Invoke-CRFlowStep 'Load the fighter fixture on every native peer' {
     Invoke-CRFlow 0 'every("blockFuryWaves",0.1,function() M.cr16.nextSav=1e9;M.cr16.nextSat=1e9;heal(M.recy);heal(M.muf) end);return true' | Out-Null
     Wait-CRFlow 0 'return M.start_done and not M.cr16.introUntil' -TimeoutSeconds 35 | Out-Null
 }
-Invoke-CRFlowStep 'Original geometry and new material are visible' {
+Invoke-CRFlowStep 'The fighter model and material are visible' {
     $model=Invoke-CRFlow 0 'local p=GetPosition(me());p.x=p.x+70;p.z=p.z+50;M.fighter=BuildObject("crfraz",6,p);SetLabel(M.fighter,"fighterTest");SetIndependence(M.fighter,0);Stop(M.fighter,0);CameraReady();CameraObject(M.fighter,1200,600,-1700,M.fighter);every("artPda",0.02,function() local pda=require("PersistentConfig");pda._HidePdaOverlay("stats");pda._HidePdaOverlay("feedback") end);return {valid=IsAlive(M.fighter),left=GetWeaponClass(M.fighter,0),right=GetWeaponClass(M.fighter,1),max=GetMaxHealth(M.fighter)}'
     Add-CRFlowCheck 'Both custom Fury weapons installed' ($model.valid -and $model.left -match 'crfpuls' -and $model.right -match 'crfarc' -and $model.max -eq 2400) $model
     foreach($c in @(Get-CRFlowClientIndices)) {

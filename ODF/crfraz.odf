@@ -1,4 +1,4 @@
-// Cut hvraz Fury fighter: fast, lighter than the 4000-health SAV/SAT.
+// Cut hvraz Fury fighter in HD: fast, lighter than the 4000-health SAV/SAT.
 [GameObjectClass]
 baseName = "crfraz"
 classLabel = "wingman"
@@ -26,6 +26,13 @@ periodScan = 2.0
 velocJam = 5.0
 
 [HoverCraftClass]
+// The bending skin: claw tips (class 67) curl on throttle and steering, wings and fin (class 68) sway on steering.
+pitchThrotNacelleRun = 0.26
+pitchThrotNacelleJump = 0.26
+pitchSteerNacelleRun = 0.10
+pitchSteerNacelleJump = 0.10
+rollSteerFinRun = 0.12
+rollSteerFinJump = 0.12
 setAltitude = 1.5
 accelDragStop = 3.5
 accelDragFull = 1.0
