@@ -43,7 +43,7 @@ local campaignRuntime = not CR_TEST_FAITHFUL and require("CRCCARuntime").Create(
             if beats == nil then beats = {}; s.elysiumBeats = beats end
             local function strikeAt(where)
                 local ok, p = pcall(GetPosition, where)
-                if ok and type(p) == "table" then elysium.TriggerStrike({ x = p.x, y = p.y, z = p.z }) end
+                if ok and p ~= nil then elysium.TriggerStrike({ x = p.x, y = p.y, z = p.z }) end
             end
             local running = state.annoy1Time ~= nil and state.annoy1Time < 900000 -- the waves have been scheduled
             -- The first scrap is in: the shift begins under a hazy sky.

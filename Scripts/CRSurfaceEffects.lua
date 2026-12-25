@@ -465,8 +465,10 @@ end
 
 local function dustSpeed(h)
     local v = call(GetVelocity, h)
-    if type(v) ~= "table" then return 0 end
-    local x, y, z = v.x or 0, v.y or 0, v.z or 0
+    if v == nil then return 0 end
+    -- The game's vectors are userdata, not tables.
+    local ok, x, y, z = pcall(function() return v.x or 0, v.y or 0, v.z or 0 end)
+    if not ok then return 0 end
     return math.sqrt(x*x + y*y + z*z)
 end
 
@@ -1276,6 +1278,7 @@ function S.Suspend()
     clearWash();S.shapeMaterial=nil;S.cameraMaterial=nil;S.cameraAt=nil
     setCrack(0)
     S.SweepWet=0;S.sweepLeft=0;S.cloneLeft=0;S.wetCursor=1;S.sweepMoving=false
+    S.snow=nil;S.dust=nil -- detect and register the terrain again on return
     S.Unhook()
 end
 

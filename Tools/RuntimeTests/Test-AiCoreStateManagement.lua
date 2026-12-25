@@ -67,7 +67,6 @@ GetNearestObject = function() return nil end
 GetWeaponClass = function() return "" end
 GetCurrentWeapon = function() return 0 end
 GetTerrainHeight = function() return 0 end
-GetCommandableAttackPriority = function() return 1 end
 GetUncommandablePriority = function() return 1 end
 SetVector = function(x, y, z) return { x = x or 0, y = y or 0, z = z or 0 } end
 SetCommand = function(h, command, priority, who, where, param, odf)

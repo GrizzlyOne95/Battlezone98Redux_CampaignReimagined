@@ -1367,7 +1367,7 @@ aiCore.DefaultNativeConfig = aiCore.DefaultNativeConfig or {
     unstickUnits = true,
     nativeTargetClassBonuses = {
         howitzer = 90.0,
-        constructor = 70.0,
+        constructionrig = 70.0,
         scavenger = 55.0,
         bomber = 45.0,
         turrettank = 40.0,
@@ -3950,77 +3950,10 @@ end
 aiCore.Factions = { NSDF = 1, CCA = 2, CRA = 3, BDOG = 4 }
 aiCore.FactionNames = { [1] = "NSDF", [2] = "CCA", [3] = "CRA", [4] = "BDOG" }
 
--- Smart Power Detection
+-- Every faction's Constructor builds only its solar plant, so a base plan can
+-- use nothing else, whatever the world.
 function aiCore.DetectWorldPower()
-    if aiCore.WorldPowerKey then return aiCore.WorldPowerKey end
-
-    -- Try to leverage mission module if Bzn is loaded
-    mission.TryLoadBZN()
-    if mission.Bzn and mission.Bzn.TerrainName then
-        local terrain = string.lower(mission.Bzn.TerrainName)
-
-        -- Lightning Power: High-energy, chaotic, or electromagnetic worlds
-        if string.find(terrain, "venus") or string.find(terrain, "ganymede") or string.find(terrain, "elysium") then
-            aiCore.WorldPowerKey = "lPower"
-
-            -- Wind Power: Atmospheric pressure and high-velocity gas worlds
-        elseif string.find(terrain, "mars") or string.find(terrain, "titan") or string.find(terrain, "achilles") then
-            aiCore.WorldPowerKey = "wPower"
-
-            -- Solar Power: Default for low-atmosphere/high-visibility (Moon, Io, Europa)
-        else
-            aiCore.WorldPowerKey = "sPower"
-        end
-
-        if aiCore.Debug then
-            print("aiCore: Smart Power Detection (BZN Metadata) -> " .. aiCore.WorldPowerKey)
-        end
-        return aiCore.WorldPowerKey
-    end
-
-    local trnFile = GetMapTRNFilename()
-    if not trnFile or trnFile == "" then
-        aiCore.WorldPowerKey = "sPower" -- Default
-        return aiCore.WorldPowerKey
-    end
-
-    local odf = OpenODF(trnFile)
-    if not odf then
-        aiCore.WorldPowerKey = "sPower"
-        return aiCore.WorldPowerKey
-    end
-
-    local palette = GetODFString(odf, "Color", "Palette", "")
-    if palette == "" then
-        -- Fallback: try filename guessing if palette is missing
-        local lowerTrn = string.lower(trnFile)
-        if string.find(lowerTrn, "venus") then
-            palette = "venus"
-        elseif string.find(lowerTrn, "mars") then
-            palette = "mars"
-        elseif string.find(lowerTrn, "titan") then
-            palette = "titan"
-        else
-            palette = "moon"
-        end
-    end
-    palette = string.lower(palette)
-
-    -- Map Palette/World to Power Type
-    -- Solar: Moon, Io, Europa, Ganymede
-    -- Lightning: Venus
-    -- Wind: Mars, Titan, Achilles, Elysium
-
-    local powerKey = "sPower" -- Default to Solar
-    if string.find(palette, "venus") then
-        powerKey = "lPower"
-    elseif string.find(palette, "mars") or string.find(palette, "titan") or string.find(palette, "achilles") or string.find(palette, "elysium") then
-        powerKey = "wPower"
-    end
-
-    aiCore.WorldPowerKey = powerKey
-    if aiCore.Debug then print("aiCore: Smart Power Detection based on " .. palette .. " -> " .. aiCore.WorldPowerKey) end
-    return aiCore.WorldPowerKey
+    return "sPower"
 end
 
 -- Directional Building Support (from aiBuildOS)
@@ -5555,7 +5488,7 @@ function aiCore.MinelayerManager:CalculateMinefields()
 
     -- Find enemy recycler as reference point
     for i = 1, 15 do
-        if i ~= self.teamNum and i ~= 0 then
+        if i ~= self.teamNum and not IsTeamAllied(i, self.teamNum) then
             local enemyRec = GetRecyclerHandle(i)
             if IsValid(enemyRec) then
                 enemyBase = paths.GetPosition(enemyRec)
@@ -8313,7 +8246,7 @@ function aiCore.Team:new(teamNum, faction)
         unstickUnits = true,
         nativeTargetClassBonuses = {
             howitzer = 90.0,
-            constructor = 70.0,
+            constructionrig = 70.0,
             scavenger = 55.0,
             bomber = 45.0,
             turrettank = 40.0,

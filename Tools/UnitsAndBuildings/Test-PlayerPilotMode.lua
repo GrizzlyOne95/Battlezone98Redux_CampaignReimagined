@@ -28,7 +28,6 @@ GetClassLabel = function(h) return valid(h) and (h.class or "wingman") or "" end
 GetPlayerHandle = function() return objects.player end
 GetCurrentCommand = function(h) return h.command or AiCommand.NONE end
 GetCurrentWho = function(h) return h.target end
-GetCommandableAttackPriority = function() return 1 end
 SetCommand = function(h, command, _, target) h.command, h.target = command, target end
 Stop = function(h) h.command, h.target = AiCommand.NONE, nil end
 AllObjects = function() return iterator(worldObjects) end
@@ -115,6 +114,25 @@ PilotMode.Update()
 assert(team.Config.autoManage == false and team.Config.manageBase == false and team.Config.customValue == 17,
     "disable did not restore the baseline config")
 assert(buildCalls == 0 and resourceCalls == 0, "mode transition created resources")
+
+-- With the mode off the config belongs to the mission: its later changes stay, and
+-- the player's own auto repair setting survives a round trip.
+team.Config.customValue = 18
+PilotMode.Update()
+objects.player = target -- the player changes craft with the mode never on again
+PilotMode.Update()
+objects.player = player
+PilotMode.Update()
+assert(team.Config.customValue == 18, "mode off reverted the mission's config change")
+PersistentConfig.Settings.PilotModeEnabled = true
+PilotMode.Update()
+PersistentConfig.Settings.AutoRepairWingmen = true
+PersistentConfig.Settings.PilotModeEnabled = false
+PilotMode.Update()
+assert(team.Config.customValue == 18, "disable restored a stale baseline")
+assert(team.Config.autoRepairWingmen == true, "disable overrode the auto repair setting")
+PersistentConfig.Settings.AutoRepairWingmen = false
+team.Config.customValue = 17
 
 PersistentConfig.Settings.PilotModeEnabled = true
 PilotMode.Update()

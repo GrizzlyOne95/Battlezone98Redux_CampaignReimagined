@@ -89,6 +89,20 @@ local function Put(path, hash, version)
     if version then versions[path] = version end
 end
 
+-- Whether an update helper currently owns the update mutex.
+local helperActive = false
+-- OpenShim's own updater keeps its status apart from ours.
+local ownStatusPath = working .. "\\openshim\\state\\openshim_update.status"
+local ownStatusContent = nil
+-- PE link times of DLLs, by path.
+local peStamps = {}
+local function PeHeader(stamp)
+    local function Dword(n)
+        return string.char(n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256, math.floor(n / 16777216))
+    end
+    return "MZ" .. string.rep("\0", 58) .. Dword(128) .. string.rep("\0", 64) .. "PE\0\0" .. "\76\1\5\0" .. Dword(stamp)
+end
+
 local function Remove(path)
     exists[path] = false
     fileHashes[path] = nil
@@ -105,7 +119,9 @@ local function ResetInstalledCurrent()
     Put(working .. "\\openshim\\OpenShimAssets.ini", hashes.assetManifest)
     Remove(working .. "\\openshim\\openshim.ini")
     Remove(working .. "\\openshim\\patches.json")
-    statusContent = nil
+    statusContent, ownStatusContent = nil, nil
+    helperActive = false
+    for path in pairs(peStamps) do peStamps[path] = nil end
 end
 
 Put(modRoot .. "\\winmm.dll", hashes.winmm, manifest.version)
@@ -117,9 +133,6 @@ Put(modRoot .. "\\openshim.ini.payload", hashes.playerConfig)
 Put(modRoot .. "\\bzfile_replace_helper.exe", hashes.helper)
 Put(modRoot .. "\\OpenShimAssets.ini.payload", hashes.assetManifest)
 ResetInstalledCurrent()
-
--- Whether an update helper currently owns the update mutex.
-local helperActive = true
 
 package.preload["bzfile"] = function()
     return {
@@ -146,6 +159,19 @@ package.preload["bzfile"] = function()
                         if consumed then return "" end
                         consumed = true
                         return statusContent
+                    end,
+                    Close = function() end,
+                }
+            end
+            local other = path == ownStatusPath and ownStatusContent or
+                peStamps[path] and mode == "rb" and PeHeader(peStamps[path])
+            if other then
+                local consumed = false
+                return {
+                    Read = function()
+                        if consumed then return "" end
+                        consumed = true
+                        return other
                     end,
                     Close = function() end,
                 }
@@ -179,6 +205,7 @@ package.preload["bzfile"] = function()
             assert(args[9] == modRoot .. "\\openshim.dll" and args[10] == hashes.plugin)
             assert(args[11] == hashes.helper)
             stageCalls = stageCalls + 1
+            helperActive = true
             statusContent =
                 "state=staged\nexpected_sha256=" .. hashes.winmm ..
                 "\npayload_count=5\n"
@@ -421,6 +448,31 @@ assert(result.success == true)
 assert(result.action == "none")
 assert(stageCalls == stagesBeforeNewer)
 
+-- Same version, other bytes: a later build is kept only when all three DLLs are later.
+local dlls = { { "winmm.dll", "winmm.dll" }, { "bzloader.dll", "bzloader.dll" }, { "plugins\\openshim.dll", "openshim.dll" } }
+local function SameVersionBuild(installedStamp, pluginStamp)
+    ResetInstalledCurrent()
+    for index, names in ipairs(dlls) do
+        Put(working .. "\\" .. names[1], string.rep("8", 64), manifest.version)
+        peStamps[working .. "\\" .. names[1]] = index == 3 and pluginStamp or installedStamp
+        peStamps[modRoot .. "\\" .. names[2]] = 1000
+    end
+    return Installer.Inspect().state
+end
+assert(SameVersionBuild(2000, 2000) == Installer.States.NEWER_THAN_BUNDLED, "a later build is kept")
+assert(SameVersionBuild(2000, 1000) == Installer.States.UPDATE_REQUIRED, "a mixed install is repaired")
+assert(SameVersionBuild(500, 500) == Installer.States.UPDATE_REQUIRED, "an earlier build is replaced")
+assert(SameVersionBuild(nil, nil) == Installer.States.UPDATE_REQUIRED, "an unreadable build is replaced")
+
+-- OpenShim's own updater has staged a suite: leave it alone until its helper is gone.
+ResetInstalledCurrent()
+Put(working .. "\\winmm.dll", hashes.loader, "1.0.0.50")
+ownStatusContent = "state=staged\nexpected_sha256=" .. string.rep("9", 64) .. "\n"
+helperActive = true
+assert(Installer.Inspect().state == Installer.States.RESTART_REQUIRED, "a self-staged update is pending")
+helperActive = false
+assert(Installer.Inspect().state == Installer.States.UPDATE_REQUIRED, "a left-over status is not")
+
 -- Corrupt bundled payload: fail closed without touching the install.
 ResetInstalledCurrent()
 fileHashes[modRoot .. "\\winmm.dll"] = string.rep("f", 64)
@@ -528,6 +580,7 @@ Remove(working .. "\\openshim.ini")
 CheckGameplay(Installer.States.UPDATE_REQUIRED)
 ResetInstalledCurrent()
 statusContent = "state=staged\nexpected_sha256=" .. hashes.winmm .. "\n"
+helperActive = true
 CheckGameplay(Installer.States.RESTART_REQUIRED)
 ResetInstalledCurrent()
 statusContent = "state=complete\nexpected_sha256=" .. hashes.winmm .. "\n"
@@ -574,8 +627,12 @@ AutoStage(function() Older(); iniContent = "[Updater]\nAutoStage=false ; off\n" 
 local pendingMessages = AutoStage(function()
     Older()
     statusContent = "state=staged\nexpected_sha256=" .. hashes.winmm .. "\n"
+    helperActive = true
 end, false)
 assert(#pendingMessages == 1 and not pendingMessages[1]:find("ready", 1, true))
+-- Only a support file is missing: it comes back at once, and nobody is told to run setup.
+local repairedMessages = AutoStage(function() Remove(working .. "\\openshim.ini") end, false)
+assert(#repairedMessages == 1 and repairedMessages[1]:find("repaired", 1, true), repairedMessages[1])
 local freshMessages = AutoStage(function() Remove(working .. "\\winmm.dll") end, false)
 assert(#freshMessages == 1 and freshMessages[1]:find("OpenShimSetup.exe", 1, true))
 

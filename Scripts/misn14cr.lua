@@ -1429,8 +1429,10 @@ local function UpdateTitanWeather(dt)
                 end
             end or nil,
         })
-        if authority and M.titanWeather ~= nil then TitanHook("load", M.titanWeather) end
-        if authority then TitanHook("beat", "start") end
+        if authority then
+            -- "start" sets the opening level, so a loaded game must not send it.
+            if M.titanWeather ~= nil then TitanHook("load", M.titanWeather) else TitanHook("beat", "start") end
+        end
     end
     TitanHook("update", dt)
 end

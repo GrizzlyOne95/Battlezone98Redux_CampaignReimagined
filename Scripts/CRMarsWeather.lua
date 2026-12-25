@@ -1157,9 +1157,11 @@ local function UpdateHaboob(dt, player)
             -- The front is the visible cause of the storm behind it, so the
             -- ladder steps up as it lands rather than on its own timer. Only
             -- when the director is actually driving: a mission that has forced
-            -- a level has already said what it wants the sky to do.
+            -- a level has already said what it wants the sky to do. The level
+            -- steps, not the target: missions set their target every update, so
+            -- a raised target was gone before the next roll read it.
             if CRMarsWeather.Automatic and CRMarsWeather.ForcedLevel == nil then
-                CRMarsWeather.SetTargetLevel(CRMarsWeather.TargetLevel + 1)
+                ApplyLevel(CRMarsWeather.Level + 1, nil)
             end
         end
 
@@ -1553,8 +1555,10 @@ function CRMarsWeather.Update(dt)
             player = nil
         end
     end
-    UpdateDevils(dt, player)
+    -- The front first: its arrival can step the level into a storm, and the devils
+    -- have to see that on the same update.
     UpdateHaboob(dt, player)
+    UpdateDevils(dt, player)
     UpdateGlassGrit(dt)
 
     Wake.Update(dt)

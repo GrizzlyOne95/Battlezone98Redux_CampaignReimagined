@@ -2262,4 +2262,23 @@ H.try("goal recompute cost", function()
     check("goal recompute: the next tick sees moved units", before == 0.0 and t:GetEnemyThreatAtPosition(far, 1, 50) > 0.0)
 end)
 
+-- An allied Recycler is no reference point for a minefield.
+H.try("minefields", function()
+    H.core.recycler[1] = handle { team = 1, odf = "avrecy", class = "recycler", pos = { x = 0, y = 0, z = 1000 } }
+    H.core.recycler[2] = handle { team = 2, odf = "svrecy", class = "recycler", pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[3] = handle { team = 3, odf = "cvrecy", class = "recycler", pos = { x = 1000, y = 0, z = 0 } }
+    H.allied["1:2"] = true
+    local mgr = aiCore.MinelayerManager.new(2)
+    mgr:CalculateMinefields()
+    H.allied["1:2"] = nil
+    H.core.recycler[1], H.core.recycler[2], H.core.recycler[3] = nil, nil, nil
+    local field = mgr.minefields[1]
+    check("minefields: laid toward the enemy, not the ally", field and field.x > 100 and math.abs(field.z) < 1)
+end)
+
+-- Constructors report class "constructionrig", and can build only the solar plant.
+check("targeting: the constructor bonus uses the real class label",
+    newTeam(2, 2).Config.nativeTargetClassBonuses.constructionrig == 70.0)
+check("power: the AI plans the plant its Constructor can build", aiCore.DetectWorldPower() == "sPower")
+
 H.finish("aiCore fix")

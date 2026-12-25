@@ -216,6 +216,17 @@ do
     pings = {}
     clock = clock + 0.1; hud.Update(false)
     check(state[mission].on and state[mission].name == "Relic", "existing objective stays on, name restored")
+    -- Two players ping the same unit: whichever ends last restores the real name.
+    local ann = { name = "Ann", kind = "object", handle = enemy, seq = 7, position = { x = 0, y = 0, z = 9 } }
+    local bo = { name = "Bo", kind = "object", handle = enemy, seq = 7, position = { x = 0, y = 0, z = 9 } }
+    for _, order in ipairs({ { ann, bo }, { bo, ann } }) do
+        pings = { [20] = order[1] }; clock = clock + 0.1; hud.Update(false)
+        pings = { [20] = order[1], [30] = order[2] }; clock = clock + 0.1; hud.Update(false)
+        pings = { [30] = order[2] }; clock = clock + 0.1; hud.Update(false)
+        check(state[enemy].on and state[enemy].name == order[2].name .. ": TARGET PING", "the second ping keeps the marker")
+        pings = {}; clock = clock + 0.1; hud.Update(false)
+        check(not state[enemy].on and state[enemy].name == "Grizzly", "the last ping restores name and marker")
+    end
     -- Terrain: one invisible local marker per ping, removed when it ends or is replaced.
     pings = { [20] = { name = "Ann", kind = "terrain", seq = 2, position = { x = 5, y = 0, z = 6 } } }
     clock = clock + 0.1; hud.Update(false)
