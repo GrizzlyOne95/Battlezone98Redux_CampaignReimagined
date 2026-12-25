@@ -398,6 +398,8 @@ jobs:
           "$LUA" Tools/RuntimeTests/Test-AiCoreHumanRules.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreEconomy.lua
           "$LUA" Tools/RuntimeTests/Test-AiCoreArmy.lua
+          "$LUA" Tools/RuntimeTests/Test-AiCommander.lua
+          "$LUA" Tests/crskirmish_spec.lua
 
       - name: Test aiCore human-team handling
         shell: bash

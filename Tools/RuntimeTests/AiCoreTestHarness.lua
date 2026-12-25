@@ -95,13 +95,14 @@ AiCommand = {
     NONE = 0, BUILD = 1, GO = 2, GET_REPAIR = 3, GET_RELOAD = 4,
     DEPLOY = 5, UNDEPLOY = 6, GO_TO_GEYSER = 7, DEFEND = 8, FOLLOW = 9,
     ATTACK = 10, FORMATION = 11, RESCUE = 12, PICKUP = 13, STOP = 14, HUNT = 15,
-    PATROL = 16, SCAVENGE = 17
+    PATROL = 16, SCAVENGE = 17, RECYCLE = 18
 }
 for name, value in pairs(AiCommand) do AiCommand[value] = name end
 
 GetTime = function() return H.now end
 GetTimeStep = function() return H.timeStep end
 IsValid, IsAlive = valid, alive
+IsAliveAndPilot = alive -- a test with empty craft sets its own
 IsCraft = function(h) return valid(h) and h.craft == true end
 IsBuilding = function(h) return valid(h) and h.building == true end
 IsPerson = function(h) return valid(h) and h.person == true end
@@ -195,9 +196,11 @@ IsAlly = function(a, b) return GetTeamNum(a) == GetTeamNum(b) end
 CanBuild = function(h) return valid(h) and h.canBuild ~= false end
 OpenODF = function(odf)
     H.openOdfCalls[odf] = (H.openOdfCalls[odf] or 0) + 1
-    return { odf = odf }
+    return { odf = odf, isOdf = true }
 end
 GetODFInt = function(handle, _, key, default)
+    -- The game raises an error for a unit; it wants what OpenODF returned.
+    assert(type(handle) == "table" and handle.isOdf, "GetODFInt: ParameterDB expected")
     if key == "scrapCost" then return H.costs[handle.odf] or 0 end
     if key == "pilotCost" then return 0 end
     return default

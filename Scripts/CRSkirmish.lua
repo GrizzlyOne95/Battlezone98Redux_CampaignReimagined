@@ -21,6 +21,7 @@
 --
 -- Single player only: Install does nothing in a network game.
 local aiCore = require("aiCore")
+local Commander = require("aiCommander")
 local okExu, exu = pcall(require, "exu")
 if not okExu or type(exu) ~= "table" then exu = nil end
 local okDiff, DiffUtils = pcall(require, "DiffUtils")
@@ -280,6 +281,23 @@ local function FindNewAiTeams()
     return found
 end
 
+-- A player starts with a tank and a Recycler, so each Strategy Simulator AI does too.
+local COMMANDER_DISTANCE_MIN, COMMANDER_DISTANCE_MAX = 25.0, 45.0
+local function SpawnCommander(t, team, faction)
+    local recycler = GetRecyclerHandle(team)
+    local units = aiCore.Units[faction]
+    if not IsValid(recycler) or not units or not units.tank then return nil end
+    local where = GetPositionNear(GetPosition(recycler), COMMANDER_DISTANCE_MIN, COMMANDER_DISTANCE_MAX)
+    local tank = BuildObject(units.tank, team, where)
+    if not IsValid(tank) then
+        Log(string.format("team %d got no commander tank", team))
+        return nil
+    end
+    t:SetCommander(tank)
+    Log(string.format("team %d commander tank %s", team, units.tank))
+    return tank
+end
+
 local function Activate(team, faction, odf)
     local t = aiCore.AddTeam(team, faction)
     local level = S.difficulty[team]
@@ -315,6 +333,7 @@ local function Activate(team, faction, odf)
         t:SetConfig("enableArmorySuicide", false)
     end
     S.teams[team] = entry
+    if CRSkirmish.Mode == "strategy" then SpawnCommander(t, team, faction) end
     Log(string.format("aiCore team %d faction %d (%s), mode %s, difficulty %s%s", team, faction, odf or "?",
         CRSkirmish.Mode, level ~= nil and tostring(level) or "game", S.wreckers and "" or ", no wreckers"))
 end
@@ -355,10 +374,22 @@ function CRSkirmish.Update()
         end
     end
     aiCore.Update()
+    if CRSkirmish.Mode == "strategy" then
+        for team in pairs(S.teams) do
+            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+            if t then Commander.Update(t) end
+        end
+    end
 end
 
 function CRSkirmish.AddObject(h)
     if S.ready then aiCore.AddObject(h) end
+end
+
+-- The game calls only CreateObject, not AddObject, for a pilot that ejects. It is not ready yet
+-- at that moment (independence 0), so aiCore adds it on a next update.
+function CRSkirmish.CreateObject(h)
+    if S.ready and CRSkirmish.Mode == "strategy" and IsValid(h) and IsPerson(h) then aiCore.AddObject(h) end
 end
 
 function CRSkirmish.DeleteObject(h)
@@ -366,6 +397,9 @@ function CRSkirmish.DeleteObject(h)
 end
 
 function CRSkirmish.Save()
+    for team in pairs(S.teams) do
+        if aiCore.ActiveTeams and aiCore.ActiveTeams[team] then Commander.BeforeSave(aiCore.ActiveTeams[team]) end
+    end
     return { teams = S.teams, ready = S.ready, mode = CRSkirmish.Mode, difficulty = S.difficulty },
         S.ready and aiCore.Save() or nil
 end
@@ -401,12 +435,15 @@ function CRSkirmish.Install(mode, iniText)
     CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
     S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}
     S.wreckers = CRSkirmish.WreckersFromIni(ini)
+    Commander.SHOTS_INHERIT = ini ~= nil
+        and tonumber(CRSkirmish.IniValue(ini, "SinglePlayer", "OrdnanceVelocityInheritance") or "") == 1
     local aiTeam, ai2Team = CRSkirmish.TeamsFromIni(ini)
     S.allowed = { [aiTeam] = true }
     if ai2Team then S.allowed[ai2Team] = true end
     function Start() ClampFogToTerrainHorizon() end
     function Update() CRSkirmish.Update() end
     function AddObject(h) CRSkirmish.AddObject(h) end
+    function CreateObject(h) CRSkirmish.CreateObject(h) end
     function DeleteObject(h) CRSkirmish.DeleteObject(h) end
     function Save() return CRSkirmish.Save() end
     function Load(state, aiData) CRSkirmish.Load(state, aiData) end

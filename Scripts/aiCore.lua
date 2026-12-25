@@ -1329,7 +1329,10 @@ function aiCore.TrySetTurbo(h, enabled)
     else
         -- Same source as the other difficulty scaling (DiffUtils copies exu.GetDifficulty into
         -- Team.Config.difficulty, but unconfigured teams kept the constructor default of 1).
-        if aiCore.GetDifficultyLevel() < 4 then
+        local team = aiCore.ActiveTeams and aiCore.ActiveTeams[teamNum]
+        if team and team.commander == h then
+            enabled = true -- it stands in for a player, who always has it
+        elseif aiCore.GetDifficultyLevel() < 4 then
             enabled = false
         end
     end
@@ -3024,6 +3027,29 @@ function aiCore.FindNearestSniperTarget(shooter, maxRange, preferredTeam, exclud
     return best
 end
 
+-- For the commander on foot: an enemy player in range first, then the dearest crewed enemy craft.
+function aiCore.FindBestSniperTarget(shooter, range, excluded)
+    local team, now = GetTeamNum(shooter), GetTime()
+    local best, bestValue, bestDistance = nil, -1, 0
+    for enemy = 1, 15 do
+        if enemy ~= team and not IsTeamAllied(team, enemy) then
+            for _, h in ipairs(aiCore.GetCachedTeamCraft(enemy)) do
+                if IsValid(h) and IsAlive(h) and not (excluded and (excluded[h] or 0.0) > now)
+                    and utility.CanSnipe(h) and IsAliveAndPilot(h) and not IsCloaked(h) then
+                    local distance = GetDistance(shooter, h)
+                    if distance < range then
+                        local value = aiCore.IsHumanCraft(h) and 1000
+                            or producer.GetOdfCosts(GetOdf(h))
+                        if value > bestValue or (value == bestValue and distance < bestDistance) then
+                            best, bestValue, bestDistance = h, value, distance
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
 
 -- Integrated Producer Logic
 producer = {
@@ -3268,6 +3294,7 @@ function producer.ProcessQueues(teamObj)
         end
     end
 
+    if teamObj.BuildEmergencyDefender and teamObj:BuildEmergencyDefender() then return end
     if #queue == 0 then return end
 
     producer.SortQueue(team, teamObj)
@@ -3301,7 +3328,8 @@ function producer.ProcessQueues(teamObj)
     local reservedUnaffordable = false
     local activeBuild = teamObj.constructorMgr and teamObj.constructorMgr.activeJob or nil
     local cHandle = teamObj.constructorMgr and teamObj.constructorMgr.handle
-    if activeBuild and IsValid(cHandle) and not ((activeBuild.buildAttempts or 0) > 0 and IsBusy(cHandle)) then
+    if activeBuild and IsValid(cHandle) and not (teamObj.IsReplacingFactory and teamObj:IsReplacingFactory())
+        and not ((activeBuild.buildAttempts or 0) > 0 and IsBusy(cHandle)) then
         -- Reserve only once the constructor is at the site (about to build), not while it
         -- travels or the job is deferred. The game takes the scrap when the work starts, not
         -- with the order: a unit bought in between left the constructor waiting for minutes.
@@ -3323,6 +3351,12 @@ function producer.ProcessQueues(teamObj)
         end
         local cost, pilotCost = producer.GetOdfCosts(job.odf)
         local factionUnits = aiCore.Units and aiCore.Units[teamObj.faction] or nil
+        -- Most craft take a pilot without saying so in their ODF. Producers and constructors take none.
+        if pilotCost == 0 and not isBuildingJob and factionUnits and teamObj.Config and teamObj.Config.humanRules
+            and job.odf ~= factionUnits.factory and job.odf ~= factionUnits.armory
+            and job.odf ~= factionUnits.recycler and job.odf ~= factionUnits.constructor then
+            pilotCost = 1
+        end
         local constructorOdf = factionUnits and factionUnits.constructor or nil
         local scavengerOdf = factionUnits and factionUnits.scavenger or nil
         local constructorReady = teamObj.constructorMgr and IsValid(teamObj.constructorMgr.handle)
@@ -3588,7 +3622,8 @@ function aiCore.StripCircular(data, seen)
         -- Skip keys known to contain circular references
         -- teamObj points from manager to team; team points to managers
         -- The scrap fields hold a handle per piece and are rebuilt every few seconds.
-        if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots" then
+        if k ~= "teamObj" and k ~= "scrapFields" and k ~= "scrapHotspots"
+            and k ~= "knownScrap" and k ~= "seenScrap" then
             res[k] = aiCore.StripCircular(v, seen)
         end
     end
@@ -3824,6 +3859,10 @@ function aiCore.ResetCombatStateAfterLoad()
         team.pilotStealTarget, team.pilotPursuit = {}, {}
         team.pilotBlacklist, team.sniperRolled, team.sniperEquipTime = {}, {}, {}
         team.bannedPlanningSites = nil
+        team.factoryRecycling, team.nextFactoryRecycle, team.factoryRebuildUntil = nil, nil, nil
+        team.armyBuildingCount, team.armyBuildingSince = nil, nil
+        team.scrapHotspotTimer = 0.0
+        if team.constructorMgr then team.constructorMgr.pickJobAt = nil end
         local states = team.attackCloseState
         if states then
             for u, st in pairs(states) do
@@ -6148,16 +6187,66 @@ function aiCore.GuardManager:Update(dt)
 
     -- Assign guards to constructor if needed (simplified - just one constructor)
     local constructor = GetConstructorHandle(self.teamNum)
+    self:UpdateCommander(constructor)
+    if self:UpdateConstructorEscort(constructor) then return end
     if IsValid(constructor) and IsAlive(constructor) and GetTeamNum(constructor) == self.teamNum
         and #self.constructorGuards < self.guardsPerTarget then
         self:FindAndAssignGuards(constructor, self.constructorGuards, self.guardsPerTarget - #self.constructorGuards)
     end
 end
 
+-- The commander tank stays with the constructor, or with the Recycler while there is none.
+function aiCore.GuardManager:UpdateCommander(constructor)
+    local team = self.teamObj
+    if not team or not team.Config or not team.Config.humanRules then return end
+    local commander = team:GetCommander()
+    if not commander then return end
+    local charge = IsValid(constructor) and IsAlive(constructor) and constructor or GetRecyclerHandle(self.teamNum)
+    if not IsValid(charge) then return end
+    if team.commanderState and team.commanderState.mode then return end -- away for repairs or ammo
+    local cmd = GetCurrentCommand(commander)
+    if cmd == AiCommand.NONE or (cmd == AiCommand.FOLLOW and GetCurrentWho(commander) ~= charge) then
+        self:AssignGuard(commander, charge)
+    end
+end
+
+-- Player rules: a constructor away from the base never drives alone. It takes one unit along, two
+-- once the first squad has marched, even when there is nobody to spare. They are kept out of the
+-- pool until the rig is home, so that no squad calls them off. True while the rig is away.
+function aiCore.GuardManager:UpdateConstructorEscort(constructor)
+    local team = self.teamObj
+    if not team or not team.Config or not team.Config.humanRules then return false end
+    if not IsValid(constructor) or not IsAlive(constructor) or not team:IsConstructorAway() then
+        if self.escorting then
+            self.escorting = nil
+            for _, unit in ipairs(self.constructorGuards) do
+                if IsValid(unit) and IsAlive(unit) then
+                    Stop(unit, 0)
+                    UniqueInsert(team.pool, unit)
+                end
+            end
+            self.constructorGuards = {}
+        end
+        return false
+    end
+    self.escorting = true
+    local wanted = (team.firstSquadReady and 2 or 1) - (team:GetCommander() and 1 or 0)
+    if #self.constructorGuards < wanted then
+        self:FindAndAssignGuards(constructor, self.constructorGuards, wanted - #self.constructorGuards, true)
+    end
+    for _, unit in ipairs(self.constructorGuards) do
+        RemoveFromList(team.pool, unit)
+        -- A fight or a repair stop ends the order: go on when it is over.
+        if GetCurrentCommand(unit) == AiCommand.NONE then self:AssignGuard(unit, constructor) end
+    end
+    return true
+end
+
 -- Units in a squad or on a raid.
 function aiCore.GuardManager:GetUnitsOnDuty()
     local onDuty = {}
     local team = self.teamObj or aiCore.EmptyList
+    if team.commander then onDuty[team.commander] = true end
     for _, squad in ipairs(team.squads or aiCore.EmptyList) do
         if squad.leader then onDuty[squad.leader] = true end
         for _, m in ipairs(squad.members or aiCore.EmptyList) do onDuty[m] = true end
@@ -6166,7 +6255,7 @@ function aiCore.GuardManager:GetUnitsOnDuty()
     return onDuty
 end
 
-function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
+function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed, always)
     local assigned = 0
 
     -- Look for idle combat units (Optimized to use team list)
@@ -6182,7 +6271,7 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
     -- to give: they would all stand at the base for good.
     local taken = self:GetUnitsOnDuty()
     local team = self.teamObj
-    if team then
+    if team and not always then
         local spare = #(team.pool or aiCore.EmptyList) - #self.recyclerGuards - #self.constructorGuards
             - ((team.Config and team.Config.tacticalMinSquadUnits) or 3)
         needed = math.min(needed, spare)
@@ -6197,7 +6286,8 @@ function aiCore.GuardManager:FindAndAssignGuards(target, guardList, needed)
             and not aiCore.IsHumanCraft(obj) then
             local cls = aiCore.NilToString(GetClassLabel(obj))
             -- Wingmen or turrets make good guards
-            if (string.find(cls, utility.ClassLabel.WINGMAN) or string.find(cls, utility.ClassLabel.TURRET))
+            if (string.find(cls, utility.ClassLabel.WINGMAN)
+                    or (not always and string.find(cls, utility.ClassLabel.TURRET))) -- too slow to escort
                 and not IsBuilding(obj) and not IsDeployed(obj) then
                 if self:AssignGuard(obj, target) then
                     table.insert(guardList, obj)
@@ -6417,7 +6507,17 @@ aiCore.Constants = {
     BUILDING_DETECTION_RANGE = 60,     -- Range to check for existing buildings (completion == adoption radius)
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
+    BASE_EMERGENCY_RADIUS = 250.0,     -- Player rules: enemy fighters this close to the Recycler
+    BASE_EMERGENCY_MAX = 3,            -- ...are answered with new units before anything else, up to this many
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
+    SILO_SCAVENGER_CALL = 500.0,       -- Player rules: scavengers set out when the rig is this near a new silo
+    SCRAP_SIGHT = 200.0,               -- Player rules: own craft notice wreckage this close
+    SILO_REGION = 450.0,               -- Player rules: one silo serves the fields within this distance
+    ARMY_PER_EXTRA = 4,                -- Player rules: combat units needed for each turret after the first, APC, ...
+    ARMY_BUILDING_PAUSE = 180.0,       -- Player rules: longest wait of the next base building for the army
+    RECYCLE_FACTORY_PILOTS = 1,        -- Player rules: recycle the Factory for new pilots at this many left
+    RECYCLE_FACTORY_PAUSE = 180.0,     -- Shortest time between two of these
+    RECYCLE_FACTORY_TIMEOUT = 60.0,    -- Give up when the Factory is still there after this long
     UNAFFORDABLE_RESERVE_DELAY = 20.0, -- Seconds a head unit job may be unaffordable before its scrap is reserved
     PRODUCER_ORDER_STALL = 5.0,        -- Seconds a unit Build order may leave its producer idle before it is retried (buildings: 20)
     CAMERA_LIMIT = 3,                  -- Live spy cameras per team (aiSpecial navLimit)
@@ -6716,6 +6816,9 @@ function aiCore.FactoryManager:update()
     -- Deployment is still managed here if needed
     if self.teamObj and self.teamObj.Config and not self.teamObj.Config.manageFactories then return end
 
+    if self.teamObj and self.teamObj.factoryRecycling
+        and self.teamObj.factoryRecycling.handle == self.handle then return end
+
     if not IsDeployed(self.handle) then
         local currentTime = GetTime()
         if self.teamObj and self.teamObj.ShouldDeferProducerDeploy and self.teamObj:ShouldDeferProducerDeploy(self.handle, currentTime) then
@@ -6942,13 +7045,20 @@ function aiCore.ConstructorManager:update()
         end
         if building_exists then
             if aiCore.Debug then print("Constructor job " .. self.activeJob.odf .. " verified complete.") end
+            local team = self.teamObj
+            if team and team.Config and team.Config.humanRules
+                and self.activeJob.odf == (aiCore.Units[team.faction] or aiCore.EmptyList).silo then
+                -- Plan the next silo before the drive home, while the rig is still out there.
+                team.scrapHotspotTimer = 0.0
+                self.pickJobAt = GetTime() + 4.0
+            end
             self.activeJob = nil
             self.jobState = nil
         end
     end
 
     -- If no active job, try to get one from the queue
-    if not self.activeJob and #self.queue > 0 then
+    if not self.activeJob and #self.queue > 0 and GetTime() >= (self.pickJobAt or 0.0) then
         table.sort(self.queue, function(one, two)
             local ap = one.priority or 999999
             local bp = two.priority or 999999
@@ -7600,6 +7710,8 @@ end
 
 function aiCore.WingmanManager:AddObject(h)
     if not IsValid(h) or GetTeamNum(h) ~= self.teamNum then return end
+    local team = aiCore.ActiveTeams and aiCore.ActiveTeams[self.teamNum]
+    if team and team.commander == h then return end -- aiCommander sends it to repairs itself
 
     local cls = string.lower(utility.CleanString(GetClassLabel(h) or ""))
 
@@ -8544,6 +8656,17 @@ function aiCore.Team:ShouldDeferProducerDeploy(h, now)
     if cmd == AiCommand.GO or cmd == AiCommand.GO_TO_GEYSER or cmd == AiCommand.DEPLOY or cmd == AiCommand.UNDEPLOY then
         state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + self:GetProducerDeployGrace())
         state.command = cmd
+        state.unfoldHeld = nil
+    elseif not state.unfoldHeld and (state.command == AiCommand.GO or state.command == AiCommand.GO_TO_GEYSER) then
+        -- It has arrived and unfolds. On a slow computer that takes far longer than the grace,
+        -- because the clock runs on while the game does not keep up.
+        for _, geyser in ipairs(aiCore.GetCachedGeyserObjects()) do
+            if IsValid(geyser) and GetDistance(h, geyser) <= 25.0 then
+                state.unfoldHeld = true
+                state.holdUntil = math.max(state.holdUntil or 0.0, currentTime + 60.0)
+                break
+            end
+        end
     end
 
     if currentTime < (state.holdUntil or 0.0) then
@@ -8814,7 +8937,7 @@ function aiCore.Team:UpdateOffensiveRetaliation()
     local retaliationCooldown = aiCore.GetRetaliationCooldown()
     local cmdPriority = GetCommandableAttackPriority()
     for _, u in ipairs(self.combatUnits) do
-        if IsValid(u) and IsAlive(u) then
+        if IsValid(u) and IsAlive(u) and u ~= self.commander then -- aiCommander picks its fights
             local cls = string.lower(utility.CleanString(GetClassLabel(u)))
             if string.find(cls, "wingman") or string.find(cls, "walker") then
                 local state = self.offensiveRetaliation[u]
@@ -9639,6 +9762,98 @@ function aiCore.Team:HasBuilding(typeKey)
     return false
 end
 
+local NOT_A_FIGHTER = { scavenger = true, constructionrig = true, tug = true, recycler = true, factory = true,
+    armory = true, minelayer = true, apc = true }
+local function IsFighter(h)
+    return IsValid(h) and IsAlive(h) and IsCraft(h) and IsAliveAndPilot(h)
+        and not NOT_A_FIGHTER[string.lower(utility.CleanString(GetClassLabel(h) or ""))]
+end
+
+-- Player rules: how many fighters the team is short of while enemy fighters are at its Recycler.
+-- 0 when nobody is there or its own units and turrets match them.
+function aiCore.Team:MissingDefenders()
+    if not self.Config.humanRules then return 0 end
+    local now = GetTime()
+    if self.missingDefendersAt and now >= self.missingDefendersAt and now < self.missingDefendersAt + 1.0 then
+        return self.missingDefenders
+    end
+    self.missingDefendersAt, self.missingDefenders = now, 0
+    local recycler = GetRecyclerHandle(self.teamNum)
+    if not IsValid(recycler) then return 0 end
+    local foes, own = 0, 0
+    for enemy = 1, 15 do
+        if not self:IsFriendlyTeam(enemy) then
+            for _, h in ipairs(aiCore.GetCachedTeamCraft(enemy)) do
+                if IsFighter(h) and GetDistance(h, recycler) < aiCore.Constants.BASE_EMERGENCY_RADIUS then
+                    foes = foes + 1
+                end
+            end
+        end
+    end
+    if foes > 0 then
+        for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+            if IsFighter(h) then own = own + 1 end
+        end
+        self.missingDefenders = math.max(0, math.min(foes, aiCore.Constants.BASE_EMERGENCY_MAX) - own)
+    end
+    if (self.missingDefenders > 0) ~= (self.baseEmergency == true) then
+        self.baseEmergency = self.missingDefenders > 0
+        print(string.format("aiCore: Team %d base emergency %s (%d enemies, %d fighters)", self.teamNum,
+            self.baseEmergency and "on" or "over", foes, own))
+    end
+    return self.missingDefenders
+end
+
+-- True while a commander on foot waits at home for a tank, and scrap income is safe enough to buy it.
+function aiCore.Team:CommanderNeedsTank()
+    if not self.Config.humanRules or GetTime() >= (self.commanderTankWantedUntil or 0.0) then return false end
+    if not IsValid(GetConstructorHandle(self.teamNum)) then return false end
+    local scavengers = 0
+    for _, h in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(h) and IsAlive(h) then scavengers = scavengers + 1 end
+    end
+    return scavengers >= 3
+end
+
+-- Orders a tank, or a scout when that is quicker, for a base under attack without defenders, and
+-- a tank for a commander without one. True while all other production must wait for it.
+function aiCore.Team:BuildEmergencyDefender()
+    local missing = self:MissingDefenders()
+    local forCommander = missing <= 0 and self:CommanderNeedsTank()
+    if forCommander then missing = 1 end
+    if missing <= 0 or GetPilot(self.teamNum) < 1 then return false end
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local possible, counted = false, {}
+    for _, choice in ipairs({ { "factory", units.tank }, { "factory", units.lighttank }, { "recycler", units.scout } }) do
+        local manager = choice[1] == "factory" and self.factoryMgr or self.recyclerMgr
+        local builder, odf = manager and manager.handle, choice[2]
+        if odf and IsValid(builder) and IsDeployed(builder) and not (forCommander and choice[1] == "recycler") then
+            possible = true
+            local order = producer.Orders[builder]
+            if order then
+                if not counted[builder] and order.job and order.job.data and order.job.data.emergency then
+                    counted[builder] = true -- the Factory is asked twice
+                    missing = missing - 1
+                end
+                if missing <= 0 then return true end
+            elseif not IsBusy(builder) and producer.GetOdfCosts(odf) <= GetScrap(self.teamNum) then
+                Build(builder, odf)
+                producer.Orders[builder] = { issuedAt = GetTime(), team = self.teamNum,
+                    baseCount = producer.CountNearbyOdf(builder, odf, self.teamNum),
+                    job = { odf = odf, data = { producer = choice[1], type = "unit", priority = 0, emergency = true } } }
+                print("aiCore: Team " .. self.teamNum .. " emergency build " .. odf)
+                return true
+            end
+        end
+    end
+    if not possible then return false end
+    -- Saving up needs an income: without a scavenger one may still be bought.
+    for _, h in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(h) and IsAlive(h) then return true end
+    end
+    return false
+end
+
 -- Player rules only: true until the first squad has marched. Having enough units is not enough:
 -- the target may ask for more. After ARMY_HOLD_LIMIT the rest goes ahead anyway.
 function aiCore.Team:HoldsExtrasForArmy()
@@ -9665,6 +9880,150 @@ function aiCore.Team:IsArmyExtra(odf)
     return odf == units.apc or odf == units.minelayer or odf == units.howitzer
 end
 
+-- Living combat units (tanks, scouts, bombers, walkers), in a squad or not, and living extras
+-- (turrets, APCs, minelayers, howitzers).
+-- The one tank the team starts with, as a player does. Squads, raids and rescues leave it alone.
+function aiCore.Team:SetCommander(h)
+    self.commander = h
+    RemoveFromList(self.pool, h)
+    if self.wingmanMgr then self.wingmanMgr.wingmen[h] = nil end
+    aiCore.TrySetTurbo(h, true)
+end
+
+function aiCore.Team:GetCommander()
+    local h = self.commander
+    if h and IsValid(h) and IsAliveAndPilot(h) and GetTeamNum(h) == self.teamNum then return h end
+    return nil
+end
+
+function aiCore.Team:CountArmy()
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local combat, extras = {}, {}
+    for _, key in ipairs({ "scout", "tank", "lighttank", "rockettank", "bomber", "walker", "unique" }) do
+        if units[key] then combat[string.lower(units[key])] = true end
+    end
+    for _, key in ipairs({ "turret", "apc", "minelayer", "howitzer" }) do
+        if units[key] then extras[string.lower(units[key])] = true end
+    end
+    local army, extra = 0, 0
+    for _, h in ipairs(aiCore.GetCachedTeamCraft(self.teamNum)) do
+        if IsValid(h) and IsAlive(h) and h ~= self.commander then
+            local odf = string.lower(utility.CleanString(GetOdf(h) or ""))
+            if combat[odf] then army = army + 1 elseif extras[odf] then extra = extra + 1 end
+        end
+    end
+    return army, extra
+end
+
+-- Player rules: turrets and other extras grow with the army instead of taking its scrap.
+function aiCore.Team:IsExtraOverBudget(odf)
+    if not self.Config.humanRules then return false end
+    local units = aiCore.Units[self.faction]
+    if not units or not odf then return false end
+    if odf ~= units.turret and odf ~= units.apc and odf ~= units.minelayer and odf ~= units.howitzer then
+        return false
+    end
+    local army, extra = self:CountArmy()
+    return extra >= 1 + math.floor(army / aiCore.Constants.ARMY_PER_EXTRA)
+end
+
+-- Player rules: gun towers and the Comm Tower take turns with new combat units (four for the first,
+-- two more for each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
+function aiCore.Team:BaseWaitsForArmy()
+    if not self.Config.humanRules then return false end
+    -- Standing ones only: a planned one must not raise the bar for itself.
+    local units = aiCore.Units[self.faction] or aiCore.EmptyList
+    local built = 0
+    for _, obj in ipairs(aiCore.GetCachedBuildings(self.teamNum)) do
+        if IsValid(obj) and IsAlive(obj) then
+            for _, key in ipairs({ "commTower", "gunTower" }) do
+                if units[key] and IsOdf(obj, units[key]) then built = built + 1 break end
+            end
+        end
+    end
+    if self.armyBuildingCount ~= built then
+        self.armyBuildingCount, self.armyBuildingSince = built, GetTime()
+    end
+    return self:CountArmy() < 4 + 2 * built
+        and GetTime() - self.armyBuildingSince < aiCore.Constants.ARMY_BUILDING_PAUSE
+end
+
+-- The buildings that BaseWaitsForArmy is about. The others keep the constructor busy meanwhile:
+-- silos, the barracks, and the supply depot and hangar that the army repairs and rearms at.
+function aiCore.Team:IsBaseExtra(odf)
+    local units = aiCore.Units[self.faction]
+    if not units or not odf then return false end
+    for _, key in ipairs({ "commTower", "gunTower", "gunTower2", "sPower", "lPower", "wPower" }) do
+        if units[key] == odf then return true end
+    end
+    return false
+end
+
+-- Player rules: out of pilots, and the Factory could go now if the scrap for a new one were there.
+function aiCore.Team:WantsFactoryRecycled(factory, now)
+    if GetPilot(self.teamNum) > aiCore.Constants.RECYCLE_FACTORY_PILOTS then return false end
+    if now < (self.nextFactoryRecycle or 0.0) then return false end
+    if not IsValid(factory) or not IsDeployed(factory) or IsBusy(factory) or producer.Orders[factory] then
+        return false
+    end
+    local recycler = GetRecyclerHandle(self.teamNum)
+    if not IsValid(recycler) or not IsDeployed(recycler) then return false end
+    local odf = OpenODF(GetOdf(factory))
+    if not odf or (GetODFInt(odf, "ProducerClass", "pilotHold", 0) or 0) < 2 then return false end
+    return not self:IsBuildSiteThreatened(GetPosition(factory), aiCore.Constants.BUILD_THREAT_RADIUS)
+end
+
+-- True from the moment a Factory is packed up for recycling until the new one is built.
+function aiCore.Team:IsReplacingFactory()
+    return self.factoryRecycling ~= nil or GetTime() < (self.factoryRebuildUntil or 0.0)
+end
+
+-- Player rules: a Factory brings pilots with it, so a team that has run out packs it up, recycles
+-- it and builds another, as players do. UpdateBaseMaintenance orders the new one. True while the
+-- old one is on its way out.
+function aiCore.Team:UpdateFactoryRecycling(factory, now)
+    if not self.Config.humanRules then return false end
+    local run = self.factoryRecycling
+    if run then
+        if run.handle ~= factory or not IsValid(factory) or not IsAlive(factory)
+            or now - run.startedAt > aiCore.Constants.RECYCLE_FACTORY_TIMEOUT then
+            self.factoryRecycling = nil
+            return false
+        end
+        if IsDeployed(factory) then
+            -- Deploy is a toggle: once more only after the packing had time to run.
+            if now - run.packedAt > 12.0 then
+                run.packedAt = now
+                Deploy(factory)
+            end
+        elseif now - run.packedAt >= 4.0 and GetCurrentCommand(factory) ~= AiCommand.RECYCLE then
+            SetCommand(factory, AiCommand.RECYCLE, 1)
+        end
+        return true
+    end
+
+    if IsValid(factory) then self.factoryRebuildUntil = nil end -- the new one is here
+    if not self:WantsFactoryRecycled(factory, now) then return false end
+    local odf = OpenODF(GetOdf(factory))
+    -- The new one must be affordable at once.
+    local cost = producer.GetOdfCosts(aiCore.Units[self.faction].factory)
+    local refund = GetODFInt(odf, "GameObjectClass", "scrapValue", 0) or 0
+    -- What the constructor is about to put up is paid from the same scrap.
+    local building = self.constructorMgr and self.constructorMgr.activeJob
+    if building and not IsBusy(self.constructorMgr.handle) then
+        cost = cost + (producer.GetOdfCosts(building.odf) or 0)
+    end
+    if GetScrap(self.teamNum) + refund < cost then return false end
+
+    self.nextFactoryRecycle = now + aiCore.Constants.RECYCLE_FACTORY_PAUSE
+    self.factoryRecycling = { handle = factory, startedAt = now, packedAt = now }
+    -- The refund must still be there when the replacement is ordered. Capped, like factory_first.
+    self.factoryRebuildUntil = now + aiCore.Constants.FACTORY_FIRST_MAX
+    if aiCore.Debug then print("Team " .. self.teamNum .. " recycles its Factory for new pilots.") end
+    Deploy(factory)
+    return true
+end
+
 function aiCore.Team:ExpandBase()
     if not self.Config.autoBuild then return end
 
@@ -9678,6 +10037,11 @@ function aiCore.Team:ExpandBase()
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
         if self:PlanSupplyDepot(12) then return end
+    end
+
+    -- An army that repairs and rearms at home is worth more than the Comm Tower.
+    if self.Config.humanRules and not self:HasBuilding("hangar") then
+        if self:PlanHangar(14) then return end
     end
 
     if not self:HasBuilding("commTower") then -- ODF key is 'commTower'
@@ -9918,7 +10282,7 @@ function aiCore.Team:UpdateRetreat()
     local wm = self.wingmanMgr
     local wingmanHandled = wm and self.Config.autoRepairWingmen
     for _, u in ipairs(self.combatUnits) do
-        if IsValid(u) and IsAlive(u) and not IsBuilding(u) then
+        if IsValid(u) and IsAlive(u) and not IsBuilding(u) and u ~= self.commander then
             local cls = string.lower(utility.CleanString(GetClassLabel(u)))
             -- Artillery, minelayers and turrets do not drive to a depot; WingmanManager owns
             -- the craft it registered (it saves/restores their command itself).
@@ -10098,6 +10462,7 @@ function aiCore.Team:Update()
             if self.Config.scrapAwareness ~= false and now >= (self.scavScoutAt or 0.0) then
                 self.scavScoutAt = now + 2.0
                 self:SendParkedScavengers()
+                self:SendScavengersToNewSilo()
             end
         end
     end
@@ -10230,7 +10595,7 @@ function aiCore.Team:UpdateAttackClose()
     -- Mission-scripted objects keep their own orders (they stay in range gating only).
     local special = self.specialTrackedSet or aiCore.EmptyList
     for _, u in ipairs(self:CollectCombatCraft()) do
-        if not states[u] and not special[u] and IsValid(u) and IsAlive(u) and IsCraft(u) and not IsDeployed(u)
+        if not states[u] and not special[u] and u ~= self.commander and IsValid(u) and IsAlive(u) and IsCraft(u) and not IsDeployed(u)
             and not aiCore.IsHumanCraft(u) and GetCurrentCommand(u) == AiCommand.ATTACK then
             local target = GetCurrentWho(u)
             if IsValid(target) and IsAlive(target) and IsCraft(target) and not IsAlly(u, target)
@@ -10661,7 +11026,10 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- Ensure critical units exist (Constructor, Factory, Armory)
     -- Only runs if we have a Recycler
     local recycler = GetRecyclerHandle(self.teamNum)
-    if not IsValid(recycler) then return end
+    if not IsValid(recycler) then
+        self.factoryRecycling, self.factoryRebuildUntil = nil, nil -- nowhere to recycle: the Factory stays
+        return
+    end
     if not self.Config.autoBuild then return end
     self.recyclerMgr.handle = recycler
 
@@ -10729,7 +11097,9 @@ function aiCore.Team:UpdateBaseMaintenance()
     -- 2. Factory
     local factory = GetFactoryHandle(self.teamNum)
     self.factoryMgr.handle = factory
-    if IsValid(factory) then
+    if self:UpdateFactoryRecycling(factory, now) then
+        -- On its way out: no deploy order, and nothing is built with the scrap for the new one.
+    elseif IsValid(factory) then
         local allowRelocation = self.Config.allowProducerRelocation ~= false
         local deployCommand = allowRelocation and AiCommand.GO_TO_GEYSER or AiCommand.DEPLOY
         local deferDeploy = self:ShouldDeferProducerDeploy(factory, now)
@@ -11195,6 +11565,13 @@ end
 function aiCore.Team:CanIssueUnitByRules(job)
     if not job then return true, nil end
     if self:IsArmyExtra(job.odf) and self:HoldsExtrasForArmy() then return false, "first squad comes first" end
+    if self:IsReplacingFactory() then
+        local units = aiCore.Units[self.faction] or aiCore.EmptyList
+        if job.odf ~= units.factory and job.odf ~= units.scavenger and job.odf ~= units.constructor then
+            return false, "new Factory comes first"
+        end
+    end
+    if self:IsExtraOverBudget(job.odf) then return false, "army comes first" end
     local bucket = self:GetRuleUnitRoleBucket(job.data and job.data.category, job.odf)
     local cap = self:GetRuleSlotCap(bucket)
     if bucket and cap and self:GetRuleUnitRoleCount(bucket, job) >= cap then
@@ -12491,11 +12868,42 @@ function aiCore.Team:GetKnownScrap()
         self.startScrapFinal = (aiCore.ObjectCache.rescans or 0) == 0
         self.startScrap = {}
         for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do table.insert(self.startScrap, obj) end
+        return self.startScrap
     end
-    return self.startScrap
+    return self.knownScrap or self.startScrap
+end
+
+-- Player rules: wreckage counts once one of the team's own craft has been near it. The list is
+-- rebuilt from handles, so it need not be saved: what is still in sight is found again.
+function aiCore.Team:LookForScrap()
+    if not self.Config.humanRules or not self.startScrapFinal then return end
+    local seen = self.seenScrap or {}
+    local start = {}
+    for _, obj in ipairs(self.startScrap) do start[obj] = true end
+    local craft = aiCore.GetCachedTeamCraft(self.teamNum)
+    local known, stillSeen = {}, {}
+    for _, obj in ipairs(aiCore.GetCachedScrapObjects()) do
+        if IsValid(obj) then
+            local ok = start[obj] or seen[obj]
+            if not ok then
+                for _, h in ipairs(craft) do
+                    if IsValid(h) and IsAlive(h) and GetDistance(h, obj) <= aiCore.Constants.SCRAP_SIGHT then
+                        ok = true
+                        break
+                    end
+                end
+            end
+            if ok then
+                known[#known + 1] = obj
+                if not start[obj] then stillSeen[obj] = true end
+            end
+        end
+    end
+    self.seenScrap, self.knownScrap = stillSeen, known
 end
 
 function aiCore.Team:RefreshScrapHotspots()
+    self:LookForScrap()
     self.scrapHotspots = {}
     self.scrapMemory = self.scrapMemory or {}
 
@@ -12627,6 +13035,55 @@ function aiCore.Team:SendParkedScavengers()
     self.scavParkedSince = parked
 end
 
+-- True while the constructor is far from the base or has a job there.
+function aiCore.Team:IsConstructorAway()
+    local rig = self.constructorMgr and self.constructorMgr.handle
+    local center = self:GetBaseCenter()
+    if not IsValid(rig) or not center then return false end
+    if FlatDistance(GetPosition(rig), center) > aiCore.Constants.BUILD_REMOTE_DISTANCE then return true end
+    local job = self.constructorMgr.activeJob
+    local pos = job and ResolveJobPosition(job.path)
+    return pos ~= nil and type(pos) ~= "string"
+        and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
+end
+
+-- Player rules: scavengers go along with the constructor that builds a silo at a scrap field, so
+-- they fill up there while it goes up. Two stay with the scrap at home. Once per silo.
+function aiCore.Team:SendScavengersToNewSilo()
+    if not self.Config.humanRules or aiCore.IsHumanTeam(self.teamNum) then return end
+    local mgr = self.constructorMgr
+    local job = mgr and mgr.activeJob
+    if not job or job.scavengersSent or job.odf ~= aiCore.Units[self.faction].silo then return end
+    local site = ResolveJobPosition(job.path)
+    if not site or type(site) == "string" or not IsValid(mgr.handle) then return end
+    if FlatDistance(GetPosition(mgr.handle), site) > aiCore.Constants.SILO_SCAVENGER_CALL then return end
+
+    local now = GetTime()
+    self.scrapClaims = self.scrapClaims or {}
+    local pieces = {}
+    for _, piece in ipairs(self:GetKnownScrap()) do
+        if IsValid(piece) and now >= (self.scrapClaims[piece] or 0.0) then
+            local d = FlatDistance(GetPosition(piece), site)
+            if d <= 200.0 then pieces[#pieces + 1] = { piece = piece, dist = d } end
+        end
+    end
+    table.sort(pieces, function(a, b) return a.dist < b.dist end)
+    local scavs = {}
+    for _, scav in ipairs(self.scavengers or aiCore.EmptyList) do
+        if IsValid(scav) and IsAlive(scav) then
+            scavs[#scavs + 1] = { scav = scav, dist = FlatDistance(GetPosition(scav), site) }
+        end
+    end
+    table.sort(scavs, function(a, b) return a.dist < b.dist end)
+    job.scavengersSent = true
+    for i = 1, math.min(#pieces, #scavs - 2) do
+        local scav, piece = scavs[i].scav, pieces[i].piece
+        self.scrapClaims[piece] = now + 90.0
+        Goto(scav, piece, 0)
+        aiCore.RecordCommand(scav, AiCommand.GO, piece)
+    end
+end
+
 function aiCore.Team:PlanHotspotOutpost()
     if not self.Config.autoBuild or not self.Config.manageConstructor then return end
     if not IsValid(self.constructorMgr.handle) or IsBusy(self.constructorMgr.handle) then return end
@@ -12738,6 +13195,33 @@ function aiCore.Team:PlanHotspotOutpost()
     end
 end
 
+-- Player rules: fields can be small and many, so a further silo goes where it saves the scavengers
+-- the most driving over all fields around it. Returns the fields worth one, the best first.
+function aiCore.Team:GetRegionalSiloFields()
+    local out = {}
+    for _, field in ipairs(self.scrapFields or aiCore.EmptyList) do
+        local dropoff = field.dropoffDist or 999999
+        if not field.contested and dropoff >= (self.Config.scrapHotspotSiloDropoffDistance or 260.0)
+            and dropoff < self:GetNearestEnemyProducerDistance(field.position)
+            and not self:HasPlannedSiloNear(field.position, 130.0) then
+            local value, saved = 0.0, 0.0
+            for _, other in ipairs(self.scrapFields) do
+                local dist = DistanceBetweenRefs(field.position, other.position)
+                local gain = (other.dropoffDist or 999999) - dist
+                if not other.contested and dist <= aiCore.Constants.SILO_REGION and gain > 0 then
+                    value = value + (other.totalValue or 0.0)
+                    saved = saved + (other.totalValue or 0.0) * gain
+                end
+            end
+            if value >= (self.Config.scrapHotspotSiloValue or 14.0) then
+                out[#out + 1] = { position = field.position, saved = saved }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.saved > b.saved end)
+    return out
+end
+
 function aiCore.Team:PlanHotspotSilo()
     if not self.Config.autoBuild or not self.Config.manageConstructor then return end
     if not IsValid(self.constructorMgr.handle) then return end
@@ -12757,6 +13241,20 @@ function aiCore.Team:PlanHotspotSilo()
             end
             first = false
         end
+    end
+
+    if self.Config.humanRules and not first then
+        for _, field in ipairs(self:GetRegionalSiloFields()) do
+            local siloPos = self:FindSiloLocationNearHotspot(field.position)
+            if siloPos then
+                if self:AddBuilding(siloOdf, siloPos, 9) then -- ahead of the barracks (10)
+                    if aiCore.Debug then print("Team " .. self.teamNum .. " planning another silo.") end
+                    return
+                end
+                self:BanPlanningSite(siloPos)
+            end
+        end
+        return
     end
 
     local fields = {}
@@ -13577,8 +14075,11 @@ function aiCore.Team:UpdateUnitRoles()
     end
 
     local processed = {}
+    if self.guardMgr and self.guardMgr.escorting then
+        for _, u in ipairs(self.guardMgr.constructorGuards) do processed[u] = true end
+    end
     for _, u in ipairs(self.combatUnits) do
-        if not processed[u] and not squadUnits[u] then
+        if not processed[u] and not squadUnits[u] and u ~= self.commander then
             processed[u] = true
             AssignRole(u)
         end
@@ -13704,10 +14205,20 @@ function aiCore.Team:UpdatePilots()
     local sniperAttackChance = aiCore.GetSniperAttackChancePercent(self)
     local sniperRange = self.Config.sniperRange or 200
     local sniperEnemyTeam = self:GetPrimaryEnemyTeam()
+    -- A pilot that got into the craft it went for: that craft is one of the team's units now.
+    -- The commander's own is aiCommander's business.
+    if self.Config.humanRules then
+        for p, craft in pairs(self.pilotStealTarget or aiCore.EmptyList) do
+            if not IsValid(p) and p ~= self.commanderPilot and craft ~= (self.commanderState or aiCore.EmptyList).craft
+                and IsValid(craft) and GetTeamNum(craft) == self.teamNum and IsAliveAndPilot(craft) then
+                aiCore.AddObject(craft)
+            end
+        end
+    end
     -- Clean stale per-pilot entries (and create the tables on first use).
     for _, key in ipairs({ "pilotActionTimer", "sniperEquipTime", "sniperState", "sniperAttackTarget",
         "sniperRetryAt", "pilotStealScanAt", "pilotPatrolTimer", "pilotOrigWeapon", "pilotStealTarget",
-        "pilotPursuit", "pilotBlacklist", "sniperRolled" }) do
+        "pilotPursuit", "pilotBlacklist", "sniperRolled", "sniperAim" }) do
         local tbl = self[key]
         if not tbl then
             tbl = {}
@@ -13819,6 +14330,7 @@ function aiCore.Team:UpdatePilots()
 
     -- 2. Individual Pilot Logic
     if self.Config.managePilotSpecials ~= false and #self.pilots > 0 then
+    local SNIPE_MIN, SNIPE_MAX = 5.0, 10.0 -- s in position with the rifle before going back to other things
     local PURSUIT_TIMEOUT = 20.0   -- seconds without closing distance before a target is given up
     local BLACKLIST_TIME = 60.0
     local MAX_PILOTS_PER_TICK = 8
@@ -13849,10 +14361,17 @@ function aiCore.Team:UpdatePilots()
         return bl ~= nil and (bl[target] or 0.0) > now
     end
 
+    -- The game says a craft without a pilot is not alive and has independence 0, which is also how a mission
+    -- locks one. Only the Strategy Simulator, which has no story craft, may take those.
+    local takesEmptied = self.Config.humanRules
+    local function IsUsableHull(c)
+        return IsCraft(c) and (IsAlive(c) or (takesEmptied and (GetHealth(c) or 0) > 0))
+    end
+
     -- An empty craft a pilot may take: never an ally's (only neutral/own team), never locked,
     -- and it must carry a weapon.
     local function CanStealCraft(c)
-        if not (IsCraft(c) and IsAlive(c)) or IsIndependenceLocked(c) then return false end
+        if not IsUsableHull(c) or (IsIndependenceLocked(c) and not takesEmptied) then return false end
         local craftTeam = GetTeamNum(c)
         if craftTeam ~= 0 and craftTeam ~= self.teamNum and IsTeamAllied(self.teamNum, craftTeam) then
             return false
@@ -13861,6 +14380,15 @@ function aiCore.Team:UpdatePilots()
             if utility.CleanString(GetWeaponClass(c, slot)) ~= "" then return true end
         end
         return false
+    end
+
+    local function GiveUp(p, target)
+        local bl = self.pilotBlacklist[p] or {}
+        self.pilotBlacklist[p] = bl
+        for h, untilTime in pairs(bl) do
+            if untilTime <= now then bl[h] = nil end
+        end
+        bl[target] = now + BLACKLIST_TIME
     end
 
     -- True once a pilot has failed to close on its target for PURSUIT_TIMEOUT; the target is then
@@ -13882,15 +14410,7 @@ function aiCore.Team:UpdatePilots()
             return false
         end
         if now - st.at < PURSUIT_TIMEOUT then return false end
-        local bl = self.pilotBlacklist[p]
-        if not bl then
-            bl = {}
-            self.pilotBlacklist[p] = bl
-        end
-        for h, untilTime in pairs(bl) do
-            if untilTime <= now then bl[h] = nil end
-        end
-        bl[target] = now + BLACKLIST_TIME
+        GiveUp(p, target)
         byKind[kind] = nil
         return true
     end
@@ -13922,6 +14442,8 @@ function aiCore.Team:UpdatePilots()
                     isSniper = math.random(100) <= sniperRoleChance
                     self.sniperState[p] = isSniper
                 end
+                local isCommander = p == self.commanderPilot -- always snipes
+                if isCommander then isSniper, self.sniperState[p] = true, true end
 
                 local pos = GetPosition(p)
                 local grounded = false
@@ -13944,6 +14466,9 @@ function aiCore.Team:UpdatePilots()
                 elseif IsOccupiedSniperTarget(enemy) and dist < sniperRange and not IsBlacklisted(p, enemy) then
                     sniperCandidate = enemy
                 end
+                if isCommander and not IsOccupiedSniperTarget(attackTarget) then
+                    sniperCandidate = aiCore.FindBestSniperTarget(p, sniperRange, self.pilotBlacklist[p])
+                end
                 if not sniperCandidate and isSniper then
                     sniperCandidate = aiCore.FindNearestSniperTarget(p, sniperRange, sniperEnemyTeam,
                         self.pilotBlacklist[p])
@@ -13956,24 +14481,36 @@ function aiCore.Team:UpdatePilots()
                     self.sniperAttackTarget[p] = nil
                     sniperTarget = nil
                 end
+                -- An emptied craft to drive off in is worth more to the commander than the next shot.
                 if not IsValid(sniperTarget) and isSniper and actionReady and grounded and ammo >= 0.3 and
+                    not (isCommander and IsValid(self.pilotStealTarget[p])) and
                     now >= (self.sniperRetryAt[p] or 0.0) and
                     IsValid(sniperCandidate) and GetDistance(p, sniperCandidate) < sniperRange and not IsCloaked(sniperCandidate) then
                     -- Roll the attack chance once per candidate, not on every tick.
                     local rolled = self.sniperRolled[p]
                     if not rolled or rolled.target ~= sniperCandidate or now - (rolled.at or 0) >= 10.0 then
-                        rolled = { target = sniperCandidate, at = now, pass = math.random(100) <= sniperAttackChance }
+                        rolled = { target = sniperCandidate, at = now, pass = isCommander or math.random(100) <= sniperAttackChance }
                         self.sniperRolled[p] = rolled
                     end
                     if rolled.pass then
-                        self.sniperAttackTarget[p] = sniperCandidate
+                        self.sniperAttackTarget[p], self.sniperAim[p] = sniperCandidate, nil
                         sniperTarget = sniperCandidate
                     end
                 end
                 local targetDist = IsValid(sniperTarget) and GetDistance(p, sniperTarget) or 9999
-                if IsValid(sniperTarget)
-                    and PursuitStalled(p, sniperTarget, targetDist, targetDist <= sniperRange * 0.6, "snipe") then
-                    self.sniperAttackTarget[p] = nil
+                local aim = self.sniperAim[p]
+                if IsValid(sniperTarget) and (not aim or aim.target ~= sniperTarget) then
+                    aim = { target = sniperTarget, ammo = ammo, at = now,
+                        window = SNIPE_MIN + (SNIPE_MAX - SNIPE_MIN) * math.random() }
+                    self.sniperAim[p] = aim
+                end
+                local inPosition = targetDist <= sniperRange * 0.6
+                if aim and not inPosition then aim.at = now end
+                local done = IsValid(sniperTarget) and inPosition and now - aim.at >= aim.window
+                if done and ammo >= aim.ammo then GiveUp(p, sniperTarget) end -- not one shot: something is in the way
+                if done or (IsValid(sniperTarget)
+                        and PursuitStalled(p, sniperTarget, targetDist, inPosition, "snipe")) then
+                    self.sniperAttackTarget[p], self.sniperAim[p] = nil, nil
                     self.sniperRetryAt[p] = now + (self.Config.sniperTimeout or 8.0)
                     if cmd == utility.AiCommand.ATTACK then
                         Stop(p)
@@ -14045,7 +14582,7 @@ function aiCore.Team:UpdatePilots()
                 if self.Config.sniperSteal and not focusingSniperCombat then
                     local target = self.pilotStealTarget[p]
                     local function StealTargetValid(c)
-                        return IsValid(c) and IsCraft(c) and IsAlive(c) and not IsAliveAndPilot(c)
+                        return IsValid(c) and IsUsableHull(c) and not IsAliveAndPilot(c)
                             and not IsBlacklisted(p, c) and (claimed[c] == nil or claimed[c] == p)
                     end
                     if not StealTargetValid(target) then
@@ -14106,14 +14643,16 @@ function aiCore.Team:UpdatePilots()
                 end
 
                 -- Idle Patrol / Wander (Refined: Stay near base)
-                if self.Config.autoManage and not IsBusy(p) then
+                -- Not while it aims at somebody or runs to an empty craft.
+                if self.Config.autoManage and not IsBusy(p) and not IsValid(self.sniperAttackTarget[p])
+                    and not IsValid(self.pilotStealTarget[p]) then
                     if now > (self.pilotPatrolTimer[p] or 0) then
                         self.pilotPatrolTimer[p] = now + 15.0 + math.random(10)
 
                         local base = self.recyclerMgr.handle
                         if IsValid(base) then
                             local center = GetPosition(base)
-                            local roamPos = GetPositionNear(center, 40, 150)
+                            local roamPos = GetPositionNear(center, 40, isCommander and 70 or 150)
                             aiCore.TrySetCommand(p, utility.AiCommand.GO, GetUncommandablePriority(), nil, roamPos, nil, nil,
                                 { minInterval = 1.0 })
                         end
@@ -14591,15 +15130,33 @@ function aiCore.Team:GetBuildJobDeferReason(job)
     local pos = ResolvePlanPosition(job.path)
     if not pos or type(pos) == "string" then return nil end
     if self:IsBuildSiteThreatened(pos, aiCore.Constants.BUILD_THREAT_RADIUS) then return "site_threat" end
+    if self:MissingDefenders() > 0 then return "base_emergency" end
     -- Never affordable with today's storage: the rig would wait at the site for ever.
     if (producer.GetOdfCosts(job.odf) or 0) > GetMaxScrap(self.teamNum) then return "over_max_scrap" end
     -- Player rules leave no scrap to spare: the Factory comes before the base, and the rig puts
     -- up a silo meanwhile. Capped, so a Factory that cannot be bought does not stop the base.
-    if self.Config.humanRules and self.Config.manageFactories and not IsValid(GetFactoryHandle(self.teamNum)) then
+    local factoryGone = self.factoryRecycling ~= nil or not IsValid(GetFactoryHandle(self.teamNum))
+    if not factoryGone then job.factoryDeferredAt = nil end -- a recycled Factory starts a new wait
+    if self.Config.humanRules and self.Config.manageFactories and factoryGone then
         if job.odf == aiCore.Units[self.faction].silo then return nil end
         job.factoryDeferredAt = job.factoryDeferredAt or GetTime()
         if GetTime() - job.factoryDeferredAt <= aiCore.Constants.FACTORY_FIRST_MAX then return "factory_first" end
     end
+    -- Without pilots nothing can be crewed: the scrap goes to a new Factory first. The barracks
+    -- bring pilots as well, and silos pay for themselves.
+    local own = aiCore.Units[self.faction]
+    if self.Config.humanRules and self.Config.manageFactories and job.odf ~= own.silo and job.odf ~= own.barracks
+        and self:WantsFactoryRecycled(GetFactoryHandle(self.teamNum), GetTime()) then
+        return "pilots_first"
+    end
+    -- Gun towers and their power come from other plans than ExpandBase, so they are held here.
+    if self.Config.humanRules and self:IsBaseExtra(job.odf)
+        and (self:HoldsExtrasForArmy() or self:BaseWaitsForArmy()) then
+        return "army_first"
+    end
+    -- Player rules: scrap is the income, so the constructor goes on from one silo to the next
+    -- instead of driving home for the base first.
+    if self.Config.humanRules and job.odf == own.silo then return nil end
     local center = self:GetBaseCenter()
     if center and FlatDistance(pos, center) > aiCore.Constants.BUILD_REMOTE_DISTANCE
         and self:HasUnbuiltBasePlanNear(center, aiCore.Constants.BUILD_REMOTE_DISTANCE, job.priority) then
@@ -14752,7 +15309,9 @@ function aiCore.Team:AddObject(h)
 
     -- BUG FIX: Day Wrecker / Powerup Workaround (Team 1 + GO command)
     -- As seen in aiSpecial.CreateWrecker: projectiles need Team 1 to receive GO commands properly in BZR
-    if (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
+    if cls == "wpnpower" and self.commanderItemOdf == odf then
+        self.commanderItem, self.commanderItemOdf = h, nil -- a gun the commander tank picks up itself
+    elseif (cls == "daywrecker" or cls == "ammopack" or cls == "repairkit" or cls == "wpnpower" or cls == "camerapod") then
         if cls == "camerapod" then
             self.liveCameras = self.liveCameras or {}
             UniqueInsert(self.liveCameras, h)
@@ -14918,7 +15477,7 @@ function aiCore.Team:AddObject(h)
             string.find(cls, utility.ClassLabel.CONSTRUCTOR) or
             isSpecializedPoolUnit
 
-        if not isSupport then
+        if not isSupport and h ~= self.commander then
             local inPool = false
             for _, pooled in ipairs(self.pool) do
                 if pooled == h then
@@ -15490,4 +16049,5 @@ end
 -- GLOBAL API WRAPPERS
 ----------------------------------------------------------------------------------
 
+aiCore.AiCommand = AiCommand
 return aiCore
