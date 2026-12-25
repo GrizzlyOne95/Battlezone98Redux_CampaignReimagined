@@ -1555,8 +1555,10 @@ function CRMarsWeather.Update(dt)
             player = nil
         end
     end
-    UpdateDevils(dt, player)
+    -- The front first: its arrival can step the level into a storm, and the devils
+    -- have to see that on the same update.
     UpdateHaboob(dt, player)
+    UpdateDevils(dt, player)
     UpdateGlassGrit(dt)
 
     Wake.Update(dt)
