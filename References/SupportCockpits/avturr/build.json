@@ -8,7 +8,7 @@
     "nativeSha256": "3d4b0b0c5d93f7ae30218685a161f0b4d7d9574d4c439665ef7a4535839edebd"
   },
   "outputs": {
-    "Assets/ModelFixes/avturr_c.mesh": "58dab7e3755b20a7869120482a051d1321d3be3dccd7be8deef5f779930205e5",
+    "Assets/ModelFixes/avturr_c.mesh": "95c2d58c096ecbd70b94616438237215fe460627c91c1f19b0fe8e899f3e63ac",
     "Materials/CR_avturr_cockpit.material": "9cc16c2bfb0ef7ba046b3a79a8bcc2698a88ccebd10c92b21f78812b536c0859"
   },
   "alignment": {
@@ -388,18 +388,26 @@
     "hull": {
       "triangles": {
         "avturr00": {
-          "aDE11blc": 190,
-          "aDE11bld": 190,
-          "aDE11ble": 190
+          "aDE11blc": 270,
+          "aDE11bld": 270,
+          "aDE11ble": 270,
+          "aDE11blf": 270
         }
       },
       "wholeParts": [
         "aDE11blc",
         "aDE11bld",
-        "aDE11ble"
+        "aDE11ble",
+        "aDE11blf"
       ],
       "aimCorridorBlockers": [],
-      "visibleSamples": 2356
+      "visibleSamples": 10311,
+      "longer": {
+        "aDE11blc": 2.28,
+        "aDE11bld": 2.28,
+        "aDE11ble": 2.28,
+        "aDE11blf": 2.28
+      }
     },
     "hullMaterials": {
       "CRV/avturr_avturr00": "avturr00"
@@ -430,6 +438,6 @@
   },
   "triangles": {
     "CRV/NSDFCockpitKit": 9797,
-    "CRV/avturr_avturr00": 570
+    "CRV/avturr_avturr00": 1080
   }
 }
