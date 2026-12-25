@@ -1298,7 +1298,7 @@
     },
     "crfraz": {
       "category": "Emitter/asset decision",
-      "action": "GC1/GC2 sit at the muzzles of static wing-top cannon mounts (Build-HardpointMounts, 2026-11-10). The mounts are welded to the wings and get no recoil; do not recoil the complete Fury hull or wings.",
+      "action": "GC1/GC2 sit at the two gun eyes of the HD hull (2026-12-24), without separate barrels. Do not recoil the complete Fury hull or its bending claws and wings.",
       "bindings": {}
     },
     "cvartl": {

@@ -1446,8 +1446,8 @@ codec and repoint `sObject` to the retained player; preserve terrain companions.
 
 Cut Fury fighter (2026-10-16): the owner-selected standalone `hvraz` port is
 `Battlezone Files/Mods and Custom Files/Fury Fighter` in Drive, not ISDFC's
-ODF/red texture. CR's `crfraz` copies its model/native data and namespaces every
-GEO companion; ship those companions even with a Redux mesh. Destruction passed
+ODF/red texture. CR's first `crfraz` copied its model/native data and namespaced every
+GEO companion (HD model since 2026-12-24); ship those companions even with a Redux mesh. Destruction passed
 in the private current-bundle baseline; the historical crash cause remains
 unknown. See `Docs/FURY_FIGHTER.md` for the source hashes, initial weapon balance,
 Mission 14-18 roster changes and exact native evidence/limits.
@@ -1631,7 +1631,7 @@ film also needs a camera high enough to clear the southern foreground ridge.
 `Assets/ModelFixes/hvsav.mesh` is an original HD model (14,006 triangles, one skin on the stock `polymsh`
 bone), not the stock mesh with fixed normals: never regenerate it from a stock-mesh pass. The skeleton, VDF,
 GEOs and ODF are still stock, so collision, guns and flight are unchanged. It uses its own material `crfury`
-and `crfury_*` textures; `Hvsav00` stays for the Fury rocket and `crfraz`. AO is painted into the diffuse and
+and `crfury_*` textures; `Hvsav00` stays for the Fury rocket. AO is painted into the diffuse and
 specular maps, so it has no ACT map. The commandable misn14 squad (`avsav14`, mesh `avsav`) keeps its NSDF
 model. The source and build scripts are the owner's local `Documents\BZ_FuryRemodel` (`cr.py` writes these files).
 
@@ -1641,10 +1641,21 @@ model. The source and build scripts are the owner's local `Documents\BZ_FuryRemo
 `hat11bda`): never regenerate it from a stock-mesh pass. Skeleton, VDF, GEOs and ODF are stock. Material `crfsat`,
 textures `crfsat_*`, no ACT map. Source: the same `Documents\BZ_FuryRemodel` (`sat/`, then `cr.py <checkout> sat`).
 
+### HD Fury Fighter model (2026-12-24)
+
+`crfraz` is an original HD model with its own VDF, skeleton and GEOs: never regenerate it from the old port. Contract
+and source: `Docs/FURY_FIGHTER.md`. Lessons:
+
+- A bending hull needs no Ogre clip. The engine turns class 67 (nacelle) and 68 (fin) parts itself; a mesh weighted
+  across those parts bends with them. The motion size is the `pitchThrotNacelleRun`-type keys in `[HoverCraftClass]`.
+- `craft-gameplay-baselines.json` hashes those keys too, so a new motion key needs a new digest. First prove that the
+  digest without the new keys still equals the old one.
+- A gun faces the product of its own turn and all its parents' turns. The old GC2 carried a 180-degree turn that
+  cancelled its parent's; copied under a new parent, it fired backwards. The asset check now follows the whole chain.
+
 ### Fury fighter and faction mine asset checks (2026-10-17)
 
-`crfraz` uses the owner's standalone Drive Fury Fighter port, not ISDFC gameplay
-or its red atlas. Mars volcano mines use `cromine`; later Fury fields use
+The first `crfraz` was the owner's standalone Drive Fury Fighter port (replaced by the HD model above). Mars volcano mines use `cromine`; later Fury fields use
 `crfmine`. See `Docs/FURY_FIGHTER.md` and `Docs/BOLT_MINE_VARIANTS.md` for scope,
 source hashes and native evidence. The historical original VDF destruction crash
 was not reproduced with either replacement or native debris; its cause remains
@@ -2012,7 +2023,7 @@ to the ordinary GOG development mod.
   body's edges. Give each lathe its own phase (golden-ratio stagger in `hardpointmount_blender.py`).
 - The hardpoint sits at INSET (0.04 x scale) behind the muzzle and keeps its world orientation
   (local = world @ owner^T). That is identity under an identity owner. Under a yawed owner
-  (crfraz `cfr11bdb`, 180 deg), an identity local would point GC2 backwards, and
+  (the old crfraz `cfr11bdb`, 180 deg), an identity local would point GC2 backwards, and
   `Build-UnitAnimSlots` refuses its rotation keys. Whether the engine aims shots along the
   bone or along the craft's forward axis is UNVERIFIED.
 - Canopy glass counts as hull for line of fire: an avfigh dorsal pod fires into its canopy,
@@ -2039,10 +2050,9 @@ to the ordinary GOG development mod.
   hardpoint" flag is not enough. Check the unit's rig channels (`combat-models.json`) and
   `craft-flash-offsets.json` first. The bvraz cheek barrels are aligned through flashOffset,
   and the avltnk/bvltnk launchers are native cones; both are false positives.
-- CR-original models (crfraz, imported by `Build-FuryFighter.py`) have no stock VDF or
-  skeleton. Their receipt base is `CR@<rev>`, and `Build-UnitAnimSlots` reads both the VDF and
-  the SKELETONS source (`"CR@<rev>:<path>"`) from git at that revision. Rerunning the importer
-  drops the mounts; `Docs/FURY_FIGHTER.md` lists the re-apply steps.
+- CR-original models have no stock VDF or skeleton. Their receipt base is `CR@<rev>`, and
+  `Build-UnitAnimSlots` reads both the VDF and the SKELETONS source (`"CR@<rev>:<path>"`) from git
+  at that revision. No unit uses this now: crfraz's mounts were retired with its HD model (2026-12-24).
 - Mirrored pairs use `mirror=dict(part, owner)`. Pass `rollViews` for a rolling owner, so the
   sheet shows the seat at both roll extremes.
 - Low-poly hulls can leave no triangle beside the seat for the paint sample, so `seat_paint`
@@ -2051,7 +2061,7 @@ to the ordinary GOG development mod.
   the ODFs it touched outside your unit.
 - The combat cockpit exterior leaves out the `<unit>_hpmount` submesh (svfigh). A mount on
   the nose is not drawn in the cockpit view.
-- `sleek_cannon` (crfraz): a fourth kit piece, a swept blade fairing lofted from `BLADE_SECTIONS`
+- `sleek_cannon` (made for the old crfraz, now unused): a fourth kit piece, a swept blade fairing lofted from `BLADE_SECTIONS`
   into one slim barrel, with no collar or bracket. Its walls drop straight to -BURY, and
   every blade face wholly below `ROOT_BAND` (0.03) is tagged saddle, so the flared root
   runs tangent into the wing and the saddle checks measure that band. It uses the same place/mirror/UV/paint path, so the existing
