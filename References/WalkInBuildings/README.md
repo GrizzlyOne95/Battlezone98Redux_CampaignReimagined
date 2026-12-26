@@ -38,3 +38,21 @@ Chinese ones had no door at all, so one is cut into the plain front wall.
 Collision part names are the stock ones with a `w` in front instead of the faction letter. Two buildings may
 only share such a name when the shape is the same (NSDF/Black Dog twins); `abhang`, `bbhang` and `sbmbld` use
 `x` because `w` was taken by `sbhang` and `abmbld`.
+
+## Pictures on the walls
+
+Posters, flags and vehicle screens are official Battlezone art, cropped and fitted to the slots:
+
+| Picture | Source |
+|---|---|
+| NSDF and CCA recruitment posters | 1998 briefing posters (wiki copies; faint ones in `msnbrfus_center` / `msnbrfru_center`). The words under both posters are lettered anew |
+| NSDF salute, Soviet with captured flag | Redux debriefing paintings `win`, `svtwin` |
+| Titan patrol, helmet close-up | Redux gift paintings `svttitan`, `svtio` |
+| Tank crew, landing, sniper | Rebellion's Steam shop backgrounds "Spoils", "Imminent Deployment", "High Alert" |
+| Black Dog emblem (poster, flag) | cover of the Black Dog Field Briefing Guide |
+| Blueprints of the Bobcat, Razor, Recycler and repair supply vehicle | Pandemic's 1999 website story "Give 'em Hell: Harry Fights Back" (wiki copies); "American Repair Supply Unit" concept sheet (wiki) |
+| US and Soviet flags | game menu flags `aflagclk`, `rflagclk`; the Chinese flag is redrawn from `rflagon_2` |
+| Vehicle screens, Chinese vehicle charts | Redux and Red Odyssey loading screens |
+| Cafeteria TV, launch pad TV | frames of `intro.ogv` (the 1980 arcade game) and `outro.ogv` |
+
+Maps, radar, consoles, signs and lockers are drawn by script. The art belongs to its owners.
