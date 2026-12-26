@@ -124,7 +124,7 @@ def build_one(recipe_file,ref=REF):
     # stale list or silently dropping shadow topology on a different source.
     assert not mesh.edge_lists,'source edge topology needs upstream rebuild support'
     assert triangle_contract(mesh)==before,'render geometry or rig changed'
-    path=ROOT/'Assets/Models'/(name+'.mesh');stream=io.BytesIO();oms.MeshSerializer(stream).write(mesh);path.write_bytes(stream.getvalue())
+    path=ROOT/recipe.get('outputDirectory','Assets/Models')/(name+'.mesh');stream=io.BytesIO();oms.MeshSerializer(stream).write(mesh);path.write_bytes(stream.getvalue())
     assert triangle_contract(read_mesh(path))==before,'roundtrip geometry changed'
     (ROOT/'Materials'/recipe.get('materialFile','CR_building_patches.material')).write_text('\n'.join(material),newline='\n')
     receipt=dict(schema=1,sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest(),modelSha256=hashlib.sha256(path.read_bytes()).hexdigest(),geometry=before,coverage=coverage,files=files)

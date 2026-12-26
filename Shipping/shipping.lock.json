@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6757,
+  "count": 6984,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2751,8 +2751,52 @@
       "runtime": "svwalk_c.skeleton"
     },
     {
+      "source": "Assets\\Models\\abbarr.sdf",
+      "runtime": "abbarr.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abbarr.skeleton",
+      "runtime": "abbarr.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\abcafe.sdf",
+      "runtime": "abcafe.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abcafe.skeleton",
+      "runtime": "abcafe.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\abcomog.mesh",
+      "runtime": "abcomog.mesh"
+    },
+    {
+      "source": "Assets\\Models\\abcomog.sdf",
+      "runtime": "abcomog.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abcomog.skeleton",
+      "runtime": "abcomog.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\abhqcp.sdf",
+      "runtime": "abhqcp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abhqcp.skeleton",
+      "runtime": "abhqcp.skeleton"
+    },
+    {
       "source": "Assets\\Models\\ablpad.mesh",
       "runtime": "ablpad.mesh"
+    },
+    {
+      "source": "Assets\\Models\\abmbld.sdf",
+      "runtime": "abmbld.sdf"
+    },
+    {
+      "source": "Assets\\Models\\abmbld.skeleton",
+      "runtime": "abmbld.skeleton"
     },
     {
       "source": "Assets\\Models\\abstor.mesh",
@@ -2765,6 +2809,38 @@
     {
       "source": "Assets\\Models\\abstor.skeleton",
       "runtime": "abstor.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\absupp.sdf",
+      "runtime": "absupp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\absupp.skeleton",
+      "runtime": "absupp.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\aog11bda.geo",
+      "runtime": "aog11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11crn.geo",
+      "runtime": "aog11crn.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd1.geo",
+      "runtime": "aog11hd1.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd2.geo",
+      "runtime": "aog11hd2.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd3.geo",
+      "runtime": "aog11hd3.geo"
+    },
+    {
+      "source": "Assets\\Models\\aog11hd4.geo",
+      "runtime": "aog11hd4.geo"
     },
     {
       "source": "Assets\\Models\\apammo.mesh",
@@ -3027,12 +3103,44 @@
       "runtime": "avwalk_recoil.skeleton"
     },
     {
+      "source": "Assets\\Models\\bbbarr2.sdf",
+      "runtime": "bbbarr2.sdf"
+    },
+    {
+      "source": "Assets\\Models\\bbbarr2.skeleton",
+      "runtime": "bbbarr2.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bbcafe.sdf",
+      "runtime": "bbcafe.sdf"
+    },
+    {
+      "source": "Assets\\Models\\bbcafe.skeleton",
+      "runtime": "bbcafe.skeleton"
+    },
+    {
       "source": "Assets\\Models\\bbhqcp.mesh",
       "runtime": "bbhqcp.mesh"
     },
     {
+      "source": "Assets\\Models\\bbhqcp.sdf",
+      "runtime": "bbhqcp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\bbhqcp.skeleton",
+      "runtime": "bbhqcp.skeleton"
+    },
+    {
       "source": "Assets\\Models\\bblpad.mesh",
       "runtime": "bblpad.mesh"
+    },
+    {
+      "source": "Assets\\Models\\bbmbld.sdf",
+      "runtime": "bbmbld.sdf"
+    },
+    {
+      "source": "Assets\\Models\\bbmbld.skeleton",
+      "runtime": "bbmbld.skeleton"
     },
     {
       "source": "Assets\\Models\\bbstor.mesh",
@@ -3045,6 +3153,14 @@
     {
       "source": "Assets\\Models\\bbstor.skeleton",
       "runtime": "bbstor.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\bbsupp.sdf",
+      "runtime": "bbsupp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\bbsupp.skeleton",
+      "runtime": "bbsupp.skeleton"
     },
     {
       "source": "Assets\\Models\\bpammo.mesh",
@@ -3415,6 +3531,22 @@
       "runtime": "c17tree2.skeleton"
     },
     {
+      "source": "Assets\\Models\\cbcafe.sdf",
+      "runtime": "cbcafe.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbcafe.skeleton",
+      "runtime": "cbcafe.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cbhang.sdf",
+      "runtime": "cbhang.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbhang.skeleton",
+      "runtime": "cbhang.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cblasr_recoil.skeleton",
       "runtime": "cblasr_recoil.skeleton"
     },
@@ -3429,6 +3561,14 @@
     {
       "source": "Assets\\Models\\cbstor.skeleton",
       "runtime": "cbstor.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cbsupp.sdf",
+      "runtime": "cbsupp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbsupp.skeleton",
+      "runtime": "cbsupp.skeleton"
     },
     {
       "source": "Assets\\Models\\cpammo.mesh",
@@ -3805,6 +3945,18 @@
     {
       "source": "Assets\\Models\\crhpns.vdf",
       "runtime": "crhpns.vdf"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.mesh",
+      "runtime": "crlpad.mesh"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.sdf",
+      "runtime": "crlpad.sdf"
+    },
+    {
+      "source": "Assets\\Models\\crlpad.skeleton",
+      "runtime": "crlpad.skeleton"
     },
     {
       "source": "Assets\\Models\\crmf_arcblue.mesh",
@@ -4767,8 +4919,40 @@
       "runtime": "op3dck01.geo"
     },
     {
+      "source": "Assets\\Models\\sbbarr.sdf",
+      "runtime": "sbbarr.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbbarr.skeleton",
+      "runtime": "sbbarr.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\sbcafe.sdf",
+      "runtime": "sbcafe.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbcafe.skeleton",
+      "runtime": "sbcafe.skeleton"
+    },
+    {
       "source": "Assets\\Models\\sbhang.mesh",
       "runtime": "sbhang.mesh"
+    },
+    {
+      "source": "Assets\\Models\\sbhang.sdf",
+      "runtime": "sbhang.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbhang.skeleton",
+      "runtime": "sbhang.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\sbhqcp.sdf",
+      "runtime": "sbhqcp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbhqcp.skeleton",
+      "runtime": "sbhqcp.skeleton"
     },
     {
       "source": "Assets\\Models\\sblpad.mesh",
@@ -4789,6 +4973,14 @@
     {
       "source": "Assets\\Models\\sbsupp.mesh",
       "runtime": "sbsupp.mesh"
+    },
+    {
+      "source": "Assets\\Models\\sbsupp.sdf",
+      "runtime": "sbsupp.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbsupp.skeleton",
+      "runtime": "sbsupp.skeleton"
     },
     {
       "source": "Assets\\Models\\spammo.mesh",
@@ -5029,6 +5221,258 @@
     {
       "source": "Assets\\Models\\ubtart.skeleton",
       "runtime": "ubtart.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\wba11bda.geo",
+      "runtime": "wba11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a00.geo",
+      "runtime": "wbh11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a01.geo",
+      "runtime": "wbh11a01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a02.geo",
+      "runtime": "wbh11a02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a03.geo",
+      "runtime": "wbh11a03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a04.geo",
+      "runtime": "wbh11a04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11a05.geo",
+      "runtime": "wbh11a05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b00.geo",
+      "runtime": "wbh11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b01.geo",
+      "runtime": "wbh11b01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b02.geo",
+      "runtime": "wbh11b02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b03.geo",
+      "runtime": "wbh11b03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b04.geo",
+      "runtime": "wbh11b04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11b05.geo",
+      "runtime": "wbh11b05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11bla.geo",
+      "runtime": "wbh11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c00.geo",
+      "runtime": "wbh11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c01.geo",
+      "runtime": "wbh11c01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c02.geo",
+      "runtime": "wbh11c02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c03.geo",
+      "runtime": "wbh11c03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c04.geo",
+      "runtime": "wbh11c04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11c05.geo",
+      "runtime": "wbh11c05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d00.geo",
+      "runtime": "wbh11d00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d01.geo",
+      "runtime": "wbh11d01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d02.geo",
+      "runtime": "wbh11d02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d03.geo",
+      "runtime": "wbh11d03.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d04.geo",
+      "runtime": "wbh11d04.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbh11d05.geo",
+      "runtime": "wbh11d05.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11a00.geo",
+      "runtime": "wbl11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11a01.geo",
+      "runtime": "wbl11a01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11a02.geo",
+      "runtime": "wbl11a02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b00.geo",
+      "runtime": "wbl11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b01.geo",
+      "runtime": "wbl11b01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11b02.geo",
+      "runtime": "wbl11b02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11bda.geo",
+      "runtime": "wbl11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c00.geo",
+      "runtime": "wbl11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c01.geo",
+      "runtime": "wbl11c01.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbl11c02.geo",
+      "runtime": "wbl11c02.geo"
+    },
+    {
+      "source": "Assets\\Models\\wbs11bda.geo",
+      "runtime": "wbs11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wca11bda.geo",
+      "runtime": "wca11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11arm.geo",
+      "runtime": "wcm11arm.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11bas.geo",
+      "runtime": "wcm11bas.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11com.geo",
+      "runtime": "wcm11com.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11dsa.geo",
+      "runtime": "wcm11dsa.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11dsb.geo",
+      "runtime": "wcm11dsb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11fin.geo",
+      "runtime": "wcm11fin.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcm11rad.geo",
+      "runtime": "wcm11rad.geo"
+    },
+    {
+      "source": "Assets\\Models\\wcs11bda.geo",
+      "runtime": "wcs11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wdq11bdb.geo",
+      "runtime": "wdq11bdb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wdq11bdc.geo",
+      "runtime": "wdq11bdc.geo"
+    },
+    {
+      "source": "Assets\\Models\\wdq11bde.geo",
+      "runtime": "wdq11bde.geo"
+    },
+    {
+      "source": "Assets\\Models\\wdq11bdf.geo",
+      "runtime": "wdq11bdf.geo"
+    },
+    {
+      "source": "Assets\\Models\\wdq11bla.geo",
+      "runtime": "wdq11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11a00.geo",
+      "runtime": "wha11a00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11b00.geo",
+      "runtime": "wha11b00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11bda.geo",
+      "runtime": "wha11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11c00.geo",
+      "runtime": "wha11c00.geo"
+    },
+    {
+      "source": "Assets\\Models\\wha11d00.geo",
+      "runtime": "wha11d00.geo"
+    },
+    {
+      "source": "Assets\\Models\\whq11bla.geo",
+      "runtime": "whq11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\whq11blb.geo",
+      "runtime": "whq11blb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wmb11bla.geo",
+      "runtime": "wmb11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wmb11blb.geo",
+      "runtime": "wmb11blb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsd11bda.geo",
+      "runtime": "wsd11bda.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsd11bla.geo",
+      "runtime": "wsd11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsd11blb.geo",
+      "runtime": "wsd11blb.geo"
     },
     {
       "source": "Assets\\Movies\\crachil.ogv",
@@ -5373,6 +5817,42 @@
     {
       "source": "Assets\\Textures\\abcomm_N.dds",
       "runtime": "abcomm_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_ACT.dds",
+      "runtime": "abcomog_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_d.dds",
+      "runtime": "abcomog_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_e.dds",
+      "runtime": "abcomog_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_n.dds",
+      "runtime": "abcomog_n.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomog_s.dds",
+      "runtime": "abcomog_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_d.dds",
+      "runtime": "abcomogi_d.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_e.dds",
+      "runtime": "abcomogi_e.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_n.dds",
+      "runtime": "abcomogi_n.dds"
+    },
+    {
+      "source": "Assets\\Textures\\abcomogi_s.dds",
+      "runtime": "abcomogi_s.dds"
     },
     {
       "source": "Assets\\Textures\\abhang00_ACT.dds",
@@ -11319,6 +11799,286 @@
       "runtime": "white.png"
     },
     {
+      "source": "Assets\\Textures\\wi_ACT.dds",
+      "runtime": "wi_ACT.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bfhq_D.dds",
+      "runtime": "wi_bfhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bfhq_E.dds",
+      "runtime": "wi_bfhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bfhq_N.dds",
+      "runtime": "wi_bfhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bfhq_S.dds",
+      "runtime": "wi_bfhq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhq_D.dds",
+      "runtime": "wi_bhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhq_E.dds",
+      "runtime": "wi_bhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhq_N.dds",
+      "runtime": "wi_bhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhq_S.dds",
+      "runtime": "wi_bhq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bsup_D.dds",
+      "runtime": "wi_bsup_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bsup_E.dds",
+      "runtime": "wi_bsup_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bsup_N.dds",
+      "runtime": "wi_bsup_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bsup_S.dds",
+      "runtime": "wi_bsup_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_D.dds",
+      "runtime": "wi_chan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_E.dds",
+      "runtime": "wi_chan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_N.dds",
+      "runtime": "wi_chan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_chan_S.dds",
+      "runtime": "wi_chan_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_film_b.dds",
+      "runtime": "wi_film_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_film_s.dds",
+      "runtime": "wi_film_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_film_u.dds",
+      "runtime": "wi_film_u.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_glass_b.dds",
+      "runtime": "wi_glass_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_glass_o.dds",
+      "runtime": "wi_glass_o.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_glass_s.dds",
+      "runtime": "wi_glass_s.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_glass_u.dds",
+      "runtime": "wi_glass_u.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_holo_b.dds",
+      "runtime": "wi_holo_b.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_holo_u.dds",
+      "runtime": "wi_holo_u.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sbarr_D.dds",
+      "runtime": "wi_sbarr_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sbarr_E.dds",
+      "runtime": "wi_sbarr_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sbarr_N.dds",
+      "runtime": "wi_sbarr_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sbarr_S.dds",
+      "runtime": "wi_sbarr_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_scafe_D.dds",
+      "runtime": "wi_scafe_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_scafe_E.dds",
+      "runtime": "wi_scafe_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_scafe_N.dds",
+      "runtime": "wi_scafe_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_scafe_S.dds",
+      "runtime": "wi_scafe_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_D.dds",
+      "runtime": "wi_shan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_E.dds",
+      "runtime": "wi_shan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_N.dds",
+      "runtime": "wi_shan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shan_S.dds",
+      "runtime": "wi_shan_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shq_D.dds",
+      "runtime": "wi_shq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shq_E.dds",
+      "runtime": "wi_shq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shq_N.dds",
+      "runtime": "wi_shq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_shq_S.dds",
+      "runtime": "wi_shq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_D.dds",
+      "runtime": "wi_spad_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_E.dds",
+      "runtime": "wi_spad_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_N.dds",
+      "runtime": "wi_spad_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_spad_S.dds",
+      "runtime": "wi_spad_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ssup_D.dds",
+      "runtime": "wi_ssup_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ssup_E.dds",
+      "runtime": "wi_ssup_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ssup_N.dds",
+      "runtime": "wi_ssup_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ssup_S.dds",
+      "runtime": "wi_ssup_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ubarr_D.dds",
+      "runtime": "wi_ubarr_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ubarr_E.dds",
+      "runtime": "wi_ubarr_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ubarr_N.dds",
+      "runtime": "wi_ubarr_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ubarr_S.dds",
+      "runtime": "wi_ubarr_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ucafe_D.dds",
+      "runtime": "wi_ucafe_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ucafe_E.dds",
+      "runtime": "wi_ucafe_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ucafe_N.dds",
+      "runtime": "wi_ucafe_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ucafe_S.dds",
+      "runtime": "wi_ucafe_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ufhq_D.dds",
+      "runtime": "wi_ufhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ufhq_E.dds",
+      "runtime": "wi_ufhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ufhq_N.dds",
+      "runtime": "wi_ufhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_ufhq_S.dds",
+      "runtime": "wi_ufhq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhq_D.dds",
+      "runtime": "wi_uhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhq_E.dds",
+      "runtime": "wi_uhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhq_N.dds",
+      "runtime": "wi_uhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhq_S.dds",
+      "runtime": "wi_uhq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_usup_D.dds",
+      "runtime": "wi_usup_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_usup_E.dds",
+      "runtime": "wi_usup_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_usup_N.dds",
+      "runtime": "wi_usup_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_usup_S.dds",
+      "runtime": "wi_usup_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\xrain.dds",
       "runtime": "xrain.dds"
     },
@@ -11529,6 +12289,10 @@
     {
       "source": "Config\\crtrn01.ini",
       "runtime": "crtrn01.ini"
+    },
+    {
+      "source": "Config\\crwalk.ini",
+      "runtime": "crwalk.ini"
     },
     {
       "source": "Config\\durations.csv",
@@ -12937,6 +13701,10 @@
     {
       "source": "Materials\\abcomm.material",
       "runtime": "abcomm.material"
+    },
+    {
+      "source": "Materials\\abcomog.material",
+      "runtime": "abcomog.material"
     },
     {
       "source": "Materials\\abhang.material",
@@ -14667,6 +15435,102 @@
       "runtime": "weather_particles.particle.payload"
     },
     {
+      "source": "Materials\\wi_bfhq.material",
+      "runtime": "wi_bfhq.material"
+    },
+    {
+      "source": "Materials\\wi_bhq.material",
+      "runtime": "wi_bhq.material"
+    },
+    {
+      "source": "Materials\\wi_bsup.material",
+      "runtime": "wi_bsup.material"
+    },
+    {
+      "source": "Materials\\wi_chan.material",
+      "runtime": "wi_chan.material"
+    },
+    {
+      "source": "Materials\\wi_film_b.material",
+      "runtime": "wi_film_b.material"
+    },
+    {
+      "source": "Materials\\wi_film_s.material",
+      "runtime": "wi_film_s.material"
+    },
+    {
+      "source": "Materials\\wi_film_u.material",
+      "runtime": "wi_film_u.material"
+    },
+    {
+      "source": "Materials\\wi_glass_b.material",
+      "runtime": "wi_glass_b.material"
+    },
+    {
+      "source": "Materials\\wi_glass_o.material",
+      "runtime": "wi_glass_o.material"
+    },
+    {
+      "source": "Materials\\wi_glass_s.material",
+      "runtime": "wi_glass_s.material"
+    },
+    {
+      "source": "Materials\\wi_glass_u.material",
+      "runtime": "wi_glass_u.material"
+    },
+    {
+      "source": "Materials\\wi_holo_b.material",
+      "runtime": "wi_holo_b.material"
+    },
+    {
+      "source": "Materials\\wi_holo_u.material",
+      "runtime": "wi_holo_u.material"
+    },
+    {
+      "source": "Materials\\wi_sbarr.material",
+      "runtime": "wi_sbarr.material"
+    },
+    {
+      "source": "Materials\\wi_scafe.material",
+      "runtime": "wi_scafe.material"
+    },
+    {
+      "source": "Materials\\wi_shan.material",
+      "runtime": "wi_shan.material"
+    },
+    {
+      "source": "Materials\\wi_shq.material",
+      "runtime": "wi_shq.material"
+    },
+    {
+      "source": "Materials\\wi_spad.material",
+      "runtime": "wi_spad.material"
+    },
+    {
+      "source": "Materials\\wi_ssup.material",
+      "runtime": "wi_ssup.material"
+    },
+    {
+      "source": "Materials\\wi_ubarr.material",
+      "runtime": "wi_ubarr.material"
+    },
+    {
+      "source": "Materials\\wi_ucafe.material",
+      "runtime": "wi_ucafe.material"
+    },
+    {
+      "source": "Materials\\wi_ufhq.material",
+      "runtime": "wi_ufhq.material"
+    },
+    {
+      "source": "Materials\\wi_uhq.material",
+      "runtime": "wi_uhq.material"
+    },
+    {
+      "source": "Materials\\wi_usup.material",
+      "runtime": "wi_usup.material"
+    },
+    {
       "source": "Materials\\wsplat.material",
       "runtime": "wsplat.material"
     },
@@ -15285,6 +16149,26 @@
     {
       "source": "Missions\\crtrn01.vxt",
       "runtime": "crtrn01.vxt"
+    },
+    {
+      "source": "Missions\\crwalk.bzn",
+      "runtime": "crwalk.bzn"
+    },
+    {
+      "source": "Missions\\crwalk.hg2",
+      "runtime": "crwalk.hg2"
+    },
+    {
+      "source": "Missions\\crwalk.lgt",
+      "runtime": "crwalk.lgt"
+    },
+    {
+      "source": "Missions\\crwalk.mat",
+      "runtime": "crwalk.mat"
+    },
+    {
+      "source": "Missions\\crwalk.trn",
+      "runtime": "crwalk.trn"
     },
     {
       "source": "Missions\\demo01.hg2",
@@ -16385,6 +17269,18 @@
     {
       "source": "ODF\\abcomm.odf",
       "runtime": "abcomm.odf"
+    },
+    {
+      "source": "ODF\\abcomog.des",
+      "runtime": "abcomog.des"
+    },
+    {
+      "source": "ODF\\abcomog.inf",
+      "runtime": "abcomog.inf"
+    },
+    {
+      "source": "ODF\\abcomog.odf",
+      "runtime": "abcomog.odf"
     },
     {
       "source": "ODF\\abhang.odf",
@@ -18209,6 +19105,10 @@
     {
       "source": "ODF\\crfraz.odf",
       "runtime": "crfraz.odf"
+    },
+    {
+      "source": "ODF\\crlpad.odf",
+      "runtime": "crlpad.odf"
     },
     {
       "source": "ODF\\crns1a.aip",
@@ -22903,6 +23803,10 @@
       "runtime": "CRWake.lua"
     },
     {
+      "source": "Scripts\\crwalk.lua",
+      "runtime": "crwalk.lua"
+    },
+    {
       "source": "Scripts\\CRWeather.lua",
       "runtime": "CRWeather.lua"
     },
@@ -26801,6 +27705,10 @@
     {
       "source": "Text\\Shell\\crsetup.des",
       "runtime": "crsetup.des"
+    },
+    {
+      "source": "Text\\Shell\\crwalk.des",
+      "runtime": "crwalk.des"
     },
     {
       "source": "Text\\Shell\\install.des",

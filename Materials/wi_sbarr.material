@@ -1,0 +1,15 @@
+import * from "CR_BZBase.material"
+
+material wi_sbarr_BZBase : CR_BZBase
+{
+	set_texture_alias DiffuseMap wi_sbarr_D.dds
+	set_texture_alias NormalMap wi_sbarr_N.dds
+	set_texture_alias SpecularMap wi_sbarr_S.dds
+	set_texture_alias EmissiveMap wi_sbarr_E.dds
+	set_texture_alias ACTMap wi_ACT.dds
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".4 .4 .4"
+	set $shininess "64"
+	set $glow "1 1 1"
+}

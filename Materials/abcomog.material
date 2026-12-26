@@ -1,0 +1,31 @@
+import * from "CR_BZBase.material"
+
+material abcomog_BZBase : CR_BZBase
+{
+	set_texture_alias DiffuseMap abcomog_d.dds
+	set_texture_alias NormalMap abcomog_n.dds
+	set_texture_alias SpecularMap abcomog_s.dds
+	set_texture_alias EmissiveMap abcomog_e.dds
+	set_texture_alias ACTMap abcomog_ACT.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".4 .4 .4"
+	set $shininess "127"
+	set $glow "1 1 1"
+}
+
+material abcomogi_BZBase : CR_BZBase
+{
+	set_texture_alias DiffuseMap abcomogi_d.dds
+	set_texture_alias NormalMap abcomogi_n.dds
+	set_texture_alias SpecularMap abcomogi_s.dds
+	set_texture_alias EmissiveMap abcomogi_e.dds
+	set_texture_alias ACTMap wi_ACT.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".4 .4 .4"
+	set $shininess "127"
+	set $glow "1 1 1"
+}

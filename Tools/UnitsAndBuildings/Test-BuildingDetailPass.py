@@ -71,7 +71,11 @@ for row in build.recipes():
         test_overlay(row,source,model_path,old,new,receipt)
         continue
     check(not new.edge_lists and len(new.submesh_list)==3,'two additional batches only; no stale shadow topology')
-    shipped(path)
+    # Walk-in buildings: the pinned detail-pass mesh is the shell under References; the
+    # shipped mesh is that shell with a doorway and a room, and must keep every shell material.
+    walkin=row.get('walkInModel')
+    if walkin:check({q.material_name for q in new.submesh_list}<={q.material_name for q in b.read_mesh(ROOT/walkin).submesh_list},'walk-in mesh keeps the detail pass materials')
+    shipped(ROOT/walkin if walkin else path)
     sub=old.submesh_list[0];uv=b.values(sub.vertex_data,b.om.VES.TEXTURE_COORDINATES);ids=sub.index_array.reshape(-1,3)
     claimed=np.zeros(len(ids),bool);matpath=ROOT/'Materials'/row['materialFile'];text=matpath.read_text();shipped(matpath)
     check('import * from "'+row['sourceMaterialFile']+'"' in text and (ROOT/'Materials'/row['sourceMaterialFile']).exists(),'import names real material script, not merely a material identifier')
