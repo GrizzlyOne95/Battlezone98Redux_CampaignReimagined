@@ -191,6 +191,12 @@ HowitzerUndeployedRetaliation = 1
 ; pod flies (no spinning in place) and drives onto the pod when it lands.
 ; Default: 0. Single player; co-op follows the host.
 PodWaitFix = 0
+; AI squads, patrols and turrets use the map spots the AI checked, not one corner
+; of each cell; blocked cells are left out. Default: 0. Co-op follows the host.
+AiMapCellSpots = 0
+; An AI factory skips units its team can no longer make (its Recycler died)
+; instead of stopping there. Default: 0. Co-op follows the host.
+AiSkipUnbuildableItems = 0
 ; Disguised units (perceived team set to the enemy's) choose targets as in 1.5,
 ; so CCA 7's preplaced gun towers fire once powered. Stands down online.
 PerceivedTeamTargeting = 1
@@ -289,6 +295,9 @@ ArmoryPowerupTargeting = 1
 ; overwrote memory past it. A full list now drops its oldest objective first.
 ; Also ignores a 33rd marked object (SetObjectiveOn), which corrupted memory.
 ObjectiveCapGuard = 1
+; 1 = a map's Time written with a leading zero (0900) is read as 9:00, not as
+; octal (night). Relights such maps. Default: 0.
+MapTimeDecimal = 0
 ; AnchorRocket on a stopped target with a custom negative drag wrote NaN into it;
 ; negative-drag boosts are now capped (100 m/s, 10 rad/s).
 AnchorDragGuard = 1
@@ -855,6 +864,12 @@ MultiplayerFlags = 0
 ; command panel, the 1.5 scrap/pilot gauge and the mission timer at top center.
 ; Display only.
 LegacyHud = 0
+; The cockpit of Battlezone's 1998 intro film in every craft, with live hull, ammo,
+; scrap and radar. Ctrl+\ switches it in play; this is how each session starts.
+; Display only.
+IntroFilmCockpit = 0
+; Hide the weapon list while that cockpit is up. Display only.
+IntroFilmCleanView = 0
 ; Cockpit radar size, as a multiple of stock (0.25 - 4.0). The projection is
 ; re-anchored to the backdrop at any scale so the radar mesh and its underlay
 ; stay concentric. Local HUD geometry, so this applies in network games too.
@@ -868,12 +883,10 @@ SatelliteTerrainStyle = 0
 ; FactionConstructionBlobs, documented above) is on. Flames apply live; blobs
 ; install at startup, so they need a restart. Default OFF. Display only.
 FactionVfx = 0
-; Campaign shader controls. These are owned by OpenShim's settings page; when
-; Campaign Reimagined is active its RuntimeEnhancements layer consumes the
-; values from this file and applies them live.
+; Campaign Reimagined only: it reads these two once, as the starting value of
+; its own Dynamic Emissives option. OpenShim itself does not use them.
 EmptyCraftLights = 0
 EmissivePulse = 0
-StarTwinkle = 0
 ; Keep the sun, flare sprites, lighting, and shadows while suppressing only the
 ; pathological full-screen white ScreenFlash contribution.
 ; Stock behavior is ON; set this to 0 to enable OpenShim's suppression.
@@ -1335,6 +1348,8 @@ RtsRemoteTarget = 0
 RtsSmartCommandMenu = 0
 ; Get Repair/Get Reload show when any selected unit needs them and go only to those units. Single player and co-op maps only; never on a BZP map. Default: 0.
 RtsSmartRepairReload = 0
+; With more than one Armory, repair and ammo pods come from the nearest free one instead of always the first. Single player and co-op maps only. Default: 0.
+NearestArmoryPods = 0
 ; Auto Resupply: 3 = reload below 50% / repair below 75%; 2 = below 25% / 50%; 1 = reload when empty / repair below 25%; 0 = off. A unit still for a minute gets an Armory pod and keeps its orders; an idle unit under fire gets a pod when the Armory is nearest, or walks to a nearer repair/supply depot only when nearly spent (hull under 5%, ammo under 2.5%). Player orders are never replaced. Player and AI teams alike. Single player; in co-op the host turns it on and each player's level applies to the units their machine owns. Default: 0.
 RtsAutoResupply = 0
 ; X adds your units of the same type within 100 m to the selection (Shift+X: 200 m). Single player and co-op maps only; never on a BZP map. Default: 0.

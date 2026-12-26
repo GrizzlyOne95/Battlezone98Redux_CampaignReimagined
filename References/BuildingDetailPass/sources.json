@@ -46,12 +46,12 @@
     "source": "CR ModelFixes"
   },
   "Assets/ModelFixes/abhang.sdf": {
-    "sha256": "63e42dac153019f53e97c463f1c6deda3b0d845561f608838a3403a12e3622fe",
+    "sha256": "d5d1c4bbe47daa04bf385848922a4dc08da66aa79fffaff51fc0507f768d4de2",
     "source": "Retained CR animation/native companion",
     "externalToReference": true
   },
   "Assets/ModelFixes/abhang.skeleton": {
-    "sha256": "bd4ef5eaa22524b0f6d3367aa8ef40339c45945e662ce9ab93d713f2ebd4b8af",
+    "sha256": "e879151b23d55bc11623fc22a93125b057640ea20421e171eccb6f4391dc2144",
     "source": "Retained CR animation/native companion",
     "externalToReference": true
   },

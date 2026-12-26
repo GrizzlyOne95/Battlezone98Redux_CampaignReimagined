@@ -24,7 +24,12 @@ local BUILDINGS = {
     { "cbsupp", "CRA Supply Depot" },
     { "cbhang", "CRA Hangar" },
     { "abcomog", "OG Comm Tower" },
-    { "crlpad", "CCA Launch Pad" },
+    { "sblpad", "CCA Launch Pad" },
+    { "abhang", "NSDF Hangar" },
+    { "bbhang", "Black Dog Hangar" },
+    { "sbmbld", "CCA Field HQ" },
+    { "cbbarr", "CRA Barracks" },
+    { "cbmbld", "CRA Field HQ" },
 }
 local X, Z, PITCH, PER_ROW = 2990, 99990, 120, 5
 

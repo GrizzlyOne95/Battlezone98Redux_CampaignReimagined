@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Walk-in buildings: 24 stock buildings have an open door and a furnished room, among them the barracks, cafeterias, command towers, supply depots, field headquarters and hangars of all four sides. The Soviet command tower is taller and can be climbed to its cab. Hangar doors open and close on their own.
+- The Soviet launch pad has a control room over the deck, reached by the stairs at its back.
+- Mission 3: the original communications tower stands in the Moon base.
+- Re-pinned OpenShim to 1.0.0.103. Buildings of the launch pad's class can play their own animation now; most of the other changes are fixes for crashes and stock bugs.
 - Cockpits: the instruments of the rebuilt cabins move and show your own ship: hull, ammunition, speed, engine heat, selected hardpoints and weapon types, target lock and radar contacts, with warning lights when hull or ammunition runs low. Enemies appear on the scope only when the ship's radar could see them. When the hull is failing they flicker, black out, soot over and spark together with the rest of the cabin. On OpenGL the instruments stay dark.
 - Cockpits: the NSDF and Black Dog turret guns now reach into view at the left, so you see them fire and kick.
 

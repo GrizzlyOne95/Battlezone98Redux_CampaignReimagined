@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "model": "sblpad",
+  "outputDirectory": "References/WalkInBuildings/shell",
   "atlasSize": [2048, 1024],
   "sourceMaterial": "sblpad",
   "patches": [

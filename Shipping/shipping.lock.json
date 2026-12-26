@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 6984,
+  "count": 7035,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3531,6 +3531,14 @@
       "runtime": "c17tree2.skeleton"
     },
     {
+      "source": "Assets\\Models\\cbbarr.sdf",
+      "runtime": "cbbarr.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbbarr.skeleton",
+      "runtime": "cbbarr.skeleton"
+    },
+    {
       "source": "Assets\\Models\\cbcafe.sdf",
       "runtime": "cbcafe.sdf"
     },
@@ -3549,6 +3557,14 @@
     {
       "source": "Assets\\Models\\cblasr_recoil.skeleton",
       "runtime": "cblasr_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\cbmbld.sdf",
+      "runtime": "cbmbld.sdf"
+    },
+    {
+      "source": "Assets\\Models\\cbmbld.skeleton",
+      "runtime": "cbmbld.skeleton"
     },
     {
       "source": "Assets\\Models\\cbstor.mesh",
@@ -3945,18 +3961,6 @@
     {
       "source": "Assets\\Models\\crhpns.vdf",
       "runtime": "crhpns.vdf"
-    },
-    {
-      "source": "Assets\\Models\\crlpad.mesh",
-      "runtime": "crlpad.mesh"
-    },
-    {
-      "source": "Assets\\Models\\crlpad.sdf",
-      "runtime": "crlpad.sdf"
-    },
-    {
-      "source": "Assets\\Models\\crlpad.skeleton",
-      "runtime": "crlpad.skeleton"
     },
     {
       "source": "Assets\\Models\\crmf_arcblue.mesh",
@@ -4959,6 +4963,22 @@
       "runtime": "sblpad.mesh"
     },
     {
+      "source": "Assets\\Models\\sblpad.sdf",
+      "runtime": "sblpad.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sblpad.skeleton",
+      "runtime": "sblpad.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\sbmbld.sdf",
+      "runtime": "sbmbld.sdf"
+    },
+    {
+      "source": "Assets\\Models\\sbmbld.skeleton",
+      "runtime": "sbmbld.skeleton"
+    },
+    {
       "source": "Assets\\Models\\sbstor.mesh",
       "runtime": "sbstor.mesh"
     },
@@ -5223,6 +5243,26 @@
       "runtime": "ubtart.skeleton"
     },
     {
+      "source": "Assets\\Models\\wba11baa.geo",
+      "runtime": "wba11baa.geo"
+    },
+    {
+      "source": "Assets\\Models\\wba11bab.geo",
+      "runtime": "wba11bab.geo"
+    },
+    {
+      "source": "Assets\\Models\\wba11bac.geo",
+      "runtime": "wba11bac.geo"
+    },
+    {
+      "source": "Assets\\Models\\wba11bad.geo",
+      "runtime": "wba11bad.geo"
+    },
+    {
+      "source": "Assets\\Models\\wba11bae.geo",
+      "runtime": "wba11bae.geo"
+    },
+    {
       "source": "Assets\\Models\\wba11bda.geo",
       "runtime": "wba11bda.geo"
     },
@@ -5473,6 +5513,30 @@
     {
       "source": "Assets\\Models\\wsd11blb.geo",
       "runtime": "wsd11blb.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsu11sua.geo",
+      "runtime": "wsu11sua.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsu11sub.geo",
+      "runtime": "wsu11sub.geo"
+    },
+    {
+      "source": "Assets\\Models\\wsu11suc.geo",
+      "runtime": "wsu11suc.geo"
+    },
+    {
+      "source": "Assets\\Models\\xbh11bla.geo",
+      "runtime": "xbh11bla.geo"
+    },
+    {
+      "source": "Assets\\Models\\xbh11blg.geo",
+      "runtime": "xbh11blg.geo"
+    },
+    {
+      "source": "Assets\\Models\\xmb11bla.geo",
+      "runtime": "xmb11bla.geo"
     },
     {
       "source": "Assets\\Movies\\crachil.ogv",
@@ -11819,6 +11883,22 @@
       "runtime": "wi_bfhq_S.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_bhan_D.dds",
+      "runtime": "wi_bhan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhan_E.dds",
+      "runtime": "wi_bhan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhan_N.dds",
+      "runtime": "wi_bhan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_bhan_S.dds",
+      "runtime": "wi_bhan_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_bhq_D.dds",
       "runtime": "wi_bhq_D.dds"
     },
@@ -11849,6 +11929,38 @@
     {
       "source": "Assets\\Textures\\wi_bsup_S.dds",
       "runtime": "wi_bsup_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cbarr_D.dds",
+      "runtime": "wi_cbarr_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cbarr_E.dds",
+      "runtime": "wi_cbarr_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cbarr_N.dds",
+      "runtime": "wi_cbarr_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cbarr_S.dds",
+      "runtime": "wi_cbarr_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cfhq_D.dds",
+      "runtime": "wi_cfhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cfhq_E.dds",
+      "runtime": "wi_cfhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cfhq_N.dds",
+      "runtime": "wi_cfhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_cfhq_S.dds",
+      "runtime": "wi_cfhq_S.dds"
     },
     {
       "source": "Assets\\Textures\\wi_chan_D.dds",
@@ -11899,6 +12011,10 @@
       "runtime": "wi_holo_b.dds"
     },
     {
+      "source": "Assets\\Textures\\wi_holo_s.dds",
+      "runtime": "wi_holo_s.dds"
+    },
+    {
       "source": "Assets\\Textures\\wi_holo_u.dds",
       "runtime": "wi_holo_u.dds"
     },
@@ -11933,6 +12049,22 @@
     {
       "source": "Assets\\Textures\\wi_scafe_S.dds",
       "runtime": "wi_scafe_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sfhq_D.dds",
+      "runtime": "wi_sfhq_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sfhq_E.dds",
+      "runtime": "wi_sfhq_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sfhq_N.dds",
+      "runtime": "wi_sfhq_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_sfhq_S.dds",
+      "runtime": "wi_sfhq_S.dds"
     },
     {
       "source": "Assets\\Textures\\wi_shan_D.dds",
@@ -12045,6 +12177,22 @@
     {
       "source": "Assets\\Textures\\wi_ufhq_S.dds",
       "runtime": "wi_ufhq_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhan_D.dds",
+      "runtime": "wi_uhan_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhan_E.dds",
+      "runtime": "wi_uhan_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhan_N.dds",
+      "runtime": "wi_uhan_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\wi_uhan_S.dds",
+      "runtime": "wi_uhan_S.dds"
     },
     {
       "source": "Assets\\Textures\\wi_uhq_D.dds",
@@ -15439,6 +15587,10 @@
       "runtime": "wi_bfhq.material"
     },
     {
+      "source": "Materials\\wi_bhan.material",
+      "runtime": "wi_bhan.material"
+    },
+    {
       "source": "Materials\\wi_bhq.material",
       "runtime": "wi_bhq.material"
     },
@@ -15447,12 +15599,24 @@
       "runtime": "wi_bsup.material"
     },
     {
+      "source": "Materials\\wi_cbarr.material",
+      "runtime": "wi_cbarr.material"
+    },
+    {
+      "source": "Materials\\wi_cfhq.material",
+      "runtime": "wi_cfhq.material"
+    },
+    {
       "source": "Materials\\wi_chan.material",
       "runtime": "wi_chan.material"
     },
     {
       "source": "Materials\\wi_film_b.material",
       "runtime": "wi_film_b.material"
+    },
+    {
+      "source": "Materials\\wi_film_c.material",
+      "runtime": "wi_film_c.material"
     },
     {
       "source": "Materials\\wi_film_s.material",
@@ -15483,6 +15647,10 @@
       "runtime": "wi_holo_b.material"
     },
     {
+      "source": "Materials\\wi_holo_s.material",
+      "runtime": "wi_holo_s.material"
+    },
+    {
       "source": "Materials\\wi_holo_u.material",
       "runtime": "wi_holo_u.material"
     },
@@ -15493,6 +15661,10 @@
     {
       "source": "Materials\\wi_scafe.material",
       "runtime": "wi_scafe.material"
+    },
+    {
+      "source": "Materials\\wi_sfhq.material",
+      "runtime": "wi_sfhq.material"
     },
     {
       "source": "Materials\\wi_shan.material",
@@ -15521,6 +15693,10 @@
     {
       "source": "Materials\\wi_ufhq.material",
       "runtime": "wi_ufhq.material"
+    },
+    {
+      "source": "Materials\\wi_uhan.material",
+      "runtime": "wi_uhan.material"
     },
     {
       "source": "Materials\\wi_uhq.material",
@@ -19105,10 +19281,6 @@
     {
       "source": "ODF\\crfraz.odf",
       "runtime": "crfraz.odf"
-    },
-    {
-      "source": "ODF\\crlpad.odf",
-      "runtime": "crlpad.odf"
     },
     {
       "source": "ODF\\crns1a.aip",
@@ -22885,6 +23057,38 @@
     {
       "source": "OpenShimPayload\\ui\\osh_database_center.png",
       "runtime": "OpenShimPayload\\ui\\osh_database_center.png"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash.hlsl.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash.hlsl.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash.material.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash.material.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash.mesh.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash.mesh.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash.program.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash.program.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash_d.dds.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash_d.dds.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash_e.dds.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash_e.dds.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_dash_n.dds.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_dash_n.dds.payload"
+    },
+    {
+      "source": "OpenShimPayload\\ui\\osh_film_glyphs.dds.payload",
+      "runtime": "OpenShimPayload\\ui\\osh_film_glyphs.dds.payload"
     },
     {
       "source": "OpenShimPayload\\ui\\osh_hub_center.png",
