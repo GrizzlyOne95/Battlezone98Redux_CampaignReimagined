@@ -25,7 +25,7 @@ baseline=json.loads((REF/'mesh-invariants.json').read_text())
 members={x['source'].replace('\\','/'):x['runtime'] for x in json.loads((ROOT/'Shipping/shipping.lock.json').read_text(encoding='utf-8-sig'))['files']}
 ship=[]
 building_receipt=json.loads((REF/'building-build.json').read_text())
-source=REF/'building-sources/sblpad.mesh';target=ROOT/'Assets/Models/sblpad.mesh'
+source=REF/'building-sources/sblpad.mesh';target=ROOT/'References/WalkInBuildings/shell/sblpad.mesh'
 check(hashlib.sha256(source.read_bytes()).hexdigest()==building_receipt['sourceSha256'],'stock building source is hash-pinned')
 check(hashlib.sha256(target.read_bytes()).hexdigest()==building_receipt['modelSha256'],'building output hash')
 source_mesh=building.read_mesh(source);target_mesh=building.read_mesh(target)
@@ -49,7 +49,10 @@ check(np.array_equal(building.values(target_mesh.submesh_list[0].vertex_data,om.
 check(len(target_mesh.submesh_list)==4,'bounded three additional building material batches')
 check(all(target_mesh.name_table.get(i)==name for i,name in source_mesh.name_table.items()),'stock submesh names retained')
 for extension in ('.sdf','.skeleton'):
-    check(not (ROOT/'Assets/Models'/('sblpad'+extension)).exists(),'native building files remain stock: '+extension)
+    check(members.get('Assets/Models/sblpad'+extension)=='sblpad'+extension,'walk-in launch pad ships its own moving doors: '+extension)
+# The shipped pad is that shell with the stair doors opened and a control room behind them.
+walkin=building.read_mesh(ROOT/'Assets/Models/sblpad.mesh')
+check({s.material_name for s in target_mesh.submesh_list}<={s.material_name for s in walkin.submesh_list},'walk-in launch pad keeps the building patch materials')
 building_material=(ROOT/'Materials/CR_building_patches.material').read_text()
 check('import * from "sblpad.material"' in building_material,'building children retain stock CCA parent settings')
 for patch in recipe['patches']:
@@ -65,7 +68,7 @@ with Image.open(ROOT/'Assets/Textures/crvcca_door_e.dds') as im:a=np.array(im.co
 green=((a[:,:,1]>a[:,:,0]*1.8)&(a[:,:,1]>a[:,:,2]*1.8)&(a[:,:,1]>100)).any(axis=1)
 starts=np.flatnonzero(green&~np.r_[False,green[:-1]])
 check(len(starts)==4,'door has four matched prominent green emissive indicators')
-ship.extend([target,ROOT/'Materials/CR_building_patches.material'])
+ship.extend([ROOT/'Assets/Models/sblpad.mesh',ROOT/'Materials/CR_building_patches.material'])
 bdog=json.loads((REF/'bdog-building-build.json').read_text())
 source=REF/'building-sources/bblpad.mesh';target=ROOT/'Assets/Models/bblpad.mesh'
 source_mesh=building.read_mesh(source);target_mesh=building.read_mesh(target)

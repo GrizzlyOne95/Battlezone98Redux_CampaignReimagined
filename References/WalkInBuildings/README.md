@@ -6,7 +6,7 @@ interiors went in (hard-edged normals, detail pass). The shipped meshes in `Asse
 textures and `w*.geo` collision). To change an outside, change the shell here and rebuild the
 interior onto it; never edit the shipped mesh directly.
 
-The detail pass recipe writes and tests `bbhqcp`, `sbsupp` and `sbhang` here (`outputDirectory`), because
+The detail pass recipe writes and tests `bbhqcp`, `sbsupp`, `sbhang` and `abhang` here (`outputDirectory`), because
 their detail pass changes only the atlas and the shell geometry must stay equal to stock.
 
 `sbhang` (Soviet hangar) also has four shutters that roll up and down on a loop. They are plain SDF
@@ -23,3 +23,18 @@ times (the pods under the cab only move up), so a pilot fits all the way up. The
 gangway through the arm, cab with see-through amber windows (`wi_glass_o`). Because every part moved,
 every part ships its own collision (`wcm11bas/arm/com/dsa/dsb/rad/fin.geo`). Collision faces are solid
 from one side only: a ramp face wound the wrong way looks fine and drops the pilot through the floor.
+
+`sblpad` (Soviet launch pad) has a control room behind the stairs and doors that open on a loop. Its class
+`techbuilding` starts an animation only with the OpenShim build pinned here (sequence 4); with an older one the
+doors stay shut. The texture revamp test compares the shell, not the shipped mesh, with its receipt.
+
+`abhang` and `bbhang` (NSDF and Black Dog hangars) have a repair bay, workshop, bunks and a foreman's gallery. The
+four stock door leaves run on a 48 second loop: open from second 4 to 40. `bbhang` is the same building
+without the pad in front.
+
+`sbmbld`, `cbbarr` and `cbmbld` (Soviet field HQ, Chinese barracks and field HQ) are one room each. The two
+Chinese ones had no door at all, so one is cut into the plain front wall.
+
+Collision part names are the stock ones with a `w` in front instead of the faction letter. Two buildings may
+only share such a name when the shape is the same (NSDF/Black Dog twins); `abhang`, `bbhang` and `sbmbld` use
+`x` because `w` was taken by `sbhang` and `abmbld`.

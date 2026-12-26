@@ -1,0 +1,6 @@
+import * from "sprites.material"
+
+material wi_holo_s : BZSprite/AlphaBlend
+{
+	set_texture_alias DiffuseMap wi_holo_s.dds
+}

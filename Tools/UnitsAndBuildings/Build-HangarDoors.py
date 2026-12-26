@@ -1,5 +1,8 @@
 """Rebuild the NSDF (abhang) and Black Dog (bbhang) hangar door assets.
 
+SUPERSEDED: the shipped hangars are now the walk-in ones (furnished rooms, doors looping on a
+48 s cycle, collision parts xbh11*).  Running this puts the empty hangars back.
+
 Stock defect: abhang.skeleton weights the door vertices to bones abh11dra7/abh11drb8 while
 abhang.sdf drives GEOs abh11dra/abh11drb.  Redux binds an SDF GEO to the skeleton bone of the
 same name, so the stock doors never move (and stock bbhang bakes its doors open).

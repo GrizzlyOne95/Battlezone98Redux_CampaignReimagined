@@ -449,6 +449,87 @@
       "identity": "Lua SetAIControl binding 0x00503650, call of 0x005CB280 (cdecl int team, bool) at 0x005036B2 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). The callee only stores the team's flag byte, with no range check; DR_AI_Init builds records for teams whose flag is set when the mission starts. #1591."
     },
     {
+      "name": "Pickup Missing Path Guard",
+      "pattern": "8B 4A 28 E8 ?? ?? ?? ?? 89 45 F8 8B 4D FC E8 ?? ?? ?? ?? 8B 45 FC 8B 4D FC 8B 51 20 89 50 1C 8B 45 FC C7 40 20 09 00 00 00",
+      "offset": 15,
+      "expected_size": 4,
+      "fallback": "0x005C3E7B",
+      "require_unique": true,
+      "identity": "PickupTask's only call of its choose-target step 0x005C4370 (thiscall on the task, nothing returned) at 0x005C3E7A on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). The step reads the last point of the path at craft+0xB4 with no null check. #1779."
+    },
+    {
+      "name": "Dispenser Missing Payload Guard",
+      "pattern": "8B 8D 70 FF FF FF E8 ?? ?? ?? ?? 0F B6 D0 85 D2 0F 84 EB 02 00 00 8B 85 70 FF FF FF 8B 48 0C 89 8D 6C FF FF FF",
+      "offset": 7,
+      "expected_size": 4,
+      "fallback": "0x004B5E13",
+      "require_unique": true,
+      "identity": "Dispenser fire step, call of the weapon-ready check 0x00611840 (thiscall on the weapon, returns bool) at 0x004B5E12 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). The payload class at weapon+0x0C is read right after with no null check. #1762."
+    },
+    {
+      "name": "Weapon Mine Missing Weapon Build Guard",
+      "pattern": "8B 4D E4 E8 ?? ?? ?? ?? 8B 55 F0 89 82 40 02 00 00",
+      "offset": 4,
+      "expected_size": 4,
+      "fallback": "0x006127E3",
+      "require_unique": true,
+      "identity": "WeaponMine Init, call that builds the weapon from its class 0x006121C0 (thiscall, two stack arguments) at 0x006127E2; the result goes to mine+0x240 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). The class is null when weaponName is not loaded. #1762."
+    },
+    {
+      "name": "Weapon Mine Missing Weapon Arm Guard",
+      "pattern": "6A 01 8B 45 F0 8B 88 A0 01 00 00 E8 ?? ?? ?? ?? 51 F3 0F 10 05 ?? ?? ?? ?? F3 0F 11 04 24 8B 4D F0 8B 91 40 02 00 00 8B 45 F0 8B 12 8B 88 40 02 00 00 8B 42 14 FF D0 8B 4D F4 64 89 0D",
+      "offset": 12,
+      "expected_size": 4,
+      "fallback": "0x00612898",
+      "require_unique": true,
+      "identity": "WeaponMine Init, call of 0x004D9880 (thiscall on the carrier, one stack argument) at 0x00612897, the last before Init calls through mine+0x240 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). The pattern runs on to the epilogue at 0x006128C3, where the guard resumes when there is no weapon. #1762."
+    },
+    {
+      "name": "Weapon Mine Missing Weapon Simulate Guard",
+      "pattern": "8B 8D 58 FE FF FF 83 C1 18 E8 ?? ?? ?? ?? 0F B6 C0 85 C0 0F 85 C6 04 00 00",
+      "offset": 10,
+      "expected_size": 4,
+      "fallback": "0x00612975",
+      "require_unique": true,
+      "identity": "WeaponMine Simulate 0x00612950, call of the remote-object check 0x004B9830 (thiscall on mine+0x18, returns bool) at 0x00612974; true jumps to the base simulate on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1762."
+    },
+    {
+      "name": "Weapon Mine Missing Weapon Remove Guard",
+      "pattern": "8B 8A 28 02 00 00 E8 ?? ?? ?? ?? 8B 45 FC C7 80 28 02 00 00 00 00 00 00",
+      "offset": 7,
+      "expected_size": 4,
+      "fallback": "0x00612EB3",
+      "require_unique": true,
+      "identity": "WeaponMine removal 0x00612E80, call that destroys the weapon 0x00611590 (thiscall on the weapon, nothing returned) at 0x00612EB2 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1762."
+    },
+    {
+      "name": "Weapon Missing Ordnance Simulate Guard",
+      "pattern": "8D 4D FC E8 ?? ?? ?? ?? 8B 10 89 55 F8 8B 45 F8 8B 48 10 0F B7 51 10 85 D2 75 18 51 F3 0F 10 45 08 F3 0F 11 04 24 8B 45 F8 8B 10 8B 4D F8 8B 42 18 FF D0",
+      "offset": 4,
+      "expected_size": 4,
+      "fallback": "0x006112C6",
+      "require_unique": true,
+      "identity": "Weapon loop SimulateAll 0x00611270, call that reads the iterator 0x0042DE50 (thiscall, returns Weapon** in eax) at 0x006112C5 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1812."
+    },
+    {
+      "name": "AI Fire Control Missing Ordnance Guard",
+      "pattern": "8B 85 F4 FE FF FF 8B 48 10 E8 ?? ?? ?? ?? 89 85 E0 FE FF FF 83 BD E0 FE FF FF 00 75 12 68 80 9D 88 00",
+      "offset": 10,
+      "expected_size": 4,
+      "fallback": "0x00604155",
+      "require_unique": true,
+      "identity": "AI fire control 0x00604130, its first call 0x00417CA0 (thiscall on the owner, no arguments, result in eax) at 0x00604154 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1812."
+    },
+    {
+      "name": "Ballistic Aim Missing Ordnance Guard",
+      "pattern": "0F B6 45 14 50 8B 4D 10 51 8B 55 0C 52 8B 4D F8 E8 ?? ?? ?? ?? 88 45 FF",
+      "offset": 17,
+      "expected_size": 4,
+      "fallback": "0x0056B17A",
+      "require_unique": true,
+      "identity": "Ballistic aim point 0x0056B160, call of the trajectory solver 0x0056AF20 (thiscall on the weapon, three arguments, callee cleans 0xC, bool in al) at 0x0056B179 on exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1812."
+    },
+    {
       "name": "AI Control Toggle Tick",
       "pattern": "E8 ?? ?? ?? ?? A1 14 10 93 00 83 C0 01 A3 14 10 93 00 8B 4D FC 33",
       "offset": 1,
@@ -873,6 +954,186 @@
       "fallback": "0x007C1209",
       "require_unique": true,
       "identity": "GOG Redux 2.2.301 SHA256 8D71F56C...3377413: the SP view build FUN_007bf440 (decomp line 352) calls the SP mode refresh FUN_007befd0 with ECX = view at 0x007C1208. Same retarget and identity check as 1/2. Static match 2026-11-08; not run live."
+    },
+    {
+      "name": "Inst4X Mission Defaults Default Build",
+      "pattern": "64 A3 00 00 00 00 68 A4 00 00 00 FF 15 ?? ?? ?? ?? 83 C4 04 89 45 F0 C7 45 FC 00 00 00 00 83 7D F0 00 74 0D 8B 4D F0 E8 ?? ?? ?? ?? 89 45 EC EB 07 C7 45 EC 00 00 00 00 8B 45 EC 89 45 E8 C7 45 FC FF FF FF FF 8B 45 E8 8B 4D F4",
+      "offset": 40,
+      "expected_size": 4,
+      "fallback": "0x004F7507",
+      "require_unique": true,
+      "identity": "Call of the Inst4XMission constructor 0x004F7550 (thiscall, object returned) in the class's default build. The constructor leaves +0x84..+0xA0 as leftover memory and only the new-map branch of Load fills them; the wrapper does it for every object. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1821."
+    },
+    {
+      "name": "Inst4X Mission Defaults Named Build",
+      "pattern": "89 4D E4 68 A4 00 00 00 FF 15 ?? ?? ?? ?? 83 C4 04 89 45 F0 C7 45 FC 00 00 00 00 83 7D F0 00 74 0D 8B 4D F0 E8 ?? ?? ?? ?? 89 45 EC EB 07 C7 45 EC 00 00 00 00 8B 45 EC 89 45 E8 C7 45 FC FF FF FF FF 8B 45 E8 8B 4D F4",
+      "offset": 37,
+      "expected_size": 4,
+      "fallback": "0x004F7C1A",
+      "require_unique": true,
+      "identity": "As \"Inst4X Mission Defaults Default Build\", in the build that takes a name. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1821."
+    },
+    {
+      "name": "Black Dog 8 Missing APC Guard",
+      "pattern": "89 45 98 8B 55 98 C7 82 EC 00 00 00 00 00 00 00",
+      "offset": 0,
+      "expected_size": 16,
+      "fallback": "0x0063D109",
+      "require_unique": true,
+      "identity": "BlackDog mission 8 update: clears +0xEC of the portal APC 20 s after it spawns. The APC may be gone; the store is skipped for null. eax holds the object on entry and is reloaded after the block. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1822."
+    },
+    {
+      "name": "Turret Tank Attack Missing Target Guard",
+      "pattern": "89 45 F0 8B 4D F0 83 C1 18 8B 55 F0 8B 42 18 8B 50 0C FF D2",
+      "offset": 0,
+      "expected_size": 20,
+      "fallback": "0x005F8790",
+      "require_unique": true,
+      "identity": "Turret tank attack task: position of the target through object+0x18, slot 3. A null target takes the function's own \"no target\" exit at 0x005F87D6. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1823."
+    },
+    {
+      "name": "Queued Hull Voice Player Guard",
+      "pattern": "89 45 AC 8B 4D AC 83 C1 18 8B 55 AC 8B 42 18 8B 50 1C FF D2",
+      "offset": 0,
+      "expected_size": 20,
+      "fallback": "0x0047C698",
+      "require_unique": true,
+      "identity": "Cockpit voice queue: asks the player object (object+0x18, slot 7) before a queued hull warning. With no player object the warning is skipped at 0x0047C6BD. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1824."
+    },
+    {
+      "name": "Music Stream Reuse",
+      "pattern": "8D 45 DC 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 D8",
+      "offset": 5,
+      "expected_size": 4,
+      "fallback": "0x00437940",
+      "require_unique": true,
+      "identity": "Music start 0x004378F0, call of UseItem 0x00481AF0 (cdecl name, data returned; null leaves the function before a stream is opened). With the volume at 0 the stream opened before is still open and was never closed; the wrapper keeps it. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1825."
+    },
+    {
+      "name": "ODF Cache Name Length",
+      "pattern": "8B 45 E0 C7 00 01 00 00 00 6A 0E 8B 4D 08 51 8B 55 E0 83 C2 04 52",
+      "offset": 0,
+      "expected_size": 22,
+      "fallback": "0x00588E3A",
+      "require_unique": true,
+      "identity": "ODF cache entry: copies the file name into a 16-byte field with strncpy(14), which leaves names of 14 or more characters without an end. Now 15 characters and a zero. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1829."
+    },
+    {
+      "name": "Sprite Table Name Width Full",
+      "pattern": "52 68 ?? ?? ?? ?? 8D 85 8C FB FF FF",
+      "offset": 2,
+      "expected_size": 4,
+      "fallback": "0x0068B544",
+      "require_unique": true,
+      "identity": "Sprite table parser 0x0068B340: push of the long line format; its \"%16s\" writes 17 bytes into a 16-byte field. Replaced by the same format with \"%15s\". Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1830."
+    },
+    {
+      "name": "Sprite Table Name Width Short",
+      "pattern": "8D 4D C0 51 68 ?? ?? ?? ?? 8D 95 8C FB FF FF",
+      "offset": 5,
+      "expected_size": 4,
+      "fallback": "0x0068B58E",
+      "require_unique": true,
+      "identity": "As \"Sprite Table Name Width Full\", the short line format. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1830."
+    },
+    {
+      "name": "Sprite Table Long Line",
+      "pattern": "81 BD 68 FB FF FF FF 03 00 00 73 33",
+      "offset": 11,
+      "expected_size": 1,
+      "fallback": "0x0068B433",
+      "require_unique": true,
+      "identity": "Sprite table parser line copy: past 1023 characters the jump skipped the step to the next character and the loop never ended. It now skips only the copy (0x0068B458). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1830."
+    },
+    {
+      "name": "Object Label Save Length",
+      "pattern": "8B 85 74 FF FF FF 89 85 78 FF FF FF 8D 4D D4 89 8D 7C FF FF FF 8B 95 7C FF FF FF",
+      "offset": 0,
+      "expected_size": 27,
+      "fallback": "0x004DCF89",
+      "require_unique": true,
+      "identity": "GameObject save: strcpy_s of the label into a 40-byte buffer, which aborts for 40 or more characters. Copies at most 39 and ends at 0x004DCFE4, where the buffer was cleared beforehand. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1831."
+    },
+    {
+      "name": "Missing Debriefing Text",
+      "pattern": "E8 ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 83 C4 08 C6 45 FC 01",
+      "offset": 7,
+      "expected_size": 4,
+      "fallback": "0x00792706",
+      "require_unique": true,
+      "identity": "Debriefing screen, call of the description loader 0x004889C0 (cdecl name, buffer). The wrapper shows a shipped text for five debriefings stock never shipped. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1832."
+    },
+    {
+      "name": "ODF Block Comment End",
+      "pattern": "8B 45 EC 0F BE 0C 10 83 F9 2A 74 1F BA 01 00 00 00 6B C2 FF",
+      "offset": 10,
+      "expected_size": 2,
+      "fallback": "0x00588FC6",
+      "require_unique": true,
+      "identity": "ODF reader, inside /* */: the first test ended the comment on \"*\" alone or \"/\" alone. Now a character that is not \"*\" goes to the next one (0x00588FDC), and only \"*\" followed by \"/\" ends it. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1833."
+    },
+    {
+      "name": "Map Time Decimal",
+      "pattern": "68 B0 04 00 00 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 10 A3 ?? ?? ?? ??",
+      "offset": 16,
+      "expected_size": 4,
+      "fallback": "0x0078041D",
+      "require_unique": true,
+      "identity": ".trn loader, GetINIInt 0x00787AC0 for [NormalView] Time (cdecl section, key, default, file). It reads with \"%i\", so 0900 was octal. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1836."
+    },
+    {
+      "name": "AIP Comment At End Of File",
+      "pattern": "EB 07 C7 45 E0 FF FF FF FF 8A 55 E0",
+      "offset": 2,
+      "expected_size": 7,
+      "fallback": "0x0069C26C",
+      "require_unique": true,
+      "identity": ".aip comment stripper 0x0069C1E0, the end-of-file branch: seven bytes `mov dword [ebp-0x20],-1`. The loop leaves only outside a comment, so the detour clears both comment states. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1840."
+    },
+    {
+      "name": "Save Side Data Mission Save",
+      "pattern": "8D 95 FC EF FF FF 52 E8 ?? ?? ?? ?? 83 C4 08",
+      "offset": 8,
+      "expected_size": 4,
+      "fallback": "0x004FBF49",
+      "require_unique": true,
+      "identity": "SaveGame 0x004FD190 (cdecl path, type) called by the mission save 0x004FBE90. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1826, #1827."
+    },
+    {
+      "name": "Save Side Data Normal Save",
+      "pattern": "E8 ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 83 C4 08 89 45 84",
+      "offset": 7,
+      "expected_size": 4,
+      "fallback": "0x004FDD78",
+      "require_unique": true,
+      "identity": "SaveGame 0x004FD190 (cdecl path, type) called by the normal save 0x004FDC80. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1826, #1827."
+    },
+    {
+      "name": "Save Side Data Load",
+      "pattern": "6A 00 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 08 85 C0",
+      "offset": 8,
+      "expected_size": 4,
+      "fallback": "0x006170C3",
+      "require_unique": true,
+      "identity": "Save loader 0x004FC490 (cdecl path, headerOnly = 0), the full load. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1827."
+    },
+    {
+      "name": "Objective Text Panel Load",
+      "pattern": "8B 8D D4 EF FF FF E8 ?? ?? ?? ?? E9 ?? ?? ?? ??",
+      "offset": 7,
+      "expected_size": 4,
+      "fallback": "0x004F45F6",
+      "require_unique": true,
+      "identity": "Objective panel Load 0x004F4370: Add 0x004F39B0 (thiscall name, colour, seconds, text), always with no text. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1827."
+    },
+    {
+      "name": "Objective Text Script Add",
+      "pattern": "55 8B EC 8B 45 14 50 51 F3 0F 10 45 10 F3 0F 11 04 24 8B 4D 0C 51 8B 55 08 52 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3 CC CC CC CC CC CC CC CC CC CC 55 8B EC 8B 45 10",
+      "offset": 32,
+      "expected_size": 4,
+      "fallback": "0x004F6AD0",
+      "require_unique": true,
+      "identity": "AddObjective 0x004F6AB0: Add 0x004F39B0 (thiscall name, colour, seconds, text). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413). #1827."
     }
   ],
   "resolves": [
@@ -5280,6 +5541,18 @@
       "identity": "Only cockpit-radar diamond marker CALL, caller cleanup 0x18. Forward all six slots; scale packed alpha once for the direct geometry path. Released GOG 2.2.301 SHA256 8D71F56C...3377413, Ghidra/xrefs/Capstone semantics and native ReadProcessMemory PID 5780 on 2026-10-19 matched the complete expected window."
     },
     {
+      "name": "HudRadarVehicleRect",
+      "address": "0x0068AFB0",
+      "expected": "55 8B EC 8B 45 0C 3B 45 14 7F 08 8B 4D 10 3B 4D 18 7E 02 EB 52",
+      "identity": "Native filled rectangle, viewport/x1/y1/x2/y2/color plus mode slot, cdecl; returns at once when x1 > x2 or y1 > y2. Bytes read from the released GOG 2.2.301 exe, SHA256 8D71F56C...3377413; Ghidra decompile of the radar caller 0x00493EC0."
+    },
+    {
+      "name": "HudRadarVehicleRectCall",
+      "address": "0x004962E3",
+      "expected": "E8 C8 4C 1F 00 83 C4 1C 0F B6 95 94 FE FF FF 85 D2 75 0B",
+      "identity": "Cockpit-radar square for contacts of every class but structures, signs, scrap, powerups and people (corners centre +/- 2*scale); caller cleanup 0x1C. Bytes read from the released GOG 2.2.301 exe, SHA256 8D71F56C...3377413; Ghidra decompile of 0x00493EC0."
+    },
+    {
       "name": "HudFadeRadarRenderSlot",
       "address": "0x008770C4",
       "kind": "data",
@@ -7092,6 +7365,18 @@
       "identity": "RTTI .?AVBuilding@@ primary vtable (plain i76building objects). Slot 15 (+0x3C, 0x0087666C) holds Building::Simulate 0x0047FCB0; the same function sits in slot 15 of the Artifact, Scrap and ScrapSilo vtables, which TechBuilding leaves stock (a techbuilding is a plain Building). TechBuilding wraps slot 15 after checking the RTTI name and the stock pointer."
     },
     {
+      "name": "BuildingClassVtable",
+      "address": "0x008766EC",
+      "kind": "data",
+      "identity": "RTTI .?AVBuildingClass@@ vtable (class ctor 0x0047FF00). Slot 1 (+0x04, 0x008766F0) holds the object create 0x00480080, its only reference; slot 2 holds BuildClass 0x00480110. TechBuilding swaps slot 1 to start SDF animation index 4."
+    },
+    {
+      "name": "BuildingClassCreate",
+      "address": "0x00480080",
+      "expected": "55 8B EC 6A FF 68 2B 75 84 00 64 A1",
+      "identity": "BuildingClass create(obj76) thiscall, ret 4: allocates 0x238 bytes and runs the Building ctor 0x0047E9C0. AnimBuildingClass's copy 0x0046DF80 allocates 0x240 and its ctor 0x0046DD90 also calls AnimObj_Start(obj+0xF4, 4, obj+0x238)."
+    },
+    {
       "name": "ArmoryUpdateModeList",
       "address": "0x00472780",
       "expected": "55 8B EC 83 EC 34 89 4D F4 8B 45 F4",
@@ -7720,6 +8005,24 @@
       "address": "0x007D6830",
       "expected": "55 8B EC 81 EC 14 04 00 00 A1 00 70 8E 00 33 C5 89 45 FC 8D 45 0C 89 85",
       "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413) engine error alert, void __cdecl(const char* fmt, ...): _vsnprintf into a 1024-byte buffer, logs it with 0x007D6A70, prints it to the console in colour 0xC, then calls the modal alert 0x005D4A60(text, 1); a 0 return is exit(0x71). The second call in the Lua status check 0x004FF600. Called by [Fixes] DeferLuaCallbackAlert to show a deferred alert; detoured at entry (stolen 9 bytes `push ebp; mov ebp,esp; sub esp,0x414`) by the always-on engine alert log, which writes the text to openshim.log as [ALERT] and calls the stock body with (\"%s\", text)."
+    },
+    {
+      "name": "EngineErrorAlert::LogCall",
+      "address": "0x007D68CD",
+      "expected": "E8 9E 01 00 00 83 C4 04",
+      "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413) the E8 call to the logger 0x007D6A70 inside the engine error alert 0x007D6830 (`lea edx,[text]; push edx; call; add esp,4`): the finished text is passed as the format, with no arguments. Redirected so a '%' in the text is literal, #1810; see src/patches/lua_callback_alert_defer.cpp."
+    },
+    {
+      "name": "Net::Receive::PrivateChatFormatCall",
+      "address": "0x0057119A",
+      "expected": "FF 15 98 94 86 00 83 C4 18 8D 55 98 52",
+      "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413) the sprintf import call in Net::Receive 0x00570500, private chat message: cdecl(out = ebp-0x68, 100 bytes, format \"<From: %.*s> %.*s\" 0x00883E74, 0x20, sender name, message length - 2, text), then `add esp,0x18; lea edx,[ebp-0x68]; push edx` for the chat display 0x00624550. The only use of that format string. Its import operand is replaced so the line is bounded, #1835."
+    },
+    {
+      "name": "EngineNoticeAlert::LogCall",
+      "address": "0x007D69ED",
+      "expected": "E8 7E 00 00 00 83 C4 04",
+      "identity": "GOG Redux 2.2.301 (SHA256 8D71F56C...3377413) the same call in the sibling alert 0x007D6950 (4 callers), which returns the player's answer instead of exiting. Redirected with EngineErrorAlert::LogCall, #1810."
     },
     {
       "name": "GameLoop::Frame",
@@ -11034,6 +11337,240 @@
       "address": "0x00920EA0",
       "kind": "data",
       "identity": "pointer to Redux Ogre render context (+0x04 Root*, +0x0C RenderWindow*, +0x10 main Camera*, +0x1C main Viewport*); used by FrameRenderOgre (0x00682540) and optional lossless PNG screenshot capture (GOG 2.2.301)."
+    },
+    {
+      "name": "MusicStreamIndex",
+      "address": "0x008E75F8",
+      "kind": "data",
+      "identity": "Open music stream slot, int; -1 = none. Read by the music start 0x004378F0 and stop 0x00437A70. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "GetMusicVolume",
+      "address": "0x004376B0",
+      "expected": "55 8B EC A1 2C 67 94 00 8A 40 2A 5D C3",
+      "identity": "Music volume option, byte in al, __cdecl(void). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "SetMusicVolume",
+      "address": "0x00437800",
+      "expected": "55 8B EC 83 3D F8 75 8E 00 FF 0F 84 D1 00 00 00",
+      "identity": "Music volume, __cdecl(int). Also starts or stops the open stream when the volume leaves or reaches 0. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "IniReadText",
+      "address": "0x00787660",
+      "expected": "55 8B EC 81 EC 68 01 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "Value of a key of the open ini as text, int __cdecl(section, key, buffer, size); below 0 when missing. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ObjectivePanel",
+      "address": "0x009B7998",
+      "kind": "data",
+      "identity": "Objective panel object: count at +8, entries of 0x18 bytes from +0xC (name[16], text pointer, colour). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ResourceItemSize",
+      "address": "0x00481A60",
+      "expected": "55 8B EC 8B 45 08 50 6A 00 E8 ?? ?? ?? ?? 83 C4",
+      "identity": "Size of a game file by name, int __cdecl(name); 0 or below when missing. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TeamSwitcherSimulateSlot",
+      "address": "0x008885E4",
+      "kind": "data",
+      "identity": "TeamSwitcher vtable entry of Simulate 0x005E16F0; save_side_data.cpp checks the value before it replaces it. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TeamSwitcherSimulate",
+      "address": "0x005E16F0",
+      "expected": "55 8B EC 81 EC 8C 00 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "TeamSwitcher::Simulate, thiscall(float), ret 4: the MAS Grenade effect. Target handle +0xF0, switched team +0x138, original team +0x13C. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "DispenserSpreadY",
+      "address": "0x004B5FAE",
+      "expected": "F3 0F 5A 45 D4 F2 0F 58 45 EC F2 0F 11 45 EC F3 0F 5A 45 D4",
+      "identity": "Dispenser launch: 1 m ahead, y sum; adds the x part of the forward direction. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "DispenserSpreadZ",
+      "address": "0x004B5FBD",
+      "expected": "F3 0F 5A 45 D4 F2 0F 58 45 F4 F2 0F 11 45 F4",
+      "identity": "Dispenser launch: 1 m ahead, z sum; adds the x part of the forward direction. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "RadarLauncherSpreadY",
+      "address": "0x005B21E7",
+      "expected": "F3 0F 5A 45 C8 F2 0F 58 45 E0 F2 0F 11 45 E0 F3 0F 5A 45 C8",
+      "identity": "Radar Launcher launch: 1 m ahead, y sum; adds the x part of the forward direction. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "RadarLauncherSpreadZ",
+      "address": "0x005B21F6",
+      "expected": "F3 0F 5A 45 C8 F2 0F 58 45 E8 F2 0F 11 45 E8",
+      "identity": "Radar Launcher launch: 1 m ahead, z sum; adds the x part of the forward direction. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellSearchResultX",
+      "address": "0x006A5EC8",
+      "expected": "8B 45 CC F3 0F 10 04 C5 F8 D9 8E 00 F3 0F 59 45 C8",
+      "identity": "AI map cell search, x result: loads the loop index [ebp-0x34]; the spot that passed is [ebp-0x3C]. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellSearchResultZ",
+      "address": "0x006A5EE5",
+      "expected": "8B 55 CC F3 0F 10 04 D5 FC D9 8E 00 F3 0F 59 45 C8",
+      "identity": "As AiCellSearchResultX, z result. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellCentreSizeA",
+      "address": "0x006A5302",
+      "expected": "F3 0F 10 05 D4 28 8A 00 F3 0F 11 85 24 FD FF FF 8B 8D 38 FD",
+      "identity": "AI map cell spot: scales the cell number by 16.0 (0x008A28D4); a cell is 80 m (0x008A29D0). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellCentreSizeB",
+      "address": "0x006A5C9D",
+      "expected": "F3 0F 10 05 D4 28 8A 00 F3 0F 11 45 C8 8B 4D D0 8B 51 40 0F",
+      "identity": "As AiCellCentreSizeA, in the cell search. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellSize",
+      "address": "0x008A29D0",
+      "kind": "data",
+      "identity": "float 80.0: AI map cell size in metres, as the cell lookup uses it. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiCellClaimClear",
+      "address": "0x006A2BEE",
+      "expected": "8B 45 EC 8B 4D EC 8B 50 20 8B 49 20 D3 E2 F7 D2 8B 45 E8 0F B6 08 23 CA",
+      "identity": "AI map cell: clears bit (n << n) of the spot mask; the bit is (1 << n). Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiPlanMinimumsCheck",
+      "address": "0x00691317",
+      "expected": "C7 45 EC 01 00 00 00 8B 45 08 0F B6 08 51 0F B7 55 FC 52 E8 ?? ?? ?? ?? 83 C4 08 0F B6 C0 85 C0 75 16 8B 4D 08 8B 11 52 8B 45 FC 50 E8 ?? ?? ?? ?? 83 C4 08 85 C0 74 1F",
+      "identity": "AI build plan level, minimums: marks the level unsatisfied, then asks whether the team can make the item. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "AiPlanSatisfiedCheck",
+      "address": "0x006913CC",
+      "expected": "C7 45 F0 01 00 00 00 8B 55 08 0F B6 02 50 0F B7 4D F8 51 E8 ?? ?? ?? ?? 83 C4 08 0F B6 D0 85 D2 75 16 8B 45 08 8B 08 51 8B 55 F8 52 E8 ?? ?? ?? ?? 83 C4 08 85 C0 74 29",
+      "identity": "AI build plan level, satisfied counts: as AiPlanMinimumsCheck. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ArmoryCanLaunchRepair",
+      "address": "0x00472700",
+      "expected": "55 8B EC 83 EC 10 89 4D F8 8B 45 F8 8B 88 74 03 00 00",
+      "identity": "Armory, thiscall, no arguments, bool: deployed (+0x228 == 2), not busy, and the team has the scrap for the repair pod class at +0x374. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ArmoryCanLaunchReload",
+      "address": "0x00472680",
+      "expected": "55 8B EC 83 EC 10 89 4D F8 8B 45 F8 8B 88 70 03 00 00",
+      "identity": "As ArmoryCanLaunchRepair for the ammo pod class at +0x370. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "RepairTaskArmoryCall",
+      "address": "0x005FBD1B",
+      "expected": "E8 50 52 FE FF 89 45 EC 8B 4D F0",
+      "identity": "Start of the AI repair task: call Team::GetSlot(3), ecx = Team*, the task at [ebp-0x10]. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ReloadTaskArmoryCall",
+      "address": "0x005FC314",
+      "expected": "E8 57 4C FE FF 89 45 EC 8B 4D",
+      "identity": "Start of the AI reload task: as RepairTaskArmoryCall. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "RepairOrderArmoryCall",
+      "address": "0x005FAF70",
+      "expected": "E8 FB 5F FE FF 89 45 F8 83 7D F8 00",
+      "identity": "Get Repair order: call Team::GetSlot(3), ecx = Team*, the unit's task at [ebp-4]. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ReloadOrderArmoryCall",
+      "address": "0x005FB045",
+      "expected": "E8 26 5F FE FF 89 45 F4 83",
+      "identity": "Get Reload order: as RepairOrderArmoryCall. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "RepairTaskTargetSlotCall",
+      "address": "0x005FC1ED",
+      "expected": "E8 AE F9 E5 FF 83 F8 03 75 6A",
+      "identity": "AI repair task: reads the target's team slot (+0x178); only slot 3 gets the pod order, anything else is walked to. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ReloadTaskTargetSlotCall",
+      "address": "0x005FC78F",
+      "expected": "E8 0C F4 E5 FF 83 F8 03 75 6A",
+      "identity": "AI reload task: as RepairTaskTargetSlotCall. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ScavengerRepairTaskArmoryCall",
+      "address": "0x005C4FEB",
+      "expected": "E8 80 BF 01 00 89 45 E8 8B 4D F0 8B",
+      "identity": "Start of the Scavenger repair task: call Team::GetSlot(3), ecx = Team*, the task at [ebp-0x10] with its unit at +0x28. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TugRepairTaskArmoryCall",
+      "address": "0x005EF29B",
+      "expected": "E8 D0 1C FF FF 89 45 E8 8B 4D F0 8B",
+      "identity": "Start of the Tug repair task: as ScavengerRepairTaskArmoryCall, its unit at +0x20. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ScavengerRepairTaskTargetSlotCall",
+      "address": "0x005C555D",
+      "expected": "E8 3E 66 E9 FF 83 F8 03 75 6A 8B 55",
+      "identity": "Scavenger repair task: as RepairTaskTargetSlotCall. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TugRepairTaskTargetSlotCall",
+      "address": "0x005EF7ED",
+      "expected": "E8 AE C3 E6 FF 83 F8 03 75 6A 8B 55",
+      "identity": "Tug repair task: as RepairTaskTargetSlotCall. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "HoverCraftMenuArmoryCall",
+      "address": "0x004EBE48",
+      "expected": "E8 23 51 0F 00 89 45 F0 83 7D F0 00",
+      "identity": "HoverCraft order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ScavengerMenuArmoryCall",
+      "address": "0x005C234F",
+      "expected": "E8 1C EC 01 00 89 45 F4 83 7D F4 00",
+      "identity": "Scavenger order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "ApcMenuArmoryCall",
+      "address": "0x00470B77",
+      "expected": "E8 F4 03 17 00 89 45 EC 83 7D EC 00",
+      "identity": "Apc order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "HowitzerMenuArmoryCall",
+      "address": "0x004F10B8",
+      "expected": "E8 B3 FE 0E 00 89 45 F0 83 7D F0 00",
+      "identity": "Howitzer order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "MinelayerMenuArmoryCall",
+      "address": "0x00511A8F",
+      "expected": "E8 DC F4 0C 00 89 45 F4 83 7D F4 00",
+      "identity": "Minelayer order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TugMenuArmoryCall",
+      "address": "0x005ED328",
+      "expected": "E8 43 3C FF FF 89 45 F0 83 7D F0 00",
+      "identity": "Tug order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
+    },
+    {
+      "name": "TurretTankMenuArmoryCall",
+      "address": "0x005F5B1F",
+      "expected": "E8 4C B4 FE FF 89 45 F0 83 7D F0 00",
+      "identity": "TurretTank order list: call Team::GetSlot(3), ecx = Team*. Get Repair and Get Reload are offered when this Armory passes ArmoryCanLaunchRepair, or a depot is there. Exact GOG Redux 2.2.301 (SHA-256 8d71f56c1314e69a8ad38f4eeaf20a8ff825965a84cf196e5f77ea4cc3377413)."
     }
   ],
   "module_addresses": [

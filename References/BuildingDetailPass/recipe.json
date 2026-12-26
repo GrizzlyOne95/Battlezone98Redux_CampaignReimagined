@@ -156,7 +156,8 @@
           "expectedTriangles": 724
         }
       ],
-      "outputDirectory": "Assets/ModelFixes",
+      "outputDirectory": "References/WalkInBuildings/shell",
+      "walkInModel": "Assets/ModelFixes/abhang.mesh",
       "mode": "atlas-overlay",
       "atlasOutputSize": [2048, 2048],
       "diffuseAlias": "abhang_D.dds",
