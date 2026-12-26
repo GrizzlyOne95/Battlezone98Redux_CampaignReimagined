@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+
+- The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.
+
 ## 2026-12-25
 
 - Walk-in buildings: 24 stock buildings have an open door and a furnished room, among them the barracks, cafeterias, command towers, supply depots, field headquarters and hangars of all four sides. The Soviet command tower is taller and can be climbed to its cab. Hangar doors open and close on their own.
