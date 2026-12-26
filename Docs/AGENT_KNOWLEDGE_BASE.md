@@ -1651,8 +1651,9 @@ film also needs a camera high enough to clear the southern foreground ridge.
 
 ### HD Fury model (2026-12-22)
 
-`Assets/ModelFixes/hvsav.mesh` is an original HD model (14,006 triangles, one skin on the stock `polymsh`
-bone), not the stock mesh with fixed normals: never regenerate it from a stock-mesh pass. The skeleton, VDF,
+`Assets/ModelFixes/hvsav.mesh` is an original HD model (since 2026-12-26: 10,754 triangles that follow the
+stock shape, one skin on the stock `polymsh` bone), not the stock mesh with fixed normals: never regenerate it
+from a stock-mesh pass. Paint and glow are the stock sheets carried over, 4096 (specular 2048). The skeleton, VDF,
 GEOs and ODF are still stock, so collision, guns and flight are unchanged. It uses its own material `crfury`
 and `crfury_*` textures; `Hvsav00` stays for the Fury rocket. AO is painted into the diffuse and
 specular maps, so it has no ACT map. The commandable misn14 squad (`avsav14`, mesh `avsav`) keeps its NSDF
@@ -1660,8 +1661,8 @@ model. The source and build scripts are the owner's local `Documents\BZ_FuryRemo
 
 ### HD Fury Tank model (2026-12-22)
 
-`Assets/ModelFixes/hvsat.mesh` is an original HD model too (11,000 triangles, one skin on the stock body bone
-`hat11bda`): never regenerate it from a stock-mesh pass. Skeleton, VDF, GEOs and ODF are stock. Material `crfsat`,
+`Assets/ModelFixes/hvsat.mesh` is an original HD model too (since 2026-12-26: 6,260 triangles that follow the
+stock shape, one skin on the stock body bone `hat11bda`): never regenerate it from a stock-mesh pass. Skeleton, VDF, GEOs and ODF are stock. Material `crfsat`,
 textures `crfsat_*`, no ACT map. Source: the same `Documents\BZ_FuryRemodel` (`sat/`, then `cr.py <checkout> sat`).
 
 ### HD Fury Fighter model (2026-12-24)
