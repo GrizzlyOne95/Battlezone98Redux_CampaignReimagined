@@ -1,6 +1,6 @@
 -- Escape from Mars: orbital insert under the restored Lincoln Mayday VO
 -- (misn0625 "under attack", misn0626 "Mayday... Our engines are--").
--- Prototype: runs on the authority only (guests keep the ground view). The fleet
+-- Every peer plays it with its own ships: the leader streams only the start. The fleet
 -- is staged 40 km above the launch pad. Terrain is drawn to its own visibility
 -- range, not the far clip, so only distance shrinks it out of the frame: the view
 -- shows the starfield, the ships and their effects. Every actor, particle system,
@@ -52,17 +52,19 @@ local function call(api, name, ...)
     return nil
 end
 
+-- The Lincoln is 1,022 m long with its origin amidships (bow +511, stern -511).
 -- Staging, relative to the shot origin O (pad x/z, ALTITUDE above it).
 -- The Lincoln steams along +X. Its starboard side faces -Z, toward the CCA
--- destroyers; the camera sits on the port (+Z) side looking through it.
+-- destroyers, which fly high enough to show over the hull; the camera sits on the
+-- port (+Z) side.
 local function frames(shot, t)
     local o = shot.origin
     local L = heading(1, 0, 0)
     L.x, L.y, L.z = o.x + LINCOLN_SPEED * t, o.y, o.z
     local D1 = heading(-1, 0.12, math.rad(-8))
-    D1.x, D1.y, D1.z = o.x + 520 - DESTROYER_SPEED * t, o.y + 70, o.z - 620
+    D1.x, D1.y, D1.z = o.x + 520 - DESTROYER_SPEED * t, o.y + 400, o.z - 620
     local D2 = heading(0.96, 0.18, math.rad(6))
-    D2.x, D2.y, D2.z = o.x - 380 + (DESTROYER_SPEED - 6) * t, o.y - 110, o.z - 860
+    D2.x, D2.y, D2.z = o.x - 380 + (DESTROYER_SPEED - 6) * t, o.y + 330, o.z - 860
     local T = heading(0, 1, 0)
     T.x, T.y, T.z = o.x + 260, o.y - 520 + 0.5 * 9 * t * t + 30 * t, o.z - 1350
     -- The CCA transport stands on its tail; its own frame keeps the mesh upright.
@@ -70,16 +72,37 @@ local function frames(shot, t)
     return L, D1, D2, T
 end
 
--- Lincoln starboard hull sample in its local frame (x right, y up, z forward).
 -- Deterministic LCG kept in the shot table (no closures in saved state).
 function Film.rng(shot)
     shot.seed = (shot.seed * 1103515245 + 12345) % 2147483648
     return shot.seed / 2147483648
 end
 
+-- Points on the Lincoln (local frame) that fire from the destroyers reaches and
+-- the port-side camera can see. The hull is 224 m wide, so hits on its starboard
+-- face would be hidden behind it. From BZ_NSDFCarrier/lincoln_pts.py.
+local HULL = {
+    { 51, 109, -297 }, { -45, 128, -297 }, { 44, 86, -260 }, { -12, 83, -255 }, { -17, 72, -236 },
+    { 22, 68, -42 }, { 43, 67, -40 }, { 44, 68, -30 }, { 63, 164, -24 }, { 19, 68, -20 },
+    { -51, 68, -18 }, { 20, 67, -16 }, { 32, 63, 28 }, { -14, 63, 30 }, { -10, 60, 51 },
+    { -46, 124, 74 }, { 13, 119, 103 }, { 37, 118, 115 }, { -22, 118, 132 }, { -26, 118, 170 },
+    { 39, 118, 176 }, { -44, 119, 192 }, { 44, 119, 199 }, { -10, 119, 199 }, { -9, 118, 230 },
+    { -35, 119, 256 }, { -44, 119, 262 }, { -28, 118, 302 }, { -42, 118, 304 }, { 12, 118, 313 },
+    { 19, 118, 329 }, { -18, 87, 427 },
+}
+local STERN = {
+    { -13, 115, -469 }, { 47, 116, -463 }, { -58, 118, -456 }, { -39, 118, -455 }, { 58, 122, -429 },
+    { 55, 129, -418 }, { 12, 130, -414 }, { -2, 132, -408 }, { -63, 138, -387 }, { 52, 138, -387 },
+    { -54, 140, -381 }, { 48, 142, -374 }, { 60, 145, -362 }, { 39, 146, -358 }, { 1, 159, -316 },
+    { -4, 164, -300 }, { -48, 164, -299 }, { 67, 164, -270 }, { 64, 164, -266 }, { 65, 164, -222 },
+}
+
+local ENGINES = { { 0, 60, -500 }, { -60, 20, -480 }, { -70, 100, -430 } }
+
 local function hull_point(shot, aft)
-    local z = aft and lerp(-185, -140, Film.rng(shot)) or lerp(-170, 170, Film.rng(shot))
-    return 56, lerp(-26, 36, Film.rng(shot)), z
+    local list = aft and STERN or HULL
+    local p = list[1 + math.floor(Film.rng(shot) * #list)] or list[#list]
+    return p[1], p[2], p[3]
 end
 
 local function stage_scene(shot, api)
@@ -139,7 +162,7 @@ local function apply_scene(shot, api)
     call(api, "SetCameraClipDistances", NEAR, FAR)
     call(api, "SetFog", 0, 0, 0, 20000, 30000)
     call(api, "SetAmbientLight", 0.10, 0.11, 0.14)
-    call(api, "SetSunDirection", -0.35, -0.45, -0.82)
+    call(api, "SetSunDirection", -0.35, -0.45, 0.82)
 end
 
 local function restore_scene(shot, api)
@@ -203,14 +226,13 @@ local function build(api, odf, x, y, z)
     return h
 end
 
-function Film.Begin(state, api, pad)
+-- p: the launch pad's position { posit_x, posit_y, posit_z }.
+function Film.Begin(state, api, p)
     if state.orbitFilmStarted then return end
     state.orbitFilmStarted = true
-    -- Co-op: only the authority reaches this call; guests keep their normal view.
-    if not api.exu or not api.valid(pad) then return end
+    if not api.exu or not p then return end
     local loaded = api.templates and api.templates()
     if not loaded then api.log("[misn06] orbital insert skipped: particle templates unavailable"); return end
-    local p = api.transform(pad)
     local shot = {
         started = api.time(), origin = { x = p.posit_x, y = p.posit_y + ALTITUDE, z = p.posit_z },
         systems = {}, burns = {}, guns = {}, impacts = {}, serial = 0, camera = false,
@@ -218,8 +240,8 @@ function Film.Begin(state, api, pad)
     }
     local o = shot.origin
     shot.lincoln = build(api, "cr06lin", o.x, o.y, o.z)
-    shot.d1 = build(api, "cr06dst", o.x + 520, o.y + 70, o.z - 620)
-    shot.d2 = build(api, "cr06dst", o.x - 380, o.y - 110, o.z - 860)
+    shot.d1 = build(api, "cr06dst", o.x + 520, o.y + 400, o.z - 620)
+    shot.d2 = build(api, "cr06dst", o.x - 380, o.y + 330, o.z - 860)
     shot.transport = build(api, "cr06rok", o.x + 260, o.y - 520, o.z - 1350)
     if not api.valid(shot.lincoln) then
         api.log("[misn06] orbital insert skipped: cr06lin could not be built")
@@ -248,7 +270,7 @@ function Film.Begin(state, api, pad)
     end
     if type(api.exu.CreatePointLight) == "function" then
         shot.light = "CR06/Orbit/Flash"
-        if call(api, "CreatePointLight", shot.light, api.vector(o.x, o.y, o.z), { r = 3, g = 1.8, b = 0.9 }, 450) ~= true then
+        if call(api, "CreatePointLight", shot.light, api.vector(o.x, o.y, o.z), { r = 3, g = 1.8, b = 0.9 }, 900) ~= true then
             shot.light = nil
         end
     end
@@ -327,9 +349,9 @@ function Film.Update(state, api)
             blast(shot, api, local_to_world(L, hit[1], hit[2], hit[3]))
         end
     end
-    -- Fires break out along the starboard side, then the engine section goes.
+    -- Fires break out along the upper deck, then the engine section goes.
     local burnTimes = { 4.5, 8.0, 11.0, 13.5 }
-    local burnSpots = { { 56, 12, 60 }, { 56, -8, -40 }, { 52, 30, 120 }, { 50, 4, -150 } }
+    local burnSpots = { { -14, 63, 30 }, { -22, 118, 132 }, { -17, 72, -236 }, { -54, 140, -381 } }
     for i, when in ipairs(burnTimes) do
         if t >= when and #shot.burns < i then add_burn(shot, api, burnSpots[i][1], burnSpots[i][2], burnSpots[i][3]) end
     end
@@ -341,17 +363,19 @@ function Film.Update(state, api)
     if shot.climaxAt and now >= (shot.nextClimax or 0) then
         shot.nextClimax = now + 0.22
         local hx, hy, hz = hull_point(shot, true)
-        hx = lerp(-50, 56, Film.rng(shot))
         blast(shot, api, local_to_world(L, hx, hy, hz))
-        if not shot.bigBlast then
-            shot.bigBlast = true
-            local bx, by, bz = local_to_world(L, 0, 10, -175)
-            blast(shot, api, bx, by, bz, true)
-        end
+    end
+    -- The engine section goes in a chain of three.
+    local big = shot.bigBlasts or 0
+    if shot.climaxAt and big < #ENGINES and now >= shot.climaxAt + 0.55 * big then
+        shot.bigBlasts = big + 1
+        local e = ENGINES[big + 1]
+        local bx, by, bz = local_to_world(L, e[1], e[2], e[3])
+        blast(shot, api, bx, by, bz, true)
     end
     if shot.light then
         local flash = shot.climaxAt and (2.5 + 1.5 * math.sin(t * 37)) or (0.35 + 0.3 * math.max(0, math.sin(t * 9)))
-        call(api, "SetPointLightPosition", shot.light, api.vector(local_to_world(L, 90, 20, shot.climaxAt and -160 or 0)))
+        call(api, "SetPointLightPosition", shot.light, api.vector(local_to_world(L, -60, 220, shot.climaxAt and -420 or 0)))
         call(api, "SetPointLightPowerScale", shot.light, flash)
     end
     for name, expires in pairs(shot.systems) do
@@ -366,8 +390,8 @@ function Film.Update(state, api)
     -- One continuous move along the Lincoln's port side: from forward of the
     -- bridge, past the arch tower, to the stern where the engines fail.
     local k = smooth(t / CLIMAX)
-    api.camera(shot.lincoln, math.floor(lerp(-62000, -34000, k)), math.floor(lerp(9000, 2500, k)),
-               math.floor(lerp(30000, -26000, k)), shot.lincoln)
+    api.camera(shot.lincoln, math.floor(lerp(-54000, -34000, k) - 14000 * math.sin(math.pi * k)), math.floor(lerp(9000, 12000, k)),
+               math.floor(lerp(47000, -60000, k)), shot.lincoln)
     if api.cancelled() then
         api.finish()
         shot.camera, shot.skipped = false, true
@@ -387,6 +411,21 @@ function Film.Stop(state, api)
         if api.valid(shot[key]) then api.remove(shot[key]) end
     end
     state.orbitFilmDone = true
+end
+
+-- Guest: the leader's ships replicate frozen at their build pose. Hide them; the leader
+-- removes them when its own film ends. Ships near the pad (the launched rocket) are left alone.
+function Film.HideLeaderShips(state, api, padY)
+    local shot = state.orbitFilm or {}
+    for h in api.objects() do
+        if h ~= shot.lincoln and h ~= shot.d1 and h ~= shot.d2 and h ~= shot.transport then
+            local odf = tostring(api.odf(h) or "")
+            if (odf:find("^cr06lin") or odf:find("^cr06dst") or odf:find("^cr06rok"))
+                and api.transform(h).posit_y > padY + 200 then
+                call(api, "SetEntityVisible", h, false)
+            end
+        end
+    end
 end
 
 function Film.Active(state) return state.orbitFilm ~= nil end

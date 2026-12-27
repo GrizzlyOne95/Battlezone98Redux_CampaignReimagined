@@ -2387,3 +2387,14 @@ to the ordinary GOG development mod.
 - A `CRCCARuntime` event that arrives before the peer's own `Start` must not be acknowledged, or it is lost.
 - In CRCCARuntime missions, enemies authored within 460 m of their trigger never use their authored entry. Ask for them
   earlier and hold their orders.
+
+### Films with a private sky in co-op (2026-12-26)
+
+- The shared camera wrappers relay only the camera. A film that also changes the sky, fog, clip range, sun or
+  lights must run on every peer: stream its start and let each guest film local ships (`CROrbit` in
+  `misn06cr.lua`). Relaying the camera alone showed guests the leader's ships in the Mars haze, and every
+  automatic check still passed; look at the guest screenshots.
+- In a network game `CameraCancelled()` always returns false. A film that owns the sky must end on the local
+  skip flag (`cameraSkipped`) or the skipping player keeps the film's sky.
+- Particle colours: keep them neutral grey with the hue in the material. The SM4 sprite shader swaps red and
+  blue, and a `colour_range` leaves red and green dots as it fades.

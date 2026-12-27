@@ -1443,16 +1443,16 @@
       "runtime": "cr06dst.sdf"
     },
     {
-      "source": "Assets\\ModelFixes\\cr06lin.geo",
-      "runtime": "cr06lin.geo"
-    },
-    {
       "source": "Assets\\ModelFixes\\cr06lin.mesh",
       "runtime": "cr06lin.mesh"
     },
     {
       "source": "Assets\\ModelFixes\\cr06lin.sdf",
       "runtime": "cr06lin.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\cr06lin.skeleton",
+      "runtime": "cr06lin.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\cr06rok.geo",
@@ -1545,6 +1545,10 @@
     {
       "source": "Assets\\ModelFixes\\crgrass.mesh",
       "runtime": "crgrass.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\crl11bda.geo",
+      "runtime": "crl11bda.geo"
     },
     {
       "source": "Assets\\ModelFixes\\cromine.mesh",
@@ -7191,6 +7195,10 @@
       "runtime": "cr06ctr_s.dds"
     },
     {
+      "source": "Assets\\Textures\\cr06ndk_d.dds",
+      "runtime": "cr06ndk_d.dds"
+    },
+    {
       "source": "Assets\\Textures\\cr06nhl_d.dds",
       "runtime": "cr06nhl_d.dds"
     },
@@ -7203,28 +7211,20 @@
       "runtime": "cr06nhl_s.dds"
     },
     {
-      "source": "Assets\\Textures\\cr06nhw_d.dds",
-      "runtime": "cr06nhw_d.dds"
+      "source": "Assets\\Textures\\cr06nlt_d.dds",
+      "runtime": "cr06nlt_d.dds"
     },
     {
-      "source": "Assets\\Textures\\cr06nhw_e.dds",
-      "runtime": "cr06nhw_e.dds"
+      "source": "Assets\\Textures\\cr06nlt_e.dds",
+      "runtime": "cr06nlt_e.dds"
     },
     {
-      "source": "Assets\\Textures\\cr06ntr_d.dds",
-      "runtime": "cr06ntr_d.dds"
+      "source": "Assets\\Textures\\cr06npl_d.dds",
+      "runtime": "cr06npl_d.dds"
     },
     {
-      "source": "Assets\\Textures\\cr06ntr_e.dds",
-      "runtime": "cr06ntr_e.dds"
-    },
-    {
-      "source": "Assets\\Textures\\cr06ntr_n.dds",
-      "runtime": "cr06ntr_n.dds"
-    },
-    {
-      "source": "Assets\\Textures\\cr06ntr_s.dds",
-      "runtime": "cr06ntr_s.dds"
+      "source": "Assets\\Textures\\cr06nwn_e.dds",
+      "runtime": "cr06nwn_e.dds"
     },
     {
       "source": "Assets\\Textures\\cr06rok_d.dds",
