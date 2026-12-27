@@ -128,6 +128,9 @@ local function built(peer, odf)
     for _, c in ipairs(peer.calls) do if c[1] == "BuildObject" and c[3] == odf then n = n + 1 end end
     return n
 end
+local function guestHull(peer)
+    for _, c in ipairs(peer.calls) do if c[1] == "BuildObject" and c[3] == "avdropc" then return c[2] end end
+end
 local function last(peer, name)
     for i = #peer.calls, 1, -1 do if peer.calls[i][1] == name then return peer.calls[i] end end
 end
@@ -135,6 +138,16 @@ local function callsOf(peer, name)
     local out = {}
     for _, c in ipairs(peer.calls) do if c[1] == name then out[#out + 1] = c end end
     return out
+end
+
+local function checkGuestHull(g)
+    local own = guestHull(g)
+    check(built(g, "avdropc") == 1 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0,
+        "a guest builds one flying hull, never the landed or closing one")
+    for _, c in ipairs(callsOf(g, "SetTransform")) do check(c[2] == own, "a guest moves only its own hull") end
+    for _, c in ipairs(callsOf(g, "RemoveObject")) do
+        check(c[2] == own or not (objects[c[2]] and objects[c[2]].odf:find("^avdrop")), "a guest never removes the leader's hull")
+    end
 end
 
 local function makePeer(id, team, network)
@@ -1052,17 +1065,12 @@ do
         check(count(p, "Play", "misn0909.wav") == 1, "the stock win line plays once")
     end)
     check(host.venus.targets[#host.venus.targets] == 1, "the win calms the storm")
-    -- only the leader builds and removes the hull; a guest moves only the flying one (the leader's moves never
-    -- reach it, so it flies its own copy along the announced plan)
+    -- the leader's moves never reach a guest, so each guest builds, flies and removes one flying hull of its own along
+    -- the announced plan; the landed and closing hulls, and everything the leader owns, are the leader's alone
     check(built(host, "avdropc") == 1 and s.extract.phase == "fly", "the leader built the flying dropship")
     for _, g in ipairs(guests) do
-        check(built(g, "avdropc") == 0 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0, "a guest never builds the dropship")
-        for _, c in ipairs(callsOf(g, "SetTransform")) do
-            check(objects[c[2]] and objects[c[2]].odf == "avdropc", "a guest moves only the flying hull")
-        end
-        for _, c in ipairs(callsOf(g, "RemoveObject")) do
-            check(not (objects[c[2]] and objects[c[2]].odf:find("^avdrop")), "a guest never removes the hull")
-        end
+        checkGuestHull(g)
+        check(count(g, "RemoveObject", guestHull(g)) == 0, "the guest's hull is still flying")
     end
     check(count(host, "SetTransform") > 0, "the leader flies the hull in")
     for _, g in ipairs(guests) do check(count(g, "SetTransform") > 0, "a guest flies its copy of the hull in") end
@@ -1089,7 +1097,8 @@ do
     end)
     for _, g in ipairs(guests) do
         check(count(g, "StartSound", "crddoor.wav") == 2, "a guest hears the ramp close too")
-        check(built(g, "avdropc") + built(g, "avdropo") + built(g, "avdropx") == 0, "and still built nothing")
+        checkGuestHull(g)
+        check(count(g, "RemoveObject", guestHull(g)) == 1, "the guest's own hull goes once, at touchdown")
     end
     -- latch: every other trigger arrives afterwards and also the stock relic win
     objects[leader].alive = false
