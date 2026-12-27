@@ -657,6 +657,9 @@ local function SetupAI(preserveExisting)
     enemyTeam:SetConfig("enableParatroopers", false)
 end
 
+-- The evacuation escorts are placed and timed by this script (its Pilot Mode profile turns the assist off too).
+aiCore.WingmanHelp = false
+
 local function BootstrapPlayerSideAI()
     local restoreIndependence = {}
 

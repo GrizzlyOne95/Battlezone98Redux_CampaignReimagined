@@ -2325,6 +2325,65 @@ H.try("config keys", function()
     check("config keys: an unknown key is reported once", t.Config.snipreRange == nil and #lines == 1)
 end)
 
+-- A wingman stuck on its way to the player is pushed; every other one is left alone.
+H.try("wingman help", function()
+    local realTrack = aiCore.GetCachedTeamCraft
+    local player = handle { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    H.playerHandle = player
+    local function wingman(fields)
+        local u = handle { team = 1, odf = "avfigh", class = "wingman", craft = true, occupied = true, command = AiCommand.FOLLOW,
+            target = player, pos = { x = 300, y = 0, z = 0 } }
+        for k, v in pairs(fields or {}) do u[k] = v end
+        return u
+    end
+    local units = {
+        stuck = wingman(), driving = wingman(), near = wingman { pos = { x = 100, y = 0, z = 0 } },
+        far = wingman { pos = { x = 900, y = 0, z = 0 } }, ordered = wingman { command = AiCommand.GO },
+        other = wingman { target = handle { team = 1 } }, hauler = wingman { class = "tug" },
+    }
+    aiCore.GetCachedTeamCraft = function(team)
+        local list = { player }
+        if team == 1 then for _, u in pairs(units) do list[#list + 1] = u end end
+        return list
+    end
+    local pushes = 0
+    local function look(n)
+        for _ = 1, n do
+            H.now = H.now + 1.1
+            units.driving.pos = { x = units.driving.pos.x - 5, y = 0, z = 0 }
+            units.stuck.vel = nil
+            aiCore.HelpStuckWingmen()
+            if units.stuck.vel then pushes = pushes + 1 end
+        end
+    end
+    look(3)
+    check("wingman help: not at once", pushes == 0)
+    look(3)
+    check("wingman help: a stuck wingman is pushed toward the player", pushes >= 1 and units.stuck.pos.x == 300)
+    look(30)
+    check("wingman help: it stops after a few tries", pushes == aiCore.WingmanHelpTuning.tries)
+    for name, u in pairs(units) do
+        if name ~= "stuck" then check("wingman help: leaves alone: " .. name, u.vel == nil) end
+    end
+    units.stuck.pos = { x = 260, y = 0, z = 0 }
+    look(8)
+    check("wingman help: a new place starts over", pushes > aiCore.WingmanHelpTuning.tries)
+    pushes, units.stuck = 0, wingman()
+    aiCore.WingmanHelp = false
+    look(10)
+    check("wingman help: a mission can switch it off", pushes == 0)
+    aiCore.WingmanHelp = true
+    local team = newTeam(1, 1)
+    local teams = aiCore.ActiveTeams
+    aiCore.ActiveTeams = { [1] = team }
+    look(10)
+    check("wingman help: Pilot Mode's own assist runs instead", pushes == 0)
+    team.Config.manageTacticalOrders = false
+    look(10)
+    check("wingman help: it runs for a manual player team", pushes > 0)
+    aiCore.ActiveTeams, aiCore.GetCachedTeamCraft, H.playerHandle = teams, realTrack, nil
+end)
+
 -- The bonus for mines is not for the minelayer (class "minelayer", ODF "svmine").
 H.try("minelayer bonus", function()
     local bonuses = newTeam(2, 2).Config.nativeTargetClassBonuses
