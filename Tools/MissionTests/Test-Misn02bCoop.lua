@@ -290,6 +290,11 @@ local scav = host.env.BuildObject("avscav", 1, "start")
 distances["sscr_171_scrap:" .. scav] = 50
 host.audioDone = false; tick(0.1); settle()
 check(host.state.patrol1 and host.state.found2, "staged fighter did not activate")
+do
+    local hunter, combat = host.state.bscout, false
+    for _, c in ipairs(host.calls) do if c[1] == "AddSpecialObject" and c[2] == hunter then combat = true end end
+    check(combat, "the released fighter is not in the combat layer only")
+end
 check(objects[host.state.bscout].team == 6, "enemy occupies a human team")
 tick(2.5); settle()
 check(last(host, "Hunt") and last(host, "Hunt")[2] == host.state.bscout, "first fighter does not hunt once patrol1 is done")

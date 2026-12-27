@@ -1392,6 +1392,7 @@ aiCore.DefaultNativeConfig = aiCore.DefaultNativeConfig or {
         repair = 30.0,
         supply = 25.0,
         mine = 110.0,
+        minelayer = 0.0, -- else "mine" above also matches it (longest match wins)
     },
     nativeUnitProfiles = {
         scout = {
@@ -3687,7 +3688,14 @@ end
 -- Not saved on purpose: DefaultNativeConfig and PendingNativeOps (missions re-apply them on
 -- load) and all per-unit native policies (rebuilt after load by FinishPostLoad).
 function aiCore.Save()
+    local lockedUnits = {}
+    for _, list in ipairs({ aiCore.PendingAdds, aiCore.LockedUnits }) do
+        for h in pairs(list) do
+            if IsValid(h) then lockedUnits[#lockedUnits + 1] = h end
+        end
+    end
     local data = {
+        lockedUnits = lockedUnits,
         teams = aiCore.ActiveTeams,
         globalDepot = aiCore.GlobalDepotManagers,
         globalOffense = aiCore.GlobalOffenseManagers,
@@ -3801,6 +3809,9 @@ function aiCore.Load(data)
     if not data then return end
 
     if data.teams then
+        for _, h in ipairs(type(data.lockedUnits) == "table" and data.lockedUnits or aiCore.EmptyList) do
+            aiCore.LockedUnits[h] = 0.0
+        end
         aiCore.ActiveTeams = data.teams
         aiCore.GlobalDepotManagers = data.globalDepot or {}
         aiCore.GlobalOffenseManagers = data.globalOffense or {}
@@ -3872,6 +3883,10 @@ function aiCore.Load(data)
                 if team.Config.nativeUnitProfiles[key] == nil and defaults[key] ~= nil then
                     team.Config.nativeUnitProfiles[key] = DeepCopyValue(defaults[key])
                 end
+            end
+            local bonuses = team.Config.nativeTargetClassBonuses
+            if type(bonuses) == "table" and bonuses.minelayer == nil then
+                bonuses.minelayer = aiCore.DefaultNativeConfig.nativeTargetClassBonuses.minelayer
             end
         end
 
@@ -5520,16 +5535,28 @@ end
 
 function aiCore.MinelayerManager:SetMinefields(positions)
     self.minefields = positions
+    self.fieldBase = nil -- a script's own fields stay where it put them
 end
 
--- Dynamically calculate minefield positions (like pilotMode)
+-- True when the team's Recycler stands deployed well away from the position a base layout was
+-- planned around. Without that position (a script's own layout, an older save) it is never true.
+function aiCore.BaseHasMoved(teamNum, plannedAt)
+    if not plannedAt then return false end
+    local recycler = GetRecyclerHandle(teamNum)
+    return IsValid(recycler) and IsDeployed(recycler)
+        and GetDistance(recycler, plannedAt) > aiCore.Constants.BASE_MOVED_DISTANCE
+end
+
+-- Dynamically calculate minefield positions (like pilotMode), again once the base has moved
 function aiCore.MinelayerManager:CalculateMinefields()
-    if #self.minefields > 0 then return end -- Already configured
+    if #self.minefields > 0 and not aiCore.BaseHasMoved(self.teamNum, self.fieldBase) then return end
 
     local recycler = GetRecyclerHandle(self.teamNum)
     if not IsValid(recycler) then return end
 
     local recPos = GetPosition(recycler)
+    self.minefields = {}
+    self.fieldBase = recPos
     local enemyBase = nil
 
     -- Find enemy recycler as reference point
@@ -5574,10 +5601,7 @@ function aiCore.MinelayerManager:CalculateMinefields()
 end
 
 function aiCore.MinelayerManager:Update()
-    -- Auto-calculate minefields if none set
-    if #self.minefields == 0 then
-        self:CalculateMinefields()
-    end
+    self:CalculateMinefields()
 
     if #self.minefields == 0 then return end -- Still no fields (no recycler yet)
 
@@ -5885,6 +5909,7 @@ function aiCore.TurretManager:CalculateDeployPositions()
 
     local recPos = GetPosition(recycler)
     self.deployPositions = {}
+    self.deployBase = recPos
 
     -- Create perimeter positions
     local angles = { 0, 60, 120, 180, 240, 300 } -- 6 positions
@@ -5903,7 +5928,8 @@ function aiCore.TurretManager:Update(dt)
     -- Skip if production management is disabled for this team
     if self.teamObj and self.teamObj.Config and not self.teamObj.Config.manageFactories then return end
 
-    if #self.deployPositions == 0 then
+    -- Turrets already deployed stay; the others follow the base.
+    if #self.deployPositions == 0 or aiCore.BaseHasMoved(self.teamNum, self.deployBase) then
         self:CalculateDeployPositions()
     end
 
@@ -6496,6 +6522,7 @@ aiCore.Constants = {
     BUILDING_DETECTION_RANGE = 60,     -- Range to check for existing buildings (completion == adoption radius)
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
+    BASE_MOVED_DISTANCE = 100.0,       -- Minefields and turret posts are planned again when the Recycler deploys this far off
     BASE_EMERGENCY_RADIUS = 250.0,     -- Player rules: enemy fighters this close to the Recycler
     BASE_EMERGENCY_MAX = 3,            -- ...are answered with new units before anything else, up to this many
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
@@ -8328,6 +8355,7 @@ function aiCore.Team:new(teamNum, faction)
             repair = 30.0,
             supply = 25.0,
             mine = 110.0,
+            minelayer = 0.0, -- else "mine" above also matches it (longest match wins)
         },
 
         -- Toggles
@@ -10807,28 +10835,33 @@ function aiCore.FindNearbyBlocker(u, radius)
     return best, bestDist
 end
 
+-- Moves a unit that cannot get off an obstacle a short step away from it.
+function aiCore.StepAwayFromBlocker(u)
+    local p = GetPosition(u)
+    local blocker = aiCore.FindNearbyBlocker(u, kUnstickBlockerRadius)
+    local dx, dz = 0.0, 0.0
+    if blocker then
+        local bp = GetPosition(blocker)
+        dx, dz = p.x - bp.x, p.z - bp.z
+    end
+    local len = math.sqrt(dx * dx + dz * dz)
+    if len < 0.01 then
+        dx, dz, len = 1.0, 0.0, 1.0
+    end
+    local nx, nz = p.x + dx / len * kUnstickNudgeDistance, p.z + dz / len * kUnstickNudgeDistance
+    -- Keep the unit's height above the terrain it stands on (it may be airborne or on a bridge).
+    local above = math.max(0.0, p.y - (GetTerrainHeightAndNormal(p)))
+    local ground = GetTerrainHeightAndNormal(SetVector(nx, 0.0, nz))
+    SetPosition(u, SetVector(nx, ground + above, nz))
+    SetVelocity(u, SetVector(0.0, 0.0, 0.0))
+end
+
 -- First attempt re-issues the current command; a repeat within kUnstickNudgeWindow nudges.
 function aiCore.Unstick(u, cmd, st, now)
     local odf = string.lower(utility.CleanString(GetOdf(u) or ""))
     if st.reissuedAt and now - st.reissuedAt <= kUnstickNudgeWindow then
         if rawget(_G, "IsLocal") and not IsLocal(u) then return end
-        local p = GetPosition(u)
-        local blocker = aiCore.FindNearbyBlocker(u, kUnstickBlockerRadius)
-        local dx, dz = 0.0, 0.0
-        if blocker then
-            local bp = GetPosition(blocker)
-            dx, dz = p.x - bp.x, p.z - bp.z
-        end
-        local len = math.sqrt(dx * dx + dz * dz)
-        if len < 0.01 then
-            dx, dz, len = 1.0, 0.0, 1.0
-        end
-        local nx, nz = p.x + dx / len * kUnstickNudgeDistance, p.z + dz / len * kUnstickNudgeDistance
-        -- Keep the unit's height above the terrain it stands on (it may be airborne or on a bridge).
-        local above = math.max(0.0, p.y - (GetTerrainHeightAndNormal(p)))
-        local ground = GetTerrainHeightAndNormal(SetVector(nx, 0.0, nz))
-        SetPosition(u, SetVector(nx, ground + above, nz))
-        SetVelocity(u, SetVector(0.0, 0.0, 0.0))
+        aiCore.StepAwayFromBlocker(u)
         st.nudges = (st.nudges or 0) + 1
         st.stuck, st.reissuedAt, st.cooldownUntil = 0.0, nil, now + kUnstickCooldown
         print("aiCore: unstick odf=" .. odf .. " action=nudge")
@@ -10915,6 +10948,75 @@ function aiCore.Team:UpdateUnstick()
                         aiCore.Unstick(u, cmd, st, now)
                     elseif st.stuck <= 0.0 and not st.reissuedAt and (st.nudges or 0) == 0 then
                         states[u] = nil
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Wingmen that follow or defend a player and get stuck on the way are pushed toward that player,
+-- then stepped off what blocks them. It never teleports them, and it leaves alone a wingman that is
+-- merely slow, fighting, held by a script, or so far away that it is not on its way.
+-- A mission switches it off with aiCore.WingmanHelp = false.
+aiCore.WingmanHelpTuning = {
+    lookSeconds = 1.0,
+    stuckLooks = 4,     -- looks in a row without moving before the first push
+    stuckMove = 2.0,    -- metres between two looks that count as moving
+    near = 150.0,       -- metres to the player: closer it is already there...
+    far = 600.0,        -- ...and farther it is not on its way
+    tries = 6,          -- then it is left alone until it has moved retryMove metres
+    retryMove = 20.0,
+}
+aiCore.WingmanHelp = true
+aiCore.WingmanHelpState = {}
+
+function aiCore.HelpStuckWingmen()
+    local now, tune = GetTime(), aiCore.WingmanHelpTuning
+    -- math.abs: a clock that went back must not switch the help off.
+    if not aiCore.WingmanHelp or math.abs(now - (aiCore._wingmanLookedAt or -1000.0)) < tune.lookSeconds then return end
+    aiCore._wingmanLookedAt = now
+    local coop = GetCoopLib()
+    local isLocal = coop and coop.IsNetworkGame and coop.IsNetworkGame() and rawget(_G, "IsLocal") or nil
+    local old, states = aiCore.WingmanHelpState, {}
+    aiCore.WingmanHelpState = states
+
+    for _, player in ipairs(aiCore.GetHumanPlayers()) do
+        local teamNum = GetTeamNum(player)
+        local team = aiCore.ActiveTeams[teamNum]
+        -- Pilot Mode's own, stronger assist (UpdateStickToPlayer) runs instead where it is on.
+        local assisted = team and team.Config and team.Config.manageTacticalOrders and aiCore.IsHumanTeam(teamNum)
+        for _, u in ipairs((assisted or IsPerson(player)) and aiCore.EmptyList or aiCore.GetCachedTeamCraft(teamNum)) do
+            local cmd = u ~= player and IsValid(u) and GetCurrentWho(u) == player and GetCurrentCommand(u) or nil
+            if (cmd == AiCommand.FOLLOW or cmd == AiCommand.FORMATION or cmd == AiCommand.DEFEND)
+                and utility.CleanString(GetClassLabel(u)):lower() == "wingman" and IsAliveAndPilot(u)
+                and not aiCore.IsHumanCraft(u) and not IsIndependenceLocked(u) and not (isLocal and not isLocal(u)) then
+                local p, goal, dist = GetPosition(u), GetPosition(player), GetDistance(u, player)
+                local st = old[u] or { looks = 0, tries = 0, x = p.x, z = p.z, triedX = p.x, triedZ = p.z }
+                states[u] = st
+                local moved = math.sqrt((p.x - st.x) ^ 2 + (p.z - st.z) ^ 2)
+                st.x, st.z = p.x, p.z
+                if math.sqrt((p.x - st.triedX) ^ 2 + (p.z - st.triedZ) ^ 2) > tune.retryMove then
+                    st.tries, st.triedX, st.triedZ = 0, p.x, p.z
+                end
+                local enemy = GetNearestEnemy(u)
+                if dist < tune.near or dist > tune.far or moved > tune.stuckMove
+                    or (IsValid(enemy) and GetDistance(u, enemy) < 130.0) then
+                    st.looks = 0
+                else
+                    st.looks = st.looks + 1
+                    if st.looks >= tune.stuckLooks and st.tries < tune.tries then
+                        st.looks, st.tries = st.looks - 2, st.tries + 1
+                        if st.tries % 3 == 0 and aiCore.FindNearbyBlocker(u, kUnstickBlockerRadius) then
+                            aiCore.StepAwayFromBlocker(u)
+                        else
+                            local dx, dz = goal.x - p.x, goal.z - p.z
+                            local len = math.max(1.0, math.sqrt(dx * dx + dz * dz))
+                            SetVelocity(u, SetVector(dx / len * 12.0, 4.0, dz / len * 12.0))
+                        end
+                        if st.tries == 1 then
+                            print("aiCore: helping a stuck wingman, odf=" .. utility.CleanString(GetOdf(u)))
+                        end
                     end
                 end
             end
@@ -11289,14 +11391,44 @@ local BackfilledConfigKeys = {
     nativeTargetBlockedPenalty = true,
     attackClose = true,
     rangeGatedWeapons = true,
-    unstickUnits = true
+    unstickUnits = true,
+    -- Optional: the code that reads these has its own default when they are absent.
+    baseCenterBuildingRadius = true,
+    constructorJobGiveUpCooldown = true,
+    constructorJobMaxAttempts = true,
+    constructorJobMaxFailures = true,
+    constructorJobTimeout = true,
+    doubleRate = true,
+    dynamicDefenseDecay = true,
+    dynamicDefenseEnemyBias = true,
+    dynamicDefenseInterval = true,
+    dynamicDefenseMinScore = true,
+    dynamicDefenseRadius = true,
+    dynamicDefenseTowersPerSector = true,
+    forwardOutpostCount = true,
+    forwardOutpostDelay = true,
+    forwardOutpostEnemyProducerRadius = true,
+    forwardOutpostFraction = true,
+    forwardOutpostInterval = true,
+    forwardOutpostMinBaseDistance = true,
+    forwardOutpostSpread = true,
+    forwardOutpostSupply = true,
+    forwardOutpostSupportRadius = true,
+    forwardOutpostTowerCount = true,
+    popgunRate = true,
+    sniperRange = true
 }
+
+local refusedConfigKeys = {} -- each is reported once
 
 -- Setter for Difficulty Tweaking
 function aiCore.Team:SetConfig(key, value)
     if self.Config[key] ~= nil or BackfilledConfigKeys[key] then
         self.Config[key] = value
         if aiCore.Debug then print("Team " .. self.teamNum .. " config " .. key .. " set to " .. tostring(value)) end
+    elseif not refusedConfigKeys[key] then
+        refusedConfigKeys[key] = true
+        print("aiCore: SetConfig does not know the key '" .. tostring(key) .. "', ignored")
     end
 end
 
@@ -16211,7 +16343,7 @@ function aiCore.Update()
         Step("EnsureHumanTeams", aiCore.EnsureHumanTeams)
     end
 
-    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
+    if next(aiCore.PendingAdds) ~= nil or next(aiCore.LockedUnits) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
@@ -16220,11 +16352,13 @@ function aiCore.Update()
         Step("UpdateTrackedMissileAllocations", aiCore.UpdateTrackedMissileAllocations)
     end
     Step("UpdatePlayerRushAggression", aiCore.UpdatePlayerRushAggression)
+    Step("HelpStuckWingmen", aiCore.HelpStuckWingmen)
 
     if now >= (aiCore._commandStateCleanupTimer or 0.0) then
         aiCore._commandStateCleanupTimer = now + 60.0
         aiCore.PruneCombatState()
     end
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     if now >= (aiCore._pilotSyncTimer or 0.0) then
         aiCore._pilotSyncTimer = now + 5.0
@@ -16265,21 +16399,39 @@ end
 
 -- The engine reports a new unit before it sets the unit's independence: GetIndependence then
 -- returns whatever was in memory, and a value <= 0 looks like a script's lock. Look again on the
--- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose.
+-- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose, and from then
+-- on a look every LOCKED_LOOK_SECONDS is enough to pick it up when the script releases it.
 local PENDING_ADD_SECONDS = 1.0
-aiCore.PendingAdds = aiCore.PendingAdds or {}
+local LOCKED_LOOK_SECONDS = 2.0
+aiCore.PendingAdds = aiCore.PendingAdds or {} -- unit -> when it counts as locked on purpose
+aiCore.LockedUnits = aiCore.LockedUnits or {} -- unit -> time of the next look
 
 function aiCore.ProcessPendingAdds()
     local now, ready = GetTime(), nil
+    local function Released(list, h)
+        list[h] = nil
+        ready = ready or {}
+        ready[#ready + 1] = h
+    end
     for h, giveUpAt in pairs(aiCore.PendingAdds) do
         if not IsValid(h) then
             aiCore.PendingAdds[h] = nil
         elseif not IsIndependenceLocked(h) then
-            aiCore.PendingAdds[h] = nil
-            ready = ready or {}
-            ready[#ready + 1] = h
+            Released(aiCore.PendingAdds, h)
         elseif now >= giveUpAt then
             aiCore.PendingAdds[h] = nil
+            aiCore.LockedUnits[h] = now + LOCKED_LOOK_SECONDS
+        end
+    end
+    for h, lookAt in pairs(aiCore.LockedUnits) do
+        if now >= lookAt then
+            if not IsValid(h) then
+                aiCore.LockedUnits[h] = nil
+            elseif not IsIndependenceLocked(h) then
+                Released(aiCore.LockedUnits, h)
+            else
+                aiCore.LockedUnits[h] = now + LOCKED_LOOK_SECONDS
+            end
         end
     end
     -- Separate pass: AddObject may add entries.
@@ -16289,7 +16441,9 @@ end
 function aiCore.AddObject(h)
     if not IsValid(h) then return end
     if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then
-        aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        if not aiCore.LockedUnits[h] then
+            aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        end
         return
     end
     aiCore.TrackWorldObject(h)
@@ -16363,6 +16517,32 @@ function aiCore.AddSpecialObject(h)
     return true
 end
 
+-- The game reports a pilot that ejects only through CreateObject, never AddObject. A mission's CreateObject passes
+-- every object here; on Hard and Very Hard an enemy pilot then gets the pilot behaviour (sniping, stealing an empty
+-- craft). It is not ready at that moment (independence 0), so it is registered on one of the next updates; one that
+-- stays locked is a script's. register defaults to the combat layer only (AddSpecialObject).
+aiCore.EjectedPilots = {}
+function aiCore.WatchEjectedPilot(h, teamNum, register)
+    if not IsValid(h) or not IsPerson(h) or GetTeamNum(h) ~= teamNum or aiCore.GetDifficultyLevel() < 3 then return end
+    aiCore.EjectedPilots[h] = { giveUpAt = GetTime() + 1.0, register = register or aiCore.AddSpecialObject }
+end
+
+function aiCore.RegisterEjectedPilots()
+    local now, ready = GetTime(), nil
+    for h, entry in pairs(aiCore.EjectedPilots) do
+        if not IsValid(h) or not IsAlive(h) or now > entry.giveUpAt
+            or aiCore.PendingAdds[h] or aiCore.IsTracked(h, GetTeamNum(h)) then
+            -- Too late, or AddObject had it too: a pilot the team built is registered in full there.
+            aiCore.EjectedPilots[h] = nil
+        elseif not IsIndependenceLocked(h) and not aiCore.IsHumanCraft(h) then
+            aiCore.EjectedPilots[h] = nil
+            ready = ready or {}
+            ready[h] = entry.register
+        end
+    end
+    for h, register in pairs(ready or aiCore.EmptyList) do register(h) end
+end
+
 -- Combat-only mode: a mission scripts an enemy team's orders, waves and production itself, but wants
 -- aiCore's per-unit combat layer (weaponMgr/cloakMgr special combat, pilot behaviour) on its units.
 -- EnableCombatOnly creates (or reuses) the team with every strategic manager off; AddCombatObject then
@@ -16426,8 +16606,9 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
-    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
+    if next(aiCore.PendingAdds) ~= nil or next(aiCore.LockedUnits) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
+    Step("HelpStuckWingmen", aiCore.HelpStuckWingmen)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
     end
@@ -16440,6 +16621,7 @@ function aiCore.UpdateCombatOnly()
         aiCore._commandStateCleanupTimer = now + 60.0
         aiCore.PruneCombatState()
     end
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     if aiNative and not aiCore._nativeTargetScoringInstalled then
         Step("InstallNativeTargetScoring", aiCore.InstallNativeTargetScoring)

@@ -516,6 +516,13 @@ function Start()
     SetAIControl(2, true)
 end
 
+-- CR co-op callback >>
+-- An ejected Black Dog pilot reaches no other callback.
+function CreateObject(h)
+    if combatReady and CombatAuthority() then aiCore.WatchEjectedPilot(h, COMBAT_TEAM, aiCore.AddCombatObject) end
+end
+
+-- CR co-op callback <<
 function AddObject(h)
 -- CR co-op callback >>
     if campaignRuntime then
