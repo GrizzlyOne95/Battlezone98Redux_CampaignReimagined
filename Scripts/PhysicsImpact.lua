@@ -33,6 +33,10 @@ local PhysicsImpact = {
         ["bullet1g"] = { recoil = 0.05, knockback = 0.1, shake = 0.02 },
         ["bullet2"]  = { recoil = 0.1, knockback = 0.2, shake = 0.04 },
         ["bullet5"]  = { recoil = 0.1, knockback = 0.2, shake = 0.04 },
+        ["bullet1d"] = { recoil = 0.05, knockback = 0.1, shake = 0.02 }, -- Black Dog turret round: same feel as bullet1
+        ["bullet1t"] = { recoil = 0.05, knockback = 0.1, shake = 0.02 }, -- turret rounds (more damage): same feel as
+        ["bullet5t"] = { recoil = 0.1, knockback = 0.2, shake = 0.04 },  -- bullet1g, bullet5 and bullet6
+        ["bullet6t"] = { recoil = 0.15, knockback = 0.25, shake = 0.03 },
         ["bullet6"]  = { recoil = 0.15, knockback = 0.25, shake = 0.03 },
         ["bullet6a"] = { recoil = 0.15, knockback = 0.25, shake = 0.03 },
 

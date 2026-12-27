@@ -1,4 +1,4 @@
-// Live-fire Training Combat Drone armed with lower-power NSDF turret cannons (gtmgav4)
+// Live-fire Training Combat Drone armed with lower-power NSDF turret cannons (gtmgdr2)
 [GameObjectClass]
 baseName = "avfigh"
 classLabel = "wingman"
@@ -16,9 +16,9 @@ heatSignature = 2.0
 imageSignature = 1.5
 radarSignature = 0.1
 weaponHard1 = "GC1"
-weaponName1 = "gtmgav4"
+weaponName1 = "gtmgdr2"
 weaponHard2 = "GC2"
-weaponName2 = "gtmgav4"
+weaponName2 = "gtmgdr2"
 weaponMask = 00011
 explosionName = "xdnsdfi"
 

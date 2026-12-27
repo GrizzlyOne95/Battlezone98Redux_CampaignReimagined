@@ -78,6 +78,12 @@ function CRCombatAI.OnAddObject(h, enemyTeam)
     if GetTeamNum(h) == enemyTeam then aiCore.AddCombatObject(h) end
 end
 
+-- From the mission's CreateObject hook: a pilot that ejects reaches no other callback (Hard and Very Hard only).
+function CRCombatAI.OnCreateObject(h, enemyTeam)
+    if not Authority() or not TeamAllowed(enemyTeam) then return end
+    aiCore.WatchEjectedPilot(h, enemyTeam, function(pilot) CRCombatAI.Register(pilot, enemyTeam) end)
+end
+
 -- aiCore's state is an extra saved value; a save without it enables the layer on the first Update.
 function CRCombatAI.Save()
     if ready then return aiCore.Save() end
