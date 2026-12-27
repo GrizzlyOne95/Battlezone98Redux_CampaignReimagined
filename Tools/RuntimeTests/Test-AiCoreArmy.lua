@@ -165,6 +165,45 @@ H.try("squads beside a native plan", function()
     local back = true
     for _, u in ipairs(tanks) do if u.command ~= AiCommand.PATROL then back = false end end
     check("native plan: and it orders them again", back)
+
+    -- A failed launch must not keep wiping the plan's orders.
+    local stops = 0
+    local realResolve = aiCore.Squad.ResolveStrategicTarget
+    aiCore.Squad.ResolveStrategicTarget = function() return nil end
+    target = enemyRecycler()
+    run(10)
+    local before = #H.commands
+    run(4)
+    for i = before + 1, #H.commands do if H.commands[i].command == AiCommand.STOP then stops = stops + 1 end end
+    check("native plan: a launch that fails is not tried every frame", stops <= #tanks)
+    aiCore.Squad.ResolveStrategicTarget = realResolve
+    target.alive = false
+    run(10)
+
+    -- A repaired unit outside a squad goes back to the plan, one inside a squad to its squad.
+    local wm, u = t.wingmanMgr, tanks[1]
+    local entry = { unit = u }
+    wm:SavePreviousCommand(entry, AiCommand.DEFEND, tanks[2])
+    check("native plan: a loose unit resumes its order at priority 0", entry.restorePriority == 0)
+    t.squadUnits = { [u] = true }
+    wm:SavePreviousCommand(entry, AiCommand.DEFEND, tanks[2])
+    check("native plan: a squad member resumes at priority 1", entry.restorePriority == 1)
+    u.command, u.priority = AiCommand.GET_REPAIR, 1
+    t:ReleaseSquadUnits()
+    check("native plan: a unit in repair is not called away", u.command == AiCommand.GET_REPAIR and t.squadUnits[u] == true)
+    u.command = AiCommand.DEFEND
+    t:ReleaseSquadUnits()
+    check("native plan: and is handed back afterwards", u.command == AiCommand.STOP and u.priority == 0 and t.squadUnits == nil)
+
+    -- A member that was in repair when its squad left joins the attack once the plan has ordered it off.
+    target = enemyRecycler()
+    local late = tanks[3]
+    late.command, late.priority = AiCommand.GET_REPAIR, 0
+    H.now = H.now + 20
+    t:Update()
+    late.command, late.priority = AiCommand.PATROL, 0
+    run(10)
+    check("native plan: a late member joins its squad", #t.squads > 0 and (late.priority == 1))
     SetCommand, Attack = setCommand, attack
 end)
 
