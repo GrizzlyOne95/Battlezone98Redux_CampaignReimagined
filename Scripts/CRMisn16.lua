@@ -362,6 +362,10 @@ end
 local function CameraObject(subject, x, y, z, target)
     cameraFrame = { "O", subject, x, y, z, target }
     if cameraSkipped then return end
+    if not localCameraActive then -- resumed from a save, as in CameraPath
+        localCameraActive = true
+        native.CameraReady()
+    end
     local done = native.CameraObject(subject, x, y, z, target)
     -- Match the authored CameraObject -> CameraCancelled order: the object
     -- camera can process the skip during this call, before the next frame.
@@ -666,10 +670,16 @@ local function Objective(done)
     ClearObjectives()
     AddObjective("Destroy the corrupted CCA command building and hangar.",done and "green" or "white")
 end
+-- The DLL's reinforcement shot: 2 s after a CCA group arrives, 4 s on its newest unit.
+local function EndArrivalShot(s)
+    s.arrivalAt=nil
+    if s.arrivalUntil then s.arrivalUntil=nil;CameraFinish() end
+end
 local function Failure()
     local s=State()
     if M.lost or M.won then return end
     M.lost=true;s.finale=nil
+    EndArrivalShot(s)
     if localCameraActive then CameraFinish() end
     AudioMessage("misn1612.wav")
     FailMission(GetTime()+15,"misn16l1.des")
@@ -699,6 +709,7 @@ local function UpdateArrivals()
             elseif Alive(M.recy) then Attack(h,M.recy,0) end
         end
     end
+    if group.kind=="ally" then s.arrivalAt=GetTime()+2 end -- give the units time to exist
     if group.voice then AudioMessage(group.voice);if group.doubleVoice then AudioMessage(group.voice) end end
     table.remove(s.pending,1)
 end
@@ -830,6 +841,18 @@ local function CameraSafe()
     end)
 end
 
+local function UpdateArrivalShot()
+    local s=State();local now=GetTime()
+    if s.arrivalAt and now>s.arrivalAt then
+        s.arrivalAt=nil
+        -- Like the DLL, a shot that is unsafe when due is dropped, not postponed.
+        if Valid(M.newbie) and CameraSafe() then s.arrivalUntil=now+4;CameraReady() end
+    end
+    if not s.arrivalUntil then return end
+    if now>s.arrivalUntil or not Valid(M.newbie) then EndArrivalShot(s)
+    else CameraObject(M.newbie,0,2000,3000,M.newbie) end
+end
+
 local function UpdateFinale()
     local s=State();local now=GetTime()
     if not s.finale then return end
@@ -890,6 +913,7 @@ local function UpdateStory()
     if not hangar and not s.hangarReported then s.hangarReported=true;AudioMessage("misn1616.wav") end
     if not hq and not hangar then
         s.victory=true;s.pending={};s.finale="boarding"
+        EndArrivalShot(s)
         if localCameraActive then CameraFinish() end
         Objective(true);AudioMessage("misn1613.wav")
         UpdateFinale();return
@@ -925,6 +949,7 @@ local function UpdateStory()
         s.flankHint=true;AudioMessage("misn1611.wav")
     end
     UpdateArrivals()
+    UpdateArrivalShot()
 end
 -- CR pilot mode >>
 -- N64 Pilot Mode branch (Battlezone 64 table 14 "misn16b", byte g_800B93D5),

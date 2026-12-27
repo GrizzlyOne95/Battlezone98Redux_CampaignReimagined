@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.
 - Hard and Very Hard: enemy pilots that eject snipe you from cover and steal empty craft, in the NSDF campaign and in CCA missions 5 and 6. On the lower difficulties they behave as before.
 
 ## 2026-12-26
