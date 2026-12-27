@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- AI: minefields and new turrets follow the base when its Recycler deploys somewhere else. Enemy units no longer pick a minelayer first as if it were a mine. A unit that a mission holds back and releases later fights like the others; in mission 2B that is the first patrol.
+
 ## 2026-12-26
 
 - The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.

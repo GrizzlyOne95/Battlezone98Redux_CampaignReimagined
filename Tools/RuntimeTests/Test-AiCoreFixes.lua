@@ -2276,6 +2276,62 @@ H.try("minefields", function()
     check("minefields: laid toward the enemy, not the ally", field and field.x > 100 and math.abs(field.z) < 1)
 end)
 
+-- Minefields and turret posts follow a Recycler that deploys somewhere else.
+H.try("moved base", function()
+    local recycler = handle { team = 2, odf = "svrecy", class = "recycler", pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[2] = recycler
+    local mines, turrets = aiCore.MinelayerManager.new(2), aiCore.TurretManager.new(2)
+    local function at()
+        mines:Update(); turrets:Update(0.1)
+        return mines.minefields[1].x, turrets.deployPositions[1].x
+    end
+    local mine0, post0 = at()
+    recycler.pos = { x = 900, y = 0, z = 0 }
+    local mine1, post1 = at()
+    check("moved base: nothing changes while the Recycler drives", mine1 == mine0 and post1 == post0)
+    recycler.deployed = true
+    local mine2, post2 = at()
+    check("moved base: the minefields follow", mine2 == mine0 + 900 and #mines.minefields == 3)
+    check("moved base: the turret posts follow", post2 == post0 + 900 and #turrets.deployPositions == 6)
+    recycler.pos = { x = 940, y = 0, z = 0 }
+    local mine3, post3 = at()
+    check("moved base: a short move changes nothing", mine3 == mine2 and post3 == post2)
+    mines:SetMinefields({ SetVector(5, 0, 5) })
+    recycler.pos = { x = 3000, y = 0, z = 0 }
+    mines:Update()
+    check("moved base: a script's own minefields stay", #mines.minefields == 1 and mines.minefields[1].x == 5)
+    H.core.recycler[2] = nil
+end)
+
+-- Every setting aiCore reads can be set; a misspelt one is reported.
+H.try("config keys", function()
+    local file = assert(io.open(source, "rb"))
+    local text = file:read("*a")
+    file:close()
+    local realPrint, lines = print, {}
+    print = function(line) lines[#lines + 1] = tostring(line) end
+    local t, refused = newTeam(2, 2), {}
+    for _, pattern in ipairs({ "[^%w_][Cc]onfig%.([%a_][%w_]*)", "[^%w_]cfg%.([%a_][%w_]*)" }) do
+        for key in text:gmatch(pattern) do
+            local before = t.Config[key]
+            t:SetConfig(key, before == nil and 1 or before)
+            if t.Config[key] == nil then refused[#refused + 1] = key end
+        end
+    end
+    local quiet = #lines == 0
+    t:SetConfig("snipreRange", 5); t:SetConfig("snipreRange", 5)
+    print = realPrint
+    check("config keys: none is refused: " .. table.concat(refused, " "), #refused == 0 and quiet)
+    check("config keys: an unknown key is reported once", t.Config.snipreRange == nil and #lines == 1)
+end)
+
+-- The bonus for mines is not for the minelayer (class "minelayer", ODF "svmine").
+H.try("minelayer bonus", function()
+    local bonuses = newTeam(2, 2).Config.nativeTargetClassBonuses
+    check("minelayer bonus: its own entry outranks the one for mines", bonuses.mine == 110.0 and bonuses.minelayer == 0.0
+        and aiCore.DefaultNativeConfig.nativeTargetClassBonuses.minelayer == 0.0)
+end)
+
 -- Constructors report class "constructionrig", and can build only the solar plant.
 check("targeting: the constructor bonus uses the real class label",
     newTeam(2, 2).Config.nativeTargetClassBonuses.constructionrig == 70.0)

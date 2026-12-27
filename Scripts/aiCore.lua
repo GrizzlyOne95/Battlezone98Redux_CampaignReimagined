@@ -1375,6 +1375,7 @@ aiCore.DefaultNativeConfig = aiCore.DefaultNativeConfig or {
         repair = 30.0,
         supply = 25.0,
         mine = 110.0,
+        minelayer = 0.0, -- else "mine" above also matches it (longest match wins)
     },
     nativeUnitProfiles = {
         scout = {
@@ -3670,7 +3671,14 @@ end
 -- Not saved on purpose: DefaultNativeConfig and PendingNativeOps (missions re-apply them on
 -- load) and all per-unit native policies (rebuilt after load by FinishPostLoad).
 function aiCore.Save()
+    local lockedUnits = {}
+    for _, list in ipairs({ aiCore.PendingAdds, aiCore.LockedUnits }) do
+        for h in pairs(list) do
+            if IsValid(h) then lockedUnits[#lockedUnits + 1] = h end
+        end
+    end
     local data = {
+        lockedUnits = lockedUnits,
         teams = aiCore.ActiveTeams,
         globalDepot = aiCore.GlobalDepotManagers,
         globalOffense = aiCore.GlobalOffenseManagers,
@@ -3784,6 +3792,9 @@ function aiCore.Load(data)
     if not data then return end
 
     if data.teams then
+        for _, h in ipairs(type(data.lockedUnits) == "table" and data.lockedUnits or aiCore.EmptyList) do
+            aiCore.LockedUnits[h] = 0.0
+        end
         aiCore.ActiveTeams = data.teams
         aiCore.GlobalDepotManagers = data.globalDepot or {}
         aiCore.GlobalOffenseManagers = data.globalOffense or {}
@@ -5503,16 +5514,28 @@ end
 
 function aiCore.MinelayerManager:SetMinefields(positions)
     self.minefields = positions
+    self.fieldBase = nil -- a script's own fields stay where it put them
 end
 
--- Dynamically calculate minefield positions (like pilotMode)
+-- True when the team's Recycler stands deployed well away from the position a base layout was
+-- planned around. Without that position (a script's own layout, an older save) it is never true.
+function aiCore.BaseHasMoved(teamNum, plannedAt)
+    if not plannedAt then return false end
+    local recycler = GetRecyclerHandle(teamNum)
+    return IsValid(recycler) and IsDeployed(recycler)
+        and GetDistance(recycler, plannedAt) > aiCore.Constants.BASE_MOVED_DISTANCE
+end
+
+-- Dynamically calculate minefield positions (like pilotMode), again once the base has moved
 function aiCore.MinelayerManager:CalculateMinefields()
-    if #self.minefields > 0 then return end -- Already configured
+    if #self.minefields > 0 and not aiCore.BaseHasMoved(self.teamNum, self.fieldBase) then return end
 
     local recycler = GetRecyclerHandle(self.teamNum)
     if not IsValid(recycler) then return end
 
     local recPos = GetPosition(recycler)
+    self.minefields = {}
+    self.fieldBase = recPos
     local enemyBase = nil
 
     -- Find enemy recycler as reference point
@@ -5557,10 +5580,7 @@ function aiCore.MinelayerManager:CalculateMinefields()
 end
 
 function aiCore.MinelayerManager:Update()
-    -- Auto-calculate minefields if none set
-    if #self.minefields == 0 then
-        self:CalculateMinefields()
-    end
+    self:CalculateMinefields()
 
     if #self.minefields == 0 then return end -- Still no fields (no recycler yet)
 
@@ -5868,6 +5888,7 @@ function aiCore.TurretManager:CalculateDeployPositions()
 
     local recPos = GetPosition(recycler)
     self.deployPositions = {}
+    self.deployBase = recPos
 
     -- Create perimeter positions
     local angles = { 0, 60, 120, 180, 240, 300 } -- 6 positions
@@ -5886,7 +5907,8 @@ function aiCore.TurretManager:Update(dt)
     -- Skip if production management is disabled for this team
     if self.teamObj and self.teamObj.Config and not self.teamObj.Config.manageFactories then return end
 
-    if #self.deployPositions == 0 then
+    -- Turrets already deployed stay; the others follow the base.
+    if #self.deployPositions == 0 or aiCore.BaseHasMoved(self.teamNum, self.deployBase) then
         self:CalculateDeployPositions()
     end
 
@@ -6479,6 +6501,7 @@ aiCore.Constants = {
     BUILDING_DETECTION_RANGE = 60,     -- Range to check for existing buildings (completion == adoption radius)
     BUILD_THREAT_RADIUS = 150,         -- Defer a build job whose site has an enemy this close
     BUILD_REMOTE_DISTANCE = 350,       -- Sites farther than this from the base wait for nearer base plans
+    BASE_MOVED_DISTANCE = 100.0,       -- Minefields and turret posts are planned again when the Recycler deploys this far off
     BASE_EMERGENCY_RADIUS = 250.0,     -- Player rules: enemy fighters this close to the Recycler
     BASE_EMERGENCY_MAX = 3,            -- ...are answered with new units before anything else, up to this many
     ARMY_HOLD_LIMIT = 480.0,           -- Player rules: longest wait of other spending for the first squad
@@ -8307,6 +8330,7 @@ function aiCore.Team:new(teamNum, faction)
             repair = 30.0,
             supply = 25.0,
             mine = 110.0,
+            minelayer = 0.0, -- else "mine" above also matches it (longest match wins)
         },
 
         -- Toggles
@@ -11266,14 +11290,44 @@ local BackfilledConfigKeys = {
     nativeTargetBlockedPenalty = true,
     attackClose = true,
     rangeGatedWeapons = true,
-    unstickUnits = true
+    unstickUnits = true,
+    -- Optional: the code that reads these has its own default when they are absent.
+    baseCenterBuildingRadius = true,
+    constructorJobGiveUpCooldown = true,
+    constructorJobMaxAttempts = true,
+    constructorJobMaxFailures = true,
+    constructorJobTimeout = true,
+    doubleRate = true,
+    dynamicDefenseDecay = true,
+    dynamicDefenseEnemyBias = true,
+    dynamicDefenseInterval = true,
+    dynamicDefenseMinScore = true,
+    dynamicDefenseRadius = true,
+    dynamicDefenseTowersPerSector = true,
+    forwardOutpostCount = true,
+    forwardOutpostDelay = true,
+    forwardOutpostEnemyProducerRadius = true,
+    forwardOutpostFraction = true,
+    forwardOutpostInterval = true,
+    forwardOutpostMinBaseDistance = true,
+    forwardOutpostSpread = true,
+    forwardOutpostSupply = true,
+    forwardOutpostSupportRadius = true,
+    forwardOutpostTowerCount = true,
+    popgunRate = true,
+    sniperRange = true
 }
+
+local refusedConfigKeys = {} -- each is reported once
 
 -- Setter for Difficulty Tweaking
 function aiCore.Team:SetConfig(key, value)
     if self.Config[key] ~= nil or BackfilledConfigKeys[key] then
         self.Config[key] = value
         if aiCore.Debug then print("Team " .. self.teamNum .. " config " .. key .. " set to " .. tostring(value)) end
+    elseif not refusedConfigKeys[key] then
+        refusedConfigKeys[key] = true
+        print("aiCore: SetConfig does not know the key '" .. tostring(key) .. "', ignored")
     end
 end
 
@@ -16156,7 +16210,7 @@ function aiCore.Update()
         Step("EnsureHumanTeams", aiCore.EnsureHumanTeams)
     end
 
-    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
+    if next(aiCore.PendingAdds) ~= nil or next(aiCore.LockedUnits) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
@@ -16210,21 +16264,39 @@ end
 
 -- The engine reports a new unit before it sets the unit's independence: GetIndependence then
 -- returns whatever was in memory, and a value <= 0 looks like a script's lock. Look again on the
--- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose.
+-- next updates; a unit still locked after PENDING_ADD_SECONDS was locked on purpose, and from then
+-- on a look every LOCKED_LOOK_SECONDS is enough to pick it up when the script releases it.
 local PENDING_ADD_SECONDS = 1.0
-aiCore.PendingAdds = aiCore.PendingAdds or {}
+local LOCKED_LOOK_SECONDS = 2.0
+aiCore.PendingAdds = aiCore.PendingAdds or {} -- unit -> when it counts as locked on purpose
+aiCore.LockedUnits = aiCore.LockedUnits or {} -- unit -> time of the next look
 
 function aiCore.ProcessPendingAdds()
     local now, ready = GetTime(), nil
+    local function Released(list, h)
+        list[h] = nil
+        ready = ready or {}
+        ready[#ready + 1] = h
+    end
     for h, giveUpAt in pairs(aiCore.PendingAdds) do
         if not IsValid(h) then
             aiCore.PendingAdds[h] = nil
         elseif not IsIndependenceLocked(h) then
-            aiCore.PendingAdds[h] = nil
-            ready = ready or {}
-            ready[#ready + 1] = h
+            Released(aiCore.PendingAdds, h)
         elseif now >= giveUpAt then
             aiCore.PendingAdds[h] = nil
+            aiCore.LockedUnits[h] = now + LOCKED_LOOK_SECONDS
+        end
+    end
+    for h, lookAt in pairs(aiCore.LockedUnits) do
+        if now >= lookAt then
+            if not IsValid(h) then
+                aiCore.LockedUnits[h] = nil
+            elseif not IsIndependenceLocked(h) then
+                Released(aiCore.LockedUnits, h)
+            else
+                aiCore.LockedUnits[h] = now + LOCKED_LOOK_SECONDS
+            end
         end
     end
     -- Separate pass: AddObject may add entries.
@@ -16234,7 +16306,9 @@ end
 function aiCore.AddObject(h)
     if not IsValid(h) then return end
     if (IsCraft(h) or IsPerson(h)) and IsIndependenceLocked(h) then
-        aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        if not aiCore.LockedUnits[h] then
+            aiCore.PendingAdds[h] = aiCore.PendingAdds[h] or (GetTime() + PENDING_ADD_SECONDS)
+        end
         return
     end
     aiCore.TrackWorldObject(h)
@@ -16371,7 +16445,7 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
-    if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
+    if next(aiCore.PendingAdds) ~= nil or next(aiCore.LockedUnits) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
         Step("UpdateTrackedOrdnanceThreats", aiCore.UpdateTrackedOrdnanceThreats)
