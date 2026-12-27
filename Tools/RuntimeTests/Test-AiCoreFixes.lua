@@ -2330,6 +2330,15 @@ H.try("minelayer bonus", function()
     local bonuses = newTeam(2, 2).Config.nativeTargetClassBonuses
     check("minelayer bonus: its own entry outranks the one for mines", bonuses.mine == 110.0 and bonuses.minelayer == 0.0
         and aiCore.DefaultNativeConfig.nativeTargetClassBonuses.minelayer == 0.0)
+    local teams = aiCore.ActiveTeams
+    aiCore.ActiveTeams = { [2] = newTeam(2, 2) }
+    local saved = aiCore.Save()
+    aiCore.ActiveTeams = teams
+    saved.teams[2].Config.nativeTargetClassBonuses.minelayer = nil
+    aiCore.Load(saved)
+    check("minelayer bonus: a save from before it gets the entry",
+        aiCore.ActiveTeams[2].Config.nativeTargetClassBonuses.minelayer == 0.0)
+    aiCore.ActiveTeams = teams
 end)
 
 -- Constructors report class "constructionrig", and can build only the solar plant.

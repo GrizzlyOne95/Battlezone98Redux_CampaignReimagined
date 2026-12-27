@@ -2,7 +2,8 @@
 
 ## 2026-12-27
 
-- AI: minefields and new turrets follow the base when its Recycler deploys somewhere else. Enemy units no longer pick a minelayer first as if it were a mine. A unit that a mission holds back and releases later fights like the others; in mission 2B that is the first patrol.
+- AI: minefields and new turrets follow the base when its Recycler deploys somewhere else. Enemy units no longer pick a minelayer first as if it were a mine. A unit that a script holds back joins the AI when it is released.
+- Mission 2B: the first Soviet patrol uses the same combat behaviour as the enemies that come after it.
 
 ## 2026-12-26
 

@@ -3867,6 +3867,10 @@ function aiCore.Load(data)
                     team.Config.nativeUnitProfiles[key] = DeepCopyValue(defaults[key])
                 end
             end
+            local bonuses = team.Config.nativeTargetClassBonuses
+            if type(bonuses) == "table" and bonuses.minelayer == nil then
+                bonuses.minelayer = aiCore.DefaultNativeConfig.nativeTargetClassBonuses.minelayer
+            end
         end
 
         -- Restore Squad Metatables

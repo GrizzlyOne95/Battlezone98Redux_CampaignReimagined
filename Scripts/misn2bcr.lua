@@ -730,6 +730,9 @@ local function ActivateStagedFighters()
         if fighter and IsAlive(fighter) then
             SetTeamNum(fighter, ENEMY_TEAM)
             if type(SetIndependence) == "function" then SetIndependence(fighter, 1) end
+            -- As every Team 6 unit: only the combat layer. Without this aiCore, which keeps an eye
+            -- on units it met while they were locked, would register the fighter in full.
+            aiCore.AddSpecialObject(fighter)
             OrderActivatedFighter(fighter)
             activated = activated + 1
         end
