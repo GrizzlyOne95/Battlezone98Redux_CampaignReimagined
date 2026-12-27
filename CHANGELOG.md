@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- Turrets hit harder everywhere, yours and the enemy's: NSDF and Black Dog turrets do twice the damage, Soviet turrets one and a half times, and CRA turrets, which have the least health, two and a half times. Fire rate, range, ammunition and health are unchanged.
 - Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.
 - Hard and Very Hard: enemy pilots that eject snipe you from cover and steal empty craft, in the NSDF campaign and in CCA missions 5 and 6. On the lower difficulties they behave as before.
 

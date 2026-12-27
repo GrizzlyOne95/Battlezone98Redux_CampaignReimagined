@@ -99,8 +99,8 @@ Scope: CR vehicle/building definitions, including mission variants and utility c
 | `avdemo` | 4: `gmdmgun` | `` | pending / omitted | none | native firing producer pending; parent AGR11BDA is not a barrel node and has no geometry around the hardpoint |
 | `avdrne` | 1: `gpaint` | `animation:cr_fire_1` | pending / omitted | none | accepted-shot path; live validation pending; training paintball, keep existing tracer |
 | `avdrne` | 2: `gpaint` | `animation:cr_fire_2` | pending / omitted | none | accepted-shot path; live validation pending; training paintball, keep existing tracer |
-| `avdrnl` | 1: `gtmgav4` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
-| `avdrnl` | 2: `gtmgav4` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avdrnl` | 1: `gtmgdr2` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
+| `avdrnl` | 2: `gtmgdr2` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 1: `gminigun` | `animation:cr_fire_1` | 0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 2: `gminigun` | `animation:cr_fire_2` | -0.03 0.08 0.05 | small | accepted-shot path; live validation pending; fitted outboard port; companion native runtime required |
 | `avfigh` | 4: `gnavdrop` | `` | pending / omitted | none | native firing producer pending; navigation beacon deployment |
