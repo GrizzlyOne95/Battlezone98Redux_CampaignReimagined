@@ -2231,6 +2231,59 @@ H.try("armory stock items", function()
     GetODFString = realGet
 end)
 
+-- An ejected enemy pilot is reported only through CreateObject, before it is ready: Hard and Very Hard register it.
+H.try("ejected pilots", function()
+    local realIndependence, realDifficulty = GetIndependence, exu.GetDifficulty
+    local value, difficulty = {}, 3
+    GetIndependence = function(h) return value[h] or 1 end
+    exu.GetDifficulty = function() return difficulty end
+    local t = newTeam(2, 2)
+    local teams = aiCore.ActiveTeams
+    aiCore.ActiveTeams = { [2] = t }
+    local function eject(fields)
+        local p = handle { team = 2, odf = "sspilo", class = "person", person = true }
+        for k, v in pairs(fields or {}) do p[k] = v end
+        value[p] = 0
+        aiCore.WatchEjectedPilot(p, 2)
+        return p
+    end
+    local function managed(p) return t.specialTrackedSet[p] == true end
+    local pilot = eject()
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: not before it is ready", not managed(pilot))
+    value[pilot] = 1
+    aiCore.RegisterEjectedPilots()
+    local listed = false
+    for _, p in ipairs(t.pilots) do if p == pilot then listed = true end end
+    check("ejected pilots: on Hard it is registered and gets the pilot behaviour", managed(pilot) and listed)
+    check("ejected pilots: nothing is left waiting", next(aiCore.EjectedPilots) == nil)
+    local locked = eject()
+    H.now = H.now + 2
+    aiCore.RegisterEjectedPilots()
+    value[locked] = 1
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: one a script holds stays out", not managed(locked))
+    difficulty = 2
+    local easy = eject()
+    value[easy] = 1
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: not on Medium", not managed(easy))
+    difficulty = 4
+    local friend, craft = eject { team = 1 }, eject { person = false, craft = true }
+    value[friend], value[craft] = 1, 1
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: only persons of the enemy team", not managed(friend) and not managed(craft))
+    -- A pilot the team builds comes through AddObject as well, while it still reads as locked.
+    local built = eject()
+    aiCore.AddObject(built)
+    aiCore.RegisterEjectedPilots()
+    value[built] = 1
+    aiCore.ProcessPendingAdds()
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: a built pilot is registered in full", t.trackedSet[built] == true and not managed(built))
+    aiCore.ActiveTeams, GetIndependence, exu.GetDifficulty = teams, realIndependence, realDifficulty
+end)
+
 -- Goal recompute cost: engine reads grow with the number of targets, not buildings x targets
 -- (that was a 45-65 ms frame every 8 s in a grown skirmish).
 H.try("goal recompute cost", function()

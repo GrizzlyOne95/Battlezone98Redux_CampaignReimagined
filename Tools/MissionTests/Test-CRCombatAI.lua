@@ -27,6 +27,7 @@ local coop = {
     IsNetworkGame = function() return net end,
     IsHumanCraft = function(h) return objs[h].human == true end,
 }
+local watched = {}
 local ai = {
     Factions = { CCA = "CCA" },
     AddSpecialObject = function(h) special[#special + 1] = h; return true end,
@@ -35,6 +36,7 @@ local ai = {
     BootstrapCombatOnly = function(team) boot[#boot + 1] = team end,
     UpdateCombatOnly = function() ticks = ticks + 1 end,
     TrackWorldObject = function(h) tracked[#tracked + 1] = h end,
+    WatchEjectedPilot = function(h, team, register) watched[#watched + 1] = { h, team }; register(h) end,
     AddCombatObject = function(h) special[#special + 1] = h; return true end,
     Save = function() return { saved = true } end,
     Load = function(data) env.loadedData = data end,
@@ -105,8 +107,19 @@ check(not C.Register(e1, 5) and #special == 0, "Classic registers nothing")
 C.RegisterTeam(5); check(#special == 0, "Classic RegisterTeam registers nothing")
 local tc = ticks; C.Update(5); check(ticks == tc, "Classic never ticks the layer")
 local tr = #tracked; C.OnAddObject("e2", 5); check(#tracked == tr, "Classic ignores new objects")
+C.OnCreateObject("e2", 5); check(#watched == 0, "Classic ignores ejected pilots")
 pda.Settings.EnemyAI = "2"; check(not C.IsEnabled(), "a string 2 from the cfg is Classic too")
 pda.Settings.EnemyAI = 1; reset()
+C.OnCreateObject("e1", 5); check(#watched == 1 and special[1] == "e1", "an ejected pilot is watched and joins the layer")
+C.OnCreateObject("e1", 6); check(#watched == 1, "a forbidden team is not watched")
+-- Every mission with an aiCore enemy layer passes ejected pilots on.
+for _, name in ipairs({ "misn2bcr", "misn03cr", "misn04cr", "misn05cr", "misn06cr", "misn07cr", "misn08cr", "misn09cr", "misn10cr",
+    "misn11cr", "misn12cr", "misn13cr", "misn14cr", "misn17cr", "misn18cr", "misns5cr", "misns6cr" }) do
+    local file = assert(io.open("Scripts/" .. name .. ".lua", "rb"))
+    local text = file:read("*a"); file:close()
+    check(text:find("\n%s*function CreateObject%(h%)") ~= nil, name .. " has the CreateObject hook")
+end
+reset()
 check(C.Register(e1, 5) and special[1] == "e1", "back to Enhanced registers again")
 C.Update(5); check(ticks == tc + 1, "back to Enhanced ticks again")
 pda.Settings = nil; check(C.IsEnabled(), "a PDA without settings is Enhanced")
