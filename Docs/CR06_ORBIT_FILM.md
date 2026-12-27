@@ -13,12 +13,20 @@ Stacked on `agent/mars-rocket` (CR #228), which owns the launch film and the `cr
 | --- | --- |
 | `Scripts/CR06OrbitFilm.lua` | Film: staging, ship motion, gunfire, blasts, scene override and cleanup. |
 | `Scripts/misn06.lua` | `CR orbit film` blocks: API table, `Begin` on the restored vob4 cue, `Update`, `Stop` on Start/Load/Succeed/Fail. Atmosphere updates pause while the film runs. |
-| `ODF/cr06lin.odf`, `ODF/cr06dst.odf` + `Assets/ModelFixes/cr06{lin,dst}.{mesh,geo,sdf}` | Capital ships (inert props). |
+| `ODF/cr06lin.odf`, `ODF/cr06dst.odf` + `Assets/ModelFixes/cr06lin.{mesh,skeleton,sdf}`, `crl11bda.geo`, `cr06dst.{mesh,geo,sdf}` | Capital ships (inert props). |
 | `Materials/cr06lin.material`, `cr06dst.material`, `Assets/Textures/cr06{n,c}*` | Hull materials and baked textures. |
 | `Materials/cr06_orbit.material`, `cr06_orbit.particle.payload` | Starfield dome, bolt/exhaust materials, gunfire, blast, burn and vent particles. |
 | `Assets/Textures/cr06star.dds`, `cr06void.dds` | Starfield; 4x4 transparent black used to blank stock sky layers. |
-| `Tools/CR06CapitalShips/` | Blender generators (`build_nsdf.py`, `build_cca.py`, `shipkit.py`, `texgen.py`) and `export_cr.py`, which re-exports a built ship under its CR name with native GEO/SDF. |
+| `Tools/CR06CapitalShips/` | Generators for the CCA cruiser and the retired 376 m Lincoln stand-in: Blender (`build_nsdf.py`, `build_cca.py`, `shipkit.py`, `texgen.py`) and `export_cr.py`, which re-exports a built ship under its CR name with native GEO/SDF. |
 | `Tools/MissionTests/Test-Misn06OrbitLive.ps1` | Co-op harness scenario (see below). |
+
+## The Lincoln model
+
+`cr06lin` is the 1,022 m carrier built from the original concept side view (one drawing pixel = one
+metre), outside only: 17,500 triangles, launch bay shutters down, no rooms, origin amidships. The full
+walk-in version and the exporter (`lincoln.py`, `lincoln_pts.py`) live in the owner's local
+`BZ_NSDFCarrier` project. `HULL` and `STERN` in the film script are ray-cast hull points that the
+destroyers can hit and the camera can see; recompute them if the model or the camera side changes.
 
 ## How the shot works
 
@@ -43,6 +51,10 @@ Stacked on `agent/mars-rocket` (CR #228), which owns the launch film and the `cr
   `exu.MaterialExists` reports false for these materials, so the setter's result decides; `SUN.0` never
   resolves.
 - Blast and burn particles use the additive `CR06/Exhaust`, which ignores alpha: their faders fade RGB.
+  Keep particle colours and faders neutral grey: the SM4 sprite shader swaps red and blue, so tinted
+  particles drew green fire and blue bolts. A colour range rolls each channel separately and leaves
+  red and green dots as it fades; use one fixed `colour`.
+- `SetSunDirection` lights the port side the camera sees with a positive Z.
   Stock `MakeExplosion` (`xbldxpl`) is used for the big hits only; its flat flash sprite is large.
 - Ends on the VO climax (15.6 s) or a 24 s hard stop if audio is missing.
 

@@ -3,6 +3,7 @@
 ## 2026-12-26
 
 - The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.
+- Mission 6 (Escape from Mars): the Lincoln in the orbit scene is a new, much larger carrier, one kilometre long. The Soviet cruisers' fire and the explosions have their proper colours, and the ship is lit.
 
 ## 2026-12-25
 
