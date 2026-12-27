@@ -7146,8 +7146,12 @@ function PersistentConfig.Initialize()
         if type(oldCreateObject) == "function" then
             CreateObject = function(h)
                 local handleInfo = PersistentConfig._DescribeHandleForLog(h)
-                PersistentConfig._InvokeWithTrace("PersistentConfig.CreateObjectHook OnObjectCreated " .. handleInfo,
-                    PersistentConfig.OnObjectCreated, h)
+                -- A craft comes through AddObject too, and only then has its pilot, weapons and AI. A pilot that
+                -- ejects comes only through here.
+                if IsPerson(h) then
+                    PersistentConfig._InvokeWithTrace("PersistentConfig.CreateObjectHook OnObjectCreated " .. handleInfo,
+                        PersistentConfig.OnObjectCreated, h)
+                end
                 return PersistentConfig._InvokeWithTrace("PersistentConfig.CreateObjectHook oldCreateObject " .. handleInfo,
                     oldCreateObject, h)
             end

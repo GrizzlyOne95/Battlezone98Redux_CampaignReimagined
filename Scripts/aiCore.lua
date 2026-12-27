@@ -16147,7 +16147,6 @@ function aiCore.Update()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
-    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     -- The EXU callback multiplexer is registered once (RegisterExuCallback / SetupOrdnanceHooks);
     -- later modules chain onto it, so it is not re-armed on a timer any more.
@@ -16171,6 +16170,7 @@ function aiCore.Update()
         aiCore._commandStateCleanupTimer = now + 60.0
         aiCore.PruneCombatState()
     end
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     if now >= (aiCore._pilotSyncTimer or 0.0) then
         aiCore._pilotSyncTimer = now + 5.0
@@ -16322,7 +16322,9 @@ end
 function aiCore.RegisterEjectedPilots()
     local now, ready = GetTime(), nil
     for h, entry in pairs(aiCore.EjectedPilots) do
-        if not IsValid(h) or not IsAlive(h) or now > entry.giveUpAt then
+        if not IsValid(h) or not IsAlive(h) or now > entry.giveUpAt
+            or aiCore.PendingAdds[h] or aiCore.IsTracked(h, GetTeamNum(h)) then
+            -- Too late, or AddObject had it too: a pilot the team built is registered in full there.
             aiCore.EjectedPilots[h] = nil
         elseif not IsIndependenceLocked(h) and not aiCore.IsHumanCraft(h) then
             aiCore.EjectedPilots[h] = nil
@@ -16396,7 +16398,6 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
-    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
     if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then
@@ -16411,6 +16412,7 @@ function aiCore.UpdateCombatOnly()
         aiCore._commandStateCleanupTimer = now + 60.0
         aiCore.PruneCombatState()
     end
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     if aiNative and not aiCore._nativeTargetScoringInstalled then
         Step("InstallNativeTargetScoring", aiCore.InstallNativeTargetScoring)

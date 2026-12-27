@@ -2318,6 +2318,14 @@ H.try("ejected pilots", function()
     value[friend], value[craft] = 1, 1
     aiCore.RegisterEjectedPilots()
     check("ejected pilots: only persons of the enemy team", not managed(friend) and not managed(craft))
+    -- A pilot the team builds comes through AddObject as well, while it still reads as locked.
+    local built = eject()
+    aiCore.AddObject(built)
+    aiCore.RegisterEjectedPilots()
+    value[built] = 1
+    aiCore.ProcessPendingAdds()
+    aiCore.RegisterEjectedPilots()
+    check("ejected pilots: a built pilot is registered in full", t.trackedSet[built] == true and not managed(built))
     aiCore.ActiveTeams, GetIndependence, exu.GetDifficulty = teams, realIndependence, realDifficulty
 end)
 

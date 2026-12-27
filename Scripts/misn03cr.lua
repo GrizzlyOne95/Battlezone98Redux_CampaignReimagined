@@ -1375,10 +1375,16 @@ function Receive(from, kind, ...)
     return false
 end
 
+-- Later than CreateObject: the engine sets IsLocal only after that call.
+local function RegisterEjectedPilot(h)
+    if not CRCoop.IsNetworkGame() or IsLocal(h) then aiCore.AddSpecialObject(h) end
+end
+
 -- An ejected enemy pilot reaches no other callback. Not in the outro, whose actors are scripted.
 function CreateObject(h)
-    if not CRCoop.IsAuthority() or (CRCoop.IsNetworkGame() and not IsLocal(h)) or M.final_objective then return end
-    aiCore.WatchEjectedPilot(h, ENEMY_TEAM)
+    if CRCoop.IsAuthority() and not M.final_objective then
+        aiCore.WatchEjectedPilot(h, ENEMY_TEAM, RegisterEjectedPilot)
+    end
 end
 
 function AddObject(h)
