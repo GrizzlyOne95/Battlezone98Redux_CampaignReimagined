@@ -1,5 +1,6 @@
 // CR turret barrel variant: gminigrn firing in turn across 4 barrels (stock turret had 4)
-// shotAlternate rotates the 4 slots; shotDelay 0.1 x 4 = 0.4 per barrel: one shot every 0.1 s, one CR gminigrn (250 dps).
+// shotAlternate rotates the 4 slots; shotDelay 0.1 x 4 = 0.4 per barrel: one shot every 0.1 s.
+// Turret damage buff (2026-12-27): fires bullet1t, 62.5 damage per shot (gminigrn 25), 625 dps. To retune, change damageBallistic in ODF/bullet1t.odf.
 [WeaponClass] // Green Minigun, created by General BlackDragon
 // CR WEAPON FLASH BEGIN
 // Authored minigun: shape/colour/timing in References/WeaponPresentation/profiles.json.
@@ -18,7 +19,7 @@ casingMesh = "cr_casing_bullet.mesh"
 // CR WEAPON CASING END
 // cannon, not machinegun: only Cannon::Simulate rotates shotAlternate slots
 classLabel = "cannon"
-ordName = "bullet1g"
+ordName = "bullet1t"
 shotAlternate = 1
 wpnName = "Minigun"
 fireSound = "gmini00.wav"

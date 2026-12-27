@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 7036,
+  "count": 7040,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -18535,6 +18535,10 @@
       "runtime": "bullet1g.odf"
     },
     {
+      "source": "ODF\\bullet1t.odf",
+      "runtime": "bullet1t.odf"
+    },
+    {
       "source": "ODF\\bullet2.odf",
       "runtime": "bullet2.odf"
     },
@@ -18543,12 +18547,20 @@
       "runtime": "bullet5.odf"
     },
     {
+      "source": "ODF\\bullet5t.odf",
+      "runtime": "bullet5t.odf"
+    },
+    {
       "source": "ODF\\bullet6.odf",
       "runtime": "bullet6.odf"
     },
     {
       "source": "ODF\\bullet6a.odf",
       "runtime": "bullet6a.odf"
+    },
+    {
+      "source": "ODF\\bullet6t.odf",
+      "runtime": "bullet6t.odf"
     },
     {
       "source": "ODF\\bullets.odf",
@@ -20253,6 +20265,10 @@
     {
       "source": "ODF\\gtmgbv4.odf",
       "runtime": "gtmgbv4.odf"
+    },
+    {
+      "source": "ODF\\gtmgdr2.odf",
+      "runtime": "gtmgdr2.odf"
     },
     {
       "source": "ODF\\gtminig.odf",
