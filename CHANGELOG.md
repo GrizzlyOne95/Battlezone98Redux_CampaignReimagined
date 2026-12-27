@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.
 - Skirmish, Dynamic AI: the AI now fights in squads. Three or more of its units form a squad that attacks or defends together, sometimes from the flank or from two sides, and badly damaged units pull back to a repair depot if it has one. The AI's build plan still decides what is built and commands the units that are in no squad.
 
 ## 2026-12-26
