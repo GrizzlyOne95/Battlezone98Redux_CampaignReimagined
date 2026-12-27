@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.
+
 ## 2026-12-26
 
 - The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.
