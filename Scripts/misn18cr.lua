@@ -992,6 +992,7 @@ function Receive(from,kind,...) if campaignRuntime then return campaignRuntime.R
             CRCombatAI.OnAddObject(h, COMBAT_TEAM)
             return result
         end
+        function CreateObject(h) CRCombatAI.OnCreateObject(h, COMBAT_TEAM) end
         function Update(dt)
             bodyUpdate(dt)
             CRCombatAI.Update(COMBAT_TEAM)

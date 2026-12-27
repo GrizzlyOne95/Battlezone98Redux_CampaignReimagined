@@ -730,6 +730,9 @@ local function ActivateStagedFighters()
         if fighter and IsAlive(fighter) then
             SetTeamNum(fighter, ENEMY_TEAM)
             if type(SetIndependence) == "function" then SetIndependence(fighter, 1) end
+            -- As every Team 6 unit: only the combat layer. Without this aiCore, which keeps an eye
+            -- on units it met while they were locked, would register the fighter in full.
+            aiCore.AddSpecialObject(fighter)
             OrderActivatedFighter(fighter)
             activated = activated + 1
         end
@@ -1110,6 +1113,15 @@ function DeletePlayer(id, name, team) CRCoop.DeletePlayer(id) end
 function Receive(from, kind, ...)
     if ReceivePresentation(from, kind, ...) then return true end
     return CRCoop.Receive(from, kind, ...)
+end
+
+-- An ejected enemy pilot reaches no other callback.
+-- Later than CreateObject: the engine sets IsLocal only after that call.
+local function RegisterEjectedPilot(h)
+    if not CRCoop.IsNetworkGame() or IsLocal(h) then aiCore.AddSpecialObject(h) end
+end
+function CreateObject(h)
+    if CRCoop.IsAuthority() then aiCore.WatchEjectedPilot(h, ENEMY_TEAM, RegisterEjectedPilot) end
 end
 
 -- AddObject function: Called when a game object is added
