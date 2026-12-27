@@ -191,7 +191,7 @@
       "model": "avfigh",
       "slots": {
         "1": {
-          "weapon": "gtmgav4",
+          "weapon": "gtmgdr2",
           "offset": [
             0.0255,
             0.08,
@@ -202,7 +202,7 @@
           "reviewed_barrel": true
         },
         "2": {
-          "weapon": "gtmgav4",
+          "weapon": "gtmgdr2",
           "offset": [
             -0.0265,
             0.08,
