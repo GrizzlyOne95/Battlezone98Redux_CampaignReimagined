@@ -95,4 +95,37 @@ p[1].camera=0;p[1].env.Load(p[1].env.Save());F.run(3)
 check(p[1].camera==1 and F.count(p[1],"CameraPath","camera_path1")>intro,"loaded intro re-arms the camera and keeps playing")
 F.run(20)
 check(p[1].camera==0,"loaded intro still ends with a balanced stack")
+-- Reinforcement shot (DLL rcam): 2 s after each CCA arrival, 4 s, on every peer, only when no human is in combat.
+local function untilArrival(peers)
+    local state=peers[1].env.Save()
+    for _,q in ipairs(peers) do F.nearTo(q.player,"avrecy0_recycler") end -- clear of the preplaced Furies
+    for _=1,400 do if state.cr16.arrivalAt then return state end;F.run(0.5) end
+    error("no CCA arrival")
+end
+w,p,m=setup(2);untilArrival(p)
+for _,q in ipairs(p) do check(F.count(q,"CameraObject")==0,"no shot before the units exist") end
+F.run(3.5)
+check(m.cr16.arrivalUntil and p[1].camera==1 and p[2].camera==1,"arrival shot plays for host and guest")
+check(F.count(p[1],"CameraObject")>0 and F.count(p[2],"CameraObject")>0,"both peers look at the arriving unit")
+F.run(5)
+for _,q in ipairs(p) do
+    check(q.camera==0,"arrival shot ends with a balanced stack")
+    check((q.env.Save().coopUnresolved or 0)==0,"guest resolves the arriving unit")
+end
+local shots=F.count(p[1],"CameraReady");untilArrival(p);F.run(8)
+check(F.count(p[1],"CameraReady")==shots+1 and p[1].camera==0,"the next group gets its own shot")
+w,p,m=setup(1);untilArrival(p)
+F.nearTo(F.spawn("crfraz",6,0,0),p[1].player);F.run(8)
+check(F.count(p[1],"CameraObject")==0 and p[1].camera==0,"no arrival shot beside a Fury")
+w,p,m=setup(1);untilArrival(p);F.run(3)
+w.cancel=true;F.run(1);w.cancel=false;F.run(8)
+check(p[1].camera==0 and not m.cr16.arrivalUntil,"skipped arrival shot stays balanced")
+w,p,m=setup(1);untilArrival(p);F.run(3)
+local looks=F.count(p[1],"CameraObject")
+p[1].camera=0;p[1].env.Load(p[1].env.Save());F.run(1)
+check(p[1].camera==1 and F.count(p[1],"CameraObject")>looks,"loaded arrival shot re-arms the camera")
+F.run(8);check(p[1].camera==0,"loaded arrival shot ends balanced")
+w,p,m=setup(1);untilArrival(p);F.run(3)
+F.kill("alien_hq");F.kill("alien_hangar");F.run(100)
+check(m.won and p[1].camera==0,"victory during an arrival shot still finishes")
 print("misn16 scene: "..n.." checks passed")
