@@ -107,6 +107,106 @@ H.try("squad orders", function()
     check("one that stands far away for a minute breaks up", result == "disband")
 end)
 
+-- Skirmish "Dynamic": a native AIP gives its own orders to every unit whose current order has priority 0.
+H.try("squads beside a native plan", function()
+    local setCommand, attack = SetCommand, Attack
+    SetCommand = function(h, command, priority, ...) h.priority = priority; return setCommand(h, command, priority, ...) end
+    Attack = function(h, target, priority) h.priority = priority; return attack(h, target, priority) end
+    aiCore = H.load(arg and arg[1] or "Scripts/aiCore.lua") -- it keeps the engine functions it saw when it loaded
+    local t = fresh()
+    for _, key in ipairs({ "autoBuild", "manageBase", "manageFactories", "manageConstructor" }) do t:SetConfig(key, false) end
+    t:SetConfig("nativePlan", true)
+    t.Config.flankAttackChance, t.Config.flankFormationRushChance = 0, 0
+    local target = enemyRecycler()
+    local planOrders, tanks = 0, {}
+    local function run(seconds)
+        for _ = 1, seconds * 4 do
+            H.now = H.now + 0.25
+            t:Update()
+            for _, u in ipairs(tanks) do
+                if u.alive and (u.priority or 0) == 0 then
+                    planOrders = planOrders + 1
+                    u.command, u.target, u.priority = AiCommand.PATROL, nil, 0
+                end
+            end
+        end
+    end
+    local function addTank()
+        local u = tank(#tanks * 10)
+        tanks[#tanks + 1] = u
+        t:AddObject(u)
+        return u
+    end
+    addTank(); addTank()
+    run(10)
+    check("native plan: two tanks stay with the plan", #t.squads == 0 and tanks[1].command == AiCommand.PATROL
+        and tanks[2].command == AiCommand.PATROL)
+    for _ = 1, 4 do addTank() end
+    run(10)
+    planOrders = 0
+    run(30)
+    local squad, size, together, lead = t.squads[1], 0, true, false
+    if squad then
+        for _, u in ipairs(squad:GetActiveUnits()) do
+            size = size + 1
+            if u.command == AiCommand.ATTACK and u.target == target then lead = true end
+            if (u.command ~= AiCommand.ATTACK and u.command ~= AiCommand.FORMATION) or u.priority ~= 1 then together = false end
+        end
+    end
+    check("native plan: a squad forms and attacks as one", squad ~= nil and size >= 3 and lead and together)
+    local loose = 0
+    for _, u in ipairs(tanks) do if u.priority == 0 then loose = loose + 1 end end
+    local inSquads = 0
+    for _, sq in ipairs(t.squads) do inSquads = inSquads + #sq:GetActiveUnits() end
+    check("native plan: only squad members leave the plan", loose + inSquads == #tanks)
+    target.alive = false
+    run(90)
+    check("native plan: the squad's units go back to the plan", #t.squads == 0 and t.squadUnits == nil)
+    local back = true
+    for _, u in ipairs(tanks) do if u.command ~= AiCommand.PATROL then back = false end end
+    check("native plan: and it orders them again", back)
+
+    -- A failed launch must not keep wiping the plan's orders.
+    local stops = 0
+    local realResolve = aiCore.Squad.ResolveStrategicTarget
+    aiCore.Squad.ResolveStrategicTarget = function() return nil end
+    target = enemyRecycler()
+    run(10)
+    local before = #H.commands
+    run(4)
+    for i = before + 1, #H.commands do if H.commands[i].command == AiCommand.STOP then stops = stops + 1 end end
+    check("native plan: a launch that fails is not tried every frame", stops <= #tanks)
+    aiCore.Squad.ResolveStrategicTarget = realResolve
+    target.alive = false
+    run(10)
+
+    -- A repaired unit outside a squad goes back to the plan, one inside a squad to its squad.
+    local wm, u = t.wingmanMgr, tanks[1]
+    local entry = { unit = u }
+    wm:SavePreviousCommand(entry, AiCommand.DEFEND, tanks[2])
+    check("native plan: a loose unit resumes its order at priority 0", entry.restorePriority == 0)
+    t.squadUnits = { [u] = true }
+    wm:SavePreviousCommand(entry, AiCommand.DEFEND, tanks[2])
+    check("native plan: a squad member resumes at priority 1", entry.restorePriority == 1)
+    u.command, u.priority = AiCommand.GET_REPAIR, 1
+    t:ReleaseSquadUnits()
+    check("native plan: a unit in repair is not called away", u.command == AiCommand.GET_REPAIR and t.squadUnits[u] == true)
+    u.command = AiCommand.DEFEND
+    t:ReleaseSquadUnits()
+    check("native plan: and is handed back afterwards", u.command == AiCommand.STOP and u.priority == 0 and t.squadUnits == nil)
+
+    -- A member that was in repair when its squad left joins the attack once the plan has ordered it off.
+    target = enemyRecycler()
+    local late = tanks[3]
+    late.command, late.priority = AiCommand.GET_REPAIR, 0
+    H.now = H.now + 20
+    t:Update()
+    late.command, late.priority = AiCommand.PATROL, 0
+    run(10)
+    check("native plan: a late member joins its squad", #t.squads > 0 and (late.priority == 1))
+    SetCommand, Attack = setCommand, attack
+end)
+
 H.try("guards", function()
     local t = fresh()
     t:SetConfig("manageFactories", true)

@@ -7,6 +7,7 @@
 - Mission 2B: the first Soviet patrol uses the same combat behaviour as the enemies that come after it.
 - Wingmen that follow you and get stuck on the way are now helped free in most NSDF campaign missions, and in CCA missions 5 and 6. They are pushed, never teleported.
 - Hard and Very Hard: enemy pilots that eject snipe you from cover and steal empty craft, in the NSDF campaign and in CCA missions 5 and 6. On the lower difficulties they behave as before.
+- Skirmish, Dynamic AI: the AI now fights in squads. Three or more of its units form a squad that attacks or defends together, sometimes from the flank or from two sides, and badly damaged units pull back to a repair depot if it has one. The AI's build plan still decides what is built and commands the units that are in no squad.
 
 ## 2026-12-26
 

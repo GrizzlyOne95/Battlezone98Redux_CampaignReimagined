@@ -8,8 +8,10 @@
 --
 -- Modes, from openshim.ini [Skirmish] AiMode (OpenShim reads the same key):
 --   "aip":             native AIP only; aiCore stays off.
---   "units" (default): the native AIP builds; aiCore only manages the units
---                      (tactical squads, special weapons, combat layer).
+--   "units" (default, "Dynamic" on the Skirmish screen): the native AIP builds.
+--                      aiCore groups the units into squads that attack and
+--                      defend, and adds special weapons and the combat layer.
+--                      The AIP keeps the units that are in no squad.
 --   "full":            OpenShim sets no AIP; aiCore builds and manages
 --                      everything (base, outposts, defenses, production, attacks).
 --
@@ -331,6 +333,8 @@ local function Activate(team, faction, odf)
         entry.perimeterPending = true
     else
         for _, key in ipairs(PRODUCTION_KEYS) do t:SetConfig(key, false) end
+        t:SetConfig("autoManage", true)
+        t:SetConfig("nativePlan", true)
     end
     -- Last: the difficulty (Hard and up) and FULL_CONFIG both turn wreckers on.
     if not S.wreckers then

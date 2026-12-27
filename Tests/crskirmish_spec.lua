@@ -57,6 +57,8 @@ check(calls.bootstrap == 1 and calls.update == 1, "bootstrap once, then update")
 check(config.autoBuild == false and config.manageBase == false and config.manageFactories == false
   and config.manageConstructor == false, "units mode turns production off")
 
+check(config.autoManage == true and config.nativePlan == true, "units mode runs squads beside the native plan")
+
 local state, ai = Save()
 check(state.teams[2] and state.teams[2].faction == 3 and state.ready == true and ai == "AI",
   "save carries team and aiCore data")
