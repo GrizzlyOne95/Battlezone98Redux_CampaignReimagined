@@ -2008,8 +2008,10 @@ to the ordinary GOG development mod.
   Turret damage lives in turret-only rounds (2026-12-27): bullet5t 100 (avturr, avtur2b, bvturr: 500 dps),
   bullet6t 105 (svturr: 350), bullet1t 62.5 (cvturr: 625; gmgrcv1 0.4 s per barrel x 4 = one shot every 0.1 s).
   Retune there, never in bullet5/bullet6/bullet1g, which craft and pilots share. The training drone avdrnl keeps
-  bullet5 through gtmgdr2. Other turret variants (avtump, bvtump, svtump, bvtur8, svturra-c, cvturra-c) are
-  not raised. Evidence: ini keys are FNV-1a 32 of the
+  bullet5 through gtmgdr2. Similar guns follow their side: bullet1d 100 (bvtur8, 500 dps) and bltmga3 25
+  (svturrc, 188 dps). Not raised: avtump and svtump (already twice the fire rate, multiplayer), cvturra (three
+  chainguns at once, 700 dps, gun shared), and the rocket and Fury turrets (bvtump, svturra/b, cvturrb/c, hvturr).
+  Evidence: ini keys are FNV-1a 32 of the
   lowercased name (FUN_00481440 l.13-16); FUN_00611e30 is find-or-create by ODF name, so only
   same-named ODFs alternate; Cannon charges ammo per shot.
 - A `baseName`-only child ODF silently inherits the parent's extra weapon slots (svtump got

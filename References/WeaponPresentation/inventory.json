@@ -829,7 +829,7 @@
       "odf": "gmgnbv4",
       "class": "machinegun",
       "name": "Minigun",
-      "ordnance": "bullet1",
+      "ordnance": "bullet1d",
       "parent": "",
       "scope": "CR",
       "category": "CANN",
