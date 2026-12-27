@@ -1112,6 +1112,12 @@ function Receive(from, kind, ...)
     return CRCoop.Receive(from, kind, ...)
 end
 
+-- An ejected enemy pilot reaches no other callback.
+function CreateObject(h)
+    if not CRCoop.IsAuthority() or (CRCoop.IsNetworkGame() and not IsLocal(h)) then return end
+    aiCore.WatchEjectedPilot(h, ENEMY_TEAM)
+end
+
 -- AddObject function: Called when a game object is added
 function AddObject(h)
     local team = GetTeamNum(h)

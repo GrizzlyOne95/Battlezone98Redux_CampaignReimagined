@@ -1129,6 +1129,9 @@ function Receive(from, kind, ...)
     return CRCoop.Receive(from, kind, ...)
 end
 
+-- An ejected CCA pilot reaches no other callback.
+function CreateObject(h) CRCombatAI.OnCreateObject(h, ENEMY_TEAM) end
+
 function AddObject(h)
     local team = GetTeamNum(h)
 

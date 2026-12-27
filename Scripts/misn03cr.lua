@@ -1375,6 +1375,12 @@ function Receive(from, kind, ...)
     return false
 end
 
+-- An ejected enemy pilot reaches no other callback. Not in the outro, whose actors are scripted.
+function CreateObject(h)
+    if not CRCoop.IsAuthority() or (CRCoop.IsNetworkGame() and not IsLocal(h)) or M.final_objective then return end
+    aiCore.WatchEjectedPilot(h, ENEMY_TEAM)
+end
+
 function AddObject(h)
     local team = GetTeamNum(h)
 

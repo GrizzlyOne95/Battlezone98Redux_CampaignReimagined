@@ -16147,6 +16147,7 @@ function aiCore.Update()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
 
     -- The EXU callback multiplexer is registered once (RegisterExuCallback / SetupOrdnanceHooks);
     -- later modules chain onto it, so it is not re-armed on a timer any more.
@@ -16308,6 +16309,30 @@ function aiCore.AddSpecialObject(h)
     return true
 end
 
+-- The game reports a pilot that ejects only through CreateObject, never AddObject. A mission's CreateObject passes
+-- every object here; on Hard and Very Hard an enemy pilot then gets the pilot behaviour (sniping, stealing an empty
+-- craft). It is not ready at that moment (independence 0), so it is registered on one of the next updates; one that
+-- stays locked is a script's. register defaults to the combat layer only (AddSpecialObject).
+aiCore.EjectedPilots = {}
+function aiCore.WatchEjectedPilot(h, teamNum, register)
+    if not IsValid(h) or not IsPerson(h) or GetTeamNum(h) ~= teamNum or aiCore.GetDifficultyLevel() < 3 then return end
+    aiCore.EjectedPilots[h] = { giveUpAt = GetTime() + 1.0, register = register or aiCore.AddSpecialObject }
+end
+
+function aiCore.RegisterEjectedPilots()
+    local now, ready = GetTime(), nil
+    for h, entry in pairs(aiCore.EjectedPilots) do
+        if not IsValid(h) or not IsAlive(h) or now > entry.giveUpAt then
+            aiCore.EjectedPilots[h] = nil
+        elseif not IsIndependenceLocked(h) and not aiCore.IsHumanCraft(h) then
+            aiCore.EjectedPilots[h] = nil
+            ready = ready or {}
+            ready[h] = entry.register
+        end
+    end
+    for h, register in pairs(ready or aiCore.EmptyList) do register(h) end
+end
+
 -- Combat-only mode: a mission scripts an enemy team's orders, waves and production itself, but wants
 -- aiCore's per-unit combat layer (weaponMgr/cloakMgr special combat, pilot behaviour) on its units.
 -- EnableCombatOnly creates (or reuses) the team with every strategic manager off; AddCombatObject then
@@ -16371,6 +16396,7 @@ function aiCore.UpdateCombatOnly()
         Step("SetupOrdnanceHooks", aiCore.SetupOrdnanceHooks)
     end
     Step("SyncNativeTactics", aiCore.SyncNativeTactics)
+    if next(aiCore.EjectedPilots) ~= nil then Step("RegisterEjectedPilots", aiCore.RegisterEjectedPilots) end
     if next(aiCore.PendingAdds) ~= nil then Step("ProcessPendingAdds", aiCore.ProcessPendingAdds) end
     Step("RefreshObjectCache", aiCore.RefreshObjectCache, false)
     if next(aiCore.TrackedOrdnanceThreats) ~= nil then

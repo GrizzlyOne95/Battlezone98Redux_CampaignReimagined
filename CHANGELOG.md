@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Hard and Very Hard: enemy pilots that eject snipe you from cover and steal empty craft, in the NSDF campaign and in CCA missions 5 and 6. On the lower difficulties they behave as before.
+
 ## 2026-12-26
 
 - The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.
