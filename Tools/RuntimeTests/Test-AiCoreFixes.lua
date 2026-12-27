@@ -2231,51 +2231,6 @@ H.try("armory stock items", function()
     GetODFString = realGet
 end)
 
--- Goal recompute cost: engine reads grow with the number of targets, not buildings x targets
--- (that was a 45-65 ms frame every 8 s in a grown skirmish).
-H.try("goal recompute cost", function()
-    H.reset()
-    for i = #H.objects, 1, -1 do H.objects[i] = nil end
-    H.now = H.now + 100
-    local t = newTeam(2, 2)
-    for i = 1, 60 do
-        local building = i % 2 == 0
-        H.addObject { team = 1 + (i % 4 < 2 and 0 or 1), odf = "obj" .. i, class = building and "turret" or "wingman",
-            craft = not building, building = building, pos = { x = (i * 97) % 900, y = 0, z = (i * 61) % 900 } }
-    end
-    aiCore.ResetObjectCacheTracking()
-    for _, o in ipairs(H.objects) do aiCore.TrackWorldObject(o) end
-    aiCore.RefreshObjectCache(true)
-    H.classReads = 0
-    local goals = t:RecomputeStrategicGoals(true)
-    local calls = H.classReads
-    check("goal recompute: goals are found", #goals > 0)
-    check("goal recompute: class reads stay linear in the object count", calls <= 60 * 6)
-    local threat, who = t:GetRelaxedThreatAtPosition(io.stdout, 1, 220)
-    check("goal recompute: a reference with no position is zero threat, not an error", threat == 0.0 and who == nil)
-    H.now = H.now + 1
-    local mover = aiCore.GetCachedTeamCraft(1)[1]
-    local far = SetVector(50000, 0, 50000)
-    local before = t:GetEnemyThreatAtPosition(far, 1, 50)
-    mover.pos = { x = 50000, y = 0, z = 50000 }
-    H.now = H.now + 1
-    check("goal recompute: the next tick sees moved units", before == 0.0 and t:GetEnemyThreatAtPosition(far, 1, 50) > 0.0)
-end)
-
--- An allied Recycler is no reference point for a minefield.
-H.try("minefields", function()
-    H.core.recycler[1] = handle { team = 1, odf = "avrecy", class = "recycler", pos = { x = 0, y = 0, z = 1000 } }
-    H.core.recycler[2] = handle { team = 2, odf = "svrecy", class = "recycler", pos = { x = 0, y = 0, z = 0 } }
-    H.core.recycler[3] = handle { team = 3, odf = "cvrecy", class = "recycler", pos = { x = 1000, y = 0, z = 0 } }
-    H.allied["1:2"] = true
-    local mgr = aiCore.MinelayerManager.new(2)
-    mgr:CalculateMinefields()
-    H.allied["1:2"] = nil
-    H.core.recycler[1], H.core.recycler[2], H.core.recycler[3] = nil, nil, nil
-    local field = mgr.minefields[1]
-    check("minefields: laid toward the enemy, not the ally", field and field.x > 100 and math.abs(field.z) < 1)
-end)
-
 -- An ejected enemy pilot is reported only through CreateObject, before it is ready: Hard and Very Hard register it.
 H.try("ejected pilots", function()
     local realIndependence, realDifficulty = GetIndependence, exu.GetDifficulty
@@ -2327,6 +2282,51 @@ H.try("ejected pilots", function()
     aiCore.RegisterEjectedPilots()
     check("ejected pilots: a built pilot is registered in full", t.trackedSet[built] == true and not managed(built))
     aiCore.ActiveTeams, GetIndependence, exu.GetDifficulty = teams, realIndependence, realDifficulty
+end)
+
+-- Goal recompute cost: engine reads grow with the number of targets, not buildings x targets
+-- (that was a 45-65 ms frame every 8 s in a grown skirmish).
+H.try("goal recompute cost", function()
+    H.reset()
+    for i = #H.objects, 1, -1 do H.objects[i] = nil end
+    H.now = H.now + 100
+    local t = newTeam(2, 2)
+    for i = 1, 60 do
+        local building = i % 2 == 0
+        H.addObject { team = 1 + (i % 4 < 2 and 0 or 1), odf = "obj" .. i, class = building and "turret" or "wingman",
+            craft = not building, building = building, pos = { x = (i * 97) % 900, y = 0, z = (i * 61) % 900 } }
+    end
+    aiCore.ResetObjectCacheTracking()
+    for _, o in ipairs(H.objects) do aiCore.TrackWorldObject(o) end
+    aiCore.RefreshObjectCache(true)
+    H.classReads = 0
+    local goals = t:RecomputeStrategicGoals(true)
+    local calls = H.classReads
+    check("goal recompute: goals are found", #goals > 0)
+    check("goal recompute: class reads stay linear in the object count", calls <= 60 * 6)
+    local threat, who = t:GetRelaxedThreatAtPosition(io.stdout, 1, 220)
+    check("goal recompute: a reference with no position is zero threat, not an error", threat == 0.0 and who == nil)
+    H.now = H.now + 1
+    local mover = aiCore.GetCachedTeamCraft(1)[1]
+    local far = SetVector(50000, 0, 50000)
+    local before = t:GetEnemyThreatAtPosition(far, 1, 50)
+    mover.pos = { x = 50000, y = 0, z = 50000 }
+    H.now = H.now + 1
+    check("goal recompute: the next tick sees moved units", before == 0.0 and t:GetEnemyThreatAtPosition(far, 1, 50) > 0.0)
+end)
+
+-- An allied Recycler is no reference point for a minefield.
+H.try("minefields", function()
+    H.core.recycler[1] = handle { team = 1, odf = "avrecy", class = "recycler", pos = { x = 0, y = 0, z = 1000 } }
+    H.core.recycler[2] = handle { team = 2, odf = "svrecy", class = "recycler", pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[3] = handle { team = 3, odf = "cvrecy", class = "recycler", pos = { x = 1000, y = 0, z = 0 } }
+    H.allied["1:2"] = true
+    local mgr = aiCore.MinelayerManager.new(2)
+    mgr:CalculateMinefields()
+    H.allied["1:2"] = nil
+    H.core.recycler[1], H.core.recycler[2], H.core.recycler[3] = nil, nil, nil
+    local field = mgr.minefields[1]
+    check("minefields: laid toward the enemy, not the ally", field and field.x > 100 and math.abs(field.z) < 1)
 end)
 
 -- Constructors report class "constructionrig", and can build only the solar plant.
