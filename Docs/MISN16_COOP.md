@@ -25,6 +25,13 @@ regions route play through `Scripts/CRMisn16.lua`.
   target and two staged evacuation SATs. Snapshot motion/orders and two
   unnamed runtime paths are removed. Bootstrap reissues only known craft orders.
 
+## Reinforcement shot
+
+The DLL's `rcam` shot plays for every peer: 2 s after a CCA group is built, 4 s,
+`CameraObject(newest unit, 0, 2000, 3000)`. It is dropped, not postponed, when a
+Fury craft or gun tower is within 150 m of any human. The October co-op rewrite
+had left it out.
+
 ## Evacuation finale
 
 The pad centre is `(3900, 5, 100000)`, east of `edge_path`'s maximum X

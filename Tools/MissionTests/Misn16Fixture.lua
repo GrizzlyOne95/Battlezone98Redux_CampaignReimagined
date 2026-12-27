@@ -180,7 +180,7 @@ F.PATHS = {
     ["cr16_enemy_b"] = {1250.0,6,100550.0},
 }
 
-local CRAFT = {avtank=true,avscav=true,avapc=true,avturr=true,avartl=true,svtank=true,svapc=true,hvsav=true,hvsat=true}
+local CRAFT = {avtank=true,avscav=true,avapc=true,avturr=true,avartl=true,svtank=true,svapc=true,hvsav=true,hvsat=true,crfraz=true}
 local function vec(t) return {x = t[1], y = t[2], z = t[3]} end
 local function newObject(handle, odf, team, pos, craft)
     W.objects[handle] = {alive = true, odf = odf, team = team, health = 1, pos = vec(pos or {F.FAR, 6, F.FAR}),
