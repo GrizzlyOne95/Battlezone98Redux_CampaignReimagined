@@ -1070,6 +1070,9 @@ function R.Start()
     end
     Hook("start")
 end
+function R.CreateObject(h)
+    if CombatAI then CombatAI.OnCreateObject(h, ENEMY_TEAM) end
+end
 function R.AddObject(h)
     if Valid(h) then
         pcall(Environment.OnObjectCreated, h)

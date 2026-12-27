@@ -627,6 +627,7 @@ function AddObject(h)
     end
     return bodyAddObject(h)
 end
+function CreateObject(h) if campaignRuntime then campaignRuntime.CreateObject(h) end end
 function CreatePlayer(id,name,team) if campaignRuntime then return campaignRuntime.CreatePlayer(id,name,team) end end
 function AddPlayer(id,name,team) if campaignRuntime then return campaignRuntime.AddPlayer(id,name,team) end end
 function DeletePlayer(id) if campaignRuntime then return campaignRuntime.DeletePlayer(id) end end
