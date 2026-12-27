@@ -233,6 +233,13 @@ local function NormalizeScriptPriority(h, priority)
     if priority == nil then
         return COMMAND_PRIORITY_UNCOMMANDABLE
     end
+    -- Next to a native AIP (Config.nativePlan) a squad must own its units. The engine takes a unit out of
+    -- the AIP's planning while its current order has a priority above 0 and gives it back at 0
+    -- (AISchedule_Simulate, 0x006A3490); without that the AIP sends squad members off again.
+    local team = aiCore.ActiveTeams and aiCore.ActiveTeams[GetTeamNum(h)]
+    if team and team.squadUnits and team.squadUnits[h] then
+        return COMMAND_PRIORITY_UNCOMMANDABLE
+    end
     return priority
 end
 
@@ -8318,6 +8325,8 @@ function aiCore.Team:new(teamNum, faction)
         waitingOrdersTakeSlots = true,
         passiveRegen = false,
         autoManage = false,
+        -- A native AIP commands this team too: it keeps every unit that is in no aiCore squad.
+        nativePlan = false,
         manageBase = true,
         manageTacticalOrders = true,
         manageSpecialCombat = true,
@@ -12488,6 +12497,10 @@ function aiCore.Team:BuildSquadFromPoolForGoal(goal)
 
     for _, unit in ipairs(chosen) do
         RemoveFromList(self.pool, unit)
+        if self.Config.nativePlan then
+            self.squadUnits = self.squadUnits or {}
+            self.squadUnits[unit] = true
+        end
     end
 
     local leader = table.remove(chosen, 1)
@@ -14253,6 +14266,7 @@ function aiCore.Team:UpdateSoldiers()
 end
 
 function aiCore.Team:UpdateUnitRoles()
+    if self.Config.nativePlan then return end -- the AIP gives idle units their work
     local now = GetTime()
     if now < (self.roleTimer or 0) then return end
     self.roleTimer = now + 5.0
@@ -15168,6 +15182,24 @@ function aiCore.Team:UpdateSquads()
             table.remove(self.squads, i)
         end
     end
+    if self.squadUnits then self:ReleaseSquadUnits() end
+end
+
+-- Hands every unit that is in no squad any more back to the native AIP.
+function aiCore.Team:ReleaseSquadUnits()
+    local held = {}
+    for _, sq in ipairs(self.squads) do
+        for _, u in ipairs(sq:GetActiveUnits()) do held[u] = true end
+    end
+    local released = self.squadUnits
+    self.squadUnits = next(held) ~= nil and held or nil
+    for u in pairs(released) do
+        if not held[u] and IsValid(u) and IsAlive(u) and GetTeamNum(u) == self.teamNum
+            and GetCurrentCommand(u) ~= AiCommand.NONE then
+            aiCore.TrySetCommand(u, AiCommand.STOP, GetCommandableAttackPriority(), nil, nil, nil, nil,
+                { ignoreThrottle = true, overrideProtected = true })
+        end
+    end
 end
 
 function aiCore.Team:UpdateUpgrades()
@@ -15746,7 +15778,8 @@ function aiCore.Team:AddObject(h)
     end
     -- Our own production joins the combat pool even when its build-list slot is gone (a strategy
     -- change dropped the slot while the order was in progress, so nothing linked it).
-    local poolable = linked or producedNaturally
+    -- A native AIP orders its units itself: aiCore sees them only here.
+    local poolable = linked or producedNaturally or self.Config.nativePlan
 
     -- Direct Manager Handle Assignments
     if cls == utility.ClassLabel.CONSTRUCTOR then

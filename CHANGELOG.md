@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Skirmish, Dynamic AI: the AI now fights in squads. Three or more of its units form a squad that attacks or defends together, sometimes from the flank or from two sides, and badly damaged units pull back to a repair depot if it has one. The AI's build plan still decides what is built and commands the units that are in no squad.
+
 ## 2026-12-26
 
 - The Fury and the Fury Tank have new HD models that follow the original ships closely: same outline, same markings and lights in the same places, with sharper detail.
