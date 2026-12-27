@@ -1181,6 +1181,13 @@
       "casing_decision": "Ballistic small rifle case (rimless, bottlenecked; after the .50 BMG); local cosmetic only.",
       "casing_mesh": "cr_casing_bullet.mesh"
     },
+    "gtmgdr2": {
+      "profile": "minigun",
+      "decision": "authored flash",
+      "casing_type": "small",
+      "casing_decision": "Ballistic small rifle case (rimless, bottlenecked; after the .50 BMG); local cosmetic only.",
+      "casing_mesh": "cr_casing_bullet.mesh"
+    },
     "gtminig": {
       "profile": "minigun",
       "decision": "authored flash",

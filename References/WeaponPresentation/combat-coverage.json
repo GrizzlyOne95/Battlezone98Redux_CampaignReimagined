@@ -241,7 +241,7 @@
       "model": "avfigh",
       "slots": {
         "1": {
-          "weapon": "gtmgav4",
+          "weapon": "gtmgdr2",
           "hardpoint": "GC1",
           "recoil_node": "animation:cr_fire_1",
           "recoil_distance": 0.025,
@@ -257,7 +257,7 @@
           "runtime": "accepted-shot path; live validation pending"
         },
         "2": {
-          "weapon": "gtmgav4",
+          "weapon": "gtmgdr2",
           "hardpoint": "GC2",
           "recoil_node": "animation:cr_fire_2",
           "recoil_distance": 0.025,
