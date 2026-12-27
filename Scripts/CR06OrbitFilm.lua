@@ -1,6 +1,6 @@
 -- Escape from Mars: orbital insert under the restored Lincoln Mayday VO
 -- (misn0625 "under attack", misn0626 "Mayday... Our engines are--").
--- Prototype: runs on the authority only (guests keep the ground view). The fleet
+-- Every peer plays it with its own ships: the leader streams only the start. The fleet
 -- is staged 40 km above the launch pad. Terrain is drawn to its own visibility
 -- range, not the far clip, so only distance shrinks it out of the frame: the view
 -- shows the starfield, the ships and their effects. Every actor, particle system,
@@ -226,14 +226,13 @@ local function build(api, odf, x, y, z)
     return h
 end
 
-function Film.Begin(state, api, pad)
+-- p: the launch pad's position { posit_x, posit_y, posit_z }.
+function Film.Begin(state, api, p)
     if state.orbitFilmStarted then return end
     state.orbitFilmStarted = true
-    -- Co-op: only the authority reaches this call; guests keep their normal view.
-    if not api.exu or not api.valid(pad) then return end
+    if not api.exu or not p then return end
     local loaded = api.templates and api.templates()
     if not loaded then api.log("[misn06] orbital insert skipped: particle templates unavailable"); return end
-    local p = api.transform(pad)
     local shot = {
         started = api.time(), origin = { x = p.posit_x, y = p.posit_y + ALTITUDE, z = p.posit_z },
         systems = {}, burns = {}, guns = {}, impacts = {}, serial = 0, camera = false,
@@ -412,6 +411,21 @@ function Film.Stop(state, api)
         if api.valid(shot[key]) then api.remove(shot[key]) end
     end
     state.orbitFilmDone = true
+end
+
+-- Guest: the leader's ships replicate frozen at their build pose. Hide them; the leader
+-- removes them when its own film ends. Ships near the pad (the launched rocket) are left alone.
+function Film.HideLeaderShips(state, api, padY)
+    local shot = state.orbitFilm or {}
+    for h in api.objects() do
+        if h ~= shot.lincoln and h ~= shot.d1 and h ~= shot.d2 and h ~= shot.transport then
+            local odf = tostring(api.odf(h) or "")
+            if (odf:find("^cr06lin") or odf:find("^cr06dst") or odf:find("^cr06rok"))
+                and api.transform(h).posit_y > padY + 200 then
+                call(api, "SetEntityVisible", h, false)
+            end
+        end
+    end
 end
 
 function Film.Active(state) return state.orbitFilm ~= nil end

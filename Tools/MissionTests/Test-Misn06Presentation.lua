@@ -75,6 +75,7 @@ local function peer(id)
     env.M = {}
     env.launchFX = {Begin=function(...) record('RocketFX',...) end,
         Stop=function() record('RocketFXStop') end,Reset=function() record('RocketFXReset') end}
+    env.CROrbit = {guest={}, Begin=function(...) record('OrbitFilm',...) end, StopGuest=function() end}
     p.M = env.M
     p.printed = {}
     env.print = function(...) p.printed[#p.printed + 1] = table.concat({ ... }, " ") end
@@ -452,3 +453,13 @@ for _,p in pairs(peers)do check(count(p,'RocketFXStop')==1,'every peer stops roc
 host.api.receive(2,'E',900002,'RocketFX',15,0,0,0,0)
 check(count(host,'RocketFX')==1,'guest cannot dictate shared rocket flight')
 print('misn06 four-peer rocket event/FX relay checks passed')
+host.api.present('OrbitFilm',10,77,30)
+for _=1,8 do tick() end
+for _,p in pairs(peers)do
+    check(count(p,'OrbitFilm')==1,'every peer starts its own orbit film exactly once')
+    local call=last(p,'OrbitFilm')
+    check(call[2]==10 and call[3]==77 and call[4]==30,'orbit film pad position preserved')
+end
+host.api.receive(2,'E',900003,'OrbitFilm',15,0,0,0)
+check(count(host,'OrbitFilm')==1,'guest cannot start the orbit film')
+print('misn06 four-peer orbit film relay checks passed')

@@ -30,7 +30,10 @@ destroyers can hit and the camera can see; recompute them if the model or the ca
 
 ## How the shot works
 
-- Runs on the authority only; guests keep the ground view. Everything is local and removed at the end.
+- Every peer plays its own copy: the leader streams one `OrbitFilm` event with the pad position, and
+  each guest builds and films local ships under its own black sky (`CROrbit` in `misn06cr.lua`). The
+  film camera is never relayed, and guests hide the leader's replicated ships. A skip ends only that
+  player's film. Everything is local and removed at the end.
 - The fleet is staged 5 km above the launch pad. Far clip drops to 3 km, so terrain is culled and only
   the starfield sky box (`CR06/StarBox`, 0.2x far) and the ships draw.
 - Anywhere no sky geometry draws, the viewport clear shows, and the engine repaints it in the TRN sky
@@ -64,7 +67,7 @@ Never on the live GOG folder: stage an isolated content folder with
 `BZR_CAMPAIGN_RUNTIME_DIR=<folder> .\Manage-CampaignFiles.ps1 -deploy`, then
 
 ```
-Run-BZRCoopMission.ps1 -Mission misn06 -CampaignContent <folder> -Clients 2 -MapListY 207 -MuteClients `
+Run-BZRCoopMission.ps1 -Mission misn06cr -CampaignContent <folder> -Clients 2 -MuteClients `
     -Scenario Tools\MissionTests\Test-Misn06OrbitLive.ps1 -RunName <name>
 ```
 
@@ -77,5 +80,4 @@ step fails with "No visible window". Run with `BZR_NO_FOREGROUND_WATCHDOG=1` and
 
 ## Open items
 
-- Co-op guests do not see the shot.
 - The CR carrier competing design (`crncarr`, CR #237) is separate and was archived out of the repository on 2026-10-21; this film uses `cr06lin` only.

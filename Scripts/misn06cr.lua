@@ -78,6 +78,10 @@ local launchFX = require("CR06LaunchFX").Create({
     templates = function() return require("CRParticleTemplates").EnsureExtra("cr06_launch") end,
 })
 -- CR launch film <<
+-- CR orbit film >>
+-- Every peer plays the orbital insert with local ships; "OrbitFilm" streams its start. Filled in below.
+local CROrbit = { guest = {} }
+-- CR orbit film <<
 
 -- Co-op presentation uses the established misn03/misn05 E/A and C transport.
 -- Only the campaign leader runs the mission body below; HUD/audio/removal/timer/
@@ -177,6 +181,10 @@ local function ApplyPresentation(op, ...)
     elseif op == "RocketFXStop" then
         launchFX.Stop()
 -- CR launch film <<
+-- CR orbit film >>
+    elseif op == "OrbitFilm" then
+        CROrbit.Begin(...)
+-- CR orbit film <<
     elseif op == "Label" then
         local handle, label = ...
         if type(SetLabel) == "function" and IsValid(handle) and type(label) == "string" then
@@ -185,6 +193,7 @@ local function ApplyPresentation(op, ...)
     elseif op == "SucceedMission" or op == "FailMission" then
 -- CR launch film >>
         if launchFX then launchFX.Reset() end
+        if CROrbit.StopGuest then CROrbit.StopGuest() end
 -- CR launch film <<
         local when, description = ...
         if localCameraActive then native.CameraFinish() end
@@ -442,6 +451,7 @@ local function ResolveCameraHandles(sentSubject, sentTarget)
 end
 
 local function UpdateRemoteCamera()
+    if CROrbit.guest.orbitFilm then return end   -- the local orbit film owns this guest's camera
     if not remoteCamera then return end
     local cam = remoteCamera
     if cam.kind == "" or M.coopResult then
@@ -589,7 +599,7 @@ function ReceivePresentationDecoded(from, kind, ...)
     if seq == receivedEvent + 1 and (native[op] or CRDrop.ops[op] or op == "Label" or op == "Resources"
         or op == "WeatherTarget" or op == "WeatherLevel"
 -- CR launch film >>
-        or op == "RocketFX" or op == "RocketFXStop"
+        or op == "RocketFX" or op == "RocketFXStop" or op == "OrbitFilm"
 -- CR launch film <<
         ) then
         local args = { select(4, ...) }
@@ -1045,13 +1055,27 @@ local launchFilmAPI = {
 StopLaunchFilm = function() CR06LaunchFilm.Stop(M, launchFilmAPI) end
 -- CR launch film <<
 -- CR orbit film >>
--- Lincoln Mayday insert under the restored 0625/0626 VO (single player prototype).
+-- Lincoln Mayday insert under the restored 0625/0626 VO (every peer).
 local CR06OrbitFilm = require("CR06OrbitFilm")
 local orbitFilmAPI = {
     exu = exu, log = print, valid = IsValid, time = GetTime, transform = GetTransform,
     place = SetTransform, build = BuildObject, remove = RemoveObject, explode = MakeExplosion,
     vector = function(...) return SetVector(...) end,
-    ready = CameraReady, camera = CameraObject, finish = CameraFinish, cancelled = CameraCancelled,
+    ready = CameraReady, finish = CameraFinish,
+    -- A co-op skip ends this peer's film only (CameraObject has already released the camera);
+    -- the black sky must go with it.
+    cancelled = function()
+        if CRCoop.IsNetworkGame() then return cameraSkipped end
+        return CameraCancelled()
+    end,
+    objects = function() return AllObjects() end, odf = function(h) return GetOdf(h) end,
+    -- Never relay this camera: each guest films its own ships under its own black sky. A relayed
+    -- one showed guests the leader's ships in the Mars haze.
+    camera = function(...)
+        local done = CameraObject(...)
+        if CRCoop.IsNetworkGame() then cameraFrame = nil end
+        return done
+    end,
     network = function() return CRCoop.IsNetworkGame() end,
     audioDone = function() return M.vob4h == nil or AudioDone(M.vob4h) end,
     layout = require("CR06RocketLayout"),
@@ -1072,6 +1096,32 @@ local orbitFilmAPI = {
     end,
 }
 StopOrbitFilm = function() CR06OrbitFilm.Stop(M, orbitFilmAPI) end
+-- Guest film: its own state (never the mission table), and stock RemoveObject for its own ships.
+CROrbit.api = setmetatable({
+    remove = function(h) return native.RemoveObject(h) end,
+    audioDone = function() return true end,   -- the voice handle is the leader's: end on the climax
+}, { __index = orbitFilmAPI })
+CR06OrbitFilm.peer = CROrbit   -- lets the live test read a guest's film
+function CROrbit.Begin(x, y, z)
+    local pad = { posit_x = x, posit_y = y, posit_z = z }
+    if CRCoop.IsAuthority() then return CR06OrbitFilm.Begin(M, orbitFilmAPI, pad) end
+    CROrbit.StopGuest()
+    CROrbit.guest = {}
+    CROrbit.padY, CROrbit.hideUntil, CROrbit.nextHide = y, GetTime() + 30, 0
+    CR06OrbitFilm.Begin(CROrbit.guest, CROrbit.api, pad)
+end
+function CROrbit.StopGuest() CR06OrbitFilm.Stop(CROrbit.guest, CROrbit.api) end
+function CROrbit.UpdateGuest()
+    if not CROrbit.hideUntil then return end
+    local now = GetTime()
+    if M.coopResult or CRCoop.HasLeaderDeparted() then CROrbit.StopGuest() end
+    CR06OrbitFilm.Update(CROrbit.guest, CROrbit.api)
+    if now >= CROrbit.nextHide then
+        CROrbit.nextHide = now + 0.25
+        CR06OrbitFilm.HideLeaderShips(CROrbit.guest, CROrbit.api, CROrbit.padY)
+    end
+    if now > CROrbit.hideUntil then CROrbit.hideUntil = nil end
+end
 -- CR orbit film <<
 
 -- CR atmosphere >>
@@ -1363,6 +1413,8 @@ function Load(state, pilotModeData)
     CR06LaunchFilm.Load(M)
     launchFX.Reset()
     CR06OrbitFilm.Load(M, orbitFilmAPI)
+    CROrbit.StopGuest()
+    CROrbit.hideUntil = nil
 -- CR launch film <<
 -- CR atmosphere >>
     if weatherStarted then CRMarsWeather.Shutdown() end
@@ -1379,6 +1431,7 @@ function Start()
 -- CR launch film >>
     StopLaunchFilm()
     StopOrbitFilm()
+    CROrbit.StopGuest()
     launchFX.Reset()
 -- CR launch film <<
 -- CR atmosphere >>
@@ -1493,6 +1546,7 @@ function Update(dt)
     UpdatePresentationTransport()
 -- CR launch film >>
     launchFX.Update()
+    CROrbit.UpdateGuest()
 -- CR launch film <<
     if M.coopResult or M.coopPendingResult then
 -- CR launch film >>
@@ -1531,7 +1585,7 @@ function Update(dt)
     -- Redux can call Update without a timestep. A positive fallback lets the
     -- director derive elapsed time from GetTime; explicit zero remains settle-only.
     -- The orbital insert owns sky, fog and clip while it runs.
-    if not CR06OrbitFilm.Active(M) then UpdateAtmosphere(tonumber(dt) or (1.0 / 20.0)) end
+    if not CR06OrbitFilm.Active(M) and not CR06OrbitFilm.Active(CROrbit.guest) then UpdateAtmosphere(tonumber(dt) or (1.0 / 20.0)) end
 -- CR atmosphere <<
     -- Every peer holds its own craft in the dropship hold until the ramp is down.
     if CRDrop.module and M.dropin and not CRCoop.IsAuthority() then CRDrop.module.Update(M.dropin) end
@@ -2397,7 +2451,10 @@ function Update(dt)
                 subtit.Play(CUT_VO.b4a)
                 M.vob4h = subtit.Queue(CUT_VO.b4b)
 -- CR orbit film >>
-                CR06OrbitFilm.Begin(M, orbitFilmAPI, M.launchpad)
+                if IsValid(M.launchpad) then
+                    local pad = GetTransform(M.launchpad)
+                    Present("OrbitFilm", pad.posit_x, pad.posit_y, pad.posit_z)
+                end
 -- CR orbit film <<
             end
         end
