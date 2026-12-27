@@ -70,9 +70,27 @@ H.try("independence not set yet", function()
     check("it is registered once its independence is set", added[new] == 1 and not added[locked])
     H.now = H.now + 2
     aiCore.ProcessPendingAdds()
+    check("a unit a script locked stays out", not added[locked] and next(aiCore.PendingAdds) == nil)
+    aiCore.AddObject(locked)
+    check("and is not looked at every update again", next(aiCore.PendingAdds) == nil)
+    local saved = aiCore.Save()
+    H.now = H.now + 5
+    aiCore.ProcessPendingAdds()
+    check("however long it stays locked", not added[locked])
     value[locked] = 1
     aiCore.ProcessPendingAdds()
-    check("a unit a script locked stays out", not added[locked] and next(aiCore.PendingAdds) == nil)
+    check("the next look is not due yet", not added[locked])
+    H.now = H.now + 5
+    aiCore.ProcessPendingAdds()
+    aiCore.ProcessPendingAdds()
+    check("it is registered once when the script releases it", added[locked] == 1 and next(aiCore.LockedUnits) == nil)
+    local teams = aiCore.ActiveTeams
+    check("a save lists it", #saved.lockedUnits == 1)
+    saved.lockedUnits[1] = locked -- the mock's handles are tables, which the save copies
+    aiCore.Load(saved)
+    aiCore.ProcessPendingAdds()
+    check("also when it was saved while locked", added[locked] == 2 and next(aiCore.LockedUnits) == nil)
+    aiCore.ActiveTeams = teams
     GetIndependence, aiCore.ApplyDynamicMass = real, realMass
     H.objects = {}
 end)

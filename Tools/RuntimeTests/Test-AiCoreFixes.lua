@@ -2276,6 +2276,130 @@ H.try("minefields", function()
     check("minefields: laid toward the enemy, not the ally", field and field.x > 100 and math.abs(field.z) < 1)
 end)
 
+-- Minefields and turret posts follow a Recycler that deploys somewhere else.
+H.try("moved base", function()
+    local recycler = handle { team = 2, odf = "svrecy", class = "recycler", pos = { x = 0, y = 0, z = 0 } }
+    H.core.recycler[2] = recycler
+    local mines, turrets = aiCore.MinelayerManager.new(2), aiCore.TurretManager.new(2)
+    local function at()
+        mines:Update(); turrets:Update(0.1)
+        return mines.minefields[1].x, turrets.deployPositions[1].x
+    end
+    local mine0, post0 = at()
+    recycler.pos = { x = 900, y = 0, z = 0 }
+    local mine1, post1 = at()
+    check("moved base: nothing changes while the Recycler drives", mine1 == mine0 and post1 == post0)
+    recycler.deployed = true
+    local mine2, post2 = at()
+    check("moved base: the minefields follow", mine2 == mine0 + 900 and #mines.minefields == 3)
+    check("moved base: the turret posts follow", post2 == post0 + 900 and #turrets.deployPositions == 6)
+    recycler.pos = { x = 940, y = 0, z = 0 }
+    local mine3, post3 = at()
+    check("moved base: a short move changes nothing", mine3 == mine2 and post3 == post2)
+    mines:SetMinefields({ SetVector(5, 0, 5) })
+    recycler.pos = { x = 3000, y = 0, z = 0 }
+    mines:Update()
+    check("moved base: a script's own minefields stay", #mines.minefields == 1 and mines.minefields[1].x == 5)
+    H.core.recycler[2] = nil
+end)
+
+-- Every setting aiCore reads can be set; a misspelt one is reported.
+H.try("config keys", function()
+    local file = assert(io.open(source, "rb"))
+    local text = file:read("*a")
+    file:close()
+    local realPrint, lines = print, {}
+    print = function(line) lines[#lines + 1] = tostring(line) end
+    local t, refused = newTeam(2, 2), {}
+    for _, pattern in ipairs({ "[^%w_][Cc]onfig%.([%a_][%w_]*)", "[^%w_]cfg%.([%a_][%w_]*)" }) do
+        for key in text:gmatch(pattern) do
+            local before = t.Config[key]
+            t:SetConfig(key, before == nil and 1 or before)
+            if t.Config[key] == nil then refused[#refused + 1] = key end
+        end
+    end
+    local quiet = #lines == 0
+    t:SetConfig("snipreRange", 5); t:SetConfig("snipreRange", 5)
+    print = realPrint
+    check("config keys: none is refused: " .. table.concat(refused, " "), #refused == 0 and quiet)
+    check("config keys: an unknown key is reported once", t.Config.snipreRange == nil and #lines == 1)
+end)
+
+-- A wingman stuck on its way to the player is pushed; every other one is left alone.
+H.try("wingman help", function()
+    local realTrack = aiCore.GetCachedTeamCraft
+    local player = handle { team = 1, odf = "avtank", class = "wingman", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    H.playerHandle = player
+    local function wingman(fields)
+        local u = handle { team = 1, odf = "avfigh", class = "wingman", craft = true, occupied = true, command = AiCommand.FOLLOW,
+            target = player, pos = { x = 300, y = 0, z = 0 } }
+        for k, v in pairs(fields or {}) do u[k] = v end
+        return u
+    end
+    local units = {
+        stuck = wingman(), driving = wingman(), near = wingman { pos = { x = 100, y = 0, z = 0 } },
+        far = wingman { pos = { x = 900, y = 0, z = 0 } }, ordered = wingman { command = AiCommand.GO },
+        other = wingman { target = handle { team = 1 } }, hauler = wingman { class = "tug" },
+    }
+    aiCore.GetCachedTeamCraft = function(team)
+        local list = { player }
+        if team == 1 then for _, u in pairs(units) do list[#list + 1] = u end end
+        return list
+    end
+    local pushes = 0
+    local function look(n)
+        for _ = 1, n do
+            H.now = H.now + 1.1
+            units.driving.pos = { x = units.driving.pos.x - 5, y = 0, z = 0 }
+            units.stuck.vel = nil
+            aiCore.HelpStuckWingmen()
+            if units.stuck.vel then pushes = pushes + 1 end
+        end
+    end
+    look(3)
+    check("wingman help: not at once", pushes == 0)
+    look(3)
+    check("wingman help: a stuck wingman is pushed toward the player", pushes >= 1 and units.stuck.pos.x == 300)
+    look(30)
+    check("wingman help: it stops after a few tries", pushes == aiCore.WingmanHelpTuning.tries)
+    for name, u in pairs(units) do
+        if name ~= "stuck" then check("wingman help: leaves alone: " .. name, u.vel == nil) end
+    end
+    units.stuck.pos = { x = 260, y = 0, z = 0 }
+    look(8)
+    check("wingman help: a new place starts over", pushes > aiCore.WingmanHelpTuning.tries)
+    pushes, units.stuck = 0, wingman()
+    aiCore.WingmanHelp = false
+    look(10)
+    check("wingman help: a mission can switch it off", pushes == 0)
+    aiCore.WingmanHelp = true
+    local team = newTeam(1, 1)
+    local teams = aiCore.ActiveTeams
+    aiCore.ActiveTeams = { [1] = team }
+    look(10)
+    check("wingman help: Pilot Mode's own assist runs instead", pushes == 0)
+    team.Config.manageTacticalOrders = false
+    look(10)
+    check("wingman help: it runs for a manual player team", pushes > 0)
+    aiCore.ActiveTeams, aiCore.GetCachedTeamCraft, H.playerHandle = teams, realTrack, nil
+end)
+
+-- The bonus for mines is not for the minelayer (class "minelayer", ODF "svmine").
+H.try("minelayer bonus", function()
+    local bonuses = newTeam(2, 2).Config.nativeTargetClassBonuses
+    check("minelayer bonus: its own entry outranks the one for mines", bonuses.mine == 110.0 and bonuses.minelayer == 0.0
+        and aiCore.DefaultNativeConfig.nativeTargetClassBonuses.minelayer == 0.0)
+    local teams = aiCore.ActiveTeams
+    aiCore.ActiveTeams = { [2] = newTeam(2, 2) }
+    local saved = aiCore.Save()
+    aiCore.ActiveTeams = teams
+    saved.teams[2].Config.nativeTargetClassBonuses.minelayer = nil
+    aiCore.Load(saved)
+    check("minelayer bonus: a save from before it gets the entry",
+        aiCore.ActiveTeams[2].Config.nativeTargetClassBonuses.minelayer == 0.0)
+    aiCore.ActiveTeams = teams
+end)
+
 -- Constructors report class "constructionrig", and can build only the solar plant.
 check("targeting: the constructor bonus uses the real class label",
     newTeam(2, 2).Config.nativeTargetClassBonuses.constructionrig == 70.0)

@@ -441,6 +441,7 @@ function CRSkirmish.Install(mode, iniText)
         Log("network game: not installed")
         return false
     end
+    aiCore.WingmanHelp = false -- a campaign help; a skirmish player gets no edge over the AI
     local ini = iniText or ReadIni()
     CRSkirmish.Mode = (mode and MODES[mode]) and mode or (ini and CRSkirmish.ModeFromIni(ini)) or "units"
     S.difficulty = ini and CRSkirmish.DifficultiesFromIni(ini) or {}

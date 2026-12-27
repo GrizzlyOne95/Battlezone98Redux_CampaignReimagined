@@ -3,6 +3,9 @@
 ## 2026-12-27
 
 - Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.
+- AI: minefields and new turrets follow the base when its Recycler deploys somewhere else. Enemy units no longer pick a minelayer first as if it were a mine. A unit that a script holds back joins the AI when it is released.
+- Mission 2B: the first Soviet patrol uses the same combat behaviour as the enemies that come after it.
+- Wingmen that follow you and get stuck on the way are now helped free in most NSDF campaign missions, and in CCA missions 5 and 6. They are pushed, never teleported.
 
 ## 2026-12-26
 
