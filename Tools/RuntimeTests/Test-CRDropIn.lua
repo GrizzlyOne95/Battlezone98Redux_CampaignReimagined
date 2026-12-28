@@ -1219,4 +1219,17 @@ do
     HOLD_SINK = nil
 end
 
+-- Every ship that can be in the air counts as moving, also the "c" hull of a save from before the pods could swing.
+do
+    local isOdf, odf = IsOdf, nil
+    IsOdf = function(_, name) return name == odf end
+    for name, prof in pairs(Drop.PROFILES) do
+        for suffix, want in pairs({ a = prof.flying == name .. "a", c = true, x = true, t = prof.climbing == name .. "t", o = false }) do
+            odf = name .. suffix
+            check((Drop.IsMoving(1, prof) or false) == want, odf .. " moving: " .. tostring(want))
+        end
+    end
+    IsOdf = isOdf
+end
+
 print(string.format("CRDropIn: %d checks passed", checks))

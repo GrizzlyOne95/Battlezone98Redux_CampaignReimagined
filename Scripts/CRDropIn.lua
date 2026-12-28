@@ -132,9 +132,10 @@ function Drop.IdOf(name)
     for id, n in ipairs(Drop.PROFILE_ORDER) do if n == name then return id end end
 end
 
--- True for a hull that a guest flies its own copy of.
+-- True for a hull that a guest flies its own copy of. The "c" hulls flew before the pods could swing: an older save may hold one.
 function Drop.IsMoving(h, prof)
     return IsOdf(h, prof.flying) or IsOdf(h, prof.closing) or IsOdf(h, prof.climbing)
+        or IsOdf(h, prof.name .. "c")
 end
 
 -- The profile of a ship frame (or of nothing: avdrop).
