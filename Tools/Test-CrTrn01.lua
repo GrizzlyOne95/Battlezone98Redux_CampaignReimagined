@@ -359,6 +359,7 @@ for _, how in ipairs({ "Scout", "foot" }) do
         elseif h.at == "deck" then
             assert(s.awayAt, "the lesson went on for a moment on the carrier")
         end
+        if h.phase == "fly" then assert(h.odf == "avdropc", "flying with the ramp open") end
         if h.phase == "fly" and h.carried then
             assert(math.abs(me.x - h.px) < 1 and math.abs(me.z - h.pz) < 1, "left behind")
         end

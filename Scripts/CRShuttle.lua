@@ -10,7 +10,7 @@
 --
 -- The ship is CRDropIn's avdrop set. Floor collision is snapshotted when an object is added, so a landed ship is
 -- always a new object, and riders are pinned to the moving hull with SetTransform. avdropo opens its ramp once when it
--- is built and avdropx folds it once, so swapping one for the other never shows a jump.
+-- is built, avdropx folds it once, and avdropc flies with it shut, so swapping them in turn never shows a jump.
 local Drop = require("CRDropIn")
 local Shuttle = {}
 
@@ -30,8 +30,6 @@ Shuttle.OUT, Shuttle.TURN, Shuttle.BEHIND = 150.0, 130.0, 170.0
 Shuttle.CRUISE_T, Shuttle.GAIN_T, Shuttle.SLOW_T = 45.0, 6.0, 9.0
 Shuttle.DOWN_LEAVE, Shuttle.DOWN_SETTLE, Shuttle.FLARE = 3.0, 4.0, 14.0
 Shuttle.DOWN_T = Shuttle.DOWN_LEAVE + Shuttle.CRUISE_T + Shuttle.DOWN_SETTLE
--- s after lift-off the ramp opens for the view, and s before landing it closes again.
-Shuttle.VIEW = { up = { 4.0, 8.0 }, down = { 11.0, 16.0 } }
 
 local abs, max, min, sqrt, pi, sin, cos = math.abs, math.max, math.min, math.sqrt, math.pi, math.sin, math.cos
 local loaded = false
@@ -275,10 +273,7 @@ local function flying(s, now)
         return carry(s, ohx, ohz)
     end
     pose(s, way, t)
-    local view = Shuttle.VIEW[way]
-    local open = t >= view[1] and t < T - view[2]
-    if open and s.odf ~= Drop.LANDED then swap(s, Drop.LANDED)
-    elseif not open and s.odf ~= Drop.CLOSING then swap(s, Drop.CLOSING)
+    if s.odf ~= Drop.FLYING then swap(s, Drop.FLYING)
     else SetTransform(s.ship, hullMatrix(s)) end
     if way == "down" and not s.humming and t >= T - Drop.DESCEND_LEN then
         s.humming = true
@@ -328,6 +323,7 @@ function Shuttle.Update(s)
             pickUp(s)
             if s.carried then s.visiting = false end
             s.phase, s.t0, s.humming = "fly", now, false
+            swap(s, Drop.FLYING)
             sound(s, "leave")
         end
     elseif s.phase == "fly" then flying(s, now) end
