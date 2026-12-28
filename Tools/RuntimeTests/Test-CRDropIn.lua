@@ -101,7 +101,7 @@ do
     local a = P.avdrop
     check(Drop.DEFAULT == "avdrop" and Drop.Profile() == a and Drop.Profile({}) == a and Drop.Profile({ prof = "nope" }) == a,
         "no profile means avdrop")
-    check(a.flying == "avdropc" and a.landed == "avdropo" and a.closing == "avdropx" and a.hinge == 24.0 and a.lip == 40.3
+    check(a.flying == "avdropa" and a.landed == "avdropo" and a.closing == "avdropx" and a.climbing == "avdropt" and a.hinge == 24.0 and a.lip == 40.3
         and a.floor == 4.5 and a.slope == 0.2925 and a.holdUp == 6.0 and a.exit == 52.0 and a.clearR == 45.0 and a.face == -1
         and a.gap == Drop.SHIP_GAP and a.rows == Drop.ROWS and a.lanes == Drop.LANES and a.path == Drop.PATH,
         "the avdrop profile is the module's original constants")
@@ -109,16 +109,19 @@ do
         "avdrop's site search is unchanged")
     check(Drop.PROFILE_ORDER[1] == "avdrop" and Drop.IdOf("svdrop") == 2 and Drop.IdOf("cvdrop") == 3 and Drop.IdOf("bvdrop") == 4, "wire ids")
     local bv = P.bvdrop
-    check(bv.flying == "bvdropc" and bv.landed == "bvdropo" and bv.closing == "bvdropx", "bvdrop has its own ODF set")
+    check(bv.flying == "bvdropa" and bv.landed == "bvdropo" and bv.closing == "bvdropx" and bv.climbing == "bvdropt", "bvdrop has its own ODF set")
     for k, v in pairs(a) do
-        if k ~= "name" and k ~= "flying" and k ~= "landed" and k ~= "closing" then
+        if k ~= "name" and k ~= "flying" and k ~= "landed" and k ~= "closing" and k ~= "climbing" then
             check(bv[k] == v, "bvdrop shares avdrop's geometry: " .. k)
         end
     end
     for _, name in ipairs(Drop.PROFILE_ORDER) do
         local p = P[name]
-        check(p.name == name and p.flying == name:gsub("drop$", "dropc") and p.landed == name:gsub("drop$", "dropo")
-            and p.closing == name:gsub("drop$", "dropx"), name .. " ODF names follow the <ship>c/o/x set")
+        check(p.name == name and p.landed == name:gsub("drop$", "dropo")
+            and p.closing == name:gsub("drop$", "dropx"), name .. " ODF names follow the <ship>o/x set")
+        local pods = name == "avdrop" or name == "bvdrop"   -- swinging engine pods: a descent and a climb clip of their own
+        check(p.flying == name:gsub("drop$", pods and "dropa" or "dropc")
+            and p.climbing == name:gsub("drop$", pods and "dropt" or "dropc"), name .. " flies in and out with its ramps shut")
         check(p.floor == 4.5 and p.holdUp > p.floor and p.slope > 0.29 and p.slope < 0.30, name .. ": 4.5 m deck, 16.3 deg ramp")
         local reach = p.lip - p.hinge
         check(near(reach, p.floor / p.slope, 1.3), name .. ": lip is where the 16.3 deg ramp meets the ground (plus 1 m)")
@@ -368,7 +371,7 @@ do
     local D, s = reset()
     check(D.Begin(s, spec()) == true, "the leader begins the drop")
     check(D.Update(s) == true, "the drop holds the stock start while ships descend")
-    check(count("BuildObject", "avdropc") == 2 and count("BuildObject", "apcamr") == 1, "two flying ships, one camera pod")
+    check(count("BuildObject", "avdropa") == 2 and count("BuildObject", "apcamr") == 1, "two flying ships, one camera pod")
     check(camera.ready == 1 and masks["mission:test-drop"] == 4095, "camera up and controls locked at once")
     check(badge(), "the FIRE CONTROLS LOCKED overlay shows while locked")
     do -- an abort mid-drop must take the badge down with the mask
@@ -421,7 +424,7 @@ do
     check(dist2(objects[1].pos, V(1933, 0, 100685)) < 5 and dist2(objects[2].pos, V(1899, 0, 100681)) < 5,
         "recycler and factory park on their stock spots")
     check(objects[1].pos.y < 40, "recycler is back on the ground")
-    check(s.phase == "done" and count("BuildObject", "avdropx") == 2, "both ships close their ramps and leave")
+    check(s.phase == "done" and count("BuildObject", "avdropx") == 2 and count("BuildObject", "avdropt") == 2, "both ships close their ramps and leave")
     for _, o in pairs(objects) do check(not o.odf:find("^avdrop"), "no ship left behind") end
     check(D.Update(s) == false, "done stays done")
 end
@@ -526,7 +529,7 @@ do
     local flying = 0
     for _, c in ipairs(calls) do
         if c[1] == "BuildObject" then
-            check(c[2] == "avdropc" and c[3] == 1, "a guest builds only local flying ships, got " .. tostring(c[2]))
+            check(c[2] == "avdropa" and c[3] == 1, "a guest builds only local flying ships, got " .. tostring(c[2]))
             flying = flying + 1
         end
     end
@@ -673,7 +676,7 @@ for _, name in ipairs({ "svdrop", "cvdrop" }) do
     local P = Drop.PROFILES[name]
     local D, s = reset()
     check(D.Begin(s, shipSpec(name)) == true, name .. ": the leader begins the drop")
-    check(D.Update(s) == true and count("BuildObject", name .. "c") == 1 and count("BuildObject", "avdropc") == 0,
+    check(D.Update(s) == true and count("BuildObject", name .. "c") == 1 and count("BuildObject", "avdropa") == 0,
         name .. ": one flying ship of the profile's art, holding the stock start")
     local plan
     for _, c in ipairs(calls) do if c[1] == "present" and c[2] == "DropShip" then plan = c end end
@@ -851,7 +854,7 @@ local function guestRun(replicate)
         step(D, s, 1 / 30, replicate and function()
             for i = 1, s.n do
                 local ship, t = s.ships[i], now - s.t0
-                local want = t < Drop.Touchdown(ship) and "avdropc" or (now < closeAt and "avdropo" or "avdropx")
+                local want = t < Drop.Touchdown(ship) and "avdropa" or (now < closeAt and "avdropo" or "avdropx")
                 local x, y, z = Drop.HullPos(ship, math.min(t, Drop.Touchdown(ship)))
                 if not hulls[i] or hulls[i].odf ~= want then
                     if hulls[i] then objects[hulls[i].h] = nil end
@@ -911,11 +914,11 @@ do
     D.Begin(s, spec({ 1, 2 }))
     local hidden = 0
     for _, b in ipairs(builds) do
-        if b.odf == "avdropc" then check(b.y > 20 + Drop.HIDE_UP - 1, "a flying ship is built out of sight"); hidden = hidden + 1 end
+        if b.odf == "avdropa" then check(b.y > 20 + Drop.HIDE_UP - 1, "a flying ship is built out of sight"); hidden = hidden + 1 end
     end
     check(hidden == 2, "two flying ships built out of sight, got " .. hidden)
     for _, o in pairs(objects) do
-        if o.odf == "avdropc" then check(o.pos.y < 20 + Drop.HIDE_UP / 2, "the leader's flying ship is set to its real pose") end
+        if o.odf == "avdropa" then check(o.pos.y < 20 + Drop.HIDE_UP / 2, "the leader's flying ship is set to its real pose") end
     end
     for _ = 1, 30 * 120 do
         step(D, s, 1 / 30, function() objects[3].pos = V(objects[3].pos.x, 20, objects[3].pos.z + 0.5) end)
@@ -923,9 +926,10 @@ do
     end
     local low, high = 0, 0
     for _, b in ipairs(builds) do
-        if b.odf == "avdropx" then if b.y > 20 + Drop.HIDE_UP - 1 then high = high + 1 else low = low + 1 end end
+        if b.odf == "avdropx" then low = low + (b.y < 20 + Drop.HIDE_UP - 1 and 1 or 100) end
+        if b.odf == "avdropt" then high = high + (b.y > 20 + Drop.HIDE_UP - 1 and 1 or 100) end
     end
-    check(low == 2 and high == 2, "each closing ship lands in sight and lifts from an out-of-sight rebuild, got "
+    check(low == 2 and high == 2, "each ship closes in sight and its climbing hull is built out of sight, got "
         .. low .. "/" .. high)
     check(s.phase == "done", "the network leader finishes the drop")
     for _, o in pairs(objects) do check(not o.odf:find("^avdrop"), "network leader: no ship left behind") end
@@ -933,7 +937,7 @@ do
 end
 
 -- 4r. A guest flies its own copy of each ship (the leader's waits out of sight), drops it at touchdown, and lifts
---     its own closing copy once the leader's closing ship goes. The drop camera looks at the guest's copy.
+--     its own climbing copy once the leader's closing ship goes. The drop camera looks at the guest's copy.
 do
     local D, s = reset({ network = true, leader = false, team = 2, player = 5 })
     owned[5] = true
@@ -956,11 +960,11 @@ do
             local x, y, z = Drop.HullPos(ship, Drop.Touchdown(ship))
             if t < Drop.Touchdown(ship) then
                 local hx, hy, hz = Drop.HullPos(ship, 0)
-                if not reps[i] then replica(i, "avdropc", hx, y + PARK, hz) end
+                if not reps[i] then replica(i, "avdropa", hx, y + PARK, hz) end
             elseif now < closeAt then replica(i, "avdropo", x, y, z)
             elseif now < closeAt + Drop.CLOSE_T then replica(i, "avdropx", x, y, z)
             elseif reps[i] and objects[reps[i].h] and objects[reps[i].h].pos.y < 20 + PARK / 2 then
-                replica(i, "avdropx", x, y + PARK, z)   -- the out-of-sight rebuild for the lift
+                replica(i, "avdropt", x, y + PARK, z)   -- the climbing hull, built out of sight
             end
         end
     end
@@ -970,9 +974,9 @@ do
         return n
     end
     for _ = 1, 30 * 4 do step(D, s, 1 / 30, leader) end
-    check(locals("avdropc") == 2, "the guest flies two local ships, got " .. locals("avdropc"))
+    check(locals("avdropa") == 2, "the guest flies two local ships, got " .. locals("avdropa"))
     local stand = D.StandIn(reps[1].h)
-    check(stand ~= reps[1].h and owned[stand] and objects[stand].odf == "avdropc", "StandIn maps the hidden ship to the local copy")
+    check(stand ~= reps[1].h and owned[stand] and objects[stand].odf == "avdropa", "StandIn maps the hidden ship to the local copy")
     local _, y1 = Drop.HullPos(s.ships[1], now - s.t0)
     check(near(objects[stand].pos.y, y1, 1e-3), "the local copy flies the plan's pose")
     check(D.StandIn(5) == 5, "StandIn leaves other objects alone")
@@ -980,21 +984,21 @@ do
     check(entityVisible[reps[1].h] == false and entityVisible[reps[2].h] == false, "the guest hides the leader's parked ships")
     for h in pairs(entityVisible) do check(not owned[h], "the guest never hides its own ship") end
     for _ = 1, 30 * 20 do step(D, s, 1 / 30, leader) end
-    check(locals("avdropc") == 0 and count("RemoveObject", "avdropc") == 2, "the local copies go at touchdown")
+    check(locals("avdropa") == 0 and count("RemoveObject", "avdropa") == 2, "the local copies go at touchdown")
     check(D.StandIn(reps[1].h) == reps[1].h, "StandIn passes a landed ship through")
     check(s.released and s.phase ~= "done", "a released guest is still waiting for the lift-off")
     local seenClosing, lifted = false, false
     local mappedClose, standClose = false, true
     for _ = 1, 30 * 60 do
         step(D, s, 1 / 30, leader)
-        if locals("avdropx") > 0 then
+        if locals("avdropt") > 0 then
             seenClosing = true
-            for h, o in pairs(objects) do if o.odf == "avdropx" and owned[h] and o.pos.y > 25 then lifted = true end end
+            for h, o in pairs(objects) do if o.odf == "avdropt" and owned[h] and o.pos.y > 25 then lifted = true end end
             for i = 1, 2 do
                 local r = reps[i]
-                if r.odf == "avdropx" and objects[r.h] then
+                if r.odf == "avdropt" and objects[r.h] then
                     local st = D.StandIn(r.h)
-                    if st ~= r.h then standClose = standClose and owned[st] and objects[st].odf == "avdropx" end
+                    if st ~= r.h then standClose = standClose and owned[st] and objects[st].odf == "avdropt" end
                     if st ~= r.h then mappedClose = true end
                 end
             end
@@ -1002,12 +1006,13 @@ do
         if s.phase == "done" then break end
     end
     check(mappedClose and standClose, "StandIn maps the leader's closing ship to the guest's lifting copy")
-    check(seenClosing and lifted and count("BuildObject", "avdropx") == 2, "the guest lifts two local closing ships")
+    check(seenClosing and lifted and count("BuildObject", "avdropt") == 2 and count("BuildObject", "avdropx") == 0,
+        "the guest lifts two local ships, ramps shut")
     local hidOpen, hidClose = 0, 0
     for h, v in pairs(entityVisible) do
         if v == false and objects[h] and objects[h].odf == "avdropo" then hidOpen = hidOpen + 1 end
     end
-    for i = 1, 2 do if reps[i].odf == "avdropx" and entityVisible[reps[i].h] == false then hidClose = hidClose + 1 end end
+    for i = 1, 2 do if reps[i].odf == "avdropt" and entityVisible[reps[i].h] == false then hidClose = hidClose + 1 end end
     check(hidOpen == 0, "the guest never hides a landed ship")
     check(hidClose == 2, "the guest hides the leader's parked closing ships, got " .. hidClose)
     check(s.phase == "done", "the guest finishes after its ships have gone")
@@ -1019,9 +1024,9 @@ do
         D2.Apply(s2, unpack(e))
     end
     for _ = 1, 30 * 2 do step(D2, s2, 1 / 30) end
-    check(count("BuildObject", "avdropc") == 1, "the guest is flying its copy")
+    check(count("BuildObject", "avdropa") == 1, "the guest is flying its copy")
     D2.Reset()
-    check(count("RemoveObject", "avdropc") == 1, "Reset removes the guest's local ship")
+    check(count("RemoveObject", "avdropa") == 1, "Reset removes the guest's local ship")
 end
 
 -- 5. Turbulence (api.turbulence): off is the plain descent; on is deterministic, rigid and ends smooth.
@@ -1130,7 +1135,7 @@ do
     for _ = 1, 30 * 12 do
         step(D, s, 1 / 30)
         for _, o in pairs(objects) do
-            if o.odf == "avdropc" and o.dir and o.dir.y and math.abs(o.dir.y) > 1e-4 then tilted = true end
+            if o.odf == "avdropa" and o.dir and o.dir.y and math.abs(o.dir.y) > 1e-4 then tilted = true end
         end
     end
     check(tilted, "the flying hull pitches")
@@ -1212,6 +1217,19 @@ do
     step(D, s, 1 / 30)
     check(#holds == n, "no holds after release")
     HOLD_SINK = nil
+end
+
+-- Every ship that can be in the air counts as moving, also the "c" hull of a save from before the pods could swing.
+do
+    local isOdf, odf = IsOdf, nil
+    IsOdf = function(_, name) return name == odf end
+    for name, prof in pairs(Drop.PROFILES) do
+        for suffix, want in pairs({ a = prof.flying == name .. "a", c = true, x = true, t = prof.climbing == name .. "t", o = false }) do
+            odf = name .. suffix
+            check((Drop.IsMoving(1, prof) or false) == want, odf .. " moving: " .. tostring(want))
+        end
+    end
+    IsOdf = isOdf
 end
 
 print(string.format("CRDropIn: %d checks passed", checks))

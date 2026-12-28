@@ -1021,15 +1021,14 @@ end
 local function DriveHulls(t)
     for i = 1, X.n do
         local ship = X.ships[i]
-        local stage = Drop.Stage(i, t)
-        local odf = Drop.Odf(stage)
+        local odf = Drop.Odf(Drop.Stage(i, t))
         local hull = X.hulls[i]
         local px, py, pz = Drop.HullPos(ship, i, t)
         local matrix = BuildDirectionalMatrix(SetVector(px, py, pz), Facing(ship))
         if not hull or hull.odf ~= odf or not Valid(hull.h) then
             if hull and Valid(hull.h) then native.RemoveObject(hull.h) end
             local h
-            if CRCoop.IsNetworkGame() and (odf == Drop.FLYING or odf == Drop.CLOSING) then
+            if CRCoop.IsNetworkGame() and odf ~= Drop.LANDED then
                 -- a moving stage: built out of sight, so guests (who fly their own copy) never see it frozen
                 h = BuildObject(odf, 1, BuildDirectionalMatrix(SetVector(px, ship.y + Drop.HIDE_UP, pz), Facing(ship)))
                 if Valid(h) then pcall(SetTransform, h, matrix) end
@@ -1057,6 +1056,11 @@ local function MineGuest(h)
     return false
 end
 
+local function IsMovingShip(h)
+    for _, odf in ipairs(Drop.MOVING) do if IsOdf(h, odf) then return true end end
+    return false
+end
+
 local function Hide(h)
     if Valid(h) and exu and exu.SetEntityVisible then return (pcall(exu.SetEntityVisible, h, false)) end
     return true
@@ -1066,7 +1070,7 @@ local function HideParked()
     if type(AllObjects) ~= "function" or type(IsOdf) ~= "function" then return end
     X.hidden = X.hidden or {}
     for h in AllObjects() do
-        if not X.hidden[h] and not MineGuest(h) and (IsOdf(h, Drop.FLYING) or IsOdf(h, Drop.CLOSING)) then
+        if not X.hidden[h] and not MineGuest(h) and IsMovingShip(h) then
             local p = GetPosition(h)
             if p and p.y > Ground(p.x, p.z) + HIDE_MIN then
                 if Hide(h) then -- a failed hide (EXU not ready) retries on the next scan
@@ -1086,7 +1090,7 @@ local function GuestHulls(t)
     for i = 1, X.n or 0 do
         local ship = X.ships[i]
         local odf = Drop.Odf(Drop.Stage(i, t))
-        local want = (odf == Drop.FLYING or odf == Drop.CLOSING) and odf or nil
+        local want = odf ~= Drop.LANDED and odf or nil
         local g = X.guest[i] or {}
         X.guest[i] = g
         local px, py, pz = Drop.HullPos(ship, i, t)
@@ -1115,7 +1119,7 @@ end
 -- A guest's camera looks at its own copy of a ship (nearest landing spot), never the leader's parked one.
 DropStandIn = function(h)
     if not (X.guest and Valid(h)) or type(IsOdf) ~= "function" or MineGuest(h) then return h end
-    if not (IsOdf(h, Drop.FLYING) or IsOdf(h, Drop.CLOSING)) then return h end
+    if not IsMovingShip(h) then return h end
     local p = GetPosition(h)
     local best, bd = nil, nil
     for i = 1, X.n or 0 do

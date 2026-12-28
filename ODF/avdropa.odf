@@ -1,0 +1,21 @@
+// avdropa: avdropc with its engine pods aft and legs up for 7 s, then swinging upright and coming down to land (ANIM index 0, played once when built).
+// Built by Tools/Dropships/build_flight_hulls.py; flown by the dropship scripts.
+[GameObjectClass]
+collisionRadius = 30.0
+classLabel = "repairdepot"
+scrapCost = 0
+scrapValue = 0
+maxHealth = 20000
+maxAmmo = 0
+unitName = "Dropship"
+heatSignature = 2.0
+imageSignature = 20.0
+radarSignature = 2.0
+
+[BuildingClass]
+soundAmbient = "crdidle.wav"
+
+[RepairDepotClass]
+repairRange = 0.0
+repairDelay = 1.0
+repairAmount = 0

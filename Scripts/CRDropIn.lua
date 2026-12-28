@@ -85,11 +85,14 @@ Drop.PATH = { 12, 24, 32, 40.5, 48 }   -- AI lane legs (metres along), then the 
 -- Derived like avdrop's (hinge 24, lip 40.3): exit = lip + 11.7, clearR = lip + 4.7, path = hinge-12, hinge, hinge+8,
 -- lip+0.2, lip+7.7, dist = lip+14.7 and +10 m steps. CR guess (live tune): holdUp for svdrop (the packed svrecy is 14.64 m
 -- tall under a 16 m hold: 0.7 m over the floor keeps it under the roof), every cargo slot, and the scan extents.
+-- The hulls, each built in its turn: flying (the descent; avdropa keeps its engine pods aft for 7 s and then swings them
+-- upright), landed (ramps swing open), closing (ramps fold shut), climbing (from lift-off; avdropt swings the pods aft).
+-- A clip plays when its object is built, so the climb never reuses the closing hull: its ramps would open again.
 Drop.DEFAULT = "avdrop"
 Drop.PROFILE_ORDER = { "avdrop", "svdrop", "cvdrop", "bvdrop" }   -- a profile's wire id is its index; avdrop is never sent
 Drop.PROFILES = {
     avdrop = {
-        name = "avdrop", flying = Drop.FLYING, landed = Drop.LANDED, closing = Drop.CLOSING,
+        name = "avdrop", flying = "avdropa", landed = Drop.LANDED, closing = Drop.CLOSING, climbing = "avdropt",
         hinge = Drop.HINGE, lip = Drop.LIP, floor = Drop.FLOOR, slope = Drop.RAMP_SLOPE, holdUp = Drop.HOLD_UP,
         exit = Drop.EXIT, clearR = Drop.CLEAR_R, path = Drop.PATH, rows = Drop.ROWS, lanes = Drop.LANES,
         face = -1, width = 77.4, gap = Drop.SHIP_GAP, dist = { 55, 65, 75 }, scan = { along = 40, lat = 18 },
@@ -98,7 +101,7 @@ Drop.PROFILES = {
     -- 54.46 x 14.64. The recycler sits at the ramp end (rear face on the closed ramp's inner face, y 37.9, centre
     -- 37.9 - 27.23 = 10.6) so it drives out first; two rows of two tanks (8.56 x 8.39, x +-5.5) sit forward of it.
     svdrop = {
-        name = "svdrop", flying = "svdropc", landed = "svdropo", closing = "svdropx",
+        name = "svdrop", flying = "svdropc", landed = "svdropo", closing = "svdropx", climbing = "svdropc",
         hinge = 39.1, lip = 55.4, floor = 4.5, slope = 0.2931, holdUp = 5.2,
         exit = 67.1, clearR = 60.1, path = { 27.1, 39.1, 47.1, 55.6, 63.1 }, rows = { -22.3, -31.7 }, lanes = { -5.5, 5.5 },
         face = -1, width = 56.8, dist = { 70, 80, 90 }, scan = { along = 50, lat = 27 },
@@ -108,7 +111,7 @@ Drop.PROFILES = {
     -- Packed cvrecy 13.73 x 16.26 x 8.34 centred 5.17 m toward the ramp; four cvtnk (7.73 x 8.63, x +-4.4, +-13.1) abreast
     -- 8.77 m deeper. The two outer lanes come first so a crew of one or two is never behind the recycler.
     cvdrop = {
-        name = "cvdrop", flying = "cvdropc", landed = "cvdropo", closing = "cvdropx",
+        name = "cvdrop", flying = "cvdropc", landed = "cvdropo", closing = "cvdropx", climbing = "cvdropc",
         hinge = 16.0, lip = 32.3, floor = 4.5, slope = 0.2931, holdUp = 6.0,
         exit = 44.0, clearR = 37.0, path = { 4.0, 16.0, 24.0, 32.5, 40.0 }, rows = { -8.77 }, lanes = { 13.1, -13.1, 4.4, -4.4 },
         face = 1, width = 73.2, dist = { 47, 57, 67 }, scan = { along = 40, lat = 36 },
@@ -119,7 +122,7 @@ Drop.PROFILES = {
 do
     local b = {}
     for k, v in pairs(Drop.PROFILES.avdrop) do b[k] = v end
-    b.name, b.flying, b.landed, b.closing = "bvdrop", "bvdropc", "bvdropo", "bvdropx"
+    b.name, b.flying, b.landed, b.closing, b.climbing = "bvdrop", "bvdropa", "bvdropo", "bvdropx", "bvdropt"
     Drop.PROFILES.bvdrop = b
 end
 for _, p in pairs(Drop.PROFILES) do p.gap = p.gap or Drop.SHIP_GAP * p.width / Drop.PROFILES.avdrop.width end
@@ -127,6 +130,12 @@ for _, p in pairs(Drop.PROFILES) do p.gap = p.gap or Drop.SHIP_GAP * p.width / D
 -- The wire id of a profile name.
 function Drop.IdOf(name)
     for id, n in ipairs(Drop.PROFILE_ORDER) do if n == name then return id end end
+end
+
+-- True for a hull that a guest flies its own copy of. The "c" hulls flew before the pods could swing: an older save may hold one.
+function Drop.IsMoving(h, prof)
+    return IsOdf(h, prof.flying) or IsOdf(h, prof.closing) or IsOdf(h, prof.climbing)
+        or IsOdf(h, prof.name .. "c")
 end
 
 -- The profile of a ship frame (or of nothing: avdrop).
@@ -823,11 +832,9 @@ local function lead(s, t, rel)
         elseif hull.closeAt then
             if now - hull.closeAt >= Drop.CLOSE_T then
                 hull.liftAt = now
-                if network() then
-                    -- Rebuilt out of sight: the guests' copy at the landing spot goes and they lift their own.
-                    swap(hull, hull.odf, hullMatrix(ship, Drop.HIDE_UP, 0), L.team)
-                    if alive(hull.h) then setT(hull.h, hullMatrix(ship, 0, 0)) end
-                end
+                -- Network game: built out of sight, so the guests' copy at the landing spot goes and they lift their own.
+                swap(hull, Drop.Profile(ship).climbing, hullMatrix(ship, network() and Drop.HIDE_UP or 0, 0), L.team)
+                if network() and alive(hull.h) then setT(hull.h, hullMatrix(ship, 0, 0)) end
                 log("ship %d lifting", i)
             end
         elseif Drop.Stage(ship, t) == "fly" then
@@ -846,7 +853,7 @@ local function lead(s, t, rel)
             elseif s.released and now - s.releasedAt > Drop.LIFT_AFTER and clear(s, i) then
                 local m = hullMatrix(ship, 0, 0)
                 swap(hull, prof.closing, m, L.team, L)
-                if not alive(hull.h) then swap(hull, prof.flying, m, L.team, L) end
+                if not alive(hull.h) then swap(hull, prof.climbing, m, L.team, L) end
                 hull.closeAt = now
                 log("ship %d closing odf=%s", i, tostring(alive(hull.h) and GetOdf(hull.h)))
             end
@@ -899,7 +906,7 @@ end
 -- Guest ships (network games) ------------------------------------------------------------------------------------
 -- A guest flies a local copy of each ship on the plan's pose (the leader's copy waits HIDE_UP over the landing spot),
 -- drops it at touchdown (the leader's landed ship is a fresh build, so it replicates in place), and lifts a local
--- closing copy when the leader's closing ship goes away (it is rebuilt out of sight as it lifts).
+-- climbing copy when the leader's closing ship goes away (it is rebuilt out of sight as it lifts).
 local standIn = nil   -- this peer's guest ships, for Drop.StandIn
 local GUEST_TEAM = 1  -- the leader's default ship team; a local copy is never seen by anyone else
 
@@ -925,7 +932,7 @@ local function hideParked(s, G)
             for i = 1, s.n do
                 local ship = s.ships[i]
                 local prof = ship and Drop.Profile(ship)
-                if prof and (IsOdf(h, prof.flying) or IsOdf(h, prof.closing))
+                if prof and Drop.IsMoving(h, prof)
                     and GetPosition(h).y > ship.y + Drop.HIDE_MIN then
                     -- api.setEntityVisible: a mission that passes no EXU (no control lock) can still hide the copies
                     local setVis = api.setEntityVisible or (api.exu and api.exu.SetEntityVisible)
@@ -972,7 +979,7 @@ local function guestShips(s, t)
             if s.released then
                 if g.closing then
                     if not IsValid(g.closing) or now - g.closeAt > Drop.CLOSE_T + Drop.GUEST_LIFT_WAIT then
-                        guestBuild(g, prof.closing, hullMatrix(ship, 0, 0))
+                        guestBuild(g, prof.climbing, hullMatrix(ship, 0, 0))
                         g.liftAt, g.done = now, not g.h
                     end
                 elseif now >= (g.nextScan or 0) then
@@ -1023,7 +1030,7 @@ function Drop.StandIn(h)
     for i = 1, S.n or 0 do
         local ship, g = S.ships[i], S.hulls[i]
         local prof = ship and Drop.Profile(ship)
-        if prof and g and alive(g.h) and g.h ~= h and (IsOdf(h, prof.flying) or IsOdf(h, prof.closing)) then
+        if prof and g and alive(g.h) and g.h ~= h and Drop.IsMoving(h, prof) then
             local d = (p.x - ship.x) ^ 2 + (p.z - ship.z) ^ 2
             if not bd or d < bd then best, bd = g.h, d end
         end
@@ -1095,7 +1102,7 @@ local function cues(s, t, isLead)
             if hull then go = hull.liftAt ~= nil else go = GetTime() - f.closeAt >= Drop.CLOSE_T end
             if go then
                 f.leave = true
-                play(files.leave, handle(prof.closing, sx, sy, sz), sx, sy, sz)
+                play(files.leave, handle(prof.climbing, sx, sy, sz), sx, sy, sz)
             end
         end
     end
@@ -1123,7 +1130,7 @@ function recover(s, why)
         if type(AllObjects) == "function" then
             local prof = Drop.Profile(s.ships and s.ships[1])
             for h in AllObjects() do
-                if IsOdf(h, prof.flying) or IsOdf(h, prof.landed) or IsOdf(h, prof.closing) then RemoveObject(h) end
+                if IsOdf(h, prof.landed) or Drop.IsMoving(h, prof) then RemoveObject(h) end
             end
         end
         cleanupLead(L, true)

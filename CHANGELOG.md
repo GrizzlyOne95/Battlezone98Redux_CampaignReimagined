@@ -3,6 +3,7 @@
 ## 2026-12-27
 
 - Combat Training: an NSDF carrier hangs over the training ground, and a dropship flies between it and a landing pad beside a small outpost. Walk or drive aboard, ride up, look round the carrier and ride back down; the lesson waits for you. If you fall off, you are put back beside the pad. The ship has engine flames, dust and sound, and its engine pods swing back for the cruise and upright again to land.
+- NSDF and Black Dog dropships in the campaign, single player and co-op: the engine pods point back in flight, swing upright for the landing and swing back again after take-off, and the legs fold away. In co-op, guests no longer see the ramps of a departing ship open and close again in the air.
 - Combat Training: the old training ground and the plain next to it now meet in a natural crater rim instead of a straight trench.
 - Turrets hit harder everywhere, yours and the enemy's: NSDF and Black Dog turrets do twice the damage, Soviet turrets one and a half times, and CRA turrets, which have the least health, two and a half times. Fire rate, range, ammunition and health are unchanged.
 - Mission 16 (Strike at the Heart): the short camera shot of arriving CCA reinforcements is back. It plays 2 seconds after each group arrives, unless a player has Furies close by. In co-op, every player sees it.

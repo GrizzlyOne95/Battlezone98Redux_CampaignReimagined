@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Build avdropt and avdroph, the NSDF dropship's cruise hulls, from the shipped avdropc.
+"""Build the cruise hulls of the NSDF dropship (avdrop) and its Black Dog repaint (bvdrop) from their shipped ?vdropc.
 
-Same model, materials and collision as avdropc (ramps shut); only ANIM differs. The repairdepot class plays ANIM
+Same model, materials and collision as ?vdropc (ramps shut); only ANIM differs. The repairdepot class plays ANIM
 index 0 once when the object is created, as for the ramps:
 
-  avdropt  engine pods swing their lift bells aft and the legs tuck up, then stay there
+  ?vdropt  engine pods swing their lift bells aft and the legs tuck up, then stay there (lift-off)
   avdroph  the same keys backwards: pods upright and legs down again before touchdown
+  ?vdropa  an arrival in one hull: pods aft and legs up for HOLD, then avdroph's swing
 
-Scripts/CRDropFX.lua tilts the jets by the same curve (FX.LAYOUTS.avdrop.tilt); keep TILT, FRAMES and FPS equal there.
+Scripts/CRDropFX.lua tilts the jets by the same curve (FX.Tilt); keep TILT, FRAMES, FPS and HOLD equal there.
 
   python Tools/Dropships/build_flight_hulls.py [--check]
 """
@@ -21,14 +22,18 @@ sys.path.insert(0, str(ROOT / "Tools"))
 from bzmodellibs import bwd2_serializer as ser  # noqa: E402
 from bzrmodelporter.spacial import Quaternion, Vector3  # noqa: E402  (bzmodellibs put it on the path)
 
-BASE = "avdropc"
 TILT, FRAMES, FPS = 30.0, 45, 15.0             # degrees aft, 3 s
+HOLD = 105                                     # frames ?vdropa keeps the pods aft: 7 s
 LEG_UP, LEG_FRAMES = 2.3, 30                   # build_dropship.GEAR_UP
 PODS = ("adr11nc1", "adr11nc2")
 LEGS = ("adr11lg1", "adr11lg2", "adr11lg3", "adr11lg4")
-NOTES = {"avdropt": "engine pods swinging aft and legs tucking up for the cruise",
-         "avdroph": "engine pods swinging back upright and legs coming down before touchdown"}
-HULLS = {"avdropt": (0, FRAMES + 1), "avdroph": (FRAMES, -(FRAMES + 1))}      # ANIM index 0: start, length
+NOTES = {"t": "engine pods swinging aft and legs tucking up for the cruise",
+         "h": "engine pods swinging back upright and legs coming down before touchdown",
+         "a": "engine pods aft and legs up for 7 s, then swinging upright and coming down to land"}
+SWING = list(range(FRAMES + 1))                # swing frame shown at each ANIM frame
+CLIPS = {"t": (SWING, 0, FRAMES + 1), "h": (SWING, FRAMES, -(FRAMES + 1)),      # keys, ANIM index 0's start and length
+         "a": ([FRAMES] * HOLD + SWING[::-1], 0, HOLD + FRAMES + 1)}
+HULLS = {"avdropt": "avdropc", "avdroph": "avdropc", "avdropa": "avdropc", "bvdropt": "bvdropc", "bvdropa": "bvdropc"}
 
 
 def ease(u):
@@ -44,20 +49,20 @@ def parts(tree):
             yield item
 
 
-def sdf_bytes(start, length):
-    sdf = ser.SDFSerializer(io.BytesIO((ROOT / f"Assets/ModelFixes/{BASE}.sdf").read_bytes())).read()
+def sdf_bytes(base, swing, start, length):
+    sdf = ser.SDFSerializer(io.BytesIO((ROOT / f"Assets/ModelFixes/{base}.sdf").read_bytes())).read()
     anim = sdf.anim_obj
     at = {}
     for name in PODS + LEGS:
         obj = next(o for o in parts(sdf.object_list) if o.name == name)
         at[name] = (obj.transform.px, obj.transform.py, obj.transform.pz)
     for name in PODS:       # about the pod's own pivot; a negative X key swings what hangs below it aft
-        half = [math.radians(TILT) * ease(f / FRAMES) / 2 for f in range(FRAMES + 1)]
-        key(anim, name, [(math.cos(a), -math.sin(a), 0.0, 0.0) for a in half], [at[name]] * (FRAMES + 1))
+        half = [math.radians(TILT) * ease(f / FRAMES) / 2 for f in swing]
+        key(anim, name, [(math.cos(a), -math.sin(a), 0.0, 0.0) for a in half], [at[name]] * len(swing))
     for name in LEGS:
         x, y, z = at[name]
-        key(anim, name, [(1.0, 0.0, 0.0, 0.0)] * (FRAMES + 1),
-            [(x, y + LEG_UP * ease(f / LEG_FRAMES), z) for f in range(FRAMES + 1)])
+        key(anim, name, [(1.0, 0.0, 0.0, 0.0)] * len(swing),
+            [(x, y + LEG_UP * ease(f / LEG_FRAMES), z) for f in swing])
     for index in list(anim.animation_map):
         if index != 0:
             del anim.animation_map[index]
@@ -80,14 +85,14 @@ def key(anim, name, turns, places):
 
 
 def outputs():
-    for name, (start, length) in HULLS.items():
-        yield f"Assets/ModelFixes/{name}.sdf", sdf_bytes(start, length)
-        odf = (ROOT / f"ODF/{BASE}.odf").read_bytes()
-        note = (f"// {name}: {BASE} with its {NOTES[name]} (ANIM index 0, played once when built).\r\n"
-                "// Built by Tools/Dropships/build_flight_hulls.py; flown by Scripts/CRShuttle.lua.\r\n")
+    for name, base in HULLS.items():
+        yield f"Assets/ModelFixes/{name}.sdf", sdf_bytes(base, *CLIPS[name[-1]])
+        odf = (ROOT / f"ODF/{base}.odf").read_bytes()
+        note = (f"// {name}: {base} with its {NOTES[name[-1]]} (ANIM index 0, played once when built).\r\n"
+                "// Built by Tools/Dropships/build_flight_hulls.py; flown by the dropship scripts.\r\n")
         yield f"ODF/{name}.odf", note.encode() + odf[odf.index(b"[GameObjectClass]"):]
-        for path in (f"Assets/ModelFixes/{BASE}.mesh", f"Assets/ModelFixes/{BASE}.skeleton", f"Materials/{BASE}.material"):
-            yield path.replace(BASE, name), (ROOT / path).read_bytes().replace(BASE.encode(), name.encode())
+        for path in (f"Assets/ModelFixes/{base}.mesh", f"Assets/ModelFixes/{base}.skeleton", f"Materials/{base}.material"):
+            yield path.replace(base, name), (ROOT / path).read_bytes().replace(base.encode(), name.encode())
 
 
 def main():

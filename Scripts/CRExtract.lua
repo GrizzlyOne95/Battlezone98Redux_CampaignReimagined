@@ -100,7 +100,7 @@ local function removeAllShips()
     local prof = Drop.Profile()
     local doomed = {}
     for h in AllObjects() do
-        if IsOdf(h, prof.flying) or IsOdf(h, prof.landed) or IsOdf(h, prof.closing) then doomed[#doomed + 1] = h end
+        if IsOdf(h, prof.landed) or Drop.IsMoving(h, prof) then doomed[#doomed + 1] = h end
     end
     for _, h in ipairs(doomed) do remove(h) end
 end

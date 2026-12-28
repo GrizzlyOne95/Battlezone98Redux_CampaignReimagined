@@ -42,7 +42,7 @@ if not (f and IsValid(f)) then return { valid = false } end
 local fr = GetFront(f)
 return { valid = true, odf = GetOdf(f), frontY = fr.y }
 '@
-    Add-CRFlowCheck 'the flying hull is the shaking avdropc (bow off the horizontal)' ($hull.valid -and $hull.odf -eq 'avdropc' -and [math]::Abs($hull.frontY) -gt 0.0005) $hull
+    Add-CRFlowCheck 'the flying hull is the shaking avdropa (bow off the horizontal)' ($hull.valid -and $hull.odf -eq 'avdropa' -and [math]::Abs($hull.frontY) -gt 0.0005) $hull
     $hull
 }
 

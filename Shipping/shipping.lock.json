@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 7081,
+  "count": 7096,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -715,6 +715,18 @@
       "runtime": "avcnst.vdf"
     },
     {
+      "source": "Assets\\ModelFixes\\avdropa.mesh",
+      "runtime": "avdropa.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdropa.sdf",
+      "runtime": "avdropa.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdropa.skeleton",
+      "runtime": "avdropa.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\avdropc.mesh",
       "runtime": "avdropc.mesh"
     },
@@ -1047,6 +1059,18 @@
       "runtime": "bvcnst.vdf"
     },
     {
+      "source": "Assets\\ModelFixes\\bvdropa.mesh",
+      "runtime": "bvdropa.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvdropa.sdf",
+      "runtime": "bvdropa.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvdropa.skeleton",
+      "runtime": "bvdropa.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\bvdropc.mesh",
       "runtime": "bvdropc.mesh"
     },
@@ -1069,6 +1093,18 @@
     {
       "source": "Assets\\ModelFixes\\bvdropo.skeleton",
       "runtime": "bvdropo.skeleton"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvdropt.mesh",
+      "runtime": "bvdropt.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvdropt.sdf",
+      "runtime": "bvdropt.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\bvdropt.skeleton",
+      "runtime": "bvdropt.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\bvdropx.mesh",
@@ -14139,6 +14175,10 @@
       "runtime": "avdrne.material"
     },
     {
+      "source": "Materials\\avdropa.material",
+      "runtime": "avdropa.material"
+    },
+    {
       "source": "Materials\\avdropc.material",
       "runtime": "avdropc.material"
     },
@@ -14327,12 +14367,20 @@
       "runtime": "bvcnst.material"
     },
     {
+      "source": "Materials\\bvdropa.material",
+      "runtime": "bvdropa.material"
+    },
+    {
       "source": "Materials\\bvdropc.material",
       "runtime": "bvdropc.material"
     },
     {
       "source": "Materials\\bvdropo.material",
       "runtime": "bvdropo.material"
+    },
+    {
+      "source": "Materials\\bvdropt.material",
+      "runtime": "bvdropt.material"
     },
     {
       "source": "Materials\\bvdropx.material",
@@ -18031,6 +18079,10 @@
       "runtime": "avdrnl.odf"
     },
     {
+      "source": "ODF\\avdropa.odf",
+      "runtime": "avdropa.odf"
+    },
+    {
       "source": "ODF\\avdropc.odf",
       "runtime": "avdropc.odf"
     },
@@ -18747,12 +18799,20 @@
       "runtime": "bvcnst.odf"
     },
     {
+      "source": "ODF\\bvdropa.odf",
+      "runtime": "bvdropa.odf"
+    },
+    {
       "source": "ODF\\bvdropc.odf",
       "runtime": "bvdropc.odf"
     },
     {
       "source": "ODF\\bvdropo.odf",
       "runtime": "bvdropo.odf"
+    },
+    {
+      "source": "ODF\\bvdropt.odf",
+      "runtime": "bvdropt.odf"
     },
     {
       "source": "ODF\\bvdropx.odf",

@@ -5,7 +5,8 @@
 -- the hull is doing:
 --   <ship>c (flying)  full thrust while airborne or moving; on the ground (a closing fallback) it spools up
 --   <ship>o (landed)  spools down after touchdown
---   avdropt, avdroph  flying too: the engine pods swing aft for the cruise and back; the jets turn with them
+--   <ship>t, <ship>h, <ship>a  flying too: the engine pods swing aft for the cruise, back, or stay aft and then swing
+--                     back for the landing; the jets turn with them
 --   <ship>x (closing) spools up to idle while the ramps fold, full thrust once it climbs
 -- A hull swap (c -> o -> x) builds a new object at the same spot; the new hull takes over the old one's
 -- systems and throttle, so the jets never blink.
@@ -56,8 +57,8 @@ FX.SCAN_T = 0.5          -- s between object scans
 FX.WATCH_T = 60          -- s a Watch keeps scanning with no hull in sight
 FX.LIGHT = { r = 3.0, g = 2.1, b = 1.1, range = 110 }
 
--- The pods' swing on avdropt (aft) and avdroph (back): Tools/Dropships/build_flight_hulls.py keys the same curve.
-FX.TILT, FX.TILT_T, FX.PIVOT_Y = math.rad(30.0), 3.0, 36.0
+-- The pods' swing on ?vdropt (aft), ?vdroph (back) and ?vdropa (back after TILT_HOLD seconds aft): Tools/Dropships/build_flight_hulls.py keys the same curve.
+FX.TILT, FX.TILT_T, FX.TILT_HOLD, FX.PIVOT_Y = math.rad(30.0), 3.0, 7.0, 36.0
 
 local env = {}
 local tracks, watchUntil, nextScan, serial, failed = {}, nil, 0, 0, nil
@@ -90,13 +91,14 @@ function FX.Configure(options) env = options or {} end
 -- Layout and suffix of a dropship ODF ("avdropc" -> avdrop layout, "c"); nil for anything else.
 function FX.Classify(odf)
     if type(odf) ~= "string" then return nil end
-    local base, suffix = odf:lower():match("^(%a%adrop)([coxth])")
+    local base, suffix = odf:lower():match("^(%a%adrop)([coxtha])")
     if not base or not FX.LAYOUTS[base] then return nil end
     return base, suffix
 end
 
 -- Pure pod angle (radians, bells aft) of a hull this many seconds after it was built.
 function FX.Tilt(suffix, age)
+    if suffix == "a" then suffix, age = "h", age - FX.TILT_HOLD end
     if suffix ~= "t" and suffix ~= "h" then return 0 end
     local u = math.min(1, math.max(0, age / FX.TILT_T))
     u = u * u * (3 - 2 * u)
@@ -106,7 +108,7 @@ end
 -- Pure throttle target from what the hull is doing. age: seconds since this hull (this ODF) appeared.
 function FX.Target(suffix, height, vy, age)
     if suffix == "o" then return 0 end
-    if suffix == "t" or suffix == "h" then suffix = "c" end
+    if suffix == "t" or suffix == "h" or suffix == "a" then suffix = "c" end
     if height > FX.AIRBORNE or vy > FX.MOVING or (suffix == "c" and vy < -FX.MOVING) then return 1 end
     return FX.IDLE * math.min(1, math.max(0, age / FX.SPOOL_UP_T))
 end

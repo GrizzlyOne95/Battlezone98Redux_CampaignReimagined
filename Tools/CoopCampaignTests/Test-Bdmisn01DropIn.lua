@@ -10,7 +10,7 @@ local F = dofile("Tools/CoopCampaignTests/Bdmisn01Fixture.lua")
 local function guestCopies(peer)
     local own = {}
     for _, c in ipairs(peer.calls) do
-        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[actx]$") then own[c[2]] = true end
     end
     return own
 end
@@ -50,12 +50,12 @@ do
     local m = p.env.Save()
     F.run(1)
     check(not m.startDone and m.dropHold == true, "the stock opening waits for the landing")
-    check(#ships(p, "bvdropc") == 2 and #ships(p, "apcamr") == 1 and #ships(p, "avdropc") == 0, "two flying bvdrop and the camera pod")
+    check(#ships(p, "bvdropa") == 2 and #ships(p, "apcamr") == 1 and #ships(p, "avdropa") == 0, "two flying bvdrop and the camera pod")
     F.run(14)
     check(not m.startDone and F.heardCount(p, "bd01001.wav") == 0, "no briefing while the ships descend")
     for _, c in ipairs(p.calls) do check(not BODY[c[1]], "nothing of the stock body ran before the landing: " .. c[1]) end
     for _, b in ipairs(F.builds(p)) do
-        check(b.team ~= 2 and b.team ~= 5 and (b.odf == "bvdropc" or b.odf == "apcamr"), "only ships and the pod exist: " .. b.odf)
+        check(b.team ~= 2 and b.team ~= 5 and (b.odf == "bvdropa" or b.odf == "apcamr"), "only ships and the pod exist: " .. b.odf)
     end
     check(w.objects[RECY].pos.y > 5 and w.objects[p.player].pos.y > 5, "the Recycler and the player ride the ships")
     F.runUntil(function() return m.startDone end, 60)
@@ -74,7 +74,7 @@ do
     check(aliveOdf(w, "^bvdrop") == 2, "the ships wait while the craft are beside them")
     driveOff({ p })
     F.runUntil(function() return F.state(p).dropin.phase == "done" end, 120)
-    check(#ships(p, "bvdropx") == 2 and aliveOdf(w, "^bvdrop") == 0, "ramps fold and both ships leave")
+    check(#ships(p, "bvdropx") == 2 and #ships(p, "bvdropt") == 2 and aliveOdf(w, "^bvdrop") == 0, "ramps fold and both ships leave")
     for _, h in ipairs({ RECY, W1, W2 }) do
         local ordered
         for i, c in ipairs(p.calls) do
@@ -92,7 +92,7 @@ do
     local p = F.makePeer(1, 1, false, {})
     local m = p.env.Save()
     F.run(1)
-    check(m.startDone and not m.dropHold and #ships(p, "bvdropc") == 0 and F.heardCount(p, "bd01001.wav") == 1,
+    check(m.startDone and not m.dropHold and #ships(p, "bvdropa") == 0 and F.heardCount(p, "bd01001.wav") == 1,
         "no CRDropIn: the stock opening runs at once")
 end
 
@@ -108,7 +108,7 @@ do
     local host = peers[1]
     local m = host.env.Save()
     F.run(2)
-    check(not m.startDone and m.dropHold == true and #ships(host, "bvdropc") == 2, "the leader holds the opening and builds both ships")
+    check(not m.startDone and m.dropHold == true and #ships(host, "bvdropa") == 2, "the leader holds the opening and builds both ships")
     for i = 2, 3 do
         local g = peers[i]
         check(gameplayCount(g, "BuildObject") == 0, "guest " .. i .. " builds nothing but its local ship copies")
@@ -172,10 +172,10 @@ do
     F.run(30)
     local old = q.env.Save()
     old.dropin = nil
-    local before = #ships(q, "bvdropc")
+    local before = #ships(q, "bvdropa")
     q.env.Load(old)
     F.run(2)
-    check(#ships(q, "bvdropc") == before, "an old save of a started mission never starts a drop")
+    check(#ships(q, "bvdropa") == before, "an old save of a started mission never starts a drop")
 end
 
 print(string.format("bdmisn01 dropship opening: %d checks passed", checks))

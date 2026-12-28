@@ -291,6 +291,9 @@ do
     check(select(2, FX.Classify("avdropt")) == "t" and select(2, FX.Classify("avdroph")) == "h", "cruise hulls classified")
     check(FX.Tilt("c", 9) == 0 and FX.Tilt("t", 0) == 0 and near(FX.Tilt("t", 9), FX.TILT) and near(FX.Tilt("h", 0), FX.TILT)
         and near(FX.Tilt("h", 9), 0), "tilt ends")
+    check(select(2, FX.Classify("avdropa")) == "a" and select(2, FX.Classify("bvdropa")) == "a" and near(FX.Tilt("a", 0), FX.TILT)
+        and near(FX.Tilt("a", 7), FX.TILT) and near(FX.Tilt("a", 8.5), FX.TILT / 2) and near(FX.Tilt("a", 10), 0),
+        "the arrival hull holds its pods aft for 7 s, then swings them upright")
     local h = hull("avdropc", 0, 300, 0)
     local function swap(odf) objects[h] = nil; h = hull(odf, 0, 300, 0) end
     FX.Watch()
