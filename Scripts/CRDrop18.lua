@@ -5,16 +5,18 @@
 -- every peer computes the same pose and the leader can drive the ship objects while each peer pins its OWN
 -- craft aboard. CRMisn18 owns the state machine, the cameras and the replication. It reuses the technique and
 -- the measured numbers of CR04Drop (misn04's opening; that file is being reworked on another branch and is not
--- touched here): avdropc flies in, avdropo is swapped in at touchdown (ramps swing open once on creation),
--- avdropx is swapped in before lift-off (ramps fold shut once), carried craft are pinned with SetTransform.
+-- touched here): avdropa then avdroph fly in, avdropo is swapped in at touchdown (ramps swing open once on creation),
+-- avdropx is swapped in before lift-off (ramps fold shut once), avdropt climbs out, carried craft are pinned with SetTransform.
 --
 -- Numbers marked "CR18 guess" are inferences that need a live tune; the rest are CR04Drop's.
 local Drop = {}
 
-Drop.FLYING, Drop.LANDED, Drop.CLOSING = "avdropc", "avdropo", "avdropx"
+Drop.FLYING, Drop.LANDED, Drop.CLOSING = "avdropa", "avdropo", "avdropx"   -- avdropa: engine pods aft (for 7 s)
+Drop.HOVER, Drop.CLIMB = "avdroph", "avdropt"   -- the pods swing upright for the landing, aft again from lift-off (3 s each)
 Drop.POD = "apcamr"
 
 Drop.FLY_T = 9.0          -- s from START_UP to touchdown (CR04Drop uses 16)                          CR18 guess
+Drop.SWING_AT = 2.0       -- s into the descent the pods start upright; MAX_SHIPS' last delay plus this stays under avdropa's 7 s
 Drop.OPEN_T = 2.6         -- ANIM index 0 is 30 frames at 15 fps; the lips are down by 2.0 s
 Drop.LOAD_T = 6.0         -- s the craft take to glide up the ramp into the hold                      CR18 guess
 Drop.CLOSE_T = 2.4        -- avdropx folds the ramps in 2.0 s, then the ship lifts
@@ -73,12 +75,16 @@ function Drop.CueTimes(i)
     }
 end
 
--- Which object the leader keeps for a stage.
-function Drop.Odf(stage)
-    if stage == "fly" or stage == "wait" then return Drop.FLYING end
+-- Which object the leader keeps for a stage, `a` seconds into it.
+function Drop.Odf(stage, a)
+    if stage == "wait" then return Drop.FLYING end
+    if stage == "fly" then return a < Drop.SWING_AT and Drop.FLYING or Drop.HOVER end
     if stage == "open" or stage == "load" then return Drop.LANDED end
-    return Drop.CLOSING
+    return stage == "close" and Drop.CLOSING or Drop.CLIMB
 end
+
+-- The objects of the moving stages, which every guest flies its own copy of.
+Drop.MOVING = { Drop.FLYING, Drop.HOVER, Drop.CLOSING, Drop.CLIMB }
 
 -- Height and back-offset of the hull centre above its landing spot (metres, along the stern direction).
 function Drop.Offsets(i, t)

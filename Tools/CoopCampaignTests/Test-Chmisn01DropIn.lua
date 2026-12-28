@@ -11,7 +11,7 @@ local F = dofile("Tools/CoopCampaignTests/Chmisn01Fixture.lua")
 local function guestCopies(peer)
     local own = {}
     for _, c in ipairs(peer.calls) do
-        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[actx]$") then own[c[2]] = true end
     end
     return own
 end

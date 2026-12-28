@@ -354,7 +354,7 @@ m = reset(); seize(m); kill(m.ccatug); cargo[m.relic] = nil
 near(m.relic, m.nsdfmuf, 100); step(1306.1)
 check(not m.game_over, "strict relic delivery distance")
 near(m.relic, m.nsdfmuf, 99); step(1308.2)
-check(m.game_over and count("AudioMessage", "misn0909.wav") == 1 and count("SucceedMission") == 0 and count("BuildObject", "avdropc") == 1,
+check(m.game_over and count("AudioMessage", "misn0909.wav") == 1 and count("SucceedMission") == 0 and count("BuildObject", "avdropa") == 1,
     "free relic near living factory wins without extra capture/deployment condition: the win calls the dropship, not the result")
 check(m.extract and m.extract.phase == "fly" and #calls > 0 and count("VenusTarget", 1) == 1, "the extraction starts and the storm calms with it")
 -- Extraction: land and open, wait for the player, close, then the result, once.
@@ -443,5 +443,5 @@ Load(Save()); step(1308.2 + 6)
 check(m.extract.phase == "open" and count("BuildObject", "avdropo") == 1, "a load in flight lands the ship directly")
 -- the extraction never starts twice, and fails still latch off after the win
 m = reset(); seize(m); near(m.ccatug, m.ccalaunch, 99); Update(0.05)
-check(count("FailMission") == 1 and m.extract == nil and count("BuildObject", "avdropc") == 0, "a loss before the win never calls the ship")
+check(count("FailMission") == 1 and m.extract == nil and count("BuildObject", "avdropa") == 0, "a loss before the win never calls the ship")
 print("misn09: " .. checks .. " Lua 5.1 behavior checks passed")

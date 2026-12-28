@@ -28,9 +28,9 @@ return true
     Add-CRFlowCheck 'the win started the extraction and did not publish the result' ($r.over -and $r.phase -eq 'fly' -and -not $r.result -and -not $r.pending) $r
     # The leader's per-frame hull moves never reach guests; each guest flies its own copy along the announced plan.
     # Report only: a guest's Lua position of its copy matched the plan in misn07 while its screen still showed open sky
-    # (avdropc is a building class; a non-owner's SetTransform does not move what it renders). Judge the screenshots.
+    # (avdropa is a building class; a non-owner's SetTransform does not move what it renders). Judge the screenshots.
     Wait-CRFlow 0 'return M.extract.phase == "fly" and GetTime() - M.extract.t0 > 8' -TimeoutSeconds 20 | Out-Null
-    $hullLua = 'for h in AllObjects() do if IsOdf(h, "avdropc") then local p = GetPosition(h); return { p.x, p.y, p.z } end end return false'
+    $hullLua = 'for h in AllObjects() do if IsOdf(h, "avdropa") then local p = GetPosition(h); return { p.x, p.y, p.z } end end return false'
     $lead = Invoke-CRFlow 0 $hullLua
     foreach ($c in $extGuests) {
         $g = Invoke-CRFlow $c $hullLua

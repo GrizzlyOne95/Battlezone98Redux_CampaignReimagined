@@ -11,7 +11,7 @@ local F = dofile("Tools/MissionTests/Misns1Fixture.lua")
 local function guestCopies(peer)
     local own = {}
     for _, c in ipairs(peer.calls) do
-        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[actx]$") then own[c[2]] = true end
     end
     return own
 end
@@ -63,7 +63,7 @@ do
     -- The hold gate: the stock body has not run.
     check(not m.missionstart and m.dropHold == true, "the stock opening waits for the landing")
     check(#ships(p, "svdropc") == 1 and #ships(p, "apcamr") == 1, "one flying svdrop and the camera pod")
-    check(#ships(p, "avdropc") == 0, "no NSDF ship in the CCA mission")
+    check(#ships(p, "avdropa") == 0, "no NSDF ship in the CCA mission")
     check(p.camera == 1, "the drop camera is up")
     -- Nothing of the mission happens while the ship is in the air: no briefing, AIP, scrap, orders, objectives, enemy.
     F.run(4)
@@ -192,8 +192,8 @@ do
     driveOff(w, peers)
     F.place("svtank0_wingman", 2500, 99200)
     F.runUntil(function() return F.state(host).dropin.phase == "done" end, 120)
-    -- network game: the closing ship is rebuilt out of sight at lift-off (guests lift their own copy)
-    check(aliveOdf(w, "^svdrop") == 0 and #ships(host, "svdropx") == 2, "the ship folds its ramps and leaves in co-op")
+    -- network game: the climbing ship is built out of sight at lift-off (guests lift their own copy)
+    check(aliveOdf(w, "^svdrop") == 0 and #ships(host, "svdropx") == 1 and #ships(host, "svdropc") == 2, "the ship folds its ramps and leaves in co-op")
     for i = 2, 3 do check(F.state(peers[i]).dropin.phase == "done", "guest " .. i .. " is not left in the drop") end
     F.LABELS["svtank0_wingman"] = nil
 end

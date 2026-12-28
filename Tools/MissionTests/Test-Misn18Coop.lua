@@ -463,7 +463,7 @@ end
 local function guestCopies(peer)
     local built,alive=0,0
     for _,b in ipairs(F.builds(peer,0)) do
-        if b.odf=="avdropc" or b.odf=="avdropx" then
+        if b.odf=="avdropa" or b.odf=="avdroph" or b.odf=="avdropx" or b.odf=="avdropt" then
             built=built+1
             if F.alive(b.h) then alive=alive+1 end
         end
@@ -558,7 +558,8 @@ for _,n in ipairs({1,4}) do
         check(F.count(p2[i],"SucceedMission")==0,"no success at the win on peer "..i)
         check(p2[i].camera==1,"peer "..i.." is in the extraction shot")
     end
-    check(#hullsOf(p2[1],mark,"avdropc")==n+1,"flying dropships built: "..#hullsOf(p2[1],mark,"avdropc"))
+    check(Drop.Delay(Drop.MAX_SHIPS)+Drop.SWING_AT<7,"every ship swaps to avdroph while avdropa still holds its pods aft")
+    check(#hullsOf(p2[1],mark,"avdropa")==n+1,"flying dropships built: "..#hullsOf(p2[1],mark,"avdropa"))
     check(F.count(p2[1],"StopCockpitTimer")>=1 and F.count(p2[n],"StopCockpitTimer")>=1,"the countdown is stopped on every peer")
     local podPeer=hullsOf(p2[1],mark,"apcamr")
     check(#podPeer==1,"one camera pod")
@@ -575,12 +576,13 @@ for _,n in ipairs({1,4}) do
     end
     local landed=#hullsOf(p2[1],mark,"avdropo")
     local closing=#hullsOf(p2[1],mark,"avdropx")
+    check(#hullsOf(p2[1],mark,"avdroph")==n+1,"each dropship swings its pods upright once")
     check(landed==n+1 and closing>=n,"dropships land (avdropo) then fold their ramps (avdropx): "..landed.."/"..closing)
     -- shot 2 follows the lead dropship on every peer
     F.run(3)
     for i=1,n do
         local s2=F.last(p2[i],"CameraObject")
-        check(s2~=nil and s2[2]~=podPeer[1].h and F.world().objects[s2[2]] and F.world().objects[s2[2]].odf=="avdropx","shot 2 follows a climbing dropship on peer "..i)
+        check(s2~=nil and s2[2]~=podPeer[1].h and F.world().objects[s2[2]] and F.world().objects[s2[2]].odf=="avdropt","shot 2 follows a climbing dropship on peer "..i)
     end
     check(F.count(p2[1],"StormPhase","extract")==1 and F.count(p2[1],"StormPhase","ascent")==1,"the storm is told extract, then ascent")
     for i=1,n do
@@ -638,7 +640,7 @@ end
 do
     local w2,p2,m2=toWin(2,{noDrop=true})
     F.runUntil(function() return m2.missionwon end,60);F.run(14)
-    check(F.count(p2[1],"SucceedMission")==1 and #hullsOf(p2[1],0,"avdropc")==0,"no dropship module: immediate success")
+    check(F.count(p2[1],"SucceedMission")==1 and #hullsOf(p2[1],0,"avdropa")==0,"no dropship module: immediate success")
 end
 
 -- the local player's input is locked (EXU control mask) while pinned aboard, and released with the ending

@@ -129,7 +129,7 @@ local function built(peer, odf)
     return n
 end
 local function guestHull(peer)
-    for _, c in ipairs(peer.calls) do if c[1] == "BuildObject" and c[3] == "avdropc" then return c[2] end end
+    for _, c in ipairs(peer.calls) do if c[1] == "BuildObject" and c[3] == "avdropa" then return c[2] end end
 end
 local function last(peer, name)
     for i = #peer.calls, 1, -1 do if peer.calls[i][1] == name then return peer.calls[i] end end
@@ -142,7 +142,7 @@ end
 
 local function checkGuestHull(g)
     local own = guestHull(g)
-    check(built(g, "avdropc") == 1 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0,
+    check(built(g, "avdropa") == 1 and built(g, "avdropo") == 0 and built(g, "avdropx") == 0,
         "a guest builds one flying hull, never the landed or closing one")
     for _, c in ipairs(callsOf(g, "SetTransform")) do check(c[2] == own, "a guest moves only its own hull") end
     for _, c in ipairs(callsOf(g, "RemoveObject")) do
@@ -1067,7 +1067,7 @@ do
     check(host.venus.targets[#host.venus.targets] == 1, "the win calms the storm")
     -- the leader's moves never reach a guest, so each guest builds, flies and removes one flying hull of its own along
     -- the announced plan; the landed and closing hulls, and everything the leader owns, are the leader's alone
-    check(built(host, "avdropc") == 1 and s.extract.phase == "fly", "the leader built the flying dropship")
+    check(built(host, "avdropa") == 1 and s.extract.phase == "fly", "the leader built the flying dropship")
     for _, g in ipairs(guests) do
         checkGuestHull(g)
         check(count(g, "RemoveObject", guestHull(g)) == 0, "the guest's hull is still flying")

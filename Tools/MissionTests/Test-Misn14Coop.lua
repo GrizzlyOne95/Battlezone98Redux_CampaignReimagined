@@ -10,7 +10,7 @@ local F = dofile("Tools/MissionTests/Misn14Fixture.lua")
 local function guestCopies(peer)
     local own = {}
     for _, c in ipairs(peer.calls) do
-        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[actx]$") then own[c[2]] = true end
     end
     return own
 end
@@ -250,13 +250,13 @@ local function pins(peer, h) return F.count(peer, "SetTransform", h) end
 local function shipsAlive()
     local n = 0
     for _, o in pairs(W.objects) do
-        if o.alive and (o.odf == "avdropc" or o.odf == "avdropo" or o.odf == "avdropx") then n = n + 1 end
+        if o.alive and (o.odf == "avdropa" or o.odf == "avdropo" or o.odf == "avdropx" or o.odf == "avdropt") then n = n + 1 end
     end
     return n
 end
 session(4, {dropIn = true, guest = {dropIn = true}})
 F.run(5)
-check(M().cr14dropHold and #F.builds(host, 0, "avdropc") == 1 and #F.builds(host, 0, "apcamr") == 1,
+check(M().cr14dropHold and #F.builds(host, 0, "avdropa") == 1 and #F.builds(host, 0, "apcamr") == 1,
     "the host starts one cargo ship and its camera pod")
 check(not F.heard(host, "misn1401.wav") and #F.builds(host, 0, "avsav14") == 0, "the stock opening waits")
 check(pins(host, "avrecy-1_recycler") > 0 and pins(host, host.player) > 0 and host.mask == "mission:misn14drop",

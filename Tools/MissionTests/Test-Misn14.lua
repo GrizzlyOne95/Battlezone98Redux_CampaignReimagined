@@ -370,7 +370,7 @@ local function transforms(peer, h) return F.count(peer, "SetTransform", h) end
 local function shipsAlive()
     local n = 0
     for _, o in pairs(F.world().objects) do
-        if o.alive and (o.odf == "avdropc" or o.odf == "avdropo" or o.odf == "avdropx") then n = n + 1 end
+        if o.alive and (o.odf == "avdropa" or o.odf == "avdropo" or o.odf == "avdropx" or o.odf == "avdropt") then n = n + 1 end
     end
     return n
 end
@@ -387,7 +387,7 @@ end
 
 F.run(1)
 check(M().dropin and M().dropin.go and M().cr14dropHold, "the drop starts on the first frame and holds the stock opening")
-check(#F.builds(host, 0, "avdropc") == 1 and #F.builds(host, 0, "apcamr") == 1, "one cargo ship and its camera pod")
+check(#F.builds(host, 0, "avdropa") == 1 and #F.builds(host, 0, "apcamr") == 1, "one cargo ship and its camera pod")
 check(F.count(host, "CameraReady") == 1 and F.count(host, "CameraObject") > 0 and F.count(host, "CameraPath") == 0,
     "the drop films the landing, not the stock path")
 check(host.mask == "mission:misn14drop", "the player is locked through the EXU control mask")

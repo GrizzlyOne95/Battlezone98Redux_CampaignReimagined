@@ -1,5 +1,5 @@
 // avdropt: avdropc with its engine pods swinging aft and legs tucking up for the cruise (ANIM index 0, played once when built).
-// Built by Tools/Dropships/build_flight_hulls.py; flown by Scripts/CRShuttle.lua.
+// Built by Tools/Dropships/build_flight_hulls.py; flown by the dropship scripts.
 [GameObjectClass]
 collisionRadius = 30.0
 classLabel = "repairdepot"

@@ -67,7 +67,7 @@ local function setup()
 end
 local finished = setup()
 local s = {}
-check(X.Begin(s, { anchor = { x = 0, z = 0 }, team = 1 }) and s.phase == "fly" and count("BuildObject", "avdropc") == 1, "begin builds the flying hull")
+check(X.Begin(s, { anchor = { x = 0, z = 0 }, team = 1 }) and s.phase == "fly" and count("BuildObject", "avdropa") == 1, "begin builds the flying hull")
 local f = s.ship
 check(math.abs((0 - f.x) * f.sx + (0 - f.z) * f.sz - 55) < 1e-6 or (0 - f.x) * f.sx + (0 - f.z) * f.sz >= 55,
     "the stern faces the anchor from at least the nearest candidate distance")
@@ -137,7 +137,7 @@ check(#calls == before, "an ended extraction stays ended")
 -- 5. Sounds are observed from the hulls, on every peer.
 finished = setup()
 X.OnLoad(nil)
-serial = serial + 1; objects[serial] = { odf = "avdropc", team = 1, alive = true, pos = V(0, 20, 200) }
+serial = serial + 1; objects[serial] = { odf = "avdropa", team = 1, alive = true, pos = V(0, 20, 200) }
 X.Observe(nil)
 check(count("StartSound") == 0, "the descent roar waits until it ends at touchdown")
 now = Drop.FLY_T - Drop.DESCEND_LEN + 0.1; X.Observe(nil)
@@ -170,7 +170,7 @@ local plan = { x = announced.x, y = announced.y, z = announced.z, sx = announced
 X.GuestFly(plan)
 now = 10 + Drop.FLY_T / 2; X.Observe(nil)
 local mine = serial
-check(count("BuildObject", "avdropc") == 2 and objects[mine].odf == "avdropc" and objects[mine].team == 1,
+check(count("BuildObject", "avdropa") == 2 and objects[mine].odf == "avdropa" and objects[mine].team == 1,
     "a guest builds its own flying hull")
 local up, back = Drop.Offsets(announced, Drop.FLY_T / 2)
 local p = GetPosition(mine)
@@ -178,7 +178,7 @@ check(math.abs(p.y - (announced.y + up)) < 1e-6 and math.abs(p.z - (announced.z 
     "the guest's hull flies the plan")
 check(count("SetTransform", stranded) == 0 and GetPosition(stranded).y == built.y, "the leader's copy is left alone")
 X.Observe(nil)
-check(count("BuildObject", "avdropc") == 2, "it is built once")
+check(count("BuildObject", "avdropa") == 2, "it is built once")
 check(vis[stranded] == false, "the guest hides the leader's parked flying hull")
 check(vis[mine] == nil, "the guest never hides its own hull")
 now = 10 + Drop.FLY_T + 0.1; X.Observe(nil); X.Observe(nil)
@@ -186,7 +186,7 @@ check(not IsValid(mine) and count("RemoveObject", mine) == 1, "the guest's hull 
 -- a load mid-flight removes the guest's hull
 now = 50; X.GuestFly(plan); now = 51; X.Observe(nil)
 local again = serial
-check(IsValid(again) and objects[again].odf == "avdropc", "the guest flies again")
+check(IsValid(again) and objects[again].odf == "avdropa", "the guest flies again")
 X.OnLoad(nil)
 check(not IsValid(again), "a load removes the guest's hull")
 now = 52; X.Observe(nil)
@@ -194,7 +194,7 @@ check(serial == again, "and nothing flies after the load")
 -- a mission result mid-flight (Observe stops with the mission's Update) removes the guest's hull
 now = 60; X.GuestFly(plan); now = 61; X.Observe(nil)
 local ended = serial
-check(IsValid(ended) and objects[ended].odf == "avdropc", "the guest flies before the result")
+check(IsValid(ended) and objects[ended].odf == "avdropa", "the guest flies before the result")
 X.StopGuest()
 check(not IsValid(ended) and count("RemoveObject", ended) == 1, "a mission result removes the guest's hull")
 X.StopGuest()
@@ -205,10 +205,10 @@ finished = setup()
 X.Configure({ isNetwork = function() return true end })
 local ns, buildY = {}, nil
 local baseBuild = BuildObject
-BuildObject = function(odf, team, m) if odf == "avdropc" then buildY = m.y end; return baseBuild(odf, team, m) end
+BuildObject = function(odf, team, m) if odf == "avdropa" then buildY = m.y end; return baseBuild(odf, team, m) end
 check(X.Begin(ns, { anchor = { x = 0, z = 0 }, team = 1 }), "a network leader begins")
 local firstY = nil
-for _, c in ipairs(calls) do if c[1] == "BuildObject" and c[2] == "avdropc" then firstY = true end end
+for _, c in ipairs(calls) do if c[1] == "BuildObject" and c[2] == "avdropa" then firstY = true end end
 local nh = ns.hull
 local up0 = Drop.Offsets(ns.ship, 0)
 BuildObject = baseBuild

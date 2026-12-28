@@ -21,7 +21,7 @@ end
 local function guestCopies(peer)
     local own = {}
     for _, c in ipairs(peer.calls) do
-        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[cx]$") then own[c[2]] = true end
+        if c[1] == "BuildObject" and type(c[3]) == "string" and c[3]:find("drop[actx]$") then own[c[2]] = true end
     end
     return own
 end
@@ -537,7 +537,7 @@ reset(); host = makePeer(10, 1, true)
 local guests = { makePeer(20, 2, true), makePeer(30, 3, true) }
 registerAll()
 for i = 1, 20 do tick(0.25) end -- 5 s: both ships descending
-check(built(host, "avdropc") == 2 and built(host, "apcamr") == 1 and host.state.cr04dropHold, "leader did not start the drop")
+check(built(host, "avdropa") == 2 and built(host, "apcamr") == 1 and host.state.cr04dropHold, "leader did not start the drop")
 for _, g in ipairs(guests) do
     local d = g.state.dropin
     check(d and d.go and d.n == 2 and d.crew[g.team] and d.crew[g.team].ship == 2, "guest missing the drop plan")
@@ -569,10 +569,10 @@ end
 tick(1)
 for _, g in ipairs(guests) do check(pinned(g, g.player) == held, "guest still pins its craft after release") end
 for i = 1, 120 do tick(0.5) end -- the AI cargo hands back, the ships close and climb out
--- network game: each closing ship is rebuilt out of sight at lift-off (guests lift their own copy), so two builds per ship
-check(host.state.dropin.phase == "done" and built(host, "avdropx") == 4, "ships did not close and leave")
+-- each ship folds its ramps on the ground and climbs out as a new hull (guests lift their own copy)
+check(host.state.dropin.phase == "done" and built(host, "avdropx") == 2 and built(host, "avdropt") == 2, "ships did not close and leave")
 for h, o in pairs(objects) do
-    if o.alive and (o.odf == "avdropc" or o.odf == "avdropo" or o.odf == "avdropx" or o.odf == "apcamr" and tostring(h):find("built")) then
+    if o.alive and (o.odf == "avdropa" or o.odf == "avdropo" or o.odf == "avdropx" or o.odf == "avdropt" or o.odf == "apcamr" and tostring(h):find("built")) then
         check(false, "drop object left behind: " .. tostring(h) .. " " .. o.odf)
     end
 end
@@ -589,7 +589,7 @@ check(host.state.dropin.phase == "done" and guest.state.dropin.phase == "done", 
 check(pinned(guest, guest.player) == guestPins + 1, "the guest's craft was not set down once after load")
 check(host.state.missionstart and not host.state.cr04dropHold, "load blocked the stock opening")
 for h, o in pairs(objects) do
-    check(not (o.alive and (o.odf == "avdropc" or o.odf == "avdropo")), "a ship survived the load: " .. tostring(h))
+    check(not (o.alive and (o.odf == "avdropa" or o.odf == "avdropo")), "a ship survived the load: " .. tostring(h))
 end
 -- Offline save/load mid-drop.
 reset(); solo = makePeer(10, 1, false)
@@ -602,7 +602,7 @@ check(solo.state.dropin.phase == "done" and solo.state.missionstart and not solo
 check(pinned(solo, solo.player) == soloPins + 1, "the offline player was not set down once after load")
 -- No module: the stock start, offline and in co-op (a guest without it still acknowledges the plan).
 reset(); solo = makePeer(10, 1, false, { noDropIn = true }); tick(0.1)
-check(solo.state.missionstart and count(solo, "BuildObject") > 0 and built(solo, "avdropc") == 0,
+check(solo.state.missionstart and count(solo, "BuildObject") > 0 and built(solo, "avdropa") == 0,
     "missing CRDropIn did not fall back to the stock start")
 local said = false
 for _, line in ipairs(solo.printed) do said = said or line:find("CRDropIn unavailable") ~= nil end
