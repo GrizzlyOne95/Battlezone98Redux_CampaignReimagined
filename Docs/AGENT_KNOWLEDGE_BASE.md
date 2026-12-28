@@ -2350,6 +2350,10 @@ to the ordinary GOG development mod.
   riders are pinned to it every frame with `SetTransform` and zero velocity. The lesson's timers are
   moved forward while the player is away. `Tools/MissionBuild/Import-WalkInCarrier.py` imports the
   carrier, which is two buildings (`ncarbay`, `ncarhul`) at one spot.
+- A `repairdepot` building plays ANIM index 0 once when it is built and holds the last pose. To move parts
+  in flight, swap in a hull whose index 0 starts from the current pose (`avdropt`, `avdroph`).
+- The engine silently drops a one-shot sound attached to an object over 150 m from the camera. Play far cues
+  unattached, with a volume from the distance.
 - The map is two stock maps side by side, joined at x=2560. Both have a painted border and fall to
   different heights there, so placing them edge to edge leaves a straight trench. `join()` and
   `paint_join()` in `Build-TrainingMap.py` continue the plain to the crater wall, raise an uneven rim

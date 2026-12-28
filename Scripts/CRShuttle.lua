@@ -10,8 +10,11 @@
 --
 -- The ship is CRDropIn's avdrop set. Floor collision is snapshotted when an object is added, so a landed ship is
 -- always a new object, and riders are pinned to the moving hull with SetTransform. avdropo opens its ramp once when it
--- is built, avdropx folds it once, and avdropc flies with it shut, so swapping them in turn never shows a jump.
+-- is built, avdropx folds it once, and avdropc flies with it shut, so swapping them in turn never shows a jump. In
+-- flight avdropt then swings the engine pods aft and tucks the legs, and avdroph brings both back for the landing.
 local Drop = require("CRDropIn")
+local fxOk, FX = pcall(require, "CRDropFX")      -- jets, glow, dust and engine light, as in the campaign drops
+if not fxOk then FX = nil end
 local Shuttle = {}
 
 Shuttle.BAY, Shuttle.HULL = "ncarbay", "ncarhul"
@@ -21,6 +24,9 @@ Shuttle.SIDE, Shuttle.AFT, Shuttle.FORE = 125.0, 190.0, 870.0      -- the hull f
 Shuttle.PAD_WAIT, Shuttle.DECK_WAIT = 30.0, 12.0                   -- s an empty ship stands
 Shuttle.PAD_NEAR = 120.0       -- it stays on the pad while the player is this close
 Shuttle.BOARD_HOLD = 3.0       -- s the player must be in the hold before the ramp closes
+Shuttle.HEAR_NEAR, Shuttle.HEAR_FAR = 60.0, 350.0               -- full volume to here, silent from there
+Shuttle.CRUISE, Shuttle.HOVER = "avdropt", "avdroph"
+Shuttle.PODS = { up = { 12.0, 21.0 }, down = { 4.0, 41.0 } }     -- s after lift-off the pods swing aft, and back
 Shuttle.LIFT = 5.0             -- it leaves and enters the bay this high over the deck
 
 -- Up: straight up beside the hull, then forward through the port bay door.
@@ -44,6 +50,11 @@ end
 -- Pure ---------------------------------------------------------------------------------------------------------------
 
 function Shuttle.FlightTime(way) return way == "up" and Shuttle.UP_T or Shuttle.DOWN_T end
+
+function Shuttle.HullAt(way, t)
+    local swing = Shuttle.PODS[way]
+    return t < swing[1] and Drop.FLYING or t < swing[2] and Shuttle.CRUISE or Shuttle.HOVER
+end
 
 -- Ship origin and heading t seconds after lift-off, for a pad at x, y, z and a bay middle at bx, z.
 function Shuttle.Pose(s, way, t)
@@ -124,8 +135,26 @@ local function swap(s, odf)
     if valid(s.ship) then SetTransform(s.ship, m) end      -- a build is put on the ground; the deck is not ground
 end
 
+-- The engine drops a one-shot attached to an object over 150 m away, so cues play unattached, fainter with distance.
+function Shuttle.Volume(d)
+    return math.floor(100.0 * max(0.0, min(1.0, (Shuttle.HEAR_FAR - d) / (Shuttle.HEAR_FAR - Shuttle.HEAR_NEAR))) + 0.5)
+end
+
 local function sound(s, name)
-    if valid(s.ship) then pcall(StartSound, Drop.SOUNDS[name], s.ship) end
+    local p = GetPosition(GetPlayerHandle())
+    local volume = Shuttle.Volume(sqrt((p.x - s.px) ^ 2 + (p.y - s.py) ^ 2 + (p.z - s.pz) ^ 2))
+    if volume > 0 then pcall(StartSound, Drop.SOUNDS[name], nil, 60, false, volume) end
+end
+
+-- Presentation only: an effects error must never stop the ship.
+local function effects(s)
+    if not FX then return end
+    pcall(FX.Reset)
+    pcall(FX.SetFloor, function(x, y, z)
+        local deck, w = s.y + Shuttle.DECK_UP, z - s.cz
+        if y > deck - 3.0 and abs(x - s.bx) < Shuttle.SIDE and w > -Shuttle.AFT and w < Shuttle.FORE then return deck end
+    end)
+    pcall(FX.Watch)
 end
 
 local function land(s, at)
@@ -152,6 +181,7 @@ function Shuttle.Begin(s, spec)
     s.riders = {}
     buildCarrier(s)
     land(s, "pad")
+    effects(s)
 end
 
 -- Riders -------------------------------------------------------------------------------------------------------------
@@ -273,7 +303,8 @@ local function flying(s, now)
         return carry(s, ohx, ohz)
     end
     pose(s, way, t)
-    if s.odf ~= Drop.FLYING then swap(s, Drop.FLYING)
+    local hull = Shuttle.HullAt(way, t)
+    if s.odf ~= hull then swap(s, hull)
     else SetTransform(s.ship, hullMatrix(s)) end
     if way == "down" and not s.humming and t >= T - Drop.DESCEND_LEN then
         s.humming = true
@@ -285,11 +316,14 @@ end
 local function recover(s)
     local doomed = {}
     for h in AllObjects() do
-        if IsOdf(h, Drop.FLYING) or IsOdf(h, Drop.LANDED) or IsOdf(h, Drop.CLOSING) then doomed[#doomed + 1] = h end
+        for _, odf in ipairs({ Drop.FLYING, Drop.LANDED, Drop.CLOSING, Shuttle.CRUISE, Shuttle.HOVER }) do
+            if IsOdf(h, odf) then doomed[#doomed + 1] = h end
+        end
     end
     for _, h in ipairs(doomed) do RemoveObject(h) end
     s.ship = nil
     swap(s, s.odf)
+    effects(s)
 end
 
 function Shuttle.OnLoad() loaded = true end
@@ -327,6 +361,7 @@ function Shuttle.Update(s)
             sound(s, "leave")
         end
     elseif s.phase == "fly" then flying(s, now) end
+    if FX then pcall(FX.Update) end      -- after the move, so the jets sit on this frame's hull
 end
 
 return Shuttle

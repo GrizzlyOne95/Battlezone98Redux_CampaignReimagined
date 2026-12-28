@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 7071,
+  "count": 7081,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -727,6 +727,18 @@
       "runtime": "avdropc.skeleton"
     },
     {
+      "source": "Assets\\ModelFixes\\avdroph.mesh",
+      "runtime": "avdroph.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdroph.sdf",
+      "runtime": "avdroph.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdroph.skeleton",
+      "runtime": "avdroph.skeleton"
+    },
+    {
       "source": "Assets\\ModelFixes\\avdropo.mesh",
       "runtime": "avdropo.mesh"
     },
@@ -737,6 +749,18 @@
     {
       "source": "Assets\\ModelFixes\\avdropo.skeleton",
       "runtime": "avdropo.skeleton"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdropt.mesh",
+      "runtime": "avdropt.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdropt.sdf",
+      "runtime": "avdropt.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\avdropt.skeleton",
+      "runtime": "avdropt.skeleton"
     },
     {
       "source": "Assets\\ModelFixes\\avdropx.mesh",
@@ -14119,8 +14143,16 @@
       "runtime": "avdropc.material"
     },
     {
+      "source": "Materials\\avdroph.material",
+      "runtime": "avdroph.material"
+    },
+    {
       "source": "Materials\\avdropo.material",
       "runtime": "avdropo.material"
+    },
+    {
+      "source": "Materials\\avdropt.material",
+      "runtime": "avdropt.material"
     },
     {
       "source": "Materials\\avdropx.material",
@@ -18003,8 +18035,16 @@
       "runtime": "avdropc.odf"
     },
     {
+      "source": "ODF\\avdroph.odf",
+      "runtime": "avdroph.odf"
+    },
+    {
       "source": "ODF\\avdropo.odf",
       "runtime": "avdropo.odf"
+    },
+    {
+      "source": "ODF\\avdropt.odf",
+      "runtime": "avdropt.odf"
     },
     {
       "source": "ODF\\avdropx.odf",

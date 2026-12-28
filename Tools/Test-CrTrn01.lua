@@ -94,7 +94,11 @@ local function World(opts)
     KillPilot = RemovePilot
     SetTransform = function(h, v) live() obj(h).x, obj(h).y, obj(h).z = v.x, v.y, v.z end
     GetFront = function(h) assert(obj(h)) return { x = 1, y = 0, z = 0 } end
-    StartSound = function(wav, h) assert(io.open("Assets/Sounds/" .. wav, "rb"), wav):close() assert(obj(h)) end
+    -- The shuttle plays its cues unattached, with a volume: the engine drops attached ones over 150 m away.
+    StartSound = function(wav, h, _, _, volume)
+        assert(io.open("Assets/Sounds/" .. wav, "rb"), wav):close()
+        assert(h == nil and volume >= 1 and volume <= 100 or obj(h), "sound on a dead handle")
+    end
     IsCraft = function(h) return obj(h).odf:find("^[as]v") ~= nil and not obj(h).odf:find("^avdrop") end
     local function each(test)
         local list, i = {}, 0
@@ -327,7 +331,7 @@ assert(lost)
 
 -- The shuttle: board on the pad, ride, step out on the carrier, ride back. The lesson waits meanwhile.
 for _, how in ipairs({ "Scout", "foot" }) do
-    local at, saved, held, trip = nil, {}, nil, 0
+    local at, saved, held, trip, flown = nil, {}, nil, 0, {}
     Run("ride " .. how, {}, function(w)
         local s = CRTRN01_TEST.State()
         local h = s.shuttle
@@ -359,12 +363,16 @@ for _, how in ipairs({ "Scout", "foot" }) do
         elseif h.at == "deck" then
             assert(s.awayAt, "the lesson went on for a moment on the carrier")
         end
-        if h.phase == "fly" then assert(h.odf == "avdropc", "flying with the ramp open") end
+        if h.phase == "fly" then 
+            assert(h.odf == "avdropc" or h.odf == "avdropt" or h.odf == "avdroph", "flying with the ramp open")
+            flown[h.odf] = true
+        end
         if h.phase == "fly" and h.carried then
             assert(math.abs(me.x - h.px) < 1 and math.abs(me.z - h.pz) < 1, "left behind")
         end
     end)
     assert(trip == 3, "no round trip")
+    assert(flown.avdropc and flown.avdropt and flown.avdroph, "the engine pods never swung")
     for _, phase in ipairs({ "padopen", "padshut", "padfly", "deckopen", "deckshut", "deckfly" }) do assert(saved[phase], "never saved in " .. phase) end
 end
 
