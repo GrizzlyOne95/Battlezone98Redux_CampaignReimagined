@@ -17,7 +17,9 @@ do
         local h = build(odf, team, pos)
         local player = me()
         if odf ~= "apcamr" and type(pos) ~= "string" and player and IsValid(player) then
-            local d = dist(GetPosition(player), pos)
+            -- The shuttle's hulls are built with a matrix, which has posit_x instead of x.
+            local at = pos.x and pos or { x = pos.posit_x, z = pos.posit_z }
+            local d = dist(GetPosition(player), at)
             -- The opening scene is built before the first picture, and the shuttle swaps one hull for its twin.
             local hidden = CRTRN01_TEST.State().stage == 0 or odf:find("^avdrop")
             if d < 250 and odf ~= bot.expected and not hidden then p("POPIN %s at %.0f m", odf, d) end
