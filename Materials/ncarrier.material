@@ -1,0 +1,156 @@
+import * from "BZBase.material"
+
+material ncarpale_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06npl_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06blk_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarpalew_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06npl_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06nwn_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarhull_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06nhl_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06blk_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarhullw_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06nhl_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06nwn_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncardark_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06ndk_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06blk_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncardarkw_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06ndk_d.dds
+	set_texture_alias NormalMap cr06nhl_n.dds
+	set_texture_alias SpecularMap cr06nhl_s.dds
+	set_texture_alias EmissiveMap cr06nwn_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarlite_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap cr06nlt_d.dds
+	set_texture_alias NormalMap ncarlite_N.dds
+	set_texture_alias SpecularMap ncarlite_S.dds
+	set_texture_alias EmissiveMap cr06nlt_e.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarbfloor_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap ncarbfloor_D.dds
+	set_texture_alias NormalMap ncarbfloor_N.dds
+	set_texture_alias SpecularMap ncarbfloor_S.dds
+	set_texture_alias EmissiveMap ncarbfloor_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarbwall_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap ncarbwall_D.dds
+	set_texture_alias NormalMap ncarbwall_N.dds
+	set_texture_alias SpecularMap ncarbwall_S.dds
+	set_texture_alias EmissiveMap ncarbwall_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarshell_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap ncarshell_D.dds
+	set_texture_alias NormalMap ncarshell_N.dds
+	set_texture_alias SpecularMap ncarshell_S.dds
+	set_texture_alias EmissiveMap ncarshell_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+
+material ncarfurn_BZBase : BZBase
+{
+	set_texture_alias DiffuseMap ncarfurn_D.dds
+	set_texture_alias NormalMap ncarfurn_N.dds
+	set_texture_alias SpecularMap ncarfurn_S.dds
+	set_texture_alias EmissiveMap ncarfurn_E.dds
+
+	set $diffuse "1 1 1"
+	set $ambient "1 1 1"
+	set $specular ".6 .6 .6"
+	set $shininess "64"
+	set $glow "1 1 1"
+}
+

@@ -23,6 +23,7 @@ local exu = require("exu")
 local DiffUtils = require("DiffUtils")
 local Subtitles = require("ScriptSubtitles")
 local CRKeyNames = require("CRKeyNames")
+local Shuttle = require("CRShuttle")
 local keys = CRKeyNames.keys
 
 local PLAYER, ENEMY = 1, 2
@@ -32,7 +33,7 @@ local OBJECTIVE_REFRESH = 20.0
 -- Everything here is saved: numbers, booleans, strings, handles and tables of them.
 local S = {
     stage = 0, step = 0, stepTime = 0.0, nagTime = 0.0, objectiveTime = 0.0,
-    point = 0, built = {}, foes = {},
+    point = 0, built = {}, foes = {}, shuttle = {},
 }
 
 local voice = {}                 -- lines still to play; not saved
@@ -874,6 +875,50 @@ STAGES = {
 -- Engine callbacks
 -- ---------------------------------------------------------------------------
 
+-- Scenery beside the shuttle's pad: ODF and which way it faces, one per "shuttle_outpost" point.
+local OUTPOST = {
+    { "abhqcp", 1, 0 }, { "abstor", 0, 1 }, { "abcafe", 0, 1 }, { "abspow", 0, 1 }, { "absupp", 0, 1 },
+}
+
+-- An optional trip: a dropship runs between a pad near the start and the carrier overhead.
+local function PlaceShuttle()
+    for i, b in ipairs(OUTPOST) do
+        local pos = GetPosition("shuttle_outpost", i - 1)
+        pos.y = GetTerrainHeightAndNormal(pos)
+        BuildObject(b[1], 0, BuildDirectionalMatrix(pos, SetVector(b[2], 0, b[3])))
+    end
+    Shuttle.Begin(S.shuttle, { pad = GetPosition("shuttle_pad", 0), over = GetPosition("shuttle_carrier", 0) })
+    local pad = GetPosition("shuttle_pad", 0)
+    SetName(BuildObject("apcamr", PLAYER, Ground(pad.x - 60.0, pad.z + 60.0)), "Carrier Shuttle")
+end
+
+-- The lesson waits while the player is up there. True while it does.
+local function RideShuttle()
+    Shuttle.Update(S.shuttle)
+    local now = GetTime()
+    if Shuttle.Away(S.shuttle) then
+        local gone = now - (S.awayAt or now)
+        for _, key in ipairs({ "stepTime", "nagTime", "waveTime", "objectiveTime" }) do
+            if S[key] then S[key] = S[key] + gone end
+        end
+        S.awayAt = now
+        return true
+    end
+    if S.awayAt then
+        S.awayAt = nil
+        if not InCraft() then Shuttle.FetchDown(S.shuttle, S.ride) end
+        ShowObjectives()
+    end
+    if not S.toldShuttle and S.stage >= 2 and #voice == 0 and not Subtitles.IsActive() then
+        S.toldShuttle = true
+        Tip("That's one of our carriers overhead. To look around aboard, take the dropship from the pad south-west of the start.")
+    elseif not S.toldPad and DistTo("shuttle_pad") < 130.0 and #voice == 0 and not Subtitles.IsActive() then
+        S.toldPad = true
+        Tip("The dropship runs up to the carrier and back. Walk or drive up its ramp and wait. Your training holds until you return.")
+    end
+    return false
+end
+
 -- Everything the mission needs, placed while the player stands a kilometre away.
 local function SetTheScene()
     S.ride = GetHandle("avfigh0_wingman")
@@ -899,6 +944,7 @@ local function SetTheScene()
     -- The first camera in the list, so "4, then 1" picks it.
     S.nav = Place("apcamr", PLAYER, "nav_combat")
     SetName(S.nav, "Combat Area")
+    PlaceShuttle()
     S.turret = Place("avturr", PLAYER, "turret")
     S.recycler = Place("avrecy", PLAYER, "geyser_old", 0, 0, -30.0)
     SetMaxScrap(PLAYER, 40)
@@ -940,7 +986,8 @@ function Update()
         end
     end
 
-    EnsureRide()
+    local away = RideShuttle()
+    if not away then EnsureRide() end
     KeepUp(GetPlayerHandle(), 0.35)
     KeepArmed(GetPlayerHandle())
     KeepUp(S.recycler, 0.5)
@@ -948,6 +995,7 @@ function Update()
     if S.stage < 10 and S.step < 3 and Alive(S.tank) and S.tankHealth then
         SetCurHealth(S.tank, S.tankHealth)
     end
+    if away then return end
     if GetTime() > S.objectiveTime then ShowObjectives() end
     STAGES[S.stage].update()
 end
@@ -961,6 +1009,7 @@ function Load(saved)
     if type(saved) == "table" then S = saved end
     voice = {}
     loaded = true
+    Shuttle.OnLoad()
 end
 
 -- Read by Tools/Test-CrTrn01.lua and the live self-playing probe.

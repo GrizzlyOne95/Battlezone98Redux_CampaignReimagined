@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 7041,
+  "count": 7071,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -2361,6 +2361,38 @@
     {
       "source": "Assets\\ModelFixes\\magpush.mesh",
       "runtime": "magpush.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarbay.mesh",
+      "runtime": "ncarbay.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarbay.sdf",
+      "runtime": "ncarbay.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarbay.skeleton",
+      "runtime": "ncarbay.skeleton"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarhul.mesh",
+      "runtime": "ncarhul.mesh"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarhul.sdf",
+      "runtime": "ncarhul.sdf"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncarhul.skeleton",
+      "runtime": "ncarhul.skeleton"
+    },
+    {
+      "source": "Assets\\ModelFixes\\ncb11bda.geo",
+      "runtime": "ncb11bda.geo"
+    },
+    {
+      "source": "Assets\\ModelFixes\\nch11bda.geo",
+      "runtime": "nch11bda.geo"
     },
     {
       "source": "Assets\\ModelFixes\\nparr.mesh",
@@ -9947,6 +9979,78 @@
       "runtime": "magpush_ACT.dds"
     },
     {
+      "source": "Assets\\Textures\\ncarbfloor_D.dds",
+      "runtime": "ncarbfloor_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbfloor_E.dds",
+      "runtime": "ncarbfloor_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbfloor_N.dds",
+      "runtime": "ncarbfloor_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbfloor_S.dds",
+      "runtime": "ncarbfloor_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbwall_D.dds",
+      "runtime": "ncarbwall_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbwall_E.dds",
+      "runtime": "ncarbwall_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbwall_N.dds",
+      "runtime": "ncarbwall_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarbwall_S.dds",
+      "runtime": "ncarbwall_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarfurn_D.dds",
+      "runtime": "ncarfurn_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarfurn_E.dds",
+      "runtime": "ncarfurn_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarfurn_N.dds",
+      "runtime": "ncarfurn_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarfurn_S.dds",
+      "runtime": "ncarfurn_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarlite_N.dds",
+      "runtime": "ncarlite_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarlite_S.dds",
+      "runtime": "ncarlite_S.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarshell_D.dds",
+      "runtime": "ncarshell_D.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarshell_E.dds",
+      "runtime": "ncarshell_E.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarshell_N.dds",
+      "runtime": "ncarshell_N.dds"
+    },
+    {
+      "source": "Assets\\Textures\\ncarshell_S.dds",
+      "runtime": "ncarshell_S.dds"
+    },
+    {
       "source": "Assets\\Textures\\nparr00_ACT.dds",
       "runtime": "nparr00_ACT.dds"
     },
@@ -15225,6 +15329,10 @@
     {
       "source": "Materials\\mn_detail_atlas.material",
       "runtime": "mn_detail_atlas.material"
+    },
+    {
+      "source": "Materials\\ncarrier.material",
+      "runtime": "ncarrier.material"
     },
     {
       "source": "Materials\\nparr.material",
@@ -21039,6 +21147,14 @@
       "runtime": "naptsmok.odf"
     },
     {
+      "source": "ODF\\ncarbay.odf",
+      "runtime": "ncarbay.odf"
+    },
+    {
+      "source": "ODF\\ncarhul.odf",
+      "runtime": "ncarhul.odf"
+    },
+    {
       "source": "ODF\\paintb.odf",
       "runtime": "paintb.odf"
     },
@@ -23897,6 +24013,10 @@
     {
       "source": "Scripts\\CRShieldTowerFX.lua",
       "runtime": "CRShieldTowerFX.lua"
+    },
+    {
+      "source": "Scripts\\CRShuttle.lua",
+      "runtime": "CRShuttle.lua"
     },
     {
       "source": "Scripts\\CRSkirmish.lua",
