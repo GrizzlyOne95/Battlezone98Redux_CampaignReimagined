@@ -8362,6 +8362,10 @@ function aiCore.Team:new(teamNum, faction)
         -- Strategy Simulator: the team plays by the player's rules. No free scrap, pilots,
         -- technicians, mines, decoys, paratroopers or healing, and scavengers use utility slots.
         humanRules = false,
+        -- The army comes before the rest of the spending: the first squad before the base, extras
+        -- (turrets, APCs, minelayers, howitzers) and gun towers in step with the army, and no HQ.
+        -- Implied by humanRules. Missions keep false: it changes what their AI builds.
+        armyFirst = false,
         -- false: only units that exist or are being built fill the offense, defense and utility slots.
         -- Missions keep true: false makes their AI stronger than they were balanced for (issue #925).
         waitingOrdersTakeSlots = true,
@@ -9992,10 +9996,14 @@ function aiCore.Team:BuildEmergencyDefender()
     return false
 end
 
--- Player rules only: true until the first squad has marched. Having enough units is not enough:
+function aiCore.Team:PutsArmyFirst()
+    return self.Config.humanRules or self.Config.armyFirst or false
+end
+
+-- Army first only: true until the first squad has marched. Having enough units is not enough:
 -- the target may ask for more. After ARMY_HOLD_LIMIT the rest goes ahead anyway.
 function aiCore.Team:HoldsExtrasForArmy()
-    if not self.Config.humanRules or self.firstSquadReady then return false end
+    if not self:PutsArmyFirst() or self.firstSquadReady then return false end
     self.armyHoldSince = self.armyHoldSince or GetTime()
     if #(self.squads or aiCore.EmptyList) == 0
         and GetTime() - self.armyHoldSince < aiCore.Constants.ARMY_HOLD_LIMIT then
@@ -10053,9 +10061,9 @@ function aiCore.Team:CountArmy()
     return army, extra
 end
 
--- Player rules: turrets and other extras grow with the army instead of taking its scrap.
+-- Army first: turrets and other extras grow with the army instead of taking its scrap.
 function aiCore.Team:IsExtraOverBudget(odf)
-    if not self.Config.humanRules then return false end
+    if not self:PutsArmyFirst() then return false end
     local units = aiCore.Units[self.faction]
     if not units or not odf then return false end
     if odf ~= units.turret and odf ~= units.apc and odf ~= units.minelayer and odf ~= units.howitzer then
@@ -10065,10 +10073,10 @@ function aiCore.Team:IsExtraOverBudget(odf)
     return extra >= 1 + math.floor(army / aiCore.Constants.ARMY_PER_EXTRA)
 end
 
--- Player rules: gun towers and the Comm Tower take turns with new combat units (four for the first,
+-- Army first: gun towers and the Comm Tower take turns with new combat units (four for the first,
 -- two more for each one after it). After ARMY_BUILDING_PAUSE the next goes ahead anyway.
 function aiCore.Team:BaseWaitsForArmy()
-    if not self.Config.humanRules then return false end
+    if not self:PutsArmyFirst() then return false end
     -- Standing ones only: a planned one must not raise the bar for itself.
     local units = aiCore.Units[self.faction] or aiCore.EmptyList
     local built = 0
@@ -10170,7 +10178,7 @@ function aiCore.Team:ExpandBase()
         if self:PlanBarracks(10) then return end
     end
 
-    -- Player rules: the rest costs three tanks' worth of scrap, so the first squad comes before it.
+    -- Army first: the rest costs three tanks' worth of scrap, so the first squad comes before it.
     if self:HoldsExtrasForArmy() then return end
 
     if not self:HasBuilding("supply") then -- ODF key is 'supply' in aiCore.Units
@@ -10178,7 +10186,7 @@ function aiCore.Team:ExpandBase()
     end
 
     -- An army that repairs and rearms at home is worth more than the Comm Tower.
-    if self.Config.humanRules and not self:HasBuilding("hangar") then
+    if self:PutsArmyFirst() and not self:HasBuilding("hangar") then
         if self:PlanHangar(14) then return end
     end
 
@@ -10191,8 +10199,8 @@ function aiCore.Team:ExpandBase()
         if self:PlanHangar(20) then return end
     end
 
-    -- The HQ costs as much as six tanks and gives a team that lives by player rules nothing.
-    if not self.Config.humanRules and not self:HasBuilding("hq") then
+    -- The HQ costs as much as six tanks and gives a skirmish team nothing.
+    if not self:PutsArmyFirst() and not self:HasBuilding("hq") then
         if self:PlanHQ(30) then return end
     end
 end
@@ -11376,6 +11384,7 @@ end
 
 local BackfilledConfigKeys = {
     humanRules = true,
+    armyFirst = true,
     waitingOrdersTakeSlots = true,
     naturalProducerUnitClamp = true,
     enforcePlayerBuildingRules = true,
@@ -15680,7 +15689,7 @@ function aiCore.Team:GetBuildJobDeferReason(job)
         return "pilots_first"
     end
     -- Gun towers and their power come from other plans than ExpandBase, so they are held here.
-    if self.Config.humanRules and self:IsBaseExtra(job.odf)
+    if self:PutsArmyFirst() and self:IsBaseExtra(job.odf)
         and (self:HoldsExtrasForArmy() or self:BaseWaitsForArmy()) then
         return "army_first"
     end

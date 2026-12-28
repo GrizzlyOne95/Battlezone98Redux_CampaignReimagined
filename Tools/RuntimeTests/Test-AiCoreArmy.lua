@@ -361,6 +361,37 @@ H.try("spending", function()
     check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
 end)
 
+-- Skirmish Advanced: armyFirst alone holds the same spending, without the player's other rules.
+H.try("army first", function()
+    local t = fresh()
+    enemyRecycler()
+    H.recycler = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    t:SetConfig("autoBuild", true)
+    local planned = {}
+    for _, n in ipairs({ "Barracks", "SupplyDepot", "CommTower", "Hangar", "HQ" }) do
+        t["Plan" .. n] = function() planned[#planned + 1] = n return false end
+    end
+    t.HasBuilding = function(_, key) return key == "barracks" end
+    local units = aiCore.Units[t.faction]
+    local function allowed(odf) return (t:CanIssueUnitByRules({ odf = odf, data = {} })) end
+    t:ExpandBase()
+    check("missions are unchanged: the base is planned at once, with the HQ",
+        table.concat(planned, " ") == "SupplyDepot CommTower Hangar HQ" and allowed(units.minelayer))
+    planned = {}
+    t:SetConfig("armyFirst", true)
+    t:ExpandBase()
+    check("army first: the first squad comes before the rest of the base", #planned == 0)
+    check("army first: no minelayer before the first squad, tanks are allowed",
+        not allowed(units.minelayer) and allowed(units.tank))
+    t.squads = { {} }
+    t:ExpandBase()
+    check("army first: then the base without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
+    check("army first: gun towers wait for combat units", t:BaseWaitsForArmy())
+    for i = 1, 4 do tank(i * 10) end
+    check("army first: four are enough for the first", not t:BaseWaitsForArmy())
+    H.recycler = nil
+end)
+
 H.try("hold limit", function()
     local t = fresh()
     t:SetConfig("humanRules", true)
