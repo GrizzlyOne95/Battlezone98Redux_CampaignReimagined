@@ -6261,6 +6261,60 @@
       "identity": "Tug::GetCommand(GameObject* target), thiscall ret 4 (c2 04 00 at 0x005ED1DE); TugVtable slot 13. Same control flow as the 1.5 symbol Tug::GetCommand 0x004B3148: class = [target+0x18] vtable slot 0 (ecx = target+0x18), sig [class+0x14], category [class+0x1C]; GetActiveMode 0x0046FC10 must be 1; CMD_PICKUP (7) when the tug cargo [this+0x300] is 0 and either category 2/5 with a portable target (vtable +0x28) or category 1/6 with no AI process ([target+0xFC] via 0x0045BDF0); otherwise CMD_FOLLOW (5) when FriendP 0x004DB510. TugPiloted calls it first and turns that CMD_FOLLOW into CMD_PICKUP for a piloted own-team craft. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), disassembled from the shipped image 2026-12-11."
     },
     {
+      "name": "TugPickupVtable",
+      "address": "0x00889288",
+      "kind": "data",
+      "identity": "RTTI .?AVTugPickup@@ primary vtable; slot 15 (0x008892C4) holds TugPickup::DoNear. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugPickupDoNear",
+      "address": "0x005EFE30",
+      "expected": "55 8B EC 81 EC 28 02 00 00 A1 00 70 8E 00 33 C5",
+      "identity": "TugPickup::DoNear, thiscall with no stack arguments; TugPickupVtable slot 15; 1.5 symbol TugPickup::DoNear 0x00466909. Runs within 30 m of the target. task +0x10 = tug, +0x18 = target object, +0x0C = result; ends the task (0x0D) when the target's GetHitch (primary vtable slot 10, returns +0x220) is 0, which Craft::Simulate 0x004AB380 makes true for every craft with an AI process. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugLoadCargo",
+      "address": "0x005EC4C0",
+      "expected": "55 8B EC 83 EC 58 A1 00 70 8E 00 33 C5 89 45 FC",
+      "identity": "LoadCargo(Tug*), cdecl: hitches the nearest object within 30 m that has a hitch, is not carried and has no AI process (+0xFC). Only caller: TugSimulateLoadCargoCall. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugSimulateLoadCargoCall",
+      "address": "0x005ECC03",
+      "expected": "E8 B8 F8 FF FF",
+      "identity": "call TugLoadCargo in Tug::Simulate 0x005ECA60, deploy state 1 when its timer ends and the tug holds nothing. TugPiloted redirects it. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugSetCargo",
+      "address": "0x005ED4B0",
+      "expected": "55 8B EC 83 EC 14 A1 00 70 8E 00 33 C5 89 45 FC",
+      "identity": "Tug::SetCargo(GameObject*), thiscall ret 4: sets cargo +0x9C = 1 and +0xA0 = tug, tug +0x31C = cargo hitch, tug +0x300 = cargo; 0 releases the old cargo onto the terrain. 1.5 symbol Tug::SetCargo 0x004B3377. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugProcessVtable",
+      "address": "0x00889264",
+      "kind": "data",
+      "identity": "RTTI .?AVTugProcess@@ primary vtable. Process +0x18 = current state (4 = PICKUP), +0x30 = ordered target handle. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugFriendVtable",
+      "address": "0x008892CC",
+      "kind": "data",
+      "identity": "RTTI .?AVTugFriend@@ primary vtable; same fields as TugProcess. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "TugEnemyVtable",
+      "address": "0x00889240",
+      "kind": "data",
+      "identity": "RTTI .?AVTugEnemy@@ primary vtable; same fields as TugProcess. Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
+      "name": "AiMissionProcessDoneTest",
+      "address": "0x0045D387",
+      "expected": "8B 45 EC 83 78 14 00 75 0D",
+      "identity": "AiMission::Update 0x0045D240, process loop: mov eax,[ebp-14h] (the AiProcess); cmp [eax+14h],0; jne 0x0045D39D, which skips the Execute call at 0x0045D398 (vtable slot 7). TugPiloted replaces the first 7 bytes with a call that returns the same flag, so the jne stays. The 5 bytes at 0x0045D398 belong to EXU (PathBlock::AiStepCall). Exact GOG Redux 2.2.301 (SHA256 8D71F56C...3377413), bytes read from the shipped image 2026-12-27. Issue #1929."
+    },
+    {
       "name": "GameObjectHandleGetObj",
       "address": "0x00462630",
       "expected": "55 8B EC 51 8B 45 08 50 E8 23 7A 07 00",
@@ -7507,6 +7561,36 @@
       "address": "0x00690D20",
       "expected": "55 8B EC 83 EC 08 0F B7 45 08 50 E8",
       "identity": "AIBuild_CostOfObject(type) cdecl (FUN_00690D20): scrap cost of a build-list node type (unit +0x20, building ushort +0x56; 1000000000 if neither). FUN_00690FC0 consumes a node only when this cost <= the node's account credit (AI struct +0xBC + account*4). Read-only getter; TraceAIBuildLedger calls it for the C/N dump. Exact GOG Redux 2.2.301 bytes read from the shipped exe 2026-11-30."
+    },
+    {
+      "name": "AiTypeCount",
+      "address": "0x006A0210",
+      "expected": "55 8B EC 0F B7 45 08 69 C8 9C 00 00 00 03 0D E8 B7 CE 02 0F BE 55 0C 8B 44 91 1C 5D C3",
+      "identity": "AI live object count of a prereq type, cdecl(type, team), plain ret: reads the per-team int in the 0x9C-stride AI type table that AiPrereqTable points at. Original target of the AiBuildHaveRowCountCall call. Exact GOG Redux 2.2.301 bytes read from the shipped exe 2026-12-27."
+    },
+    {
+      "name": "AiTypeAdd",
+      "address": "0x0069FFF0",
+      "expected": "55 8B EC 83 EC 10 C7 45 F8 00 00 00 00 0F B6 05 9A 0C 92 00 85 C0 75 05",
+      "identity": "AI live object count of a prereq type (and of the types it stands in for) plus one, cdecl(type, team), plain ret; a count that rises from zero recomputes what the team can build. Does nothing while AiTypeTableReady is 0. Exact GOG Redux 2.2.301 bytes read from the shipped exe 2026-12-27."
+    },
+    {
+      "name": "AiBuildingIterNext",
+      "address": "0x006A3C70",
+      "expected": "55 8B EC 83 EC 10 8B 45 08 89 45 F8 C7 45 FC 00 00 00 00 8B 0D 74 7A 91",
+      "identity": "(iterator*), cdecl: next building attachment + 4, or 0; creates a missing attachment. Building twin of AiAttachmentIterNext, same iterator {int index, int kind = 1, int team or -1}. Returned record: team byte at +0, type record pointer at +0x14 whose first word is the prereq type. Exact GOG Redux 2.2.301 bytes read from the shipped exe 2026-12-27."
+    },
+    {
+      "name": "AiTypeTableReady",
+      "address": "0x00920C9A",
+      "kind": "data",
+      "identity": "byte: 1 once the AI prereq type table is built; AiTypeAdd and the recompute return at once while it is 0."
+    },
+    {
+      "name": "AiBuildHaveRowCountCall",
+      "address": "0x006912E6",
+      "expected": "8B 55 08 0F B6 02 50 0F B7 4D FC 51 E8",
+      "identity": "NUMBER_TO_HAVE row loop of the AIP planner: pushes team and type, then calls AiTypeCount at +0xC; the result plus the under-construction count is compared with the wanted number, and a short row stops the lower priorities. Reached only from the planner tick (AiBuildPlannerTick). AIStrandedCredit redirects the call so a unit the team has no pilots for does not hold back the rows below it. Exact GOG Redux 2.2.301 bytes read from the shipped exe 2026-12-27."
     },
     {
       "name": "AiBuildPlannerTick",
