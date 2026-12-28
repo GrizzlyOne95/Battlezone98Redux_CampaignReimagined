@@ -1,4 +1,5 @@
--- aiMarch: how a Strategy Simulator AI moves its army (issue 916).
+-- aiMarch: how a Strategy Simulator AI moves its army (issue 916). Config.squadMarch gives any other
+-- AI (Skirmish Advanced) the march and the flank, without the commander's escort.
 -- Squads travel on FOLLOW behind their leader (faster than GO/ATTACK over distance) and attack once close
 -- or threatened; two idle tanks escort the commander; a big squad sends its fastest units round a hidden
 -- side of an enemy building. Squad:IssueAttackOrders calls aiCore.SquadMarch, CRSkirmish calls Update.
@@ -40,6 +41,11 @@ local function Flat(a, b)
 end
 
 local function HumanRules(team) return team and team.Config and team.Config.humanRules and true or false end
+
+-- Teams whose squads this module moves.
+local function Marches(team)
+    return HumanRules(team) or (team and team.Config and team.Config.squadMarch) or false
+end
 
 local function State(team)
     team.marchState = team.marchState or { nextId = 0, squads = {}, escort = {}, next = 0.0 }
@@ -331,7 +337,7 @@ end
 
 -- Orders a squad on its way to target. True when the squad has its orders from here.
 function M.March(squad, team, target)
-    if not HumanRules(team) or not squad or not Alive(target) or not Alive(squad.leader) then return false end
+    if not Marches(team) or not squad or not Alive(target) or not Alive(squad.leader) then return false end
     local entry = Entry(State(team), squad, target)
     local now = GetTime()
     if now < entry.next then return true end
@@ -491,14 +497,14 @@ local function UpdateEscort(team, state)
 end
 
 function M.Update(team)
-    if not team or (not HumanRules(team) and not team.marchState) then return end
+    if not team or (not Marches(team) and not team.marchState) then return end
     local state = State(team)
     local now = GetTime()
     if now < state.next then return end
     state.next = now + M.INTERVAL
     team.pool = team.pool or {}
     UpdateEscort(team, state)
-    if not HumanRules(team) then
+    if not Marches(team) then
         team.marchState = nil
         return
     end

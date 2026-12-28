@@ -258,4 +258,23 @@ H.try("other modes", function()
     check("no orders, no state", #H.commands == 0 and t.marchState == nil and #t.pool == 5)
 end)
 
+-- Skirmish Advanced: the march without fog, commander or the player's other rules.
+H.try("squadMarch alone", function()
+    local t = fresh()
+    t:SetConfig("humanRules", false)
+    t:SetConfig("squadMarch", true)
+    local s = squadOf(t, { "svtank", "svtank", "svtank" })
+    local b = building(t, 900)
+    t.sightings = {}
+    t.commander = unit(0, 0, "svtank", { pilot = true })
+    t.pool = { unit(1), unit(2), unit(3), unit(4), unit(5) }
+    check("the squad marches in follow", step(t, s, b) == true and s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    check("no escort is taken", #t.pool == 5 and #t.marchState.escort == 0)
+    s.leader.pos.x = 700
+    for _, m in ipairs(s.members) do m.pos.x = 690 end
+    step(t, s, b, 3)
+    check("and attacks together once close", s.leader.command == C.ATTACK and all(s.members, C.ATTACK, b))
+end)
+
 H.finish("aiMarch")

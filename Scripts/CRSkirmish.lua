@@ -170,6 +170,8 @@ local FULL_CONFIG = {
     dynamicDefense = true,          -- towers/power where attacks reach the base
     waitingOrdersTakeSlots = false, -- a long list of queued scouts must not keep tanks from being built
     armyFirst = true,               -- tanks before the HQ, mines and a third gun tower
+    squadMarch = true,              -- squads arrive together instead of one by one
+    killProducers = true,           -- attacks go for the Recycler and Factory first
     forwardOutposts = true,         -- fortified point toward the enemy base
 }
 -- "strategy" (Strategy Simulator): FULL_CONFIG, then the player's own rules. The ten slots per
@@ -384,7 +386,12 @@ function CRSkirmish.Update()
         end
     end
     aiCore.Update()
-    if CRSkirmish.Mode == "strategy" then
+    if CRSkirmish.Mode == "full" then
+        for team in pairs(S.teams) do
+            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+            if t then aiCore.SafeStep("Squad march", aiCore.AsViewer, t, March.Update, t) end
+        end
+    elseif CRSkirmish.Mode == "strategy" then
         for team in pairs(S.teams) do
             local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
             -- Each AI acts on what its own side has seen (aiCore's fog of war).

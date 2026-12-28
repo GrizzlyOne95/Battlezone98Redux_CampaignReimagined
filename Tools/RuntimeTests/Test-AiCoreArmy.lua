@@ -691,4 +691,16 @@ H.try("Factory recycled for pilots", function()
     check("walkers count as army", t:CountArmy() == before + 1)
 end)
 
+H.try("killProducers: the Recycler, then the Factory, outrank the rest", function()
+    local t = fresh()
+    local function value(class)
+        return t:GetEconomicTargetValue(obj { team = 1, odf = class, class = class, pos = { x = 0, y = 0, z = 0 } })
+    end
+    check("off: a Constructor is worth more than a Recycler", value("constructionrig") > value("recycler"))
+    t:SetConfig("killProducers", true)
+    check("on: Recycler over Factory", value("recycler") > value("factory"))
+    check("on: Factory over Constructor", value("factory") > value("constructionrig"))
+    check("on: the Armory keeps its value", value("armory") == 3.25)
+end)
+
 H.finish("aiCore army")

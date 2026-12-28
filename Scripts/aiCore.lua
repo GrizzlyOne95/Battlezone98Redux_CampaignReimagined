@@ -7464,7 +7464,7 @@ end
 function aiCore.Squad:IssueAttackOrders(target)
     if not IsValid(target) then return end
     self.currentTarget = target
-    -- Player rules: aiMarch moves the squad, in follow and round the flank.
+    -- Player rules or squadMarch: aiMarch moves the squad, in follow and round the flank.
     if aiCore.SquadMarch and self.teamObj and aiCore.SquadMarch(self, self.teamObj, target) then return end
 
     if self.attackStyle == "formation_rush" or (IsCraft(target) and self:IsAttackLaneCrowded(target)) then
@@ -8366,6 +8366,11 @@ function aiCore.Team:new(teamNum, faction)
         -- (turrets, APCs, minelayers, howitzers) and gun towers in step with the army, and no HQ.
         -- Implied by humanRules. Missions keep false: it changes what their AI builds.
         armyFirst = false,
+        -- Squads travel together (FOLLOW), attack once close and flank by aiMarch, which the caller
+        -- must load and update. Implied by humanRules.
+        squadMarch = false,
+        -- Attacks go for the Recycler, then the Factory, before anything else they are strong enough for.
+        killProducers = false,
         -- false: only units that exist or are being built fill the offense, defense and utility slots.
         -- Missions keep true: false makes their AI stronger than they were balanced for (issue #925).
         waitingOrdersTakeSlots = true,
@@ -11385,6 +11390,8 @@ end
 local BackfilledConfigKeys = {
     humanRules = true,
     armyFirst = true,
+    squadMarch = true,
+    killProducers = true,
     waitingOrdersTakeSlots = true,
     naturalProducerUnitClamp = true,
     enforcePlayerBuildingRules = true,
@@ -12360,6 +12367,13 @@ function aiCore.Team:GetEconomicTargetValue(obj, hotspotPos)
         or string.find(cls, utility.ClassLabel.FACTORY)
         or string.find(cls, utility.ClassLabel.ARMORY) then
         value = 3.25
+        if self.Config.killProducers then
+            if string.find(cls, utility.ClassLabel.RECYCLER) then
+                value = 9.0
+            elseif string.find(cls, utility.ClassLabel.FACTORY) then
+                value = 7.5
+            end
+        end
     end
 
     if hotspotPos and value > 0.0 and DistanceBetweenRefs(obj, hotspotPos) <= (self.Config.scrapDenyRadius or 160.0) then
@@ -15213,7 +15227,7 @@ function aiCore.Team:UpdateSquads()
     end
 
     local function RollFlankEngagement()
-        if self.Config.humanRules then return false end -- aiMarch flanks
+        if self.Config.humanRules or self.Config.squadMarch then return false end -- aiMarch flanks
         local chance = self.Config.flankAttackChance
         if chance == nil then chance = 55 end
         if chance < 0 then chance = 0 end
