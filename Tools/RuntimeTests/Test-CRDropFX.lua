@@ -47,7 +47,11 @@ local stub = {
     DestroyParticleSystem = function(name) systems[name] = nil; return true end,
     SetParticleSystemPosition = function(name, at) systems[name].pos = at; return true end,
     SetParticleEmitterEmissionRate = function(name, i, rate) check(i == 0, "emitter 0"); systems[name].rate = rate; return true end,
-    SetParticleSystemKeepLocalSpace = function() return true end,
+    SetParticleEmitterDirection = function(name, i, dir) check(i == 0, "emitter 0"); systems[name].dir = dir; return true end,
+    SetParticleSystemKeepLocalSpace = function(name, on)
+        check(on == not systems[name].template:find("Wash"), "flames follow the ship, dust does not: " .. name)
+        return true
+    end,
     SetParticleSystemNonVisibleUpdateTimeout = function() return true end,
     CreatePointLight = function(name, at) lights[name] = { pos = at, power = 1 }; return true end,
     SetPointLightPosition = function(name, at) lights[name].pos = at; return true end,
@@ -264,6 +268,49 @@ do
     check(#FX.Describe().tracks == 1, "Ignore drops that hull's systems")
     tick(FX, 1 / 30, 30)
     check(#FX.Describe().tracks == 1, "an ignored hull is not picked up again")
+    FX.Reset()
+end
+
+-- 8. A ship landing on a deck in the air: jets, but no dust from the deck or the ground.
+do
+    local FX = fresh()
+    local h = hull("avdropc", 0, 240, 0)
+    FX.SetFloor(function(x, y) return y > 215 and x < 100 and 220 or nil end)
+    FX.Watch()
+    tick(FX, 1 / 30, 60, function()
+        objects[h].y = math.max(220, objects[h].y - 0.5)
+        if sys("Wash") then check(sys("Wash").rate == nil or sys("Wash").rate == 0, "no dust off a deck") end
+    end)
+    check(FX.Describe().tracks[1].power < 1 and sys("Wash").pos.y > 219, "standing on the deck counts as landed")
+    FX.Reset()
+end
+
+-- 9. The cruise hulls: the jets swing aft with the engine pods, stay there over the swap, and come back.
+do
+    local FX = fresh()
+    check(select(2, FX.Classify("avdropt")) == "t" and select(2, FX.Classify("avdroph")) == "h", "cruise hulls classified")
+    check(FX.Tilt("c", 9) == 0 and FX.Tilt("t", 0) == 0 and near(FX.Tilt("t", 9), FX.TILT) and near(FX.Tilt("h", 0), FX.TILT)
+        and near(FX.Tilt("h", 9), 0), "tilt ends")
+    local h = hull("avdropc", 0, 300, 0)
+    local function swap(odf) objects[h] = nil; h = hull(odf, 0, 300, 0) end
+    FX.Watch()
+    tick(FX, 1 / 30, 5)
+    local made, jet = created, systems["CRDrop/1/Jet1"]
+    check(jet.dir == nil, "an upright hull leaves the emitters alone")
+    swap("avdropt")
+    local last = 0
+    tick(FX, 1 / 30, 120, function()
+        if jet.dir then check(jet.dir.z <= last + 1e-9, "a steady swing aft"); last = jet.dir.z end
+    end)
+    check(near(jet.dir.z, -0.5, 1e-6) and near(jet.dir.y, -math.cos(FX.TILT), 1e-6), "30 degrees aft")
+    -- bell 26.3 m under the pivot: swung aft by 26.3 sin 30 and lifted
+    check(near(jet.pos.z, 6.5 * math.cos(FX.TILT) - 26.3 * 0.5, 1e-6) and jet.pos.y > 309.7, "the jet follows its bell")
+    check(FX.Describe().tracks[1].power == 1 and created == made, "same systems, full thrust")
+    swap("avdroph")
+    tick(FX, 1 / 30)
+    check(jet.dir.z < -0.49, "no jump at the swap back")
+    tick(FX, 1 / 30, 120)
+    check(near(jet.dir.z, 0) and near(jet.dir.y, -1) and near(jet.pos.z, 6.5) and near(jet.pos.y, 309.7), "upright again")
     FX.Reset()
 end
 

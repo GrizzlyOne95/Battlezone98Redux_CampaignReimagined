@@ -2,8 +2,9 @@
 
 Joins the two maps the stock trainings use: Training 1 (Missions/misn01, moved
 2560 m east) and the one Trainings 2-4 share (stock tran03, west half). A graded
-pass cut through the crater wall between them is the only new ground, plus level
-pads for the base and the turret drill.
+pass is cut through the crater wall between them; the wall's outer side is rebuilt as
+a rugged rim rising from Training 1's plain, so no seam shows. The rest is level
+pads for the base and the turret drill and the carrier shuttle's port.
 
     python Tools/MissionBuild/Build-TrainingMap.py [--preview out.png]
 
@@ -42,6 +43,9 @@ MISSIONS = ROOT / "Missions"
 # The pass: (x, z, floor height) from Training 1's plain down to the west plain.
 PASS = [(2720.0, 101200.0, 50.0), (2560.0, 101215.0, 44.0), (2400.0, 101200.0, 24.0), (2250.0, 101170.0, 9.0)]
 PASS_HALF, PASS_EDGE = 26.0, 62.0
+# The two halves meet at x 2560: Training 1's plain height, and where the crater wall's crest runs.
+PLAIN, RIM = 50.0, (2380.0, 2530.0)
+ROCK_SLOPE = 0.38           # steeper tiles than this are painted as rock, as the stock maps are
 # Level pads: (x, z, flat radius, blend radius)
 PADS = [(2110.0, 101000.0, 95.0, 150.0), (2150.0, 101170.0, 55.0, 100.0), (1960.0, 100720.0, 35.0, 70.0)]
 
@@ -63,6 +67,31 @@ MARKERS = {
     "drones": [(1740, 100420), (1680, 100480), (1800, 100420), (1620, 100480), (1560, 100450), (2160, 100570)],
     "tower": [(2170, 101020)],
 }
+# The carrier shuttle's landing pad and outpost, in the Moon atlas's base tiles:
+# each line is a row of 20 m tiles, north first. # plate, B junction plate,
+# = and | road, ( and ) and v road ends. The tiles around a plate become its edges.
+PORT_WEST, PORT_NORTH = 2940.0, 100660.0    # outer corner of the first tile
+PORT = [
+    ".......#####....",
+    "......#######...",
+    "......#######...",
+    "...B==#######==)",
+    "...|..#######...",
+    "...|..#######...",
+    "...|...#####....",
+    "...|............",
+    ".#####..........",
+    ".#####..........",
+    ".#####..........",
+    ".#####..........",
+]
+PORT_LEVEL, PORT_EDGE = 50.0, 45.0
+MARKERS.update({
+    "shuttle_pad": [(3130, 100590)],
+    "shuttle_carrier": [(3300, 100590)],
+    # command post, stores, canteen, solar plant, supply depot
+    "shuttle_outpost": [(2975, 100485), (3040, 100485), (2975, 100435), (3010, 100435), (3040, 100435)],
+})
 SCRAP_AT = (2020.0, 100890.0)
 
 
@@ -90,13 +119,71 @@ def pass_distance(wx, wz):
     return best, floor
 
 
+def port_tiles():
+    """{(row, column): MAT entry} of the port, edges included."""
+    column, top = int(PORT_WEST // 20), int((PORT_NORTH - MIN_Z) // 20) - 1
+    cells = {(top - j, column + i): c for j, line in enumerate(PORT) for i, c in enumerate(line) if c != "."}
+    plate = {k for k, c in cells.items() if c in "#B"}
+    # Rotations as in the stock maps misn03, multst24 and play01.
+    fixed = {"B": (4, 0, 1), "=": (5, 0, 0), "|": (5, 1, 0), "(": (6, 0, 0), ")": (6, 2, 0), "v": (6, 1, 0)}
+    out = {}
+    for (r, c), kind in cells.items():
+        base, rotation, variant = fixed.get(kind, (4, (r * 5 + c * 3) & 3, 0))
+        out[r, c] = encode_entry(base, base, rotation=rotation, variant=variant)
+    sides = ((-1, 0), (0, 1), (1, 0), (0, -1))      # rotation 0: plate to the south, then east, north, west
+    for r, c in {(r + a, c + b) for r, c in plate for a, b in sides} - set(cells):
+        on = [(r + a, c + b) in plate for a, b in sides]
+        if sum(on) == 1:
+            out[r, c] = encode_entry(0, 4, cap=0, rotation=on.index(True))
+        else:
+            corner = [i for i in range(4) if on[i] and on[(i + 1) % 4]]
+            assert sum(on) == 2 and corner, (r, c, on)
+            out[r, c] = encode_entry(0, 4, cap=1, rotation=corner[0])
+    return out
+
+
+def noise(wx, wz, size, seed):
+    """Smooth random field from -1 to 1 with bumps about `size` metres across."""
+    x, z = wx / size, (wz - MIN_Z) / size
+    c, r = np.floor(x).astype(int), np.floor(z).astype(int)
+    v = np.random.default_rng(seed).uniform(-1.0, 1.0, (r.max() + 2, c.max() + 2))
+    a, b = smoothstep(0.0, 1.0, x - c), smoothstep(0.0, 1.0, z - r)
+    return (v[r, c] * (1 - a) + v[r, c + 1] * a) * (1 - b) + (v[r + 1, c] * (1 - a) + v[r + 1, c + 1] * a) * b
+
+
+def stock_heights():
+    return np.concatenate([read_hg2(STOCK / "tran03.hg2")[1], read_hg2(MISSIONS / "misn01.hg2")[1]], axis=1).astype(float) * 0.1
+
+
+def join(h):
+    """The crater wall falls to 0 m on its outer side, 50 m under Training 1's plain, which simply stops there.
+    Carry the plain west (mirrored, fading to level) and up the wall, whose crest becomes a rim of uneven height."""
+    wx, wz = grid()
+    seam = 512
+    plain = h.copy()
+    for i in range(1, 80):
+        fade = smoothstep(0.0, 140.0, i * CELL)
+        plain[:, seam - i] = h[:, seam + i] * (1.0 - fade) + PLAIN * fade
+    plain[:, :seam - 79] = PLAIN
+    # Crest line: the wall's highest point in each row, without its small jumps.
+    first, last = int(RIM[0] / CELL), int(RIM[1] / CELL)
+    crest = (first + h[:, first:last].argmax(axis=1)) * CELL
+    k = np.hanning(25)
+    crest = np.convolve(np.pad(crest, 12, mode="edge"), k / k.sum(), "valid")[:, None]
+    out = wx - crest - 9.0 * noise(wx, wz, 70.0, 11)
+    rise = 20.0 + 9.0 * noise(wx * 0.0, wz, 150.0, 12) + 4.0 * noise(wx, wz, 45.0, 13)
+    rise *= 0.45 + 0.55 * smoothstep(60.0, 240.0, pass_distance(wx, wz)[0])
+    foot = 105.0 + 45.0 * noise(wx * 0.0, wz, 190.0, 14)
+    rough = 3.0 * noise(wx, wz, 30.0, 15) * smoothstep(-20.0, 20.0, out) * (1.0 - smoothstep(foot - 30.0, foot, out))
+    rim = plain + rise * (1.0 - smoothstep(0.0, foot, out)) + rough - 1.3 * np.maximum(-out, 0.0)
+    # The higher of the two, rounded over 8 m where they meet.
+    west = np.where(wx < seam * CELL, h, -1e3)
+    t = np.clip(0.5 + (rim - west) / 16.0, 0.0, 1.0)
+    return west * (1.0 - t) + rim * t + 8.0 * t * (1.0 - t)
+
+
 def build_heights():
-    west = read_hg2(STOCK / "tran03.hg2")[1].astype(float) * 0.1
-    east = read_hg2(MISSIONS / "misn01.hg2")[1].astype(float) * 0.1
-    # Training 1 has no wall at its west edge: run it into the crater wall over 120 m.
-    blend = smoothstep(0.0, 120.0, np.arange(512) * CELL)[None, :]
-    east = west[:, -1:] * (1.0 - blend) + east * blend
-    h = np.concatenate([west, east], axis=1)
+    h = join(stock_heights())
     wx, wz = grid()
     d, floor = pass_distance(wx, wz)
     keep = smoothstep(PASS_HALF, PASS_EDGE, d)
@@ -106,25 +193,64 @@ def build_heights():
         level = float(h[d < flat].mean())
         keep = smoothstep(flat, edge, d)
         h = h * keep + level * (1.0 - keep)
-    return h
+    d = np.full(wx.shape, 1e9)
+    for r, c in port_tiles():
+        x, z = c * 20.0, r * 20.0 + MIN_Z
+        d = np.minimum(d, np.hypot(np.maximum(np.maximum(x - wx, wx - x - 20.0), 0.0), np.maximum(np.maximum(z - wz, wz - z - 20.0), 0.0)))
+    keep = smoothstep(0.0, PORT_EDGE, d)
+    return h * keep + PORT_LEVEL * (1.0 - keep)
+
+
+def paint_join(entries, h):
+    """Repaint the ground the join and the pass changed: rock where it is steep, dust elsewhere, edges between."""
+    wx, wz = grid()
+    near = np.abs(wx - 2560.0) < 420.0
+    changed = ((np.abs(h - stock_heights()) > 0.5) & near).reshape(128, 4, 256, 4).any(axis=(1, 3))
+    changed[:, 126:130] = True      # both stock maps have a painted border here
+    gz, gx = np.gradient(h, CELL)
+    steep = np.hypot(gx, gz).reshape(128, 4, 256, 4).mean(axis=(1, 3)) > ROCK_SLOPE
+    rock = np.where(changed, steep, entries >> 8 == 0x33)
+    sides = ((-1, 0), (0, 1), (1, 0), (0, -1))      # south, east, north, west, as in port_tiles
+    q = np.pad(rock, 1, mode="edge")
+    around = lambda: np.stack([q[1 + a:129 + a, 1 + b:257 + b] for a, b in sides])
+    # An edge tile can hold rock on one side or on two that touch, so fill in the rest; and drop lone rocks.
+    q[1:-1, 1:-1] &= ~changed | (around().sum(axis=0) > 0)
+    while True:
+        on = around()
+        full = changed & ~q[1:-1, 1:-1] & ((on.sum(axis=0) > 2) | (on[0] & on[2]) | (on[1] & on[3]))
+        if not full.any():
+            break
+        q[1:-1, 1:-1] |= full
+    on = around()
+    for r, c in zip(*np.nonzero(changed)):
+        sides_on = [i for i in range(4) if on[i, r, c]]
+        variant = int((c * 7 + r * 13) & 3)
+        if q[r + 1, c + 1]:
+            entries[r, c] = encode_entry(3, 3, variant=variant)
+        elif not sides_on:
+            entries[r, c] = encode_entry(0, 0, variant=variant)
+        elif len(sides_on) == 1:
+            entries[r, c] = encode_entry(0, 3, cap=0, rotation=sides_on[0])
+        else:
+            entries[r, c] = encode_entry(0, 3, cap=1, rotation=3 if sides_on == [0, 3] else sides_on[0])
 
 
 def build_mat(h):
     west = read_mat(STOCK / "tran03.mat", 2, 2)
     east = read_mat(MISSIONS / "misn01.mat" if (MISSIONS / "misn01.mat").exists() else STOCK / "misn01.mat", 2, 2)
     entries = np.concatenate([west, east], axis=1).astype(np.uint16)
-    wx, wz = grid()
-    ground = pass_distance(wx, wz)[0] < PASS_EDGE
-    ground = ground.reshape(128, 4, 256, 4).any(axis=(1, 3))
-    zz, xx = np.nonzero(ground)
-    entries[zz, xx] = [encode_entry(0, 0, variant=int((x * 7 + z * 13) & 3)) for z, x in zip(zz, xx)]
+    paint_join(entries, h)
+    for (r, c), entry in port_tiles().items():
+        entries[r, c] = entry
     write_mat(MISSIONS / f"{NAME}.mat", entries, 4, 2)
 
 
 def build_trn():
     path = MISSIONS / f"{NAME}.trn"
     text = path.read_bytes().decode("latin-1")
-    for key, value in (("MinX", 0), ("MinZ", int(MIN_Z)), ("Width", 5120), ("Depth", 2560), ("Height", 0)):
+    for key, value in (("MinX", 0), ("MinZ", int(MIN_Z)), ("Width", 5120), ("Depth", 2560), ("Height", 0),
+                       # The carrier over the plain must be seen whole from the start.
+                       ("FogStart", 900), ("FogEnd", 3000), ("FogBreak", 600), ("VisibilityRange", 3000)):
         text, n = re.subn(rf"(?m)^{key}=[^\r\n]*", f"{key}={value}", text)
         assert n == 1, (key, n)
     path.write_bytes(text.encode("latin-1"))

@@ -1,0 +1,7 @@
+[GameObjectClass]
+geometryName = "ncarhul.sdf"
+classLabel = "commtower"
+scrapCost = 0
+maxHealth = 500000
+maxAmmo = 0
+unitName = "NSDF Carrier"

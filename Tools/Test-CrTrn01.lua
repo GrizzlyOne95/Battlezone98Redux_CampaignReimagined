@@ -3,7 +3,8 @@
 --   1. fast player: wins, nothing cut off, nothing appears near the player
 --   2. patient player: every spoken line is heard, in order
 --   3. save and load in the middle of every stage, then on to the win
---   4. losing the Scout brings one that can be boarded
+--   4. riding the carrier shuttle up and back, on foot and in the Scout, with a save in every phase
+--   5. losing the Scout brings one that can be boarded
 -- Run from the repository root: lua5.1 Tools/Test-CrTrn01.lua
 
 package.path = "Scripts/?.lua;" .. package.path
@@ -83,15 +84,30 @@ local function World(opts)
             return pt and { x = pt[1], y = 0, z = pt[2] }
         end
         assert(obj(a), "GetPosition on a dead handle")
-        return { x = obj(a).x, y = 0, z = obj(a).z }
+        return { x = obj(a).x, y = obj(a).y or 10, z = obj(a).z }
     end
     GetPathPointCount = function(n) return #assert(MAP.paths[n], n) end
     GetTerrainHeightAndNormal = function() return 10.0 end
-    BuildObject = function(odf, team, pos) live() return born(odf, team, pos.x, pos.z) end
+    BuildObject = function(odf, team, pos) live() local h = born(odf, team, pos.x, pos.z) obj(h).y = pos.y return h end
     RemoveObject = function(h) w.objs[h] = nil end
     RemovePilot = function(h) obj(h).piloted = false end
     KillPilot = RemovePilot
-    SetTransform = function(h, v) obj(h).x, obj(h).z = v.x, v.z end
+    SetTransform = function(h, v) live() obj(h).x, obj(h).y, obj(h).z = v.x, v.y, v.z end
+    GetFront = function(h) assert(obj(h)) return { x = 1, y = 0, z = 0 } end
+    -- The shuttle plays its cues unattached, with a volume: the engine drops attached ones over 150 m away.
+    StartSound = function(wav, h, _, _, volume)
+        assert(io.open("Assets/Sounds/" .. wav, "rb"), wav):close()
+        assert(h == nil and volume >= 1 and volume <= 100 or obj(h), "sound on a dead handle")
+    end
+    IsCraft = function(h) return obj(h).odf:find("^[as]v") ~= nil and not obj(h).odf:find("^avdrop") end
+    local function each(test)
+        local list, i = {}, 0
+        for h, o in pairs(w.objs) do if test(o) then list[#list + 1] = h end end
+        return function() i = i + 1 return list[i] end
+    end
+    AllObjects = function() live() return each(function() return true end) end
+    ObjectsInRange = function(r, v) live() return each(function(o)
+        return (o.x - v.x) ^ 2 + ((o.y or 10) - v.y) ^ 2 + (o.z - v.z) ^ 2 < r * r end) end
     SetVelocity = function(h, v) obj(h).v = v end
     GiveWeapon = function(h, weapon, slot) obj(h).rifle = weapon end
     GetWeaponClass = function(h, slot) return slot == 0 and "aprifle" or slot == 1 and obj(h).rifle or "" end
@@ -312,6 +328,87 @@ Run("lost ride", {}, function(w)
     end
 end)
 assert(lost)
+
+-- The shuttle: board on the pad, ride, step out on the carrier, ride back. The lesson waits meanwhile.
+for _, how in ipairs({ "Scout", "foot" }) do
+    local at, saved, held, trip, flown = nil, {}, nil, 0, {}
+    Run("ride " .. how, {}, function(w)
+        local s = CRTRN01_TEST.State()
+        local h = s.shuttle
+        if s.stage < 2 or w.now < 20 or trip == 3 then return end
+        local me = w.objs[w.player]
+        local function stand(along) me.x, me.y, me.z = h.px - h.hx * along, h.py + 5, h.pz end
+        if not at then
+            -- The bot plays on by moving the player, so it rests during the trip.
+            at, held, BOT_REST = w.now, s.stage .. "." .. s.step, true
+            if how == "foot" then w.hop() me = w.objs[w.player] end
+        end
+        assert(w.now < at + 400, "the ride never ended: " .. h.phase .. " " .. h.at)
+        assert(held == s.stage .. "." .. s.step, "the lesson went on without the player")
+        if not saved[h.at .. h.phase] and trip > 0 and w.now > h.t0 + 1 then saved[h.at .. h.phase] = true w.reload() return end
+        if h.phase == "open" then
+            if trip == 0 and h.at == "pad" then stand(0) trip = 1
+            elseif trip == 1 and h.at == "deck" and not h.carried then
+                assert(me.y > 200, "not on the deck")
+                stand(60) me.y = h.py + 1
+                trip, h.left = 2, w.now
+            elseif trip == 2 and h.at == "deck" and h.left and w.now > h.left + 60 then
+                assert(CRTRN01_TEST.State().awayAt, "the lesson is not waiting")
+                stand(0) h.left = nil
+            elseif trip == 2 and h.at == "pad" and not h.carried then
+                assert(me.y < 20, "not back on the ground")
+                trip, BOT_REST = 3, nil
+                if how == "foot" then stand(70) end
+            end
+        elseif h.at == "deck" then
+            assert(s.awayAt, "the lesson went on for a moment on the carrier")
+        end
+        if h.phase == "fly" then 
+            assert(h.odf == "avdropc" or h.odf == "avdropt" or h.odf == "avdroph", "flying with the ramp open")
+            flown[h.odf] = true
+        end
+        if h.phase == "fly" and h.carried then
+            assert(math.abs(me.x - h.px) < 1 and math.abs(me.z - h.pz) < 1, "left behind")
+        end
+    end)
+    assert(trip == 3, "no round trip")
+    assert(flown.avdropc and flown.avdropt and flown.avdroph, "the engine pods never swung")
+    for _, phase in ipairs({ "padopen", "padshut", "padfly", "deckopen", "deckshut", "deckfly" }) do assert(saved[phase], "never saved in " .. phase) end
+end
+
+-- Something parked on the ramp holds the ship, and the player is told. A landing ship puts people under it aside.
+local trip, block, since = 0, nil, nil
+Run("in the way", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    local h, me = s.shuttle, w.objs[w.player]
+    if s.stage < 2 or w.now < 20 or trip == 4 then return end
+    local function stand(along) me.x, me.y, me.z = h.x - along, h.y + 5, h.z end
+    if trip == 0 then
+        BOT_REST, since, trip = true, w.now, 1
+    elseif trip == 1 and h.phase == "open" and h.at == "pad" then
+        if not block then block = w.make("avfigh", 1, h.x - 35, h.z) stand(0) since = w.now end
+        if w.now > since + 40 then
+            assert(h.blockedAt and s.toldBlocked, "nobody told the player about the blocked ramp")
+            w.objs[block], trip = nil, 2
+            stand(400)
+        end
+    elseif trip == 2 and h.phase == "fly" and h.at == "deck" then
+        stand(0) me.y = h.y
+        trip = 3
+    elseif trip == 3 and h.phase == "open" and h.at == "pad" then
+        assert(math.abs(me.x - h.x) > 46, "the ship landed on the player")
+        trip, BOT_REST = 4, nil
+    end
+end)
+assert(trip == 4)
+
+-- A save made before the shuttle existed still plays on.
+local old
+Run("old save", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    if not old and s.stage == 3 then old = true s.shuttle = nil w.reload() end
+end)
+assert(old)
 
 -- An empty gun must refill in every lesson.
 local emptied = {}

@@ -12,6 +12,8 @@ addon (`bz98tools`) must be enabled in Blender. `texgen.py` is used only as a li
 reversed (frames 30 to 0); that step is not in these scripts. The `out/` and `tex/` paths named below mean the
 `Local/dropships` ones (`../out` likewise). `sdf_anim_tools.py`, `to_dds.py` and `export_cr.py`
 belong to the old workspace and are not tracked here. The SDF has 17 parts (bow ramp `adr11fmp` added later).
+After any change to `avdropc`, run `python build_flight_hulls.py` (no Blender): it derives `avdropt` (pods swing aft, legs up) and
+`avdroph` (the way back) from the shipped `avdropc`. `--check` reports stale ones. `Scripts/CRDropFX.lua` turns the jets by the same curve.
 
 # avdrop — NSDF dropship (prototype blockout)
 

@@ -1,9 +1,9 @@
 [NormalView]
 Time=900
-FogStart=175
-FogEnd=250
-FogBreak=60
-VisibilityRange=250
+FogStart=900
+FogEnd=3000
+FogBreak=600
+VisibilityRange=3000
 Intensity=90
 Ambient=0
 FlatRange=250

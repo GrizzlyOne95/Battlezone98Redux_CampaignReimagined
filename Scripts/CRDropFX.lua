@@ -5,11 +5,13 @@
 -- the hull is doing:
 --   <ship>c (flying)  full thrust while airborne or moving; on the ground (a closing fallback) it spools up
 --   <ship>o (landed)  spools down after touchdown
+--   avdropt, avdroph  flying too: the engine pods swing aft for the cruise and back; the jets turn with them
 --   <ship>x (closing) spools up to idle while the ramps fold, full thrust once it climbs
 -- A hull swap (c -> o -> x) builds a new object at the same spot; the new hull takes over the old one's
 -- systems and throttle, so the jets never blink.
 --
 -- Callers: FX.Watch() when a drop starts (every peer), FX.Update() every frame, FX.Reset() on start/load/abort.
+-- FX.SetFloor(fn) names a deck a ship may land on in the air: fn(x, y, z) -> its height there, or nil for the ground.
 -- Without the EXU particle API (or the cr_dropship templates) the module logs once and does nothing.
 local FX = {}
 
@@ -54,6 +56,9 @@ FX.SCAN_T = 0.5          -- s between object scans
 FX.WATCH_T = 60          -- s a Watch keeps scanning with no hull in sight
 FX.LIGHT = { r = 3.0, g = 2.1, b = 1.1, range = 110 }
 
+-- The pods' swing on avdropt (aft) and avdroph (back): Tools/Dropships/build_flight_hulls.py keys the same curve.
+FX.TILT, FX.TILT_T, FX.PIVOT_Y = math.rad(30.0), 3.0, 36.0
+
 local env = {}
 local tracks, watchUntil, nextScan, serial, failed = {}, nil, 0, 0, nil
 local refused = {}   -- hulls whose systems could not be built: not retried every scan
@@ -69,7 +74,12 @@ local function call(name, ...)
     if ok then return value end
 end
 local function alive(h) return h ~= nil and IsValid(h) end
+local deck
+function FX.SetFloor(fn) deck = fn end
+-- Height of what is under a point, and whether that is a deck (no dust there).
 local function ground(x, y, z)
+    local top = deck and deck(x, y, z)
+    if top then return top, true end
     local ok, h = pcall(GetTerrainHeightAndNormal, SetVector(x, y, z))
     return ok and type(h) == "number" and h or y
 end
@@ -80,14 +90,23 @@ function FX.Configure(options) env = options or {} end
 -- Layout and suffix of a dropship ODF ("avdropc" -> avdrop layout, "c"); nil for anything else.
 function FX.Classify(odf)
     if type(odf) ~= "string" then return nil end
-    local base, suffix = odf:lower():match("^(%a%adrop)([cox])")
+    local base, suffix = odf:lower():match("^(%a%adrop)([coxth])")
     if not base or not FX.LAYOUTS[base] then return nil end
     return base, suffix
+end
+
+-- Pure pod angle (radians, bells aft) of a hull this many seconds after it was built.
+function FX.Tilt(suffix, age)
+    if suffix ~= "t" and suffix ~= "h" then return 0 end
+    local u = math.min(1, math.max(0, age / FX.TILT_T))
+    u = u * u * (3 - 2 * u)
+    return FX.TILT * (suffix == "t" and u or 1 - u)
 end
 
 -- Pure throttle target from what the hull is doing. age: seconds since this hull (this ODF) appeared.
 function FX.Target(suffix, height, vy, age)
     if suffix == "o" then return 0 end
+    if suffix == "t" or suffix == "h" then suffix = "c" end
     if height > FX.AIRBORNE or vy > FX.MOVING or (suffix == "c" and vy < -FX.MOVING) then return 1 end
     return FX.IDLE * math.min(1, math.max(0, age / FX.SPOOL_UP_T))
 end
@@ -116,7 +135,8 @@ end
 local function create(name, template, at)
     call("DestroyParticleSystem", name)   -- a system left by an earlier Lua state (a load) under the same name
     if call("CreateParticleSystem", name, template, at) ~= true then return false end
-    call("SetParticleSystemKeepLocalSpace", name, false)
+    -- Flames move with the ship, or a fast flight strings them out behind the nozzles; dust stays where it was blown.
+    call("SetParticleSystemKeepLocalSpace", name, template ~= FX.WASH)
     call("SetParticleSystemNonVisibleUpdateTimeout", name, 0)
     call("SetParticleEmitterEmissionRate", name, 0, 0)
     return true
@@ -133,7 +153,7 @@ local function newTrack(h, base, suffix, p)
     local prefix = "CRDrop/" .. serial .. "/"
     local layout = FX.LAYOUTS[base]
     local t = { h = h, base = base, suffix = suffix, seen = now(), y = p.y, x = p.x, z = p.z, power = 0,
-        systems = {}, jets = {}, cores = {} }
+        tilt = 0, systems = {}, jets = {}, cores = {} }
     local at = SetVector(p.x, p.y, p.z)
     for i = 1, #layout.nozzles do
         local jet, core = prefix .. "Jet" .. i, prefix .. "Core" .. i
@@ -205,23 +225,37 @@ local function place(t, dt, elapsed)
     local m = GetTransform(t.h)
     local px, py, pz = m.posit_x, m.posit_y, m.posit_z
     local vy = elapsed > 0 and (py - t.y) / elapsed or 0   -- real elapsed time: a long frame must not overstate speed
-    local floor = ground(px, py, pz)
+    local floor, onDeck = ground(px, py, pz)
     local height = py - floor
     t.power = FX.Step(t.power, FX.Target(t.suffix, height, vy, now() - t.seen), dt)
     t.x, t.y, t.z = px, py, pz
     local layout = FX.LAYOUTS[t.base]
     local low = 1e9
+    local tilt = FX.Tilt(t.suffix, now() - t.seen)
+    local c, s = math.cos(tilt), math.sin(tilt)
+    local turned = tilt ~= t.tilt
+    t.tilt = tilt
+    -- Straight down in the hull's frame, swung aft by the pods.
+    local aim = (turned or tilt ~= 0) and SetVector(-m.up_x * c - m.front_x * s, -m.up_y * c - m.front_y * s,
+        -m.up_z * c - m.front_z * s)
     for i, n in ipairs(layout.nozzles) do
         local x, y, z = n[1], n[2], n[3]
+        if tilt ~= 0 then
+            y, z = FX.PIVOT_Y + (y - FX.PIVOT_Y) * c - z * s, z * c + (y - FX.PIVOT_Y) * s
+        end
         local wx = px + m.right_x * x + m.up_x * y + m.front_x * z
         local wy = py + m.right_y * x + m.up_y * y + m.front_y * z
         local wz = pz + m.right_z * x + m.up_z * y + m.front_z * z
         local at = SetVector(wx, wy, wz)
         call("SetParticleSystemPosition", t.jets[i], at)
         call("SetParticleSystemPosition", t.cores[i], at)
+        if aim then
+            call("SetParticleEmitterDirection", t.jets[i], 0, aim)
+            call("SetParticleEmitterDirection", t.cores[i], 0, aim)
+        end
         if wy < low then low = wy end
     end
-    local wash = t.power * layout.wash * math.max(0, 1 - (low - floor) / FX.WASH_HEIGHT)
+    local wash = onDeck and 0 or t.power * layout.wash * math.max(0, 1 - (low - floor) / FX.WASH_HEIGHT)
     if t.wash then call("SetParticleSystemPosition", t.wash, SetVector(px, floor + 0.5, pz)) end
     if t.light then call("SetPointLightPosition", t.light, SetVector(px, math.max(floor + 2, low - 3), pz)) end
     rates(t, t.power, wash)
