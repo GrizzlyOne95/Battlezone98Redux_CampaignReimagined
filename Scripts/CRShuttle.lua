@@ -5,6 +5,7 @@
 --   Shuttle.Begin(s, { pad = pos, over = pos })  builds the carrier with its bay over `over` and the ship on the pad
 --   Shuttle.Update(s)                            every frame, with the state table the mission saves
 --   Shuttle.OnLoad()                             from Load(); the next Update rebuilds the ship where it was
+--   s.blockedAt                                  since when a parked craft on the ramp keeps the player waiting
 --   Shuttle.Away(s)                              true while the player is aboard in flight or on the carrier
 --
 -- The ship is CRDropIn's avdrop set. Floor collision is snapshotted when an object is added, so a landed ship is
@@ -208,6 +209,21 @@ function Shuttle.FetchDown(s, h)
     if Shuttle.OnCarrier(s, h) then putOnPad(s, h, 18.0) end
 end
 
+-- Whoever stands where the ship comes down would end up inside its hull.
+local function clearBelow(s)
+    local caught = {}
+    for h in ObjectsInRange(60.0, V(s.px, s.py, s.pz)) do
+        local along, lat, up = inShip(s, GetPosition(h))
+        if (IsCraft(h) or IsPerson(h)) and along > -45.0 and along < Drop.LIP + 6.0 and abs(lat) < 25.0
+            and up > -15.0 and up < 12.0 then
+            local rider = false
+            for _, r in ipairs(s.riders) do rider = rider or r.h == h end
+            if not rider then caught[#caught + 1] = h end
+        end
+    end
+    for i, h in ipairs(caught) do putOnPad(s, h, 18.0 * (i - 1)) end
+end
+
 -- Every frame --------------------------------------------------------------------------------------------------------
 
 local function leave(s)
@@ -227,9 +243,11 @@ local function waiting(s, now)
     for h in ObjectsInRange(60.0, V(s.px, s.py, s.pz)) do
         if (IsCraft(h) or IsPerson(h)) and onRamp(s, h) then
             s.boardedAt = nil
+            s.blockedAt = h ~= player and inHold(s, player) and (s.blockedAt or now) or nil
             return
         end
     end
+    s.blockedAt = nil
     if inHold(s, player) then
         -- Whoever just rode here is not taken straight back: they have to step out first, or stay a while.
         s.boardedAt = s.boardedAt or now
@@ -250,6 +268,7 @@ local function flying(s, now)
     local way = s.at == "pad" and "up" or "down"
     local t, T = now - s.t0, Shuttle.FlightTime(way)
     local ohx, ohz = s.hx, s.hz
+    if t >= T - 3.0 then clearBelow(s) end
     if t >= T then
         land(s, way == "up" and "deck" or "pad")
         s.stepped = not s.carried

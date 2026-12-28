@@ -367,6 +367,40 @@ for _, how in ipairs({ "Scout", "foot" }) do
     for _, phase in ipairs({ "padopen", "padshut", "padfly", "deckopen", "deckshut", "deckfly" }) do assert(saved[phase], "never saved in " .. phase) end
 end
 
+-- Something parked on the ramp holds the ship, and the player is told. A landing ship puts people under it aside.
+local trip, block, since = 0, nil, nil
+Run("in the way", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    local h, me = s.shuttle, w.objs[w.player]
+    if s.stage < 2 or w.now < 20 or trip == 4 then return end
+    local function stand(along) me.x, me.y, me.z = h.x - along, h.y + 5, h.z end
+    if trip == 0 then
+        BOT_REST, since, trip = true, w.now, 1
+    elseif trip == 1 and h.phase == "open" and h.at == "pad" then
+        if not block then block = w.make("avfigh", 1, h.x - 35, h.z) stand(0) since = w.now end
+        if w.now > since + 40 then
+            assert(h.blockedAt and s.toldBlocked, "nobody told the player about the blocked ramp")
+            w.objs[block], trip = nil, 2
+            stand(400)
+        end
+    elseif trip == 2 and h.phase == "fly" and h.at == "deck" then
+        stand(0) me.y = h.y
+        trip = 3
+    elseif trip == 3 and h.phase == "open" and h.at == "pad" then
+        assert(math.abs(me.x - h.x) > 46, "the ship landed on the player")
+        trip, BOT_REST = 4, nil
+    end
+end)
+assert(trip == 4)
+
+-- A save made before the shuttle existed still plays on.
+local old
+Run("old save", {}, function(w)
+    local s = CRTRN01_TEST.State()
+    if not old and s.stage == 3 then old = true s.shuttle = nil w.reload() end
+end)
+assert(old)
+
 -- An empty gun must refill in every lesson.
 local emptied = {}
 Run("dry guns", {}, function(w)

@@ -894,8 +894,14 @@ end
 
 -- The lesson waits while the player is up there. True while it does.
 local function RideShuttle()
+    if not S.shuttle.phase then return false end    -- a save from before the shuttle
     Shuttle.Update(S.shuttle)
     local now = GetTime()
+    local blocked = S.shuttle.blockedAt
+    if blocked and now > blocked + 6.0 and now > (S.toldBlocked or 0) and #voice == 0 and not Subtitles.IsActive() then
+        S.toldBlocked = now + 20.0
+        Tip("Something is parked on the ramp. The dropship leaves once it is clear.")
+    end
     if Shuttle.Away(S.shuttle) then
         local gone = now - (S.awayAt or now)
         for _, key in ipairs({ "stepTime", "nagTime", "waveTime", "objectiveTime" }) do
@@ -1007,6 +1013,7 @@ end
 -- Only copies state: engine calls are not safe until the first Update.
 function Load(saved)
     if type(saved) == "table" then S = saved end
+    S.shuttle = S.shuttle or {}
     voice = {}
     loaded = true
     Shuttle.OnLoad()
