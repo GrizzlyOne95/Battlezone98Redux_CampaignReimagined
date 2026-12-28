@@ -320,17 +320,11 @@ material target : BZSprite/AlphaHUDPixel
 }
 
 // Ground Reticule
+// Inherits depth_check off from BZSprite/AlphaHUDPixel so Go-to and build
+// markers stay visible beneath depth-writing water and methane sheets.
 material groundtarget : BZSprite/AlphaHUDPixel
 {
 	set_texture_alias DiffuseMap target.png
-	
-	technique 0
-	{
-		pass 0
-		{
-			depth_check on
-		}
-	}
 }
 
 // Terrain Editor Icons
