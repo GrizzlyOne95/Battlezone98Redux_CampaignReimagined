@@ -8371,6 +8371,10 @@ function aiCore.Team:new(teamNum, faction)
         squadMarch = false,
         -- Attacks go for the Recycler, then the Factory, before anything else they are strong enough for.
         killProducers = false,
+        -- Extra force an attack needs right after the last one left (0.5 = half again), so squads do
+        -- not trickle out one by one. It fades to nothing over attackMarginFade seconds.
+        attackForceMargin = 0.0,
+        attackMarginFade = 180.0,
         -- false: only units that exist or are being built fill the offense, defense and utility slots.
         -- Missions keep true: false makes their AI stronger than they were balanced for (issue #925).
         waitingOrdersTakeSlots = true,
@@ -11392,6 +11396,8 @@ local BackfilledConfigKeys = {
     armyFirst = true,
     squadMarch = true,
     killProducers = true,
+    attackForceMargin = true,
+    attackMarginFade = true,
     waitingOrdersTakeSlots = true,
     naturalProducerUnitClamp = true,
     enforcePlayerBuildingRules = true,
@@ -12418,6 +12424,16 @@ function aiCore.Team:GetSiegeRiskAtPosition(pos, enemyTeam, radius)
     return risk
 end
 
+-- 1.0 plus what is left of attackForceMargin since the last attack left (or the first look).
+function aiCore.Team:GetAttackMargin()
+    local margin = self.Config.attackForceMargin or 0.0
+    if margin <= 0.0 then return 1.0 end
+    local now = GetTime()
+    if not self.attackWaitFrom or self.attackWaitFrom > now then self.attackWaitFrom = now end
+    local waited = (now - self.attackWaitFrom) / math.max(self.Config.attackMarginFade or 180.0, 1.0)
+    return 1.0 + margin * math.max(0.0, 1.0 - waited)
+end
+
 function aiCore.Team:FinalizeStrategicGoal(goal)
     local minRatio = self.Config.tacticalMinMatchingForceRatio or 1.0
     local maxRatio = self.Config.tacticalMaxMatchingForceRatio or 2.25
@@ -12431,7 +12447,7 @@ function aiCore.Team:FinalizeStrategicGoal(goal)
     if goal.mode == "attack" then
         minForce = math.max(minForce, 2.0)
         local siegeForce = (goal.siegeRisk or 0.0) * (self.Config.tacticalSiegeForceFactor or 0.8)
-        minForce = minForce + siegeForce
+        minForce = (minForce + siegeForce) * self:GetAttackMargin()
         maxForce = maxForce + (siegeForce * 1.35)
     elseif goal.mode == "defend" then
         minForce = math.max(minForce, 1.5)
@@ -15272,6 +15288,8 @@ function aiCore.Team:UpdateSquads()
                 squad:IssueAttackOrders(target)
             end
             self.lastLaunchedGoalKey = goal.key
+            self.attackWaitFrom = GetTime()
+            self.strategicGoalTimer = 0.0 -- the next attack needs the margin again
             return true
         end
 

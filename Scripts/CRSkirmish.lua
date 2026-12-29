@@ -172,6 +172,7 @@ local FULL_CONFIG = {
     armyFirst = true,               -- tanks before the HQ, mines and a third gun tower
     squadMarch = true,              -- squads arrive together instead of one by one
     killProducers = true,           -- attacks go for the Recycler and Factory first
+    attackForceMargin = 0.5,        -- wait for a clear advantage after each attack
     forwardOutposts = true,         -- fortified point toward the enemy base
 }
 -- "strategy" (Strategy Simulator): FULL_CONFIG, then the player's own rules. The ten slots per

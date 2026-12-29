@@ -703,4 +703,20 @@ H.try("killProducers: the Recycler, then the Factory, outrank the rest", functio
     check("on: the Armory keeps its value", value("armory") == 3.25)
 end)
 
+H.try("attackForceMargin: more force right after an attack, fading", function()
+    local t = fresh()
+    local function need() return t:FinalizeStrategicGoal({ mode = "attack", threat = 10.0 }).requiredMinForce end
+    local plain = need()
+    t:SetConfig("attackForceMargin", 0.5)
+    check("half again at first", math.abs(need() - plain * 1.5) < 0.01)
+    H.now = H.now + 90
+    check("half of that after 90 s", math.abs(need() - plain * 1.25) < 0.01)
+    H.now = H.now + 200
+    check("nothing after the fade", math.abs(need() - plain) < 0.01)
+    t.attackWaitFrom = H.now + 500
+    check("a clock that went back starts over", math.abs(need() - plain * 1.5) < 0.01)
+    t:SetConfig("attackForceMargin", 0.5)
+    check("defence is not held back", t:FinalizeStrategicGoal({ mode = "defend", threat = 10.0 }).requiredMinForce < plain * 1.01)
+end)
+
 H.finish("aiCore army")
