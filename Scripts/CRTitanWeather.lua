@@ -165,8 +165,12 @@ V.PoolRippleHeight     = 0.55
 -- Liquid surface (Shaders/cr_methane.hlsl). The sheet covers the whole terrain and
 -- the shader clips it to the wet mask, so it is one draw with no streaming.
 V.SurfaceName          = "cr_titan_methane"
+V.SurfaceDepthName     = "cr_titan_methane_depth"
 V.SurfaceMesh          = "cr_methane_plane.mesh"
 V.SurfaceMaterialPrefix = "CR/Titan/Methane"   -- + the mission's digits (misn14: CR/Titan/Methane14)
+V.SurfaceDepthMaterialPrefix = "CR/Titan/MethaneDepth"
+V.SurfaceColorQueue    = 45      -- after terrain (40), before world sprites/groundtarget (50)
+V.SurfaceDepthQueue    = 55      -- after world sprites (50), before HDR resolve / DX11 SSR (60)
 V.SurfaceLift          = 0.45    -- above the sea level: wet cells lie within 0.3 of it (the generator's
                                  -- tolerance), so the floor's small relief stays under the liquid; at
                                  -- 0.35 cells at +0.3 z-fought it in the distance (#1708)
@@ -936,6 +940,14 @@ local function SurfaceMaterialName()
     return V.SurfaceMaterialPrefix .. digits
 end
 
+local function SurfaceDepthMaterialName()
+    if V.SurfaceDepthMaterial ~= nil then return V.SurfaceDepthMaterial end
+    local mission = V.Sites and V.Sites.mission
+    local digits = type(mission) == "string" and mission:gsub("%D", "") or ""
+    if digits == "" then return nil end
+    return V.SurfaceDepthMaterialPrefix .. digits
+end
+
 local function MaterialLoaded(material)
     if exu == nil or type(exu.MaterialExists) ~= "function" then
         -- Older EXU: no way to ask. Never risk a missing material (Ogre would
@@ -949,7 +961,11 @@ local function SurfaceDestroy()
     if V.SurfaceUp or V.SurfaceInfo ~= nil then
         Call("DestroyStaticGeometry", V.SurfaceName)
     end
+    if V.SurfaceDepthUp then
+        Call("DestroyStaticGeometry", V.SurfaceDepthName)
+    end
     V.SurfaceUp, V.SurfaceInfo, V.SurfaceSent = false, nil, nil
+    V.SurfaceDepthUp, V.SurfaceDepthBound = false, nil
 end
 
 -- True when the sheet is up; otherwise V.SurfaceReason says why.
@@ -982,14 +998,16 @@ local function SurfaceCreate()
     local cx = (tonumber(terrain.minX) or 0.0) + (width * 0.5)
     local cz = (tonumber(terrain.minZ) or 0.0) + (depth * 0.5)
     local y = SeaLevel() + V.SurfaceLift
+    local sheetInstances = { { position = Vec(cx, y, cz), scale = { x = width, y = 1.0, z = depth } } }
     local okCall, info, err = pcall(exu.CreateStaticGeometry, V.SurfaceName, V.SurfaceMesh, material,
-        { { position = Vec(cx, y, cz), scale = { x = width, y = 1.0, z = depth } } },
+        sheetInstances,
         {
             regionDimensions = { x = width + 64.0, y = 64.0, z = depth + 64.0 },
             origin = Vec(cx, y, cz),
             renderingDistance = 0.0,
             castShadows = false,
             visible = true,
+            renderQueueGroup = V.SurfaceColorQueue,
         })
     if not okCall then return fail("CreateStaticGeometry raised: " .. tostring(info), false) end
     if type(info) ~= "table" then
@@ -998,7 +1016,24 @@ local function SurfaceCreate()
     end
     V.SurfaceUp, V.SurfaceInfo, V.SurfaceReason = true, info, nil
     V.SurfaceBound = material
-    Log(string.format("methane surface up: %s at y %.2f over %.0f x %.0f", material, y, width, depth))
+    local depthMaterial = SurfaceDepthMaterialName()
+    if info.renderQueueGroup == V.SurfaceColorQueue and depthMaterial ~= nil and MaterialLoaded(depthMaterial) then
+        local okDepth, depthInfo = pcall(exu.CreateStaticGeometry, V.SurfaceDepthName, V.SurfaceMesh, depthMaterial,
+            sheetInstances,
+            {
+                regionDimensions = { x = width + 64.0, y = 64.0, z = depth + 64.0 },
+                origin = Vec(cx, y, cz),
+                renderingDistance = 0.0,
+                castShadows = false,
+                visible = true,
+                renderQueueGroup = V.SurfaceDepthQueue,
+            })
+        if okDepth and type(depthInfo) == "table" then
+            V.SurfaceDepthUp, V.SurfaceDepthBound = true, depthMaterial
+        end
+    end
+    Log(string.format("methane surface up: %s at y %.2f over %.0f x %.0f (depthPass=%s)",
+        material, y, width, depth, tostring(V.SurfaceDepthUp == true)))
     return true
 end
 
@@ -1028,6 +1063,11 @@ local function UpdateSurface(force)
         diffuse = { r = r, g = g, b = b, a = a },
         specular = { r = sun.x, g = sun.y, b = sun.z, a = sun.w },
     }, 0, 0)
+    if V.SurfaceDepthBound ~= nil then
+        Call("SetMaterialPassColors", V.SurfaceDepthBound, {
+            diffuse = { r = r, g = g, b = b, a = a },
+        }, 0, 0)
+    end
     V.SurfaceSent = { r, g, b, a }
 end
 

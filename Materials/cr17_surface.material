@@ -46,9 +46,11 @@ material CR17/Water
 			specular $specular $shininess
 			// Alpha drops by the water's opacity: OpenShim's reflections read that as water.
 			separate_scene_blend src_alpha one_minus_src_alpha zero one_minus_src_alpha
-			// Screen-space reflections trace from depth: without this they see
-			// the bed under the water, not its surface.
-			depth_write on
+			// Colour pass runs in render queue 45 without depth_write so stock
+			// groundtarget reticles (queue 50) stay visible over water while still
+			// occluded by the 3D cockpit. CR/WaterDepthOnly writes depth in queue 55
+			// for DX11 SSR.
+			depth_write off
 			cull_hardware none
 			cull_software none
 			texture_unit diffuseMap
@@ -85,6 +87,53 @@ material CR17/Water
 		}
 	}
 
+}
+
+// Companion depth-only pass (render queue 55) for shaped water meshes (CR17/CR18)
+// so DX11 SSR traces from the water surface without depth-culling queue-50 sprites.
+material CR/WaterDepthOnly
+{
+	technique
+	{
+		pass
+		{
+			colour_write off
+			depth_check on
+			depth_write on
+			cull_hardware none
+			cull_software none
+			vertex_program_ref CR_Textured_vertex
+			{
+			}
+			fragment_program_ref CR_Textured_fragment
+			{
+			}
+			texture_unit
+			{
+				texture black.png
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass
+		{
+			colour_write off
+			depth_write off
+			vertex_program_ref CR_Textured_vertex
+			{
+			}
+			fragment_program_ref CR_Textured_fragment
+			{
+			}
+			texture_unit
+			{
+				texture black.png
+			}
+		}
+	}
 }
 
 material CR17/CutoutCaster/Foliage

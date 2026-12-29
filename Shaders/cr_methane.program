@@ -78,3 +78,29 @@ fragment_program CR_Methane_fragment unified
 		param_named methaneGlint float4 260 1.4 1.6 0.9
 	}
 }
+
+fragment_program CR_Methane_Depth_fragment_HLSL4 hlsl
+{
+	source cr_methane.hlsl
+	target ps_4_0
+	entry_point methane_depth_fragment
+	preprocessor_defines SM4=1
+}
+
+fragment_program CR_Methane_Depth_fragment_HLSL hlsl
+{
+	source cr_methane.hlsl
+	target ps_3_0
+	entry_point methane_depth_fragment
+}
+
+fragment_program CR_Methane_Depth_fragment unified
+{
+	delegate CR_Methane_Depth_fragment_HLSL4
+	delegate CR_Methane_Depth_fragment_HLSL
+	default_params
+	{
+		param_named_auto methaneControl surface_diffuse_colour
+		param_named methaneExtent float4 5120 5120 0.3 0.7
+	}
+}
