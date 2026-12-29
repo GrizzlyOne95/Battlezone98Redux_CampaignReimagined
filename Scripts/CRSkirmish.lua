@@ -169,6 +169,10 @@ local FULL_CONFIG = {
     enableWreckers = true,
     dynamicDefense = true,          -- towers/power where attacks reach the base
     waitingOrdersTakeSlots = false, -- a long list of queued scouts must not keep tanks from being built
+    armyFirst = true,               -- tanks before the HQ, mines and a third gun tower
+    squadMarch = true,              -- squads arrive together instead of one by one
+    killProducers = true,           -- attacks go for the Recycler and Factory first
+    attackForceMargin = 0.5,        -- wait for a clear advantage after each attack
     forwardOutposts = true,         -- fortified point toward the enemy base
 }
 -- "strategy" (Strategy Simulator): FULL_CONFIG, then the player's own rules. The ten slots per
@@ -182,6 +186,9 @@ local STRATEGY_CONFIG = {
     scrapHotspotMaxExtraScavengers = 0,
 }
 local STRATEGY_MIN_SCAVENGERS = 4
+-- Advanced only: combat units allowed at once, as this many more than the difficulty's tank cap and
+-- never under a player's ten (Medium 14, Hard 18, Very Hard 22). The native plans have no such limit.
+local FULL_ARMY_OVER_TANKS = 6
 local FULL_STRATEGY = "Balanced"  -- aiCore rotates strategies from here every 180 s
 local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 
@@ -328,6 +335,10 @@ local function Activate(team, faction, odf)
                 t:SetConfig(key, value)
             end
             t:SetConfig("minScavengers", STRATEGY_MIN_SCAVENGERS)
+        else
+            local tanks = t.Config and t.Config.unitCaps and t.Config.unitCaps.tank or 0
+            t:SetConfig("naturalProducerUnitClamp",
+                { offense = math.max(10, tanks + FULL_ARMY_OVER_TANKS), defense = 10, utility = 10 })
         end
         -- Power and towers face the enemy base; planned once the Recycler is down.
         entry.perimeterPending = true
@@ -383,7 +394,12 @@ function CRSkirmish.Update()
         end
     end
     aiCore.Update()
-    if CRSkirmish.Mode == "strategy" then
+    if CRSkirmish.Mode == "full" then
+        for team in pairs(S.teams) do
+            local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
+            if t then aiCore.SafeStep("Squad march", aiCore.AsViewer, t, March.Update, t) end
+        end
+    elseif CRSkirmish.Mode == "strategy" then
         for team in pairs(S.teams) do
             local t = aiCore.ActiveTeams and aiCore.ActiveTeams[team]
             -- Each AI acts on what its own side has seen (aiCore's fog of war).

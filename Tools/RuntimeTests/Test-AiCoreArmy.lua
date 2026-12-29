@@ -361,6 +361,37 @@ H.try("spending", function()
     check("then it follows and stays allowed, without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
 end)
 
+-- Skirmish Advanced: armyFirst alone holds the same spending, without the player's other rules.
+H.try("army first", function()
+    local t = fresh()
+    enemyRecycler()
+    H.recycler = obj { team = 2, odf = "svrecy", class = "recycler", craft = true, pos = { x = 0, y = 0, z = 0 } }
+    t:SetConfig("autoBuild", true)
+    local planned = {}
+    for _, n in ipairs({ "Barracks", "SupplyDepot", "CommTower", "Hangar", "HQ" }) do
+        t["Plan" .. n] = function() planned[#planned + 1] = n return false end
+    end
+    t.HasBuilding = function(_, key) return key == "barracks" end
+    local units = aiCore.Units[t.faction]
+    local function allowed(odf) return (t:CanIssueUnitByRules({ odf = odf, data = {} })) end
+    t:ExpandBase()
+    check("missions are unchanged: the base is planned at once, with the HQ",
+        table.concat(planned, " ") == "SupplyDepot CommTower Hangar HQ" and allowed(units.minelayer))
+    planned = {}
+    t:SetConfig("armyFirst", true)
+    t:ExpandBase()
+    check("army first: the first squad comes before the rest of the base", #planned == 0)
+    check("army first: no minelayer before the first squad, tanks are allowed",
+        not allowed(units.minelayer) and allowed(units.tank))
+    t.squads = { {} }
+    t:ExpandBase()
+    check("army first: then the base without the HQ", table.concat(planned, " ") == "SupplyDepot Hangar CommTower Hangar")
+    check("army first: gun towers wait for combat units", t:BaseWaitsForArmy())
+    for i = 1, 4 do tank(i * 10) end
+    check("army first: four are enough for the first", not t:BaseWaitsForArmy())
+    H.recycler = nil
+end)
+
 H.try("hold limit", function()
     local t = fresh()
     t:SetConfig("humanRules", true)
@@ -658,6 +689,64 @@ H.try("Factory recycled for pilots", function()
     local before = t:CountArmy()
     aiCore.TrackWorldObject(obj { team = 2, odf = units.walker, class = "walker", craft = true, pos = { x = 0, y = 0, z = 0 } })
     check("walkers count as army", t:CountArmy() == before + 1)
+end)
+
+H.try("killProducers: the Recycler, then the Factory, outrank the rest", function()
+    local t = fresh()
+    local function value(class)
+        return t:GetEconomicTargetValue(obj { team = 1, odf = class, class = class, pos = { x = 0, y = 0, z = 0 } })
+    end
+    check("off: a Constructor is worth more than a Recycler", value("constructionrig") > value("recycler"))
+    t:SetConfig("killProducers", true)
+    check("on: Recycler over Factory", value("recycler") > value("factory"))
+    check("on: Factory over Constructor", value("factory") > value("constructionrig"))
+    check("on: the Armory keeps its value", value("armory") == 3.25)
+end)
+
+H.try("attackForceMargin: more force right after an attack, fading", function()
+    local t = fresh()
+    local function need() return t:FinalizeStrategicGoal({ mode = "attack", threat = 10.0 }).requiredMinForce end
+    local plain = need()
+    t:SetConfig("attackForceMargin", 0.5)
+    check("half again at first", math.abs(need() - plain * 1.5) < 0.01)
+    H.now = H.now + 90
+    check("half of that after 90 s", math.abs(need() - plain * 1.25) < 0.01)
+    H.now = H.now + 200
+    check("nothing after the fade", math.abs(need() - plain) < 0.01)
+    t.attackWaitFrom = H.now + 500
+    check("a clock that went back starts over", math.abs(need() - plain * 1.5) < 0.01)
+    t:SetConfig("attackForceMargin", 0.5)
+    check("defence is not held back", t:FinalizeStrategicGoal({ mode = "defend", threat = 10.0 }).requiredMinForce < plain * 1.01)
+end)
+
+H.try("an attack leaving restarts the margin, and only there", function()
+    local t = fresh()
+    t.strategicGoalTimer = 77.0
+    t:NoteAttackLaunched()
+    check("without a margin the goal schedule is untouched", t.strategicGoalTimer == 77.0 and t.attackWaitFrom == nil)
+    t:SetConfig("attackForceMargin", 0.5)
+    t:NoteAttackLaunched()
+    check("with one the goals are weighed again", t.strategicGoalTimer == 0.0 and t.attackWaitFrom == H.now)
+end)
+
+H.try("Advanced's bigger army: units past the tenth slot count too", function()
+    local t = fresh()
+    local units = {}
+    for i = 1, 12 do
+        units[i] = tank(i * 10)
+        t.naturalProducerObjects[units[i]] = true
+    end
+    local slots = GetTeamSlot
+    GetTeamSlot = function(slot) return slot >= 5 and slot <= 14 and units[slot - 4] or nil end
+    check("the player's ten by default", t:GetRuleUnitRoleCount("offense") == 10 and not t:CanQueueUnitByRules("tank", "svtank"))
+    t:SetConfig("naturalProducerUnitClamp", { offense = 14, defense = 10, utility = 10 })
+    check("twelve of fourteen", t:GetRuleUnitRoleCount("offense") == 12 and t:CanQueueUnitByRules("tank", "svtank") == true)
+    t:SetConfig("attackForceMargin", 0.5)
+    check("an army that can still grow waits", t:GetAttackMargin() == 1.5)
+    for i = 13, 14 do t.naturalProducerObjects[tank(i * 10)] = true end
+    check("fourteen is the limit", not t:CanQueueUnitByRules("tank", "svtank"))
+    check("a full army does not wait", t:GetAttackMargin() == 1.0)
+    GetTeamSlot = slots
 end)
 
 H.finish("aiCore army")

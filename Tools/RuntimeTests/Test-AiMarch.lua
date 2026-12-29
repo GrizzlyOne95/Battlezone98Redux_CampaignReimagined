@@ -118,6 +118,31 @@ H.try("threats", function()
     check("a known enemy near the leader is attacked", all(s.members, C.ATTACK, near) and s.leader.target == near)
 end)
 
+H.try("dead and distant shooters", function()
+    local t = fresh()
+    local s = squadOf(t, { "svtank", "svtank", "svtank" })
+    local b = building(t, 1800)
+    local far = unit(-900, 0, "avartl", { team = 1 })
+    see(t, far)
+    s.members[1].shotBy, s.members[1].lastShot = far, H.now + 3
+    step(t, s, b, 3)
+    check("a known shooter out of reach does not break up the march", s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    local near = unit(100, 0, "avtank", { team = 1 })
+    craft[1] = { near }
+    see(t, near)
+    s.members[1].lastShot = H.now + 3
+    step(t, s, b, 3)
+    check("nor hides an enemy close by", s.leader.target == near and all(s.members, C.ATTACK, near))
+    near.alive, craft[1] = false, {}
+    s.members[1].shotBy, s.members[1].lastShot = near, H.now + 2
+    step(t, s, b, 2)
+    check("once that enemy is dead the squad marches on", s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    step(t, s, b, 1)
+    check("and keeps marching", s.leader.command == C.GO)
+end)
+
 H.try("stragglers", function()
     local t = fresh()
     local s = squadOf(t, { "svtank", "svtank", "svtank" })
@@ -256,6 +281,25 @@ H.try("other modes", function()
     check("does not handle the orders", M.March(s, t, b) == false)
     M.Update(t)
     check("no orders, no state", #H.commands == 0 and t.marchState == nil and #t.pool == 5)
+end)
+
+-- Skirmish Advanced: the march without fog, commander or the player's other rules.
+H.try("squadMarch alone", function()
+    local t = fresh()
+    t:SetConfig("humanRules", false)
+    t:SetConfig("squadMarch", true)
+    local s = squadOf(t, { "svtank", "svtank", "svtank" })
+    local b = building(t, 900)
+    t.sightings = {}
+    t.commander = unit(0, 0, "svtank", { pilot = true })
+    t.pool = { unit(1), unit(2), unit(3), unit(4), unit(5) }
+    check("the squad marches in follow", step(t, s, b) == true and s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    check("no escort is taken", #t.pool == 5 and #t.marchState.escort == 0)
+    s.leader.pos.x = 700
+    for _, m in ipairs(s.members) do m.pos.x = 690 end
+    step(t, s, b, 3)
+    check("and attacks together once close", s.leader.command == C.ATTACK and all(s.members, C.ATTACK, b))
 end)
 
 H.finish("aiMarch")

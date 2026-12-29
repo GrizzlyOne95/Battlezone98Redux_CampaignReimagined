@@ -462,6 +462,16 @@ Rules:
   `Team:Knows(h)` before using an enemy handle. Engine facts measured in game: FOLLOW drives faster than GO;
   GET_WEAPON only crawls, so weapon pickups use GO to the item's position; `GetAmmo` of an APC is always 0 (the
   soldier gauge is not readable), and the engine sends an emptied APC to a barracks by itself (GET_RELOAD).
+- **Lua skirmish army lessons** (2026-12-28): the skirmish modes Advanced (`full`) and Strategy Simulator
+  turn on aiCore options that are off everywhere else: `armyFirst` (combat units before extra base buildings),
+  `squadMarch` (`aiMarch` groups also without the player's rules), `killProducers` (finish Recycler, Factory
+  and Constructor) and `attackForceMargin` (after each attack, wait for a clear advantage; it fades over
+  `attackMarginFade` seconds and ends at once when the army is full). Advanced also raises the offense cap
+  above a player's ten slots through `naturalProducerUnitClamp`; Strategy Simulator keeps the ten. What lost
+  matches: feeding single units into the enemy base, a full ten-unit army idling on unspent scrap, and squads
+  that broke up because a shooter that was already dead or out of reach still counted as a threat. Any such
+  timer or option in aiCore must do nothing for teams that did not ask for it: campaign and co-op share it.
+  One match proves little: the same setup gives a win and a draw, so run at least two, 20 minutes each.
 - **Shared weather sensors** [owner, 2026-10-15]: every weather-enabled campaign mission now applies
   sensor effects through Environment, including Io, Europa, Titan and Mars 06. The Moon (02b/03) is
   exempt since 2026-12-23 after a player report: it has no weather, so do not bind CRMoonWeather there.

@@ -1,4 +1,5 @@
--- aiMarch: how a Strategy Simulator AI moves its army (issue 916).
+-- aiMarch: how a Strategy Simulator AI moves its army (issue 916). Config.squadMarch gives any other
+-- AI (Skirmish Advanced) the march and the flank, without the commander's escort.
 -- Squads travel on FOLLOW behind their leader (faster than GO/ATTACK over distance) and attack once close
 -- or threatened; two idle tanks escort the commander; a big squad sends its fastest units round a hidden
 -- side of an enemy building. Squad:IssueAttackOrders calls aiCore.SquadMarch, CRSkirmish calls Update.
@@ -40,6 +41,11 @@ local function Flat(a, b)
 end
 
 local function HumanRules(team) return team and team.Config and team.Config.humanRules and true or false end
+
+-- Teams whose squads this module moves.
+local function Marches(team)
+    return HumanRules(team) or (team and team.Config and team.Config.squadMarch) or false
+end
 
 local function State(team)
     team.marchState = team.marchState or { nextId = 0, squads = {}, escort = {}, next = 0.0 }
@@ -288,14 +294,24 @@ local function IsBaseTarget(h)
     return BASE[string.lower((string.gsub(GetClassLabel(h) or "", "%z.*", "")))] == true
 end
 
--- True when a unit was just hit or a known enemy is near the leader, and the enemy to turn on.
+local function InReach(team, foe, leaderPos)
+    return Alive(foe) and team:Knows(foe) and Flat(GetPosition(foe), leaderPos) <= M.MARCH_RANGE
+end
+
+-- True when a unit was just hit or a known enemy is near the leader, and the enemy to turn on
+-- (nil: an unseen one). A known shooter that is dead or out of reach does not count: the squad would
+-- break up and race to a target far away, one by one.
 local function Threat(team, units, leaderPos, target)
     local now, hit, foe = GetTime(), false, nil
     for _, u in ipairs(units) do
         local attacker = GetWhoShotMe(u)
-        if IsValid(attacker) and now - GetLastEnemyShot(u) < M.SHOT_AGE then
-            hit = true
-            if Alive(attacker) and team:Knows(attacker) then foe = attacker break end
+        if Alive(attacker) and now - GetLastEnemyShot(u) < M.SHOT_AGE then
+            if InReach(team, attacker, leaderPos) then
+                hit, foe = true, attacker
+                break
+            elseif not team:Knows(attacker) then
+                hit = true
+            end
         end
     end
     local best = M.THREAT_RANGE
@@ -331,7 +347,7 @@ end
 
 -- Orders a squad on its way to target. True when the squad has its orders from here.
 function M.March(squad, team, target)
-    if not HumanRules(team) or not squad or not Alive(target) or not Alive(squad.leader) then return false end
+    if not Marches(team) or not squad or not Alive(target) or not Alive(squad.leader) then return false end
     local entry = Entry(State(team), squad, target)
     local now = GetTime()
     if now < entry.next then return true end
@@ -355,10 +371,13 @@ function M.March(squad, team, target)
     local distance = Flat(leaderPos, targetPos)
     entry.targetPos = targetPos
     local hit, foe = Threat(team, units, leaderPos, target)
-    if hit then entry.hotUntil = now + M.HOT end
-    if foe then entry.foe = foe end
+    if hit then
+        entry.hotUntil = now + M.HOT
+        if foe or not InReach(team, entry.foe, leaderPos) then entry.foe = foe end
+    end
+    local foeHere = InReach(team, entry.foe, leaderPos)
     entry.near = distance <= (entry.near and M.MARCH_RANGE or M.ATTACK_RANGE)
-    local attack = entry.near or now < entry.hotUntil
+    local attack = entry.near or (now < entry.hotUntil and (foeHere or entry.foe == nil))
     if attack ~= entry.attacking then
         entry.attacking = attack
         Log(team, (attack and "squad attacks" or "squad marches in follow") .. string.format(" at %.0f m", distance))
@@ -367,16 +386,12 @@ function M.March(squad, team, target)
     if attack then
         entry.waitUntil = nil
         -- Far from the target the fight is with whoever is here.
-        local victim = target
-        if not entry.near and Alive(entry.foe) and team:Knows(entry.foe)
-            and Flat(GetPosition(entry.foe), leaderPos) <= M.MARCH_RANGE then
-            victim = entry.foe
-        end
+        local victim = not entry.near and foeHere and entry.foe or target
         for _, u in ipairs(units) do Order(u, AiCommand.ATTACK, victim) end
         return true
     end
 
-    entry.foe = nil
+    entry.foe, entry.hotUntil = nil, 0.0
     if not entry.flankTried and IsBaseTarget(target) and distance >= M.FLANK_MIN then
         SplitFlank(team, squad, entry, targetPos)
         if entry.flank then
@@ -491,14 +506,14 @@ local function UpdateEscort(team, state)
 end
 
 function M.Update(team)
-    if not team or (not HumanRules(team) and not team.marchState) then return end
+    if not team or (not Marches(team) and not team.marchState) then return end
     local state = State(team)
     local now = GetTime()
     if now < state.next then return end
     state.next = now + M.INTERVAL
     team.pool = team.pool or {}
     UpdateEscort(team, state)
-    if not HumanRules(team) then
+    if not Marches(team) then
         team.marchState = nil
         return
     end
