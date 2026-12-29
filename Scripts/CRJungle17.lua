@@ -473,7 +473,7 @@ function Jungle.Create(api)
                     {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=dist,castShadows=false,visible=true,renderQueueGroup=45})
                 if info then
                     waters[w[2]]=true
-                    if info.renderQueueGroup==45 and call("MaterialExists","CR/WaterDepthOnly")==true then
+                    if type(info)=="table" and info.renderQueueGroup==45 and call("MaterialExists","CR/WaterDepthOnly")==true then
                         x.CreateStaticGeometry(w[1].."/Depth",site.mesh,"CR/WaterDepthOnly",inst,
                             {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=dist,castShadows=false,visible=true,renderQueueGroup=55})
                     end

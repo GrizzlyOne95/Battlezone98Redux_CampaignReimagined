@@ -111,7 +111,7 @@ function Water.Create(ctx)
             W.built[s.key] = true
             W.sheetsBuilt = W.sheetsBuilt + 1
             W.nextWrite = 0
-            if info.renderQueueGroup == 45 and ctx.call("MaterialExists", "CR/WaterDepthOnly", "General") == true then
+            if type(info) == "table" and info.renderQueueGroup == 45 and ctx.call("MaterialExists", "CR/WaterDepthOnly", "General") == true then
                 ctx.call2("CreateStaticGeometry", s.name .. "/Depth", site.mesh, "CR/WaterDepthOnly", inst,
                     { origin = { x = 0, y = 0, z = 97280 }, regionDimensions = { x = 128, y = 256, z = 128 },
                       renderingDistance = s.distance, castShadows = false, visible = true, renderQueueGroup = 55 })
