@@ -118,6 +118,31 @@ H.try("threats", function()
     check("a known enemy near the leader is attacked", all(s.members, C.ATTACK, near) and s.leader.target == near)
 end)
 
+H.try("dead and distant shooters", function()
+    local t = fresh()
+    local s = squadOf(t, { "svtank", "svtank", "svtank" })
+    local b = building(t, 1800)
+    local far = unit(-900, 0, "avartl", { team = 1 })
+    see(t, far)
+    s.members[1].shotBy, s.members[1].lastShot = far, H.now + 3
+    step(t, s, b, 3)
+    check("a known shooter out of reach does not break up the march", s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    local near = unit(100, 0, "avtank", { team = 1 })
+    craft[1] = { near }
+    see(t, near)
+    s.members[1].lastShot = H.now + 3
+    step(t, s, b, 3)
+    check("nor hides an enemy close by", s.leader.target == near and all(s.members, C.ATTACK, near))
+    near.alive, craft[1] = false, {}
+    s.members[1].shotBy, s.members[1].lastShot = near, H.now + 2
+    step(t, s, b, 2)
+    check("once that enemy is dead the squad marches on", s.leader.command == C.GO
+        and all(s.members, C.FOLLOW, s.leader))
+    step(t, s, b, 1)
+    check("and keeps marching", s.leader.command == C.GO)
+end)
+
 H.try("stragglers", function()
     local t = fresh()
     local s = squadOf(t, { "svtank", "svtank", "svtank" })
