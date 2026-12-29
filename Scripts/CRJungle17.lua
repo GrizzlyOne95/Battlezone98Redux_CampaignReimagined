@@ -288,7 +288,10 @@ function Jungle.Create(api)
         floraNames={}
         J.Initialized=false
         for _,name in ipairs(groups or {}) do call("DestroyStaticGeometry",name) end
-        for _,w in ipairs(WATERS) do call("DestroyStaticGeometry",w[1]) end
+        for _,w in ipairs(WATERS) do
+            call("DestroyStaticGeometry",w[1])
+            call("DestroyStaticGeometry",w[1].."/Depth")
+        end
         call("DestroyParticleSystem","CR17/CascadeMist")
         if Sites.fall then call("DestroyParticleSystem","CR17/FallMist") end
         closeVents()
@@ -464,10 +467,17 @@ function Jungle.Create(api)
             local site=Sites[w[2]]
             if site and not waters[w[2]] then
                 local p=site.position
-                local info,reason=x.CreateStaticGeometry(w[1],site.mesh,nil,
-                    {{position={x=p[1],y=p[2],z=p[3]},scale=1}},
-                    {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=({pools=360,fall=900})[w[2]] or 300,castShadows=false,visible=true})
-                if info then waters[w[2]]=true else error=tostring(reason);return end
+                local dist=({pools=360,fall=900})[w[2]] or 300
+                local inst={{position={x=p[1],y=p[2],z=p[3]},scale=1}}
+                local info,reason=x.CreateStaticGeometry(w[1],site.mesh,nil,inst,
+                    {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=dist,castShadows=false,visible=true,renderQueueGroup=45})
+                if info then
+                    waters[w[2]]=true
+                    if type(info)=="table" and info.renderQueueGroup==45 and call("MaterialExists","CR/WaterDepthOnly")==true then
+                        x.CreateStaticGeometry(w[1].."/Depth",site.mesh,"CR/WaterDepthOnly",inst,
+                            {origin={x=2048,y=0,z=99328},regionDimensions={x=128,y=256,z=128},renderingDistance=dist,castShadows=false,visible=true,renderQueueGroup=55})
+                    end
+                else error=tostring(reason);return end
             end
         end
         local layer=Groups[nextLayer]

@@ -103,14 +103,19 @@ function Water.Create(ctx)
             return
         end
         local p = site.position
-        local info, reason = ctx.call2("CreateStaticGeometry", s.name, site.mesh, nil,
-            { { position = { x = p[1], y = p[2], z = p[3] }, scale = 1 } },
+        local inst = { { position = { x = p[1], y = p[2], z = p[3] }, scale = 1 } }
+        local info, reason = ctx.call2("CreateStaticGeometry", s.name, site.mesh, nil, inst,
             { origin = { x = 0, y = 0, z = 97280 }, regionDimensions = { x = 128, y = 256, z = 128 },
-              renderingDistance = s.distance, castShadows = false, visible = true })
+              renderingDistance = s.distance, castShadows = false, visible = true, renderQueueGroup = 45 })
         if info then
             W.built[s.key] = true
             W.sheetsBuilt = W.sheetsBuilt + 1
             W.nextWrite = 0
+            if type(info) == "table" and info.renderQueueGroup == 45 and ctx.call("MaterialExists", "CR/WaterDepthOnly", "General") == true then
+                ctx.call2("CreateStaticGeometry", s.name .. "/Depth", site.mesh, "CR/WaterDepthOnly", inst,
+                    { origin = { x = 0, y = 0, z = 97280 }, regionDimensions = { x = 128, y = 256, z = 128 },
+                      renderingDistance = s.distance, castShadows = false, visible = true, renderQueueGroup = 55 })
+            end
         else
             W.errors = W.errors + 1
             W.lastError = tostring(reason or "CreateStaticGeometry unavailable")
@@ -169,7 +174,10 @@ function Water.Create(ctx)
     function W.Stop()
         W.stopped = true
         for _, s in ipairs(Water.SHEETS) do
-            if W.built[s.key] then ctx.call("DestroyStaticGeometry", s.name) end
+            if W.built[s.key] then
+                ctx.call("DestroyStaticGeometry", s.name)
+                ctx.call("DestroyStaticGeometry", s.name .. "/Depth")
+            end
         end
         if W.mist then
             ctx.call("SetParticleEmitterEmissionRate", Water.MIST, 0, 0)

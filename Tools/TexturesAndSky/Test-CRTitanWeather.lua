@@ -1056,7 +1056,10 @@ do
             read("Shaders/CR_textured.program"):find("program " .. name .. " ", 1, true) ~= nil
         check(declared, "program " .. name .. " is declared")
     end
-    check(select(2, material:gsub("technique", "")) == 3, "liquid, glow and fallback techniques")
+    check(material:find("material CR/Titan/MethaneDepth%s*\n") ~= nil, "the companion depth material CR/Titan/MethaneDepth exists")
+    check(material:find("material CR/Titan/MethaneDepth14 : CR/Titan/MethaneDepth", 1, true) ~= nil,
+        "misn14's depth material inherits the depth base")
+    check(select(2, material:gsub("technique", "")) == 6, "liquid and depth materials each have main, glow and fallback techniques")
     check(material:find("scheme glow", 1, true) ~= nil, "the glow scheme draws nothing")
     for _, asset in ipairs({ "Assets/ModelFixes/cr_methane_plane.mesh", "Assets/Textures/cr_methane_ripple.png",
         "Assets/Textures/cr_titan14_wet.png", "Shaders/cr_methane.hlsl" }) do

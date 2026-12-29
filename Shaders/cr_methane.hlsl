@@ -268,3 +268,18 @@ void methane_fragment(
 	oColor = float4(lerp(colour, fogColour.rgb * alpha, fog), alpha) * keep;
 	CR_HDR_OUT(oColor);
 }
+
+// Companion depth-only pass rendered in render queue 55 (after world sprites in
+// queue 50, before HDR resolve / DX11 SSR at queue 60). Clips dry terrain cells
+// identically to methane_fragment so SSR traces from the liquid surface without
+// depth-culling stock groundtarget reticles.
+void methane_depth_fragment(
+	in MethaneV2F i,
+	out float4 oColor : COLOUR_OUT
+)
+{
+	float coverage = smoothstep(methaneExtent.z, methaneExtent.w, SAMPLE(wetMask, i.uv).r)
+		* saturate(methaneControl.z);
+	clip(coverage - 0.004);
+	oColor = float4(0.0, 0.0, 0.0, 0.0);
+}

@@ -52,9 +52,11 @@ material CR/Titan/Methane
 			specular $sun 64
 			// Alpha drops by the water's opacity: OpenShim's reflections read that as water.
 			separate_scene_blend one one_minus_src_alpha zero one_minus_src_alpha
-			// Screen-space reflections trace from depth: without this they see
-			// the bed under the water, not its surface.
-			depth_write on
+			// Colour pass runs in render queue 45 without depth_write so stock
+			// groundtarget reticles (queue 50, depth_check on) stay visible over
+			// methane while still occluded by the 3D cockpit and world geometry.
+			// CR/Titan/MethaneDepth writes surface depth in queue 55 for DX11 SSR.
+			depth_write off
 			cull_hardware none
 			cull_software none
 			texture_unit rippleMap
@@ -129,4 +131,96 @@ material CR/Titan/Methane15 : CR/Titan/Methane
 material CR/Titan/Methane16 : CR/Titan/Methane
 {
     set_texture_alias WetMask cr_titan16_wet.png
+}
+
+// Companion depth-only surface (render queue 55) for DX11 SSR.
+material CR/Titan/MethaneDepth
+{
+	set $extent "5120 5120 0.3 0.7"
+	set $control "0 1 1 0.5"
+
+	technique
+	{
+		pass
+		{
+			vertex_program_ref CR_Methane_vertex
+			{
+			}
+			fragment_program_ref CR_Methane_Depth_fragment
+			{
+				param_named methaneExtent float4 $extent
+			}
+			diffuse $control
+			colour_write off
+			depth_check on
+			depth_write on
+			cull_hardware none
+			cull_software none
+			texture_unit rippleMap
+			{
+				texture black.png
+			}
+			texture_unit wetMask
+			{
+				texture_alias WetMask
+				texture black.png
+				tex_address_mode clamp
+				filtering bilinear
+			}
+		}
+	}
+
+	technique
+	{
+		scheme glow
+		pass
+		{
+			colour_write off
+			depth_write off
+			vertex_program_ref CR_Textured_vertex
+			{
+			}
+			fragment_program_ref CR_Textured_fragment
+			{
+			}
+			texture_unit
+			{
+				texture black.png
+			}
+		}
+	}
+
+	technique
+	{
+		pass
+		{
+			colour_write off
+			depth_write off
+			vertex_program_ref CR_Textured_vertex
+			{
+			}
+			fragment_program_ref CR_Textured_fragment
+			{
+			}
+			texture_unit
+			{
+				texture black.png
+			}
+		}
+	}
+}
+
+material CR/Titan/MethaneDepth14 : CR/Titan/MethaneDepth
+{
+	set_texture_alias WetMask cr_titan14_wet.png
+}
+
+material CR/Titan/MethaneDepth15 : CR/Titan/MethaneDepth
+{
+	set_texture_alias WetMask cr_titan15_wet.png
+}
+
+material CR/Titan/MethaneDepth16 : CR/Titan/MethaneDepth
+{
+	set_texture_alias WetMask cr_titan16_wet.png
 }
