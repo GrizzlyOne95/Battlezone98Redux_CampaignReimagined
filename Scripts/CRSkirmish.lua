@@ -186,6 +186,9 @@ local STRATEGY_CONFIG = {
     scrapHotspotMaxExtraScavengers = 0,
 }
 local STRATEGY_MIN_SCAVENGERS = 4
+-- Advanced only: combat units allowed at once, as this many more than the difficulty's tank cap and
+-- never under a player's ten (Medium 14, Hard 18, Very Hard 22). The native plans have no such limit.
+local FULL_ARMY_OVER_TANKS = 6
 local FULL_STRATEGY = "Balanced"  -- aiCore rotates strategies from here every 180 s
 local PERIMETER_POWERS, PERIMETER_TOWERS = 2, 2
 
@@ -332,6 +335,10 @@ local function Activate(team, faction, odf)
                 t:SetConfig(key, value)
             end
             t:SetConfig("minScavengers", STRATEGY_MIN_SCAVENGERS)
+        else
+            local tanks = t.Config and t.Config.unitCaps and t.Config.unitCaps.tank or 0
+            t:SetConfig("naturalProducerUnitClamp",
+                { offense = math.max(10, tanks + FULL_ARMY_OVER_TANKS), defense = 10, utility = 10 })
         end
         -- Power and towers face the enemy base; planned once the Recycler is down.
         entry.perimeterPending = true

@@ -11726,8 +11726,10 @@ function aiCore.Team:GetRuleUnitRoleCount(bucket, excludeJob)
     else
         -- Only aiCore producer output consumes the optional clamp. Scripted
         -- BuildObject waves may occupy stock slots but remain exempt here.
-        local nativeCount = self:GetNativeTeamSlotCount(bucket, true)
-        if nativeCount ~= nil then
+        local nativeCount, capacity = self:GetNativeTeamSlotCount(bucket, true)
+        local cap = self:GetRuleSlotCap(bucket)
+        -- Units past the tenth have no slot: with a higher cap the slots alone would never reach it.
+        if nativeCount ~= nil and not (cap and capacity and cap > capacity) then
             count = nativeCount
         else
             for obj in pairs(self.naturalProducerObjects or aiCore.EmptyList) do
@@ -12428,6 +12430,9 @@ end
 function aiCore.Team:GetAttackMargin()
     local margin = self.Config.attackForceMargin or 0.0
     if margin <= 0.0 then return 1.0 end
+    -- A full army cannot grow: waiting would gain nothing.
+    local cap = self:GetRuleSlotCap("offense")
+    if cap and self:GetRuleUnitRoleCount("offense") >= cap then return 1.0 end
     local now = GetTime()
     if not self.attackWaitFrom or self.attackWaitFrom > now then self.attackWaitFrom = now end
     local waited = (now - self.attackWaitFrom) / math.max(self.Config.attackMarginFade or 180.0, 1.0)

@@ -719,4 +719,24 @@ H.try("attackForceMargin: more force right after an attack, fading", function()
     check("defence is not held back", t:FinalizeStrategicGoal({ mode = "defend", threat = 10.0 }).requiredMinForce < plain * 1.01)
 end)
 
+H.try("Advanced's bigger army: units past the tenth slot count too", function()
+    local t = fresh()
+    local units = {}
+    for i = 1, 12 do
+        units[i] = tank(i * 10)
+        t.naturalProducerObjects[units[i]] = true
+    end
+    local slots = GetTeamSlot
+    GetTeamSlot = function(slot) return slot >= 5 and slot <= 14 and units[slot - 4] or nil end
+    check("the player's ten by default", t:GetRuleUnitRoleCount("offense") == 10 and not t:CanQueueUnitByRules("tank", "svtank"))
+    t:SetConfig("naturalProducerUnitClamp", { offense = 14, defense = 10, utility = 10 })
+    check("twelve of fourteen", t:GetRuleUnitRoleCount("offense") == 12 and t:CanQueueUnitByRules("tank", "svtank") == true)
+    t:SetConfig("attackForceMargin", 0.5)
+    check("an army that can still grow waits", t:GetAttackMargin() == 1.5)
+    for i = 13, 14 do t.naturalProducerObjects[tank(i * 10)] = true end
+    check("fourteen is the limit", not t:CanQueueUnitByRules("tank", "svtank"))
+    check("a full army does not wait", t:GetAttackMargin() == 1.0)
+    GetTeamSlot = slots
+end)
+
 H.finish("aiCore army")
