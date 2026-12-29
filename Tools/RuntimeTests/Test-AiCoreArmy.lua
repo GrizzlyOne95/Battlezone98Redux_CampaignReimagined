@@ -512,14 +512,16 @@ H.try("spare pilots", function()
     local t = fresh()
     t:SetConfig("autoBuild", true)
     t:SetConfig("manageFactories", true)
+    local dead = obj { team = 2, odf = "sspilo", class = "person", person = true, alive = false }
+    t.pilots = { dead }
     local asked = 0
     t.recyclerMgr.addUnit = function() asked = asked + 1 end
     t:UpdatePilotResources()
-    check("a normal team tops up spare pilots", asked == 1)
+    check("does not queue spare pilots that immediately retreat into the Recycler", asked == 0 and #t.pilots == 0)
     t:SetConfig("humanRules", true)
     H.now = H.now + 100
     t:UpdatePilotResources()
-    check("a team under player rules keeps them for tanks", asked == 1)
+    check("a team under player rules also keeps them for tanks", asked == 0)
 end)
 
 H.try("waiting orders take no slot", function()

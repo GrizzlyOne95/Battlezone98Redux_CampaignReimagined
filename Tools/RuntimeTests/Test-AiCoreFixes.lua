@@ -2458,4 +2458,82 @@ check("targeting: the constructor bonus uses the real class label",
     newTeam(2, 2).Config.nativeTargetClassBonuses.constructionrig == 70.0)
 check("power: the AI plans the plant its Constructor can build", aiCore.DetectWorldPower() == "sPower")
 
+-- ODFs that omit pilotCost inherit their native prototype default (1 for manned craft/person classes, 0 for producers/buildings/SAV/turret).
+H.try("default pilotCost by classLabel", function()
+    aiCore.producer.CostCache = {}
+    local savedLabels, savedPilots = H.classLabels, H.pilotCosts
+    H.classLabels = {
+        test_tank = "wingman",
+        test_drone = "wingman",
+        test_scav = "scavenger",
+        test_turrtank = "turrettank",
+        test_person = "person",
+        test_factory = "factory",
+        test_sav = "sav",
+        test_gtower = "turret",
+        test_bldg = "building",
+    }
+    H.pilotCosts = {
+        test_drone = 0,
+    }
+    local _, pTank = aiCore.producer.GetOdfCosts("test_tank")
+    local _, pDrone = aiCore.producer.GetOdfCosts("test_drone")
+    local _, pScav = aiCore.producer.GetOdfCosts("test_scav")
+    local _, pTurrTank = aiCore.producer.GetOdfCosts("test_turrtank")
+    local _, pPerson = aiCore.producer.GetOdfCosts("test_person")
+    local _, pFactory = aiCore.producer.GetOdfCosts("test_factory")
+    local _, pSav = aiCore.producer.GetOdfCosts("test_sav")
+    local _, pGTower = aiCore.producer.GetOdfCosts("test_gtower")
+    local _, pBldg = aiCore.producer.GetOdfCosts("test_bldg")
+    check("pilotCost: wingman/scavenger/turrettank/person default to 1",
+        pTank == 1 and pScav == 1 and pTurrTank == 1 and pPerson == 1)
+    check("pilotCost: explicit pilotCost = 0 in ODF is honored", pDrone == 0)
+    check("pilotCost: factory/sav/turret/building default to 0",
+        pFactory == 0 and pSav == 0 and pGTower == 0 and pBldg == 0)
+
+    -- ProcessQueues refuses to order a manned craft with 0 pilots even when humanRules is false.
+    local t = newTeam(2, 2)
+    t.Config.humanRules = false
+    t.Config.manageFactories = true
+    local fac = H.addObject { team = 2, odf = "svmuf", class = "factory", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    t.factoryMgr.handle = fac
+    local oldPilot = GetPilot
+    GetPilot = function() return 0 end
+    H.scrap = 30
+    aiCore.producer.Orders = {}
+    aiCore.producer.Queue[2] = { { odf = "test_tank", data = { producer = "factory", type = "unit" } } }
+    aiCore.producer.ProcessQueues(t)
+    check("pilotCost: ProcessQueues holds tank when pilots == 0 (humanRules=false)", #aiCore.producer.Queue[2] == 1)
+    GetPilot = function() return 1 end
+    aiCore.producer.ProcessQueues(t)
+    check("pilotCost: ProcessQueues builds tank once a pilot is available", #aiCore.producer.Queue[2] == 0)
+    GetPilot, H.scrap = oldPilot, nil
+    H.classLabels, H.pilotCosts = savedLabels, savedPilots
+    aiCore.producer.CostCache = {}
+end)
+
+-- Idle pilot wander must not override a pilot executing an active command (IsBusy is false on non-producers).
+H.try("idle pilot wander command check", function()
+    local t = newTeam(2, 2)
+    t.Config.autoManage = true
+    t.Config.managePilotSpecials = true
+    local rec = H.addObject { team = 2, odf = "svrecy", class = "recycler", craft = true, deployed = true, pos = { x = 0, y = 0, z = 0 } }
+    t.recyclerMgr.handle = rec
+    local busyPilot = H.addObject { team = 2, odf = "sspilo", class = "person", person = true, command = AiCommand.ATTACK, pos = { x = 20, y = 0, z = 0 } }
+    local idlePilot = H.addObject { team = 2, odf = "sspilo", class = "person", person = true, command = AiCommand.NONE, pos = { x = 25, y = 0, z = 0 } }
+    t.pilots = { busyPilot, idlePilot }
+    t.pilotPatrolTimer = { [busyPilot] = 0, [idlePilot] = 0 }
+    H.now = H.now + 30
+    local issued = {}
+    local origTry = aiCore.TrySetCommand
+    aiCore.TrySetCommand = function(h, cmd, ...)
+        issued[h] = cmd
+        return origTry(h, cmd, ...)
+    end
+    t:UpdatePilots()
+    aiCore.TrySetCommand = origTry
+    check("idle pilot wander: does not override pilot with active ATTACK command", issued[busyPilot] == nil)
+    check("idle pilot wander: issues GO wander order to idle pilot", issued[idlePilot] == AiCommand.GO)
+end)
+
 H.finish("aiCore fix")
