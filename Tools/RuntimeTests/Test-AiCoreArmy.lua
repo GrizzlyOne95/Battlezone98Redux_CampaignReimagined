@@ -719,6 +719,16 @@ H.try("attackForceMargin: more force right after an attack, fading", function()
     check("defence is not held back", t:FinalizeStrategicGoal({ mode = "defend", threat = 10.0 }).requiredMinForce < plain * 1.01)
 end)
 
+H.try("an attack leaving restarts the margin, and only there", function()
+    local t = fresh()
+    t.strategicGoalTimer = 77.0
+    t:NoteAttackLaunched()
+    check("without a margin the goal schedule is untouched", t.strategicGoalTimer == 77.0 and t.attackWaitFrom == nil)
+    t:SetConfig("attackForceMargin", 0.5)
+    t:NoteAttackLaunched()
+    check("with one the goals are weighed again", t.strategicGoalTimer == 0.0 and t.attackWaitFrom == H.now)
+end)
+
 H.try("Advanced's bigger army: units past the tenth slot count too", function()
     local t = fresh()
     local units = {}

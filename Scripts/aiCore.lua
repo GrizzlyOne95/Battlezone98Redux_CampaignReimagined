@@ -12439,6 +12439,13 @@ function aiCore.Team:GetAttackMargin()
     return 1.0 + margin * math.max(0.0, 1.0 - waited)
 end
 
+-- The next attack needs the margin again. Teams without one keep their goal schedule.
+function aiCore.Team:NoteAttackLaunched()
+    if (self.Config.attackForceMargin or 0.0) <= 0.0 then return end
+    self.attackWaitFrom = GetTime()
+    self.strategicGoalTimer = 0.0
+end
+
 function aiCore.Team:FinalizeStrategicGoal(goal)
     local minRatio = self.Config.tacticalMinMatchingForceRatio or 1.0
     local maxRatio = self.Config.tacticalMaxMatchingForceRatio or 2.25
@@ -15293,8 +15300,7 @@ function aiCore.Team:UpdateSquads()
                 squad:IssueAttackOrders(target)
             end
             self.lastLaunchedGoalKey = goal.key
-            self.attackWaitFrom = GetTime()
-            self.strategicGoalTimer = 0.0 -- the next attack needs the margin again
+            self:NoteAttackLaunched()
             return true
         end
 
