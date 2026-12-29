@@ -6453,6 +6453,9 @@ function aiCore.Bootstrap()
         if IsCraft(h) then
             if IsIndependenceLocked(h) or aiCore.IsHumanCraft(h) then
                 -- Independence-locked scripted craft and every human-piloted craft stay out of AI management.
+                -- Not put on LockedUnits either: missions 2B, 4 and 5 lock their scripted enemies only for
+                -- this scan, and watching them would hand all of them to the AI two seconds later. A script
+                -- that wants a unit managed after it releases it calls aiCore.AddObject.
                 skip = true
             else
                 aiCore.ApplyDynamicMass(h)
@@ -6574,7 +6577,6 @@ aiCore.Constants = {
     STRATEGY_ROTATION_INTERVAL = 120,  -- Seconds between strategy re-evaluations (not forced changes)
     STRATEGY_MIN_DWELL = 360,          -- A plan holds at least this long unless a confirmed counter is needed
     STRATEGY_MODE_MIN_DWELL = 90,      -- A tactical mode (not defend) may replace a plan only after this long
-    PILOT_TOPOFF_PRIORITY = 1000,      -- Build priority of spare-pilot jobs (after every build-list slot)
     SHADOW_QUEUE_STALE_SECONDS = 240.0, -- Unit shadow-queue entries older than this (and unbacked) are dropped
     PILOT_RESOURCE_INTERVAL = 20,      -- Seconds between pilot checks
     RESCUE_CHECK_INTERVAL = 10         -- Seconds between rescue checks

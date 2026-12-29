@@ -2512,6 +2512,27 @@ H.try("default pilotCost by classLabel", function()
     aiCore.producer.CostCache = {}
 end)
 
+-- Missions 2B, 4 and 5 lock their scripted enemies during Bootstrap so that the scan leaves them alone, then restore
+-- them. They must stay out for good; a unit is managed only once the script passes it to AddObject.
+H.try("Bootstrap leaves units locked for the scan alone", function()
+    local teams, realIndependence = aiCore.ActiveTeams, GetIndependence
+    aiCore.ActiveTeams = { [2] = newTeam(2, 2) }
+    GetIndependence = function(h) return h.independence or 1 end
+    local scripted = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true, independence = 0, pos = { x = 900, y = 0, z = 900 } }
+    local free = H.addObject { team = 2, odf = "svtank", class = "wingman", craft = true, pos = { x = 950, y = 0, z = 900 } }
+    aiCore.Bootstrap()
+    scripted.independence = 1
+    for _ = 1, 5 do
+        H.now = H.now + 2.0
+        aiCore.ProcessPendingAdds()
+    end
+    check("Bootstrap: a unit locked for the scan is not picked up later", not aiCore.IsTracked(scripted, 2))
+    check("Bootstrap: an unlocked unit is registered", aiCore.IsTracked(free, 2) == true)
+    aiCore.AddObject(scripted)
+    check("Bootstrap: the script can still hand the unit over", aiCore.IsTracked(scripted, 2) == true)
+    aiCore.ActiveTeams, GetIndependence = teams, realIndependence
+end)
+
 -- Idle pilot wander must not override a pilot executing an active command (IsBusy is false on non-producers).
 H.try("idle pilot wander command check", function()
     local t = newTeam(2, 2)
