@@ -3274,6 +3274,23 @@ function producer.QueueJob(odf, team, location, builder, data)
     producer.SortQueue(team)
 end
 
+-- Native GameObjectClass prototypes whose default pilotCost is 1 when omitted from the ODF.
+-- Producers (recycler/factory/armory/constructionrig), SAVs, gun towers (turret), buildings,
+-- mines and powerups default to 0.
+local DEFAULT_PILOT_COST_CLASSES = {
+    apc = true,
+    craft = true,
+    hover = true,
+    howitzer = true,
+    minelayer = true,
+    person = true,
+    scavenger = true,
+    tug = true,
+    turrettank = true,
+    walker = true,
+    wingman = true,
+}
+
 -- ODF costs never change at runtime: read each ODF once instead of twice per job every pass.
 producer.CostCache = producer.CostCache or {}
 function producer.GetOdfCosts(odf)
@@ -3282,9 +3299,11 @@ function producer.GetOdfCosts(odf)
     if cached then return cached.scrap, cached.pilot end
     local h = OpenODF(odf)
     if not h then return 0, 0 end
+    local cls = string.lower(utility.CleanString(GetODFString(h, "GameObjectClass", "classLabel", "") or ""))
+    local defaultPilot = DEFAULT_PILOT_COST_CLASSES[cls] and 1 or 0
     cached = {
         scrap = GetODFInt(h, "GameObjectClass", "scrapCost", 0) or 0,
-        pilot = GetODFInt(h, "GameObjectClass", "pilotCost", 0) or 0
+        pilot = GetODFInt(h, "GameObjectClass", "pilotCost", defaultPilot) or defaultPilot
     }
     producer.CostCache[key] = cached
     return cached.scrap, cached.pilot
@@ -3400,12 +3419,6 @@ function producer.ProcessQueues(teamObj)
         end
         local cost, pilotCost = producer.GetOdfCosts(job.odf)
         local factionUnits = aiCore.Units and aiCore.Units[teamObj.faction] or nil
-        -- Most craft take a pilot without saying so in their ODF. Producers and constructors take none.
-        if pilotCost == 0 and not isBuildingJob and factionUnits and teamObj.Config and teamObj.Config.humanRules
-            and job.odf ~= factionUnits.factory and job.odf ~= factionUnits.armory
-            and job.odf ~= factionUnits.recycler and job.odf ~= factionUnits.constructor then
-            pilotCost = 1
-        end
         local constructorOdf = factionUnits and factionUnits.constructor or nil
         local scavengerOdf = factionUnits and factionUnits.scavenger or nil
         local constructorReady = teamObj.constructorMgr and IsValid(teamObj.constructorMgr.handle)
@@ -6440,6 +6453,9 @@ function aiCore.Bootstrap()
         if IsCraft(h) then
             if IsIndependenceLocked(h) or aiCore.IsHumanCraft(h) then
                 -- Independence-locked scripted craft and every human-piloted craft stay out of AI management.
+                -- Not put on LockedUnits either: missions 2B, 4 and 5 lock their scripted enemies only for
+                -- this scan, and watching them would hand all of them to the AI two seconds later. A script
+                -- that wants a unit managed after it releases it calls aiCore.AddObject.
                 skip = true
             else
                 aiCore.ApplyDynamicMass(h)
@@ -6561,7 +6577,6 @@ aiCore.Constants = {
     STRATEGY_ROTATION_INTERVAL = 120,  -- Seconds between strategy re-evaluations (not forced changes)
     STRATEGY_MIN_DWELL = 360,          -- A plan holds at least this long unless a confirmed counter is needed
     STRATEGY_MODE_MIN_DWELL = 90,      -- A tactical mode (not defend) may replace a plan only after this long
-    PILOT_TOPOFF_PRIORITY = 1000,      -- Build priority of spare-pilot jobs (after every build-list slot)
     SHADOW_QUEUE_STALE_SECONDS = 240.0, -- Unit shadow-queue entries older than this (and unbacked) are dropped
     PILOT_RESOURCE_INTERVAL = 20,      -- Seconds between pilot checks
     RESCUE_CHECK_INTERVAL = 10         -- Seconds between rescue checks
@@ -14431,20 +14446,13 @@ function aiCore.Team:UpdateAutoBase()
 end
 
 function aiCore.Team:UpdatePilotResources()
-    -- Do not accumulate pilot producer jobs for player/script-owned teams when
-    -- factory management is disabled.
+    -- Pilots built at a Recycler spend 1 pilot from the team pool and immediately enter
+    -- PersonProcess retreat into that same Recycler, deleting themselves and refunding +1 pilot.
+    -- Keep the method and pilotTopoff config key for compatibility, but only prune dead entries.
     if not self.Config.autoBuild or not self.Config.manageFactories then return end
-    -- Player rules: pilots are few and each spare one is a tank less.
-    if self.Config.humanRules then return end
     if GetTime() > (self.pilotResTimer or 0) then
         self.pilotResTimer = GetTime() + aiCore.Constants.PILOT_RESOURCE_INTERVAL
         aiCore.RemoveDead(self.pilots)
-        if #self.pilots < (self.Config.pilotTopoff or 4) then
-            local pilotOdf = (aiCore.Units[self.faction] or {}).pilot
-            -- Behind the build list (lists use small slot numbers): spare pilots must not take
-            -- the Recycler's early slots ahead of scavengers, turrets and scouts.
-            if pilotOdf then self.recyclerMgr:addUnit(pilotOdf, aiCore.Constants.PILOT_TOPOFF_PRIORITY) end
-        end
     end
 end
 
@@ -15200,8 +15208,9 @@ function aiCore.Team:UpdatePilots()
                 end
 
                 -- Idle Patrol / Wander (Refined: Stay near base)
-                -- Not while it aims at somebody or runs to an empty craft.
-                if self.Config.autoManage and not IsBusy(p) and not IsValid(self.sniperAttackTarget[p])
+                -- Not while it aims at somebody, runs to an empty craft, or executes another order.
+                if self.Config.autoManage and GetCurrentCommand(p) == utility.AiCommand.NONE
+                    and not IsValid(self.sniperAttackTarget[p])
                     and not IsValid(self.pilotStealTarget[p]) then
                     if now > (self.pilotPatrolTimer[p] or 0) then
                         self.pilotPatrolTimer[p] = now + 15.0 + math.random(10)

@@ -197,16 +197,47 @@ OpenODF = function(odf)
     H.openOdfCalls[odf] = (H.openOdfCalls[odf] or 0) + 1
     return { odf = odf, isOdf = true }
 end
+H.pilotCosts = {}
+H.classLabels = {}
+local function inferTestClassLabel(odf)
+    local s = string.lower(tostring(odf or ""))
+    if s:find("scav", 1, true) then return "scavenger" end
+    if s:find("cnst", 1, true) then return "constructionrig" end
+    if s:find("recy", 1, true) then return "recycler" end
+    if s:find("muf", 1, true) then return "factory" end
+    if s:find("slf", 1, true) then return "armory" end
+    if s:find("turr", 1, true) then return "turrettank" end
+    if s:find("walk", 1, true) then return "walker" end
+    if s:find("apc", 1, true) then return "apc" end
+    if s:find("artl", 1, true) then return "howitzer" end
+    if s:find("mine", 1, true) then return "minelayer" end
+    if s:find("tug", 1, true) then return "tug" end
+    if s:find("pilo", 1, true) then return "person" end
+    if s:find("tank", 1, true) or s:find("figh", 1, true) or s:find("ltnk", 1, true)
+        or s:find("rckt", 1, true) or s:find("hraz", 1, true) or s:find("bomb", 1, true) then
+        return "wingman"
+    end
+    return nil
+end
 GetODFInt = function(handle, _, key, default)
     -- The game raises an error for a unit; it wants what OpenODF returned.
     assert(type(handle) == "table" and handle.isOdf, "GetODFInt: ParameterDB expected")
     if key == "scrapCost" then return H.costs[handle.odf] or 0 end
-    if key == "pilotCost" then return 0 end
+    if key == "pilotCost" then
+        if H.pilotCosts[handle.odf] ~= nil then return H.pilotCosts[handle.odf] end
+        return default
+    end
     return default
 end
 GetODFFloat = function(_, _, _, default) return default end
 GetODFBool = function(_, _, _, default) return default end
-GetODFString = function(_, _, _, default) return default end
+GetODFString = function(handle, section, key, default)
+    if type(handle) == "table" and handle.isOdf and section == "GameObjectClass" and key == "classLabel" then
+        if H.classLabels[handle.odf] ~= nil then return H.classLabels[handle.odf] end
+        return inferTestClassLabel(handle.odf) or default
+    end
+    return default
+end
 ObjectsInRange = function(range, ref)
     local out = {}
     for _, o in ipairs(H.objects) do

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29
+
+- Enemy bases no longer build spare pilots that walk straight back into the Recycler. The Recycler is free for units instead.
+- The AI knows that most vehicles need a pilot. With no pilots left it no longer waits on a tank it cannot build.
+- AI pilots finish what they are doing before they go for a walk around the base.
+
 ## 2026-12-27
 
 - Combat Training: an NSDF carrier hangs over the training ground, and a dropship flies between it and a landing pad beside a small outpost. Walk or drive aboard, ride up, look round the carrier and ride back down; the lesson waits for you. If you fall off, you are put back beside the pad. The ship has engine flames, dust and sound, and its engine pods swing back for the cruise and upright again to land.
