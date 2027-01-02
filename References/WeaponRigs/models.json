@@ -45,7 +45,11 @@
     "Assets/Models/cvrckt_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
     "Assets/Models/cvtnk_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
     "Assets/Models/cvturr_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
-    "Assets/Models/svltnk_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43"
+    "Assets/Models/svltnk_cockpit.mesh": "891d4a06faabf04ff1d37c8ce1b8cd7a32c69f43",
+    "Assets/ModelFixes/avtank.mesh": "0b3dd46160e89e9b80b066d70edfd0ea2157a54d",
+    "Assets/ModelFixes/avtank.skeleton": "0b3dd46160e89e9b80b066d70edfd0ea2157a54d",
+    "Assets/Models/avtank_cockpit.mesh": "8ee9a5ef6d83d92b96c992c15d8a01f602c4c038",
+    "Assets/Models/avtank_cockpit.skeleton": "8ee9a5ef6d83d92b96c992c15d8a01f602c4c038"
   },
   "models": {
     "avfigh": {
@@ -226,6 +230,56 @@
           "duration": 0.12,
           "spin": false,
           "clip": "cr_fire_2"
+        }
+      ]
+    },
+    "avtank": {
+      "channels": [
+        {
+          "hardpoints": [
+            "GC1"
+          ],
+          "parent": "AGR11BGA",
+          "bones": [
+            "AGR11BGA"
+          ],
+          "pivot": [
+            -0.345,
+            2.03,
+            2.9
+          ],
+          "lo": [
+            -0.64,
+            1.77,
+            0.83
+          ],
+          "hi": [
+            -0.05,
+            2.37,
+            3.0
+          ],
+          "distance": 0.22,
+          "duration": 0.2,
+          "spin": false,
+          "clip": "cr_fire_1",
+          "cockpit_materials": [
+            "CRV/avtankTankGuns"
+          ],
+          "cockpit_lo": [
+            -0.64,
+            1.7,
+            0.755
+          ],
+          "cockpit_hi": [
+            -0.05,
+            2.3000000000000003,
+            2.925
+          ],
+          "cockpit_pivot": [
+            -0.345,
+            1.96,
+            2.825
+          ]
         }
       ]
     },
@@ -686,7 +740,9 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
-          "cockpit_materials": ["CRV/cvartl_cvartl"],
+          "cockpit_materials": [
+            "CRV/cvartl_cvartl"
+          ],
           "clip": "cr_fire_1"
         },
         {
@@ -715,7 +771,9 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
-          "cockpit_materials": ["CRV/cvartl_cvartl"],
+          "cockpit_materials": [
+            "CRV/cvartl_cvartl"
+          ],
           "clip": "cr_fire_2"
         },
         {
@@ -744,7 +802,9 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
-          "cockpit_materials": ["CRV/cvartl_cvartl"],
+          "cockpit_materials": [
+            "CRV/cvartl_cvartl"
+          ],
           "clip": "cr_fire_3"
         },
         {
@@ -773,7 +833,9 @@
           "distance": 0.18,
           "duration": 0.18,
           "spin": false,
-          "cockpit_materials": ["CRV/cvartl_cvartl"],
+          "cockpit_materials": [
+            "CRV/cvartl_cvartl"
+          ],
           "clip": "cr_fire_4"
         }
       ]

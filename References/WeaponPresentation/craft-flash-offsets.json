@@ -161,24 +161,24 @@
           "weapon": "gatstab",
           "offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11GC1",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         },
         "2": {
           "weapon": "gminigun",
           "offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11Gc2",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         },
         "4": {
@@ -487,24 +487,24 @@
           "weapon": "gatstab",
           "offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11GC1",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         },
         "2": {
           "weapon": "gmaggun",
           "offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11Gc2",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         }
       }
@@ -516,24 +516,24 @@
           "weapon": "gatstab",
           "offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11GC1",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         },
         "2": {
           "weapon": "gminigun",
           "offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "hardpoint": "AGR11Gc2",
           "barrel": "AGR11BGA",
-          "vertices": 113,
+          "vertices": 426,
           "reviewed_barrel": true
         },
         "4": {

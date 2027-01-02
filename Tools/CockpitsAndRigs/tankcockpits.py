@@ -11,7 +11,7 @@ import cockpitkit, kitcabins
 from bzmodellibs import legacy, legacy_port
 
 CONFIG={
- 'nsdf':dict(base='avtank',shell='agr21bda',batch=2,body=0,bodyBone=2,gun=[18],material='CRV/NSDFCockpitKit',kit='avckit',stock='avtank01',exterior='avtank00',width=.98,lip=-.49,front=.91,roof=.62,cut=2.02),
+ # The NSDF Grizzly has its own cabin: grizzlycabin.py, Build-GrizzlyCockpit.py.
  'bdog':dict(base='bvtank',shell='bgr21bda',batch=0,body=1,bodyBone=2,gun=[1],material='CRV/BlackDogCockpitKit',kit='bvckit',stock='bvtank01',exterior='bvtank00',width=.98,lip=-.35,front=.80,roof=.85,cut=2.02),
  'cca':dict(base='svtank',shell='scz21bda',batch=2,body=0,bodyBone=1,gun=[2,3],gunSource={26:3},material='CRV/CCACockpitKit',kit='svckit',stock='svtank01',exterior='svtank00',charts={'console':(.370,.158,.553,.297),'switch':(.207,.006,.350,.298),'service':(.770,.008,.986,.190),'armor':(.635,.06,.739,.23),'frame':(.635,.06,.739,.23),'trim':(.745,.35,.757,.56),'plate':(.640,.585,.770,.705)},hood=dict(tex='crcca_svhood',x=(-1.9,1.9),z=(3.29,4.82)),width=.76,lip=-.44,front=1.10,roof=.62,cut=1.62),
  'cra':dict(base='cvtnk',shell='CYE21BDA',batch=1,body=0,bodyBone=0,gun=[11],material='CRV/CRACockpitKit',kit='cvckit',stock='cvtnk01',exterior='cvtnk',width=.34,lip=-.43,front=.69,roof=.30,cut=3.95,barrelFrom=.85,gunOffset=(0.,-.40,3.40),gunPitch=24.)}

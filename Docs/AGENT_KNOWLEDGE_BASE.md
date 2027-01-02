@@ -2428,3 +2428,8 @@ to the ordinary GOG development mod.
   skip flag (`cameraSkipped`) or the skipping player keeps the film's sky.
 - Particle colours: keep them neutral grey with the hue in the material. The SM4 sprite shader swaps red and
   blue, and a `colour_range` leaves red and green dots as it fades.
+- A test map outside Campaign Reimagined reads stock ODFs even when CR's meshes and materials load, so CR's weapon
+  and craft keys (recoil, flash, casings) are silently missing. Copy `ODF/*.odf` into the test map's folder; the proof is
+  `[WEAPONFX] presentation bound ... clip=cr_fire_1` in `openshim.log`.
+- The NSDF Grizzly has its own cabin (`Build-GrizzlyCockpit.py`), not the shared tank one. Stages: cabin, commit and pin
+  in `References/WeaponRigs/models.json`, `Build-WeaponRigs.py --models avtank`, `Build-LiveCockpits.py avtank_cockpit`.

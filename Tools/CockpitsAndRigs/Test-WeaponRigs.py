@@ -25,7 +25,7 @@ class WeaponRigTests(unittest.TestCase):
         cls.config=json.loads((REF/'models.json').read_text());cls.records=json.loads((REF/'build.json').read_text())
 
     def test_requested_models_and_exclusion(self):
-        expected=set('avfigh avltnk avrckt avtest avwalk bvltnk bvraz bvrckt bvrdev bvwalk cblasr cvartl cvfigh cvhraz cvhtnk cvltnk cvrckt cvtnk cvturr svartl svfigh svhraz svltnk svrckt svtank svturr svwalk'.split())
+        expected=set('avfigh avltnk avrckt avtank avtest avwalk bvltnk bvraz bvrckt bvrdev bvwalk cblasr cvartl cvfigh cvhraz cvhtnk cvltnk cvrckt cvtnk cvturr svartl svfigh svhraz svltnk svrckt svtank svturr svwalk'.split())
         self.assertEqual(set(self.config['models']),expected)
         self.assertEqual(set(self.records),expected)
         self.assertNotIn('svsav',self.records)
