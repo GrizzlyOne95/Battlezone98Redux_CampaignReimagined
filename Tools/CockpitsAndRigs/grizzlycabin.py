@@ -115,10 +115,4 @@ def cabin(kit, deck):
     for s in (1, -1): kit.tiled([(s * h, y, z) for y, z in [*yz, (FLOOR, Z1)]], 'armor', hint=(s, 0, 0))
     n = (0, .97, -.2); on = lambda z: (0, np.interp(z, (-.1, .42), (-.72, -.66)), z)
     a, b = (np.array([0, y, z]) for y, z in yz[:2]); m = np.cross([1., 0, 0], b - a); m = m if m[1] > 0 else -m; kit.board(a + (b - a) * .55, m, k=1.0).plaque(0, 0, 'GRIZZLY', 1.5); kit.board(on(.335), n, k=1.15, w=200, h=92).keys(-50, 4, 'oooaoooxooxa', 1.1).lamp(20, 20, 'green', 1.2).lamp(50, 20, 'amber', 1.2).toggle(20, -14, True, 1.2).toggle(50, -14, False, 1.2).knob(80, 0, 40, 22); kit.board(on(.14), n).stick(0, 0, 1.1)
-    # Windscreen arch and roof rails; the gun passes 5 cm above them.
-    arch = [(.560, edge[1][-1][1] + .006, .615), (.445, .215, .250), (-.445, .215, .250), (-.560, edge[-1][-1][1] + .006, .615)]
-    frames.sweep(face, strips, arch, .024, .022, closed=False, pref=(0, .4, 1), fillet=.07, steps=4, tile=.2)
-    for s, i in ((1, 1), (-1, 2)):
-        knot = frames.corner(arch, i, closed=False, radius=.07); end = (s * .445, .215, -.30); frames.sweep(face, strips, [frames.inset(knot, end, .012), end], .020, .018, closed=False, pref=(0, 1, 0), fillet=0, tile=.2)
-        frames.collar(face, strips, knot, frames.node_axis(arch, i, closed=False), .024, .022, (0, .4, 1), length=.05, grow=1.35)
-        foot = np.array(arch[0 if s > 0 else 3]); up = np.array(arch[i]) - foot; up /= np.linalg.norm(up); frames.collar(face, strips, foot + up * .012, up, .024, .022, (0, .4, 1), length=.06, grow=1.6)
+    # No canopy frame: the owner wants the view clear (2027-01-02).
