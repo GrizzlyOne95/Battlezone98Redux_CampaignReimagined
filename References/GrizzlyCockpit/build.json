@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "sources": {
+    "exteriorSha256": "490ab224a2f58a632391472a9b946799cf7d13f61cfef55c7914cc82004b2dca"
+  },
+  "outputs": {
+    "Assets/Models/avtank_cockpit.mesh": "66015f67275d784ba69e5099636e026b8f7d7e9ff86e7983eef96bba5fabcc49"
+  },
+  "alignment": {
+    "hullDrop": 0.26,
+    "opening": [
+      -0.6,
+      0.6,
+      -0.46,
+      0.66
+    ],
+    "sightShift": [
+      0.0,
+      -0.07,
+      -0.075
+    ],
+    "triangles": {
+      "CRV/avtankTankGuns": 228,
+      "CRV/avtankTankHull": 469,
+      "CRV/NSDFCockpitKit": 9287
+    },
+    "povPosition": [
+      0.0,
+      1.4254159927368164,
+      1.229254961013794
+    ],
+    "povBasis": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "base": "avtank"
+  },
+  "glass": {
+    "openFraction": 0.6833465413789199,
+    "depth": [
+      0.37498893406531686,
+      0.8117591236795036
+    ],
+    "bone": "agr21bda",
+    "vertices": 795,
+    "triangles": 1464
+  }
+}
