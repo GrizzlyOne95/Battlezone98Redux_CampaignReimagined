@@ -762,7 +762,7 @@ material bvrckt_nacjet_tm : CR_BZBase
 
 material bvrdev_tm : CR_BZBase
 {
-	set_texture_alias DiffuseMap bvrdev_D.dds
+	set_texture_alias DiffuseMap bvrdev_d.dds
 	set_texture_alias NormalMap bvrdev_N.dds
 	set_texture_alias SpecularMap bvrdev_S.dds
 	set_texture_alias EmissiveMap bvrdev_E.dds
@@ -1642,16 +1642,16 @@ material svrecy_nacjet_tm : CR_BZBase
 
 material svsav_tm : CR_BZBase
 {
-	set_texture_alias DiffuseMap svsav_d.dds
+	set_texture_alias DiffuseMap svsav_D.dds
 	set_texture_alias NormalMap svsav_N.dds
 	set_texture_alias SpecularMap svsav_S.dds
-	set_texture_alias EmissiveMap svsav_e.dds
+	set_texture_alias EmissiveMap svsav_E.dds
 	set_texture_alias ACTMap svsav_ACT.dds
 	set $diffuse "1 1 1"
 	set $ambient "1 1 1"
 	set $specular ".7 .7 .7"
 	set $shininess "127"
-	set_texture_alias TeamMask crteam_svsav_d.dds
+	set_texture_alias TeamMask crteam_svsav_D.dds
 }
 
 material svscav00_tm : CR_BZBase

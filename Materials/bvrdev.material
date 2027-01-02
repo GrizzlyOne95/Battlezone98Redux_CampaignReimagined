@@ -2,7 +2,7 @@ import * from "CR_BZBase.material"
 
 material bvrdev : CR_BZBase
 {
-	set_texture_alias DiffuseMap bvrdev_D.dds
+	set_texture_alias DiffuseMap bvrdev_d.dds
 	set_texture_alias NormalMap bvrdev_N.dds
 	set_texture_alias SpecularMap bvrdev_S.dds
 	set_texture_alias EmissiveMap bvrdev_E.dds
