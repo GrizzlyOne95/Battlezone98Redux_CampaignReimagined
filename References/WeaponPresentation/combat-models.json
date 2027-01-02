@@ -354,20 +354,92 @@
       "bindings": {}
     },
     "avtank": {
-      "category": "Existing gun piece",
-      "action": "Existing AGR11BGA cannon binding. Secondary gun is on AGR11BDA and needs gun-only weighting if physical secondary recoil is wanted; do not slide the hull.",
+      "category": "Authored closed gun rigs",
+      "action": "The whole main gun slides back into its housing with one EXU clip in the world and cockpit meshes (Build-WeaponRigs.py). Both cannon slots fire from this barrel; the second carries a chaingun and does not kick.",
       "bindings": {
         "GC1": {
-          "node": "AGR11BGA",
-          "distance": 0.3,
-          "return": 2.5,
-          "kick_without_weapon": 1.0
+          "animation": "cr_fire_1",
+          "node": "",
+          "spin": false,
+          "distance": 0.22,
+          "return": 2.0,
+          "kick_without_weapon": 1.0,
+          "flash_offset": [
+            0.035,
+            -0.2962,
+            0.005
+          ],
+          "casing_offset": [
+            -0.3663,
+            0.0065,
+            -0.3252
+          ],
+          "casing_direction": [
+            -0.9345,
+            0.3271,
+            -0.1402
+          ],
+          "casing_outward_side": -1,
+          "casing_clearance": 0.2532,
+          "casing_jitter_rays_clear": true,
+          "port_world": [
+            -0.7462983603501867,
+            2.190454426122565,
+            2.6398052459474717
+          ],
+          "direction_world": [
+            -0.9345386270319955,
+            0.32708851946119843,
+            -0.14018079405479933
+          ],
+          "tip_world": [
+            -0.3449999913573265,
+            1.8877500295639038,
+            2.9700000286102295
+          ],
+          "cockpit": true
         },
         "GC2": {
-          "node": "AGR11BGA",
-          "distance": 0.3,
-          "return": 2.5,
+          "animation": "cr_fire_1",
+          "node": "",
+          "spin": false,
+          "distance": 0.22,
+          "return": 2.0,
           "kick_without_weapon": 1.0,
+          "flash_offset": [
+            0.035,
+            -0.2962,
+            0.005
+          ],
+          "casing_offset": [
+            -0.3663,
+            0.0065,
+            -0.3252
+          ],
+          "casing_direction": [
+            -0.9345,
+            0.3271,
+            -0.1402
+          ],
+          "casing_outward_side": -1,
+          "casing_clearance": 0.2532,
+          "casing_jitter_rays_clear": true,
+          "port_world": [
+            -0.7462983603501867,
+            2.190454426122565,
+            2.6398052459474717
+          ],
+          "direction_world": [
+            -0.9345386270319955,
+            0.32708851946119843,
+            -0.14018079405479933
+          ],
+          "tip_world": [
+            -0.3449999913573265,
+            1.8877500295639038,
+            2.9700000286102295
+          ],
+          "cockpit": true,
           "presentation_only": true
         }
       }

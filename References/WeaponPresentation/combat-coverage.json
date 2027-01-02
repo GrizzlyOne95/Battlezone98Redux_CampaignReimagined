@@ -149,17 +149,17 @@
         "1": {
           "weapon": "gatstab",
           "hardpoint": "GC1",
-          "recoil_node": "AGR11BGA",
-          "recoil_distance": 0.3,
+          "recoil_node": "animation:cr_fire_1",
+          "recoil_distance": 0.22,
           "recoil_effective_kick": 1.0,
           "flash_offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "medium",
-          "casing_status": "estimated native breech; model port fitting pending",
+          "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
         },
         "2": {
@@ -170,12 +170,12 @@
           "recoil_effective_kick": null,
           "flash_offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
-          "casing_status": "estimated native breech; model port fitting pending",
+          "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
         },
         "3": {
@@ -203,7 +203,7 @@
           "runtime": "native firing producer pending"
         }
       },
-      "category": "Existing gun piece"
+      "category": "Authored closed gun rigs"
     },
     "avdrne": {
       "name": "Training Drone",
@@ -812,17 +812,17 @@
         "1": {
           "weapon": "gatstab",
           "hardpoint": "GC1",
-          "recoil_node": "AGR11BGA",
-          "recoil_distance": 0.3,
+          "recoil_node": "animation:cr_fire_1",
+          "recoil_distance": 0.22,
           "recoil_effective_kick": 1.0,
           "flash_offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "medium",
-          "casing_status": "estimated native breech; model port fitting pending",
+          "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
         },
         "2": {
@@ -833,7 +833,7 @@
           "recoil_effective_kick": null,
           "flash_offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
@@ -854,7 +854,7 @@
           "runtime": "native firing producer pending"
         }
       },
-      "category": "Existing gun piece"
+      "category": "Authored closed gun rigs"
     },
     "avtank": {
       "name": "Tank",
@@ -863,17 +863,17 @@
         "1": {
           "weapon": "gatstab",
           "hardpoint": "GC1",
-          "recoil_node": "AGR11BGA",
-          "recoil_distance": 0.3,
+          "recoil_node": "animation:cr_fire_1",
+          "recoil_distance": 0.22,
           "recoil_effective_kick": 1.0,
           "flash_offset": [
             0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "medium",
-          "casing_status": "estimated native breech; model port fitting pending",
+          "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
         },
         "2": {
@@ -884,12 +884,12 @@
           "recoil_effective_kick": null,
           "flash_offset": [
             -0.04,
-            0.0,
+            -0.15,
             0.0
           ],
           "flash_status": "fitted; live validation pending",
           "casing_type": "small",
-          "casing_status": "estimated native breech; model port fitting pending",
+          "casing_status": "fitted outboard port; companion native runtime required",
           "runtime": "accepted-shot path; live validation pending"
         },
         "3": {
@@ -917,7 +917,7 @@
           "runtime": "native firing producer pending"
         }
       },
-      "category": "Existing gun piece"
+      "category": "Authored closed gun rigs"
     },
     "avtest": {
       "name": "Drone",

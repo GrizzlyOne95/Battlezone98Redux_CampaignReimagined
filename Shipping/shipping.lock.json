@@ -1,6 +1,6 @@
 {
   "comment": "Explicit list of what Campaign Reimagined installs. Membership only, no hashes: editing a shipped file is free, adding or removing one is a reviewable diff. Regenerate with Manage-CampaignFiles.ps1 -bless.",
-  "count": 7096,
+  "count": 7098,
   "files": [
     {
       "source": "Assets\\ACT\\achilles.act",
@@ -3185,6 +3185,14 @@
     {
       "source": "Assets\\Models\\avtank_cockpit.skeleton",
       "runtime": "avtank_cockpit.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\avtank_cockpit_recoil.skeleton",
+      "runtime": "avtank_cockpit_recoil.skeleton"
+    },
+    {
+      "source": "Assets\\Models\\avtank_recoil.skeleton",
+      "runtime": "avtank_recoil.skeleton"
     },
     {
       "source": "Assets\\Models\\avtest_recoil.skeleton",
