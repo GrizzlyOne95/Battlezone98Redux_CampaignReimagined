@@ -31,17 +31,21 @@ explosionName = "xdnsdfi"
 // Flash point from the hardpoint (right up forward, metres: barrel tip, or 0 0 0 at
 // a muzzle-face hardpoint); replaces the weapon's flashOffset for this craft.
 // Regenerate: Tools/Build-WeaponFlashes.py --measure
-flashOffset1 = "0.04 0.00 0.00"
-flashOffset2 = "-0.04 0.00 0.00"
+flashOffset1 = "0.04 -0.15 0.00"
+flashOffset2 = "-0.04 -0.15 0.00"
 // CR CRAFT FLASH OFFSET END
-// OpenShim mesh recoil (slot 1 cannon barrel; needs Settings > Video > Muzzle Recoil).
-// Node AGR11BGA is the dedicated barrel under the turret (per VDF); metres, m/s.
-// Opt-in is two-sided: this craft supplies the node, distance and return; the weapon
-// supplies the kick ([WeaponClass] recoilKick = 1.0 on every CR cannon). Slide = recoilDistance1 x kick.
-// Follows slot 1 if weaponName1 changes. See avtank.odf for the full reference.
-recoilName1 = "AGR11BGA"
-recoilDistance1 = 0.30
-recoilReturn1 = 2.5
+// CR CRAFT RECOIL BEGIN
+// Reviewed independent gun pieces; preserve aiming and deployment parents.
+// Regenerate: python Tools/Build-CombatPresentation.py
+recoilAnimation1 = "cr_fire_1"
+recoilPlaybackRate1 = 1.0
+recoilCockpit1 = true
+casingOffset1 = "0.3663 0.0065 -0.3252"
+casingDirection1 = "0.9345 0.3271 -0.1402"
+casingOffset2 = "0.3663 0.0065 -0.3252"
+casingDirection2 = "0.9345 0.3271 -0.1402"
+// CR CRAFT RECOIL END
+// Recoil: the clip cr_fire_1 of the shared avtank meshes, see the CR CRAFT RECOIL block and avtank.odf.
 rangeScan = 459.99999999999994
 periodScan = 5.0f
 velocJam = 5.0f

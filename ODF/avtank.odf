@@ -31,21 +31,25 @@ explosionName = "xdnsdfi"
 // Flash point from the hardpoint (right up forward, metres: barrel tip, or 0 0 0 at
 // a muzzle-face hardpoint); replaces the weapon's flashOffset for this craft.
 // Regenerate: Tools/Build-WeaponFlashes.py --measure
-flashOffset1 = "0.04 0.00 0.00"
-flashOffset2 = "-0.04 0.00 0.00"
+flashOffset1 = "0.04 -0.15 0.00"
+flashOffset2 = "-0.04 -0.15 0.00"
 // CR CRAFT FLASH OFFSET END
-// CR COCKPIT FLASH OFFSET BEGIN
-// Player muzzle flash in cockpit view: cockpit barrel tip, relative to the hull hardpoint
-// (right up forward, metres); replaces flashOffset<N> there. Regenerate:
-// Tools/Weapons/Measure-CockpitFlashOffsets.py --write
-cockpitFlashOffset1 = "0.09 -0.19 -0.05"
-cockpitFlashOffset2 = "-0.09 -0.19 -0.05"
-// CR COCKPIT FLASH OFFSET END
+// CR CRAFT RECOIL BEGIN
+// Reviewed independent gun pieces; preserve aiming and deployment parents.
+// Regenerate: python Tools/Build-CombatPresentation.py
+recoilAnimation1 = "cr_fire_1"
+recoilPlaybackRate1 = 1.0
+recoilCockpit1 = true
+casingOffset1 = "0.3663 0.0065 -0.3252"
+casingDirection1 = "0.9345 0.3271 -0.1402"
+casingOffset2 = "0.3663 0.0065 -0.3252"
+casingDirection2 = "0.9345 0.3271 -0.1402"
+// CR CRAFT RECOIL END
 // OpenShim muzzle presentation authoring reference (examples stay commented).
 // Experimental exact-GOG 2.2.301 / single-player cannon path, not MP support.
 // Settings > Video > Muzzle Recoil is the master switch: ON by default from
 // OpenShim 1.0.0.61, restart required. It still needs these ODF keys and art.
-// Slot 1 (cannon) has this node slide enabled; with the switch OFF nothing
+// Slot 1 (cannon) has recoil enabled; with the switch OFF nothing
 // moves. Old trial environment flags cannot bypass an OFF setting.
 //
 // Recoil is opt-in on BOTH sides, so nothing recoils by accident:
@@ -65,21 +69,10 @@ cockpitFlashOffset2 = "-0.09 -0.19 -0.05"
 // See the commented references in gatstaba.odf and gatstabh.odf; neither local
 // variant is selected by this avtank unless weaponName1 is changed explicitly.
 //
-// Option A (ACTIVE below, slot 1): slide the stock world barrel's native model node (case-sensitive,
-// at most 8 characters). This is not an arbitrary Ogre bone or clip name.
-// Distance is metres; return is metres/second, along negative local forward.
-recoilName1 = "AGR11BGA"
-recoilDistance1 = 0.30
-recoilReturn1 = 2.5
-//
-// Option B (alternative, commented): play a clip AUTHORED into the mesh/skeleton. Stock avtank does not
-// supply osh_recoil; author/install it before selecting this alternative.
-// Needs matching EXU loaded by the mission (require("exu")). The same named
-// cockpit clip is optional. A present animation key takes priority over the
-// node slide; an unavailable clip does not fall back to sliding the node.
-// recoilAnimation1 = "osh_recoil"
-// recoilPlaybackRate1 = 1.0
-// recoilCockpit1 = true
+// This tank plays the clip cr_fire_1 authored into its world and cockpit meshes (the generated
+// CR CRAFT RECOIL block), so the gun also kicks in the cockpit view. Needs the EXU the missions load.
+// The other way, a slide of a native model node without a clip, works in the outside view only:
+// recoilName1 = "AGR11BGA"  (at most 8 characters)   recoilDistance1 = 0.30   recoilReturn1 = 2.5
 //
 // Suffixes 1..5 identify weapon slots; adapt the node/clip for each model.
 // Disable an existing Lua recoil producer before giving ODF control ownership.

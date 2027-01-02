@@ -71,22 +71,6 @@
       }
     }
   },
-  "avtank": {
-    "mesh_source": "Assets/ModelFixes/avtank.mesh",
-    "skeleton_source": "Assets/ModelFixes/avtank.skeleton",
-    "native_source": "Assets/ModelFixes/avtank.vdf",
-    "mesh_sha256": "97136c7f9a1fbd6c75d94b32e90c76fd568ef9e96f58fcf82a4bfe070744f11b",
-    "skeleton_sha256": "ef07c15aa731862c049fab32fe23cf8acb4f9a32c71ba4a3efe0084e90fc2106",
-    "native_sha256": "07664f2c02345e3eafa433d0e4b17035b1bded5e789256babf5e9898d591aee4",
-    "nodes": {
-      "AGR11BGA": {
-        "weighted_vertices": 113,
-        "static_native_translation": true,
-        "rigid_weights": true,
-        "mixed_owner_triangles": 0
-      }
-    }
-  },
   "avturr": {
     "mesh_source": "Assets/ModelFixes/avturr.mesh",
     "skeleton_source": "Assets/ModelFixes/avturr.skeleton",
