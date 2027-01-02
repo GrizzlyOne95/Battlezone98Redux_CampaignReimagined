@@ -3,7 +3,7 @@ import * from "CR_BZBase.material"
 material hbchar00 : CR_BZBase
 {
 	set_texture_alias DiffuseMap hbchar00_D.dds
-	set_texture_alias NormalMap flat.dds
+	set_texture_alias NormalMap flat_n.dds
 	set_texture_alias SpecularMap hbchar00_S.dds
 	set_texture_alias EmissiveMap hbchar00_E.dds
 	set_texture_alias ACTMap hbchar00_ACT.dds
